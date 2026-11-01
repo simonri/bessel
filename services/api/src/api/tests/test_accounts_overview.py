@@ -127,6 +127,17 @@ class TestTotals:
     assert by_name["Marginalen"]["is_business"] is True
 
   @pytest.mark.asyncio
+  async def test_a_card_in_credit_counts_as_in_the_net_worth_history(self, client: AsyncClient, accounts: _Accounts) -> None:
+    await accounts.account("Skandia", base=100000)
+    card = await accounts.account("Klarna Pay later", subtype="credit_card")
+    await accounts.add(card, utc_now().date(), 3000)
+
+    [total] = (await _overview(client))["totals"]
+
+    assert (total["debt"], total["net"]) == (0, 100000)
+    assert (await _history(client))["SEK"][-1][1] == total["net"]
+
+  @pytest.mark.asyncio
   async def test_an_account_left_out_of_net_worth_is_listed_but_not_counted(self, client: AsyncClient, accounts: _Accounts) -> None:
     await accounts.account("Skandia", base=100000)
     await accounts.account("Held for mum", base=50000, counted=False)

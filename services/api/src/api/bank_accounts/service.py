@@ -156,7 +156,8 @@ class AccountsOverview:
       if account.group == "investments":
         total["investments"] += account.current_balance + (account.holdings_value or 0)
       elif account.group == "credit":
-        total["debt"] += -account.current_balance
+        # As in the net worth history: a card in credit may only be missing the purchases behind it.
+        total["debt"] += max(0, -account.current_balance)
       else:
         total["cash"] += account.current_balance
     return [
