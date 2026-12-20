@@ -64,8 +64,14 @@ export function parseRemoteUrl(logs: string): string | null {
   return matches?.at(-1) ?? null;
 }
 
-export function parseAgents(json: string): ClaudeAgentEntry[] {
-  const parsed: unknown = JSON.parse(json);
+/** `claude` may be a wrapper script that prints its own lines before the JSON. */
+export function parseAgents(output: string): ClaudeAgentEntry[] {
+  const start = output.search(/^\[\s*[{\]]/m);
+  if (start === -1)
+    throw new Error(
+      `claude agents printed no session list: ${output.trim().slice(0, 300)}`,
+    );
+  const parsed: unknown = JSON.parse(output.slice(start));
   if (!Array.isArray(parsed)) throw new Error("expected a JSON array");
   return parsed.flatMap((raw): ClaudeAgentEntry[] => {
     if (typeof raw !== "object" || raw === null) return [];

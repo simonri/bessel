@@ -71,6 +71,15 @@ describe("CLI output parsing", () => {
     expect(parseRemoteUrl("/rc connecting…")).toBeNull();
   });
 
+  it("ignores lines a wrapper script prints before the session list", () => {
+    const banner =
+      "mise ~/.config/mise/config.toml tools: claude@2.1.353\n[WARN] outdated\n";
+    const list = JSON.stringify([{ cwd: "/repo", sessionId: "s1" }], null, 2);
+    expect(parseAgents(banner + list).map((a) => a.sessionId)).toEqual(["s1"]);
+    expect(parseAgents(`${banner}[]\n`)).toEqual([]);
+    expect(() => parseAgents(banner)).toThrow("printed no session list");
+  });
+
   it("parses `claude agents --json`, skipping malformed entries", () => {
     const entries = parseAgents(
       JSON.stringify([
