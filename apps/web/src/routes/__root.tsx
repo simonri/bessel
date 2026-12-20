@@ -1,3 +1,4 @@
+import { Toaster } from "@bessel/ui/components/sonner";
 import { TooltipProvider } from "@bessel/ui/components/tooltip";
 import {
   createRootRoute,
@@ -5,7 +6,6 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
-import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { initSentry } from "@/lib/sentry";
 import { AuthProvider } from "@/providers/auth";
@@ -90,7 +90,7 @@ function RootComponent() {
             </ReactQueryProvider>
           </AuthProvider>
         </ErrorBoundary>
-        <Toaster theme="dark" richColors closeButton />
+        <Toaster />
         <Scripts />
       </body>
     </html>
