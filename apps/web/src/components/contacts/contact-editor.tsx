@@ -13,6 +13,7 @@ import {
 } from "@bessel/ui/components/select";
 import { Plus, Trash2, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { PrimaryButton, QuietButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { AddressInput } from "./address-input";
 
@@ -442,29 +443,21 @@ export function ContactEditor({
       </Field>
       {error && <p className="text-12 text-destructive">{error}</p>}
       <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={saving}
-          className="flex h-8 items-center rounded-full bg-primary-500 px-4 text-12 font-medium text-white hover:bg-primary-400 disabled:opacity-50"
-        >
+        <PrimaryButton type="submit" disabled={saving}>
           {saving ? "Saving…" : contact ? "Save" : "Add contact"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="h-8 rounded-full px-3 text-12 text-white/60 hover:bg-white/[0.05] hover:text-white/85"
-        >
+        </PrimaryButton>
+        <QuietButton size="default" onClick={onCancel}>
           Cancel
-        </button>
+        </QuietButton>
         {onDelete && (
-          <button
-            type="button"
+          <QuietButton
+            size="default"
             onClick={onDelete}
-            className="ml-auto flex h-8 items-center gap-1.5 rounded-full px-3 text-12 text-white/50 hover:bg-white/[0.05] hover:text-destructive"
+            className="ml-auto hover:text-danger"
           >
             <Trash2 className="size-3.5" />
             Delete
-          </button>
+          </QuietButton>
         )}
       </div>
       <p className="text-11 text-white/35">

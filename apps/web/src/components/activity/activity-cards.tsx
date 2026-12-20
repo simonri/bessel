@@ -80,7 +80,7 @@ export function ActivityCards({
             : "Nothing tracked"
         }
         detailClassName={
-          compared?.tone === "less" ? "text-emerald-300/80" : undefined
+          compared?.tone === "less" ? "text-success/80" : undefined
         }
       />
       <StatCard

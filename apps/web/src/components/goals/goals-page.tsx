@@ -73,7 +73,7 @@ function History({ score }: { score: GoalScore }) {
           title={`${format(period.start, "MMM d")}: ${period.value}`}
           className={cn(
             "size-2.5 rounded-full",
-            period.met ? "bg-emerald-400/80" : "bg-white/[0.12]",
+            period.met ? "bg-success/80" : "bg-white/[0.12]",
           )}
         />
       ))}
@@ -81,9 +81,7 @@ function History({ score }: { score: GoalScore }) {
         title="So far"
         className={cn(
           "size-2.5 rounded-full ring-1",
-          score.current.met
-            ? "bg-emerald-400/40 ring-emerald-400/60"
-            : "ring-white/30",
+          score.current.met ? "bg-success/40 ring-success/60" : "ring-white/30",
         )}
       />
     </div>
@@ -334,7 +332,7 @@ function AddGoalDialog({
             Private: assistants only see it when you ask about it
           </label>
           {typeof body === "string" && draft.title && (
-            <p className="text-12 text-amber-300/80">{body}</p>
+            <p className="text-12 text-warning/80">{body}</p>
           )}
           <PrimaryButton
             type="submit"

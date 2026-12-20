@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useId, useState } from "react";
+import { PrimaryButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { apiDay, daysAgo, describeLastSeen } from "./contact-meta";
 import { Section } from "./contact-section";
@@ -169,13 +170,9 @@ export function LogPanel({
                 </button>
               ))}
             </fieldset>
-            <button
-              type="submit"
-              disabled={logging}
-              className="flex h-7 items-center rounded-full bg-primary-500 px-3.5 text-12 font-medium text-white transition-colors hover:bg-primary-400 disabled:opacity-50"
-            >
+            <PrimaryButton size="sm" type="submit" disabled={logging}>
               Log
-            </button>
+            </PrimaryButton>
           </div>
         </form>
         {entries.length > 0 && (

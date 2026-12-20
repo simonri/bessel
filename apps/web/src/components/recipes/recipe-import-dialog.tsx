@@ -11,6 +11,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { CircleAlert, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Notice, PrimaryButton, QuietButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
@@ -145,55 +146,40 @@ export function RecipeImportDialog({
         </div>
 
         {structure.isError && (
-          <div
+          <Notice
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl bg-rose-500/[0.08] px-3.5 py-2.5 text-12 ring-1 ring-rose-400/20"
+            tone="danger"
+            icon={<CircleAlert />}
+            title={errorDetail(structure.error, IMPORT_FALLBACK_ERROR)}
           >
-            <CircleAlert className="mt-px size-3.5 shrink-0 text-rose-300" />
-            <div className="flex flex-col gap-0.5">
-              <span className="text-rose-200">
-                {errorDetail(structure.error, IMPORT_FALLBACK_ERROR)}
-              </span>
-              <span className="text-white/40">
-                Your text is still here - tweak it and try again.
-              </span>
-            </div>
-          </div>
+            Your text is still here - tweak it and try again.
+          </Notice>
         )}
 
         <div className="flex items-center justify-between gap-3">
           <span
-            className={cn(
-              "text-11",
-              tooLong ? "text-rose-300" : "text-white/30",
-            )}
+            className={cn("text-11", tooLong ? "text-danger" : "text-white/30")}
           >
             {tooLong
               ? "That's a lot - paste just the recipe part"
               : "Ctrl/⌘ + Enter to sort it"}
           </span>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
+            <QuietButton
+              size="default"
               onClick={() => onOpenChange(false)}
               disabled={structure.isPending}
-              className="flex h-8 items-center rounded-full px-3.5 text-12 font-medium text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white/85 disabled:opacity-40"
             >
               Cancel
-            </button>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!canSubmit}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-primary-500 px-4 text-12 font-medium text-white transition-[background-color,opacity,transform] duration-150 hover:bg-primary-400 active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100"
-            >
+            </QuietButton>
+            <PrimaryButton onClick={submit} disabled={!canSubmit}>
               {structure.isPending ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
                 <Sparkles className="size-3.5" />
               )}
               {structure.isPending ? "Sorting…" : "Sort it out"}
-            </button>
+            </PrimaryButton>
           </div>
         </div>
       </GlassDialogContent>

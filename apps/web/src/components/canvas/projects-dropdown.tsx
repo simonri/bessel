@@ -11,6 +11,7 @@ import { FolderOpen, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
+import { PrimaryButton, QuietButton, SoftButton } from "@/components/ui-kit";
 import { useProjects } from "@/hooks/use-projects";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
 import { errorDetail } from "@/lib/api-error";
@@ -118,7 +119,7 @@ function SshFolderPicker({
         )}
         {error && !loading && (
           <div className="space-y-2 px-3 py-4">
-            <p className="text-12 leading-relaxed text-red-400/80">{error}</p>
+            <p className="text-12 leading-relaxed text-danger/80">{error}</p>
             <button
               type="button"
               onClick={() => load("~")}
@@ -158,21 +159,14 @@ function SshFolderPicker({
         )}
       </div>
       <div className="flex justify-end gap-1.5 border-t border-white/10 px-3 py-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded px-2.5 py-1 text-12 text-white/50 transition-colors hover:text-white/70"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
+        <QuietButton onClick={onCancel}>Cancel</QuietButton>
+        <PrimaryButton
+          size="sm"
           onClick={() => cwd && onSelect(cwd)}
           disabled={!cwd}
-          className="rounded bg-primary-500 px-2.5 py-1 text-12 font-medium text-white transition-colors hover:bg-primary-400 disabled:opacity-40"
         >
           Select this folder
-        </button>
+        </PrimaryButton>
       </div>
     </div>
   );
@@ -350,29 +344,23 @@ export function ProjectsDropdown() {
                         placeholder="Path"
                         className="min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 text-12 text-white/80 outline-none placeholder:text-white/20 focus:border-primary-500/40"
                       />
-                      <button
-                        type="button"
+                      <SoftButton
                         onClick={() =>
                           browsePath(editSshHost, editPath, (path, name) => {
                             setEditPath(path);
                             if (!editName) setEditName(name);
                           })
                         }
-                        className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-1.5 text-12 text-white/50 transition-colors hover:bg-white/10 hover:text-white/80"
                       >
                         Browse
-                      </button>
+                      </SoftButton>
                     </div>
                     <div className="flex justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="rounded px-2.5 py-1 text-12 text-white/50 transition-colors hover:text-white/70"
-                      >
+                      <QuietButton onClick={() => setEditingId(null)}>
                         Cancel
-                      </button>
-                      <button
-                        type="button"
+                      </QuietButton>
+                      <PrimaryButton
+                        size="sm"
                         onClick={saveEdit}
                         disabled={
                           !editName.trim() ||
@@ -380,10 +368,9 @@ export function ProjectsDropdown() {
                           updateMutation.isPending ||
                           locationMutation.isPending
                         }
-                        className="rounded bg-primary-500 px-2.5 py-1 text-12 font-medium text-white transition-colors hover:bg-primary-400 disabled:opacity-40"
                       >
                         Save
-                      </button>
+                      </PrimaryButton>
                     </div>
                   </div>
                 ) : (
@@ -412,10 +399,7 @@ export function ProjectsDropdown() {
                       onClick={() => deleteProject(p.id)}
                       title="Delete"
                       aria-label={`Delete ${p.name}`}
-                      className={cn(
-                        TOPBAR_PANEL_ROW_ICON,
-                        "hover:text-red-400",
-                      )}
+                      className={cn(TOPBAR_PANEL_ROW_ICON, "hover:text-danger")}
                     >
                       <Trash2 />
                     </button>

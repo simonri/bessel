@@ -60,6 +60,7 @@ import {
   useOpenClaudeSession,
 } from "@/components/claude-sessions/use-open-claude-session";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
+import { PrimaryButton } from "@/components/ui-kit";
 import { useProjectMutations } from "@/hooks/use-project-mutations";
 import { useProjects } from "@/hooks/use-projects";
 import { client } from "@/lib/client";
@@ -655,14 +656,10 @@ function FirstProjectCard({ onAdd }: { onAdd: () => void }) {
       <p className="text-11 leading-relaxed text-white/45">
         Pick a folder you work in. Bessel opens Claude, terminals and git there.
       </p>
-      <button
-        type="button"
-        onClick={onAdd}
-        className="flex h-7 w-fit items-center gap-1.5 rounded-md bg-primary-500 px-2.5 text-12 font-medium text-white transition-[background-color] duration-150 hover:bg-primary-400"
-      >
+      <PrimaryButton size="sm" onClick={onAdd} className="w-fit">
         <Plus className="size-3" />
         Add folder
-      </button>
+      </PrimaryButton>
     </div>
   );
 }

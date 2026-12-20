@@ -1,7 +1,7 @@
 import { ScrollText, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { IconButton, SoftButton } from "@/components/ui-kit";
+import { IconButton, Notice, SoftButton } from "@/components/ui-kit";
 import { claudeSessionsApi } from "./claude-sessions-store";
 import type {
   ClaudePromptChange,
@@ -49,28 +49,33 @@ export function PromptNotice({ session }: { session: ClaudeSessionView }) {
   };
 
   return (
-    <div
+    <Notice
+      flush
       role="status"
-      className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] bg-primary-500/10 px-3 py-1.5 text-12 text-white/75"
+      tone="accent"
+      icon={<ScrollText />}
+      actions={
+        prompt.state === "unsent" ? (
+          <SoftButton disabled={switching} onClick={switchNow}>
+            Change now
+          </SoftButton>
+        ) : (
+          prompt.state === "using" && (
+            <IconButton
+              size="xs"
+              title="Dismiss"
+              aria-label="Dismiss"
+              onClick={() =>
+                void claudeSessionsApi().dismissPromptNotice(session.key)
+              }
+            >
+              <X />
+            </IconButton>
+          )
+        )
+      }
     >
-      <ScrollText className="size-3.5 shrink-0 text-primary-300" />
-      <p className="min-w-0 flex-1">{promptChangeText(prompt)}</p>
-      {prompt.state === "unsent" && (
-        <SoftButton disabled={switching} onClick={switchNow}>
-          Change now
-        </SoftButton>
-      )}
-      {prompt.state === "using" && (
-        <IconButton
-          title="Dismiss"
-          aria-label="Dismiss"
-          onClick={() =>
-            void claudeSessionsApi().dismissPromptNotice(session.key)
-          }
-        >
-          <X />
-        </IconButton>
-      )}
-    </div>
+      {promptChangeText(prompt)}
+    </Notice>
   );
 }

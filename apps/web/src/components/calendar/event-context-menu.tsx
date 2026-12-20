@@ -150,7 +150,7 @@ export function DeletePrompt({
                 key={scope}
                 type="button"
                 onClick={() => onConfirm(scope, hasGuests && notify)}
-                className={cn(choiceClass, "text-red-300")}
+                className={cn(choiceClass, "text-danger")}
               >
                 {SCOPE_LABELS[scope]}
               </button>
@@ -163,7 +163,7 @@ export function DeletePrompt({
             <SoftButton
               autoFocus
               onClick={() => onConfirm("this", hasGuests && notify)}
-              className="bg-red-500/15 text-red-200 hover:bg-red-500/25 hover:text-red-100"
+              destructive
             >
               Delete
             </SoftButton>

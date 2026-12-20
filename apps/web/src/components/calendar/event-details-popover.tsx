@@ -30,7 +30,12 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { IconButton } from "@/components/ui-kit";
+import {
+  IconButton,
+  Notice,
+  QuietButton,
+  SoftButton,
+} from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { shortOffsetLabel } from "./calendar-timezone";
 import type {
@@ -97,7 +102,7 @@ function ExternalAnchor({
       target="_blank"
       rel="noreferrer noopener"
       className={cn(
-        "break-all text-sky-300/90 underline-offset-2 hover:underline",
+        "break-all text-info/90 underline-offset-2 hover:underline",
         className,
       )}
     >
@@ -189,21 +194,17 @@ function ReconnectNotice({
   onReconnect: () => void;
 }) {
   return (
-    <div className="mx-4 mb-3 flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-12 text-white/55">
-      <Lock className="size-3.5 shrink-0 text-white/35" />
-      <span className="min-w-0 flex-1">
-        {account?.email ?? "This account"} is connected read-only.
-      </span>
-      {account?.provider === "google" && (
-        <button
-          type="button"
-          onClick={onReconnect}
-          className="shrink-0 rounded-md px-2 py-1 font-medium text-white/80 hover:bg-white/[0.08]"
-        >
-          Reconnect to edit
-        </button>
-      )}
-    </div>
+    <Notice
+      icon={<Lock />}
+      className="mx-4 mb-3"
+      actions={
+        account?.provider === "google" && (
+          <SoftButton onClick={onReconnect}>Reconnect to edit</SoftButton>
+        )
+      }
+    >
+      {account?.email ?? "This account"} is connected read-only.
+    </Notice>
   );
 }
 
@@ -299,7 +300,7 @@ function EventDetailsView({
                 href={conferenceUrl}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="ml-1.5 inline-flex h-7 items-center rounded-md bg-sky-500/15 px-2.5 text-12 font-medium text-sky-200 transition-colors hover:bg-sky-500/25"
+                className="ml-1.5 inline-flex h-7 items-center rounded-md bg-info/15 px-2.5 text-12 font-medium text-info transition-colors hover:bg-info/25"
               >
                 Join {conferenceHost}
               </a>
@@ -378,26 +379,24 @@ function DeleteConfirm({
     ? SCOPE_LABELS[pending.scope].toLowerCase()
     : "this event";
   return (
-    <div className="mx-4 mb-3 space-y-2 rounded-lg bg-red-500/10 px-3 py-2 text-12 text-red-100/90">
-      <div className="flex items-center gap-2">
-        <span className="flex-1">Delete {what}?</span>
-        <button
-          type="button"
-          onClick={() => onConfirm(canNotify && notify)}
-          className="rounded-md bg-red-500/20 px-2 py-1 font-medium text-red-200 hover:bg-red-500/30"
-        >
-          Delete
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md px-2 py-1 text-white/60 hover:bg-white/[0.06]"
-        >
-          Cancel
-        </button>
-      </div>
+    <Notice
+      tone="danger"
+      className="mx-4 mb-3"
+      actions={
+        <>
+          <SoftButton
+            destructive
+            onClick={() => onConfirm(canNotify && notify)}
+          >
+            Delete
+          </SoftButton>
+          <QuietButton onClick={onCancel}>Cancel</QuietButton>
+        </>
+      }
+    >
+      <p>Delete {what}?</p>
       {canNotify && (
-        <label className="flex w-fit cursor-pointer items-center gap-1.5 text-white/60">
+        <label className="mt-1 flex w-fit cursor-pointer items-center gap-1.5">
           <input
             type="checkbox"
             className="accent-primary-500"
@@ -407,7 +406,7 @@ function DeleteConfirm({
           Email guests about the cancellation
         </label>
       )}
-    </div>
+    </Notice>
   );
 }
 
@@ -554,7 +553,7 @@ export function EventPopover({
                     {canDelete &&
                       (recurring ? (
                         <DropdownMenuSub>
-                          <DropdownMenuSubTrigger className="text-red-300 [&_svg]:text-red-300">
+                          <DropdownMenuSubTrigger className="text-danger [&_svg]:text-danger">
                             <Trash2 className="size-4" />
                             Delete
                           </DropdownMenuSubTrigger>
@@ -590,27 +589,28 @@ export function EventPopover({
             </div>
 
             {confirmDiscard && (
-              <div className="mx-4 mb-3 flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-12 text-amber-200/90">
-                <span className="flex-1">Discard unsaved changes?</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmDiscard(false);
-                    setDirty(false);
-                    onClose();
-                  }}
-                  className="rounded-md px-2 py-1 font-medium hover:bg-amber-500/15"
-                >
-                  Discard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDiscard(false)}
-                  className="rounded-md px-2 py-1 text-white/60 hover:bg-white/[0.06]"
-                >
-                  Keep editing
-                </button>
-              </div>
+              <Notice
+                tone="warning"
+                className="mx-4 mb-3"
+                actions={
+                  <>
+                    <SoftButton
+                      onClick={() => {
+                        setConfirmDiscard(false);
+                        setDirty(false);
+                        onClose();
+                      }}
+                    >
+                      Discard
+                    </SoftButton>
+                    <QuietButton onClick={() => setConfirmDiscard(false)}>
+                      Keep editing
+                    </QuietButton>
+                  </>
+                }
+              >
+                Discard unsaved changes?
+              </Notice>
             )}
 
             {pendingDelete && event && (

@@ -183,7 +183,7 @@ function ReminderToggle() {
         />
       </div>
       {permission === "denied" && (
-        <p className="px-2 pt-1 text-11 leading-snug text-amber-200/70">
+        <p className="px-2 pt-1 text-11 leading-snug text-warning/70">
           Notifications are blocked. Allow them for Bessel in your browser or
           system settings.
         </p>
@@ -238,9 +238,9 @@ function AccountHeader({
             <button
               type="button"
               aria-label={`Sync problem: ${account.syncError}`}
-              className="flex shrink-0 rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-amber-400/60"
+              className="flex shrink-0 rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-warning/60"
             >
-              <AlertCircle className="size-3 text-amber-400" />
+              <AlertCircle className="size-3 text-warning" />
             </button>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={6} className="max-w-60">

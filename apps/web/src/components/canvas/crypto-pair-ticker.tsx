@@ -92,7 +92,7 @@ export function CryptoPairTicker({ pair }: { pair: string }) {
         <span
           className={cn(
             "flex items-center gap-0.5 text-10 font-medium tabular-nums",
-            isPositive ? "text-emerald-400/90" : "text-rose-400/90",
+            isPositive ? "text-success/90" : "text-danger/90",
           )}
         >
           {isPositive ? (

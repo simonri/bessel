@@ -552,7 +552,7 @@ function Travel() {
                     <SoftButton
                       onClick={() => handleQuickMarkVisited(selectedPlace)}
                       disabled={markVisitedMutation.isPending}
-                      className="hover:bg-emerald-500/10 hover:text-emerald-400"
+                      className="hover:bg-success/10 hover:text-success"
                     >
                       <Check />
                       Mark visited

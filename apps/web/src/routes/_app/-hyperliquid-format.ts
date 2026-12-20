@@ -196,7 +196,7 @@ export function timeTicks(start: number, end: number, range: Range): number[] {
 /** Text tone for a signed amount: soft pastels, never the accent colour. */
 export function pnlTone(value: number | null): string {
   if (!value) return "text-white/90";
-  return value > 0 ? "text-emerald-300" : "text-rose-300";
+  return value > 0 ? "text-success" : "text-danger";
 }
 
 const RANGE_PHRASES: Record<Range, string> = {

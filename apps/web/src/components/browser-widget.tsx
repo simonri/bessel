@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useWindowTitle } from "@/components/canvas/window-manager";
+import { SoftButton } from "@/components/ui-kit";
 import { isYouTubeEmbedUrl, toYouTubeEmbedUrl } from "@/lib/youtube-url";
 import type {
   DidFailLoadEvent,
@@ -409,13 +410,9 @@ export function BrowserWidget({ initialUrl, onUrlChange }: BrowserWidgetProps) {
                 {failed.description}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => webviewRef.current?.reload()}
-              className="rounded-md border border-white/10 px-3 py-1 text-12 text-white/70 transition hover:bg-white/10"
-            >
+            <SoftButton onClick={() => webviewRef.current?.reload()}>
               Retry
-            </button>
+            </SoftButton>
           </div>
         )}
       </div>

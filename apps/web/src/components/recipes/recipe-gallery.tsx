@@ -1,5 +1,6 @@
 import type { RecipeSchema } from "@bessel/client";
 import { Plus, Shuffle, Sparkles } from "lucide-react";
+import { PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { cookedLabel, describeRecipe, lastCookedDay } from "./recipe-meta";
 import { RECIPE_TYPE_META, typeGradient } from "./recipe-style";
@@ -84,22 +85,14 @@ export function RecipeGallery({
           </p>
         </div>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={onImport}
-            className="flex h-8 items-center gap-1.5 rounded-full bg-primary-500 px-4 text-12 font-medium text-white transition-colors hover:bg-primary-400"
-          >
+          <PrimaryButton onClick={onImport}>
             <Sparkles className="size-3.5" />
             Paste a recipe
-          </button>
-          <button
-            type="button"
-            onClick={onCreate}
-            className="flex h-8 items-center gap-1.5 rounded-full px-3.5 text-12 font-medium text-white/60 ring-1 ring-white/10 transition-colors hover:bg-white/[0.05] hover:text-white/85"
-          >
+          </PrimaryButton>
+          <SoftButton size="default" onClick={onCreate}>
             <Plus className="size-3.5" />
             Write one
-          </button>
+          </SoftButton>
         </div>
       </div>
     );
@@ -122,23 +115,14 @@ export function RecipeGallery({
             </p>
           </div>
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onImport}
-              className="flex h-8 items-center gap-1.5 rounded-full px-3.5 text-12 font-medium text-white/60 ring-1 ring-white/10 transition-colors hover:bg-white/[0.05] hover:text-white/85"
-            >
+            <SoftButton size="default" onClick={onImport}>
               <Sparkles className="size-3.5" />
               Paste a recipe
-            </button>
-            <button
-              type="button"
-              onClick={surprise}
-              disabled={recipes.length === 0}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-primary-500/15 px-3.5 text-12 font-medium text-primary-300 ring-1 ring-primary-400/20 transition-colors hover:bg-primary-500/25 disabled:opacity-40"
-            >
+            </SoftButton>
+            <PrimaryButton onClick={surprise} disabled={recipes.length === 0}>
               <Shuffle className="size-3.5" />
               Surprise me
-            </button>
+            </PrimaryButton>
           </div>
         </div>
         {recipes.length === 0 ? (

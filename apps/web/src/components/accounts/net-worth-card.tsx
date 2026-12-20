@@ -135,9 +135,7 @@ function MonthChange({
     <span
       className={cn(
         "inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium",
-        up
-          ? "bg-emerald-400/10 text-emerald-300"
-          : "bg-rose-400/10 text-rose-300",
+        up ? "bg-success/10 text-success" : "bg-danger/10 text-danger",
       )}
     >
       <Icon className="size-3.5" aria-hidden />

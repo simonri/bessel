@@ -19,7 +19,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Panel, SoftButton } from "@/components/ui-kit";
+import { Notice, Panel, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { formatAxisKr } from "@/lib/money";
 import { Amount, useAmountsHidden } from "@/lib/privacy";
@@ -398,20 +398,14 @@ function Biggest({
 
 function ToSort({ count, onSort }: { count: number; onSort: () => void }) {
   return (
-    <Panel className="flex items-center gap-3 divide-y-0 border-amber-300/15 bg-amber-300/[0.05] p-5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-300/15 text-amber-200">
-        <Tag className="size-3.5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-13 font-medium text-white/85">
-          {count} without a category
-        </p>
-        <p className="type-caption text-white/45">
-          Sorted ones show up in where it went.
-        </p>
-      </div>
-      <SoftButton onClick={onSort}>Sort them</SoftButton>
-    </Panel>
+    <Notice
+      tone="warning"
+      icon={<Tag />}
+      title={`${count} without a category`}
+      actions={<SoftButton onClick={onSort}>Sort them</SoftButton>}
+    >
+      Sorted ones show up in where it went.
+    </Notice>
   );
 }
 

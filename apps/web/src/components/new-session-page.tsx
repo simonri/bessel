@@ -1,5 +1,11 @@
 import { glassSurface } from "@bessel/ui/lib/glass";
-import { ArrowLeft, Check, ChevronRight, Play } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Play,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { tileEvenly } from "@/components/canvas/layout-engine";
 import { MODULE_REGISTRY } from "@/components/canvas/module-registry";
@@ -22,6 +28,12 @@ import type { ClaudeConversation } from "@/components/claude-sessions/claude-ses
 import { ConversationPreview } from "@/components/claude-sessions/conversation-preview";
 import { useShowCanvas } from "@/components/claude-sessions/show-canvas-context";
 import { useOpenClaudeSession } from "@/components/claude-sessions/use-open-claude-session";
+import {
+  Notice,
+  PrimaryButton,
+  QuietButton,
+  SoftButton,
+} from "@/components/ui-kit";
 import { isDesktop } from "@/lib/environment";
 import { cn } from "@/lib/utils";
 
@@ -276,7 +288,7 @@ function ConversationOption({
           {conversation ? conversation.title : "New conversation"}
         </span>
         {running && (
-          <span className="shrink-0 rounded bg-emerald-400/15 px-1.5 py-px text-10 font-medium text-emerald-300">
+          <span className="shrink-0 rounded bg-success/15 px-1.5 py-px text-10 font-medium text-success">
             Running
           </span>
         )}
@@ -598,37 +610,25 @@ export function NewSessionPage({
       </div>
 
       {!isDesktop && (
-        <p className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-12 text-amber-200/80">
+        <Notice tone="warning" icon={<TriangleAlert />}>
           Agent widgets require the desktop app. You can still open an empty
           session here.
-        </p>
+        </Notice>
       )}
 
       <footer className="flex items-center justify-between gap-2 border-t border-white/10 pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg px-3 py-1.5 text-12 font-medium text-white/55 transition-colors hover:text-white/85"
-        >
+        <QuietButton size="default" onClick={onCancel}>
           Cancel
-        </button>
+        </QuietButton>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={skip}
-            className="rounded-lg border border-white/10 px-3.5 py-1.5 text-12 font-medium text-white/70 transition-colors hover:border-white/20 hover:text-white/90"
-          >
+          <SoftButton size="default" onClick={skip}>
             Empty session
-          </button>
-          <button
-            type="submit"
-            disabled={!isDesktop}
-            className="flex items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 py-1.5 text-12 font-medium text-white shadow-lg shadow-primary-500/20 transition-[background-color] duration-150 hover:bg-primary-400 disabled:opacity-40"
-          >
+          </SoftButton>
+          <PrimaryButton type="submit" disabled={!isDesktop}>
             <Play className="size-3 fill-current" />
             {submitLabel}
             {project && !conversation ? ` in ${project.name}` : ""}
-          </button>
+          </PrimaryButton>
         </div>
       </footer>
     </form>

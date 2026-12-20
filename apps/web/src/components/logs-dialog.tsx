@@ -103,7 +103,7 @@ export function LogsDialog({
           )}
         </div>
         {copied && (
-          <div className="border-t border-white/[0.06] px-5 py-2 text-11 text-emerald-400">
+          <div className="border-t border-white/[0.06] px-5 py-2 text-11 text-success">
             Copied to clipboard
           </div>
         )}

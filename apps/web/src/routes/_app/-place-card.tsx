@@ -24,7 +24,7 @@ export function StatusBadge({
       className={cn(
         "inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-11 font-medium",
         visited
-          ? "bg-emerald-500/10 text-emerald-400"
+          ? "bg-success/10 text-success"
           : "bg-primary-500/10 text-primary-300",
         className,
       )}

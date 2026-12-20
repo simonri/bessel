@@ -20,9 +20,9 @@ export function StatusDot({
       aria-hidden
       className={cn(
         "size-1.5 shrink-0 rounded-full transition-colors duration-300",
-        status === "working" && "animate-pulse bg-amber-400",
-        status === "waiting" && "bg-sky-400",
-        status === "free" && "bg-emerald-400",
+        status === "working" && "animate-pulse bg-warning",
+        status === "waiting" && "bg-info",
+        status === "free" && "bg-success",
         status === null && "bg-white/20",
         className,
       )}

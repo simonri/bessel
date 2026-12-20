@@ -154,6 +154,10 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-info: var(--info);
 }
 
 /* Motion tokens. Strong curves for deliberate UI motion; overriding the
@@ -225,6 +229,11 @@
   --sidebar-ring: oklch(0.708 0 0);
   --income: oklch(0.52 0.18 145);
   --expense: oklch(0.54 0.21 25);
+  /* What a message or state means. Tints come from opacity: `bg-danger/10`. */
+  --danger: oklch(0.577 0.245 27.325);
+  --warning: oklch(0.666 0.179 58.318);
+  --success: oklch(0.596 0.145 163.225);
+  --info: oklch(0.588 0.158 241.966);
 }
 
 .dark {
@@ -281,6 +290,10 @@
   /* Semantic */
   --income: oklch(0.75 0.22 145);
   --expense: oklch(0.7 0.22 25);
+  --danger: oklch(0.74 0.165 22.2);
+  --warning: oklch(0.85 0.155 87);
+  --success: oklch(0.78 0.165 163);
+  --info: oklch(0.77 0.14 232);
 }
 
 /* ── Themes ─────────────────────────────────────────────────────────────────── */

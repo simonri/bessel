@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { PrimaryButton } from "@/components/ui-kit";
 import {
   formatAmount,
   parseAmount,
@@ -497,8 +498,7 @@ function IngredientGroupCard({
             >
               Cancel
             </button>
-            <button
-              type="button"
+            <PrimaryButton
               disabled={!pasteText.trim()}
               onClick={() => {
                 const pasted = parseIngredientLines(pasteText);
@@ -507,10 +507,9 @@ function IngredientGroupCard({
                 setPasting(false);
                 setPasteText("");
               }}
-              className="flex h-8 items-center gap-1.5 rounded-lg bg-primary-500 px-3 text-12 font-medium text-white transition-colors hover:bg-primary-400 disabled:opacity-40"
             >
               Add ingredients
-            </button>
+            </PrimaryButton>
           </div>
         </div>
       ) : (
@@ -616,7 +615,7 @@ function CalloutEditor({
       className={cn(
         "flex flex-col gap-1.5 rounded-lg p-2 ring-1",
         warning
-          ? "bg-amber-400/[0.06] ring-amber-300/15"
+          ? "bg-warning/[0.06] ring-warning/15"
           : "bg-primary-500/[0.06] ring-primary-400/15",
       )}
     >
@@ -624,7 +623,7 @@ function CalloutEditor({
         <Icon
           className={cn(
             "size-3.5 shrink-0",
-            warning ? "text-amber-300" : "text-primary-300",
+            warning ? "text-warning" : "text-primary-300",
           )}
         />
         <fieldset className="flex rounded-full bg-white/[0.04] p-0.5">

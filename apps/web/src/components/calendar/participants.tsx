@@ -66,17 +66,17 @@ const BADGES: Partial<
 > = {
   accepted: {
     icon: <Check strokeWidth={4} />,
-    className: "bg-emerald-500",
+    className: "bg-success",
     label: "Going",
   },
   declined: {
     icon: <X strokeWidth={4} />,
-    className: "bg-red-500",
+    className: "bg-danger",
     label: "Declined",
   },
   tentative: {
     icon: <HelpCircle strokeWidth={3} />,
-    className: "bg-amber-500",
+    className: "bg-warning",
     label: "Maybe",
   },
 };
@@ -118,7 +118,7 @@ export function Avatar({
           role="img"
           aria-label={badge.label}
           className={cn(
-            "absolute -right-1 -bottom-0.5 flex size-2.5 items-center justify-center rounded-full text-white ring-[1.5px] ring-popover [&_svg]:size-[7px]",
+            "absolute -right-1 -bottom-0.5 flex size-2.5 items-center justify-center rounded-full text-black/80 ring-[1.5px] ring-popover [&_svg]:size-[7px]",
             badge.className,
           )}
         >
@@ -184,7 +184,7 @@ export function CopyButton({
       }}
       className={cn(rowButtonClass, className)}
     >
-      {copied ? <Check className="text-emerald-400" /> : <Copy />}
+      {copied ? <Check className="text-success" /> : <Copy />}
     </button>
   );
 }
@@ -402,7 +402,7 @@ export function ParticipantEditor({
       </ul>
       <Row icon={rows.length === 0 ? <User /> : undefined}>
         <input
-          className={cn(plainFieldClass, invalid && "text-red-300")}
+          className={cn(plainFieldClass, invalid && "text-danger")}
           placeholder="Add participant"
           aria-label="Add participant"
           aria-invalid={invalid}

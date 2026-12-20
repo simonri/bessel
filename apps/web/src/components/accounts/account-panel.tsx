@@ -39,7 +39,7 @@ import {
 } from "@/components/accounts/accounts-overview";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { displayName } from "@/components/transactions/transaction-naming";
-import { IconButton, SoftButton } from "@/components/ui-kit";
+import { IconButton, Notice, SoftButton } from "@/components/ui-kit";
 import { ACCOUNT_SUBTYPES } from "@/lib/account-constants";
 import { accountTypeLabel, problemCopy } from "@/lib/account-labels";
 import { errorDetail } from "@/lib/api-error";
@@ -194,7 +194,7 @@ function PanelBody({
         <button
           type="button"
           onClick={() => setRemoving(true)}
-          className="text-12 font-medium text-rose-300/80 transition-colors hover:text-rose-300"
+          className="text-12 font-medium text-danger/80 transition-colors hover:text-danger"
         >
           Remove account
         </button>
@@ -328,48 +328,36 @@ function ProblemBanner({ account }: { account: AccountOverview }) {
   if (!problem) return null;
   const copy = problemCopy(account, problem);
   return (
-    <div className="rounded-xl border border-amber-300/15 bg-amber-300/[0.06] p-3.5">
-      <div className="flex items-start gap-2.5">
-        <AlertTriangle
-          className="mt-0.5 size-4 shrink-0 text-amber-300/90"
-          aria-hidden
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-13 font-medium text-amber-100/90">{copy.title}</p>
-          {problem.kind === "balance_mismatch" &&
-            problem.source_balance != null && (
-              <p className="mt-0.5 type-caption text-amber-100/60">
-                {sourceName(account)} shows{" "}
-                <Amount
-                  value={problem.source_balance}
-                  currency={account.currency}
-                />
-                , Bessel shows{" "}
-                <Amount
-                  value={account.current_balance ?? 0}
-                  currency={account.currency}
-                />
-                . A transaction may be missing or still pending.
-              </p>
-            )}
-          {problem.detail && (
-            <p className="mt-0.5 type-caption text-amber-100/60">
-              {problem.detail}
-            </p>
-          )}
-        </div>
-      </div>
-      {copy.action !== "review" && (
-        <SoftButton
-          className="mt-3 w-full"
-          size="default"
-          onClick={() => run(copy.action, account)}
-          disabled={busy}
-        >
-          {copy.actionLabel}
-        </SoftButton>
-      )}
-    </div>
+    <Notice
+      tone="warning"
+      icon={<AlertTriangle />}
+      title={copy.title}
+      actions={
+        copy.action !== "review" && (
+          <SoftButton onClick={() => run(copy.action, account)} disabled={busy}>
+            {copy.actionLabel}
+          </SoftButton>
+        )
+      }
+    >
+      {problem.kind === "balance_mismatch" &&
+        problem.source_balance != null && (
+          <p className="mt-0.5">
+            {sourceName(account)} shows{" "}
+            <Amount
+              value={problem.source_balance}
+              currency={account.currency}
+            />
+            , Bessel shows{" "}
+            <Amount
+              value={account.current_balance ?? 0}
+              currency={account.currency}
+            />
+            . A transaction may be missing or still pending.
+          </p>
+        )}
+      {problem.detail && <p className="mt-0.5">{problem.detail}</p>}
+    </Notice>
   );
 }
 
@@ -416,7 +404,7 @@ function RecentTransactions({ account }: { account: AccountOverview }) {
                 sign
                 className={
                   t.direction === "credit"
-                    ? "text-13 text-emerald-300/90"
+                    ? "text-13 text-success/90"
                     : "text-13 text-white/75"
                 }
               />
@@ -498,7 +486,7 @@ function Connection({ account }: { account: AccountOverview }) {
     body = (
       <>
         <p className="flex items-center gap-1.5 text-13 text-white/80">
-          <ShieldCheck className="size-4 text-emerald-300/90" aria-hidden />
+          <ShieldCheck className="size-4 text-success/90" aria-hidden />
           Read-only access to {source.label}
         </p>
         <p className="mt-0.5 type-caption text-white/45">

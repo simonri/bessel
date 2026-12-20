@@ -109,7 +109,7 @@ export function ICloudConnectDialog({
             )}
           </form.Field>
 
-          {error && <p className="text-12 text-red-400">{error}</p>}
+          {error && <p className="text-12 text-danger">{error}</p>}
 
           <DialogFooter>
             <SoftButton onClick={() => onOpenChange(false)}>Cancel</SoftButton>

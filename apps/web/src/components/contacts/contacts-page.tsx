@@ -24,7 +24,7 @@ import {
 import { useMemo, useState } from "react";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { ConnectInSettings } from "@/components/connect-in-settings";
-import { IconButton } from "@/components/ui-kit";
+import { IconButton, PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { useLocalDay } from "@/lib/local-day";
 import { cn } from "@/lib/utils";
 import { ContactEditor } from "./contact-editor";
@@ -307,24 +307,16 @@ function ContactDetail({
 
       <footer className="flex flex-col items-center gap-2 text-11 text-white/35">
         {source?.can_edit ? (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-12 font-medium text-white/80 ring-1 ring-white/10 hover:bg-white/[0.1]"
-          >
+          <SoftButton size="default" onClick={onEdit}>
             <Pencil className="size-3.5" />
             Edit
-          </button>
+          </SoftButton>
         ) : (
           source && (
-            <button
-              type="button"
-              onClick={onAllowEditing}
-              className="flex h-8 items-center gap-1.5 rounded-full px-3.5 text-12 font-medium text-primary-300 ring-1 ring-primary-400/30 hover:bg-primary-500/10"
-            >
+            <PrimaryButton onClick={onAllowEditing}>
               <Pencil className="size-3.5" />
               Allow editing from Bessel
-            </button>
+            </PrimaryButton>
           )
         )}
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
@@ -428,18 +420,17 @@ export function ContactsPage() {
             <RefreshCw className={cn(syncing && "animate-spin")} />
           </IconButton>
           {editable && (
-            <button
-              type="button"
+            <PrimaryButton
+              square
               title="New contact"
               aria-label="New contact"
               onClick={() => {
                 setSelectedId(null);
                 setMode("new");
               }}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white transition-[background-color,transform] duration-150 hover:bg-primary-400 active:scale-95"
             >
               <Plus className="size-4" />
-            </button>
+            </PrimaryButton>
           )}
         </div>
         <p className="shrink-0 px-3.5 pb-2 text-11 text-white/35">

@@ -109,9 +109,9 @@ type StatusTone = "neutral" | "active" | "warning" | "error";
 
 const TONE_DOT: Record<StatusTone, string> = {
   neutral: "bg-white/20",
-  active: "bg-emerald-400",
-  warning: "bg-amber-400",
-  error: "bg-red-400",
+  active: "bg-success",
+  warning: "bg-warning",
+  error: "bg-danger",
 };
 
 export function StatusDot({ tone = "neutral" }: { tone?: StatusTone }) {
@@ -126,7 +126,7 @@ export function SettingsHint({ children }: { children: ReactNode }) {
 
 export function SettingsError({ children }: { children?: ReactNode }) {
   if (!children) return null;
-  return <p className="text-12 text-red-400">{children}</p>;
+  return <p className="text-12 text-danger">{children}</p>;
 }
 
 export function SettingsInstallCta({

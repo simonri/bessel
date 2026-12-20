@@ -22,16 +22,12 @@ import {
 import { rememberBoard } from "@/components/claude-sessions/session-boards";
 import { CLAUDE_SESSION_KEY } from "@/components/claude-sessions/use-open-claude-session";
 import { TerminalWidget } from "@/components/terminal-widget";
+import { PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { sshQuote, sshTerminalArgs } from "@/lib/ssh";
 import { decodeCommands } from "@/lib/widget-commands";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const PANEL_BUTTON =
-  "rounded-md border border-white/10 px-3 py-1.5 text-12 font-medium text-white/75 transition-colors hover:border-white/20 hover:text-white/95";
-const PANEL_PRIMARY_BUTTON =
-  "rounded-md bg-primary-500 px-3 py-1.5 text-12 font-medium text-white transition-colors hover:bg-primary-400";
 
 function Panel({
   title,
@@ -218,15 +214,9 @@ function BackgroundClaude() {
         detail={`Claude will be able to read, change and run files in ${folder || "your home folder"}. Only trust folders with code you know.`}
       >
         <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            className={PANEL_PRIMARY_BUTTON}
-            onClick={trustAndStart}
-          >
-            Trust and start
-          </button>
+          <PrimaryButton onClick={trustAndStart}>Trust and start</PrimaryButton>
           {trustFailed && (
-            <p className="max-w-sm text-12 text-red-300">{trustFailed}</p>
+            <p className="max-w-sm text-12 text-danger">{trustFailed}</p>
           )}
         </div>
       </Panel>
@@ -238,9 +228,8 @@ function BackgroundClaude() {
         title="This conversation is gone"
         detail="Claude Code deletes conversations that haven't been used for a while, 30 days unless you change cleanupPeriodDays in its settings. There is nothing left to resume."
       >
-        <button
-          type="button"
-          className={PANEL_BUTTON}
+        <SoftButton
+          size="default"
           onClick={() => {
             if (!entry) return;
             updateWindowData(entry.id, {
@@ -253,23 +242,22 @@ function BackgroundClaude() {
           }}
         >
           New session
-        </button>
-        <button
-          type="button"
-          className={PANEL_BUTTON}
+        </SoftButton>
+        <SoftButton
+          size="default"
           onClick={() => entry && closeWindow(entry.id)}
         >
           Close
-        </button>
+        </SoftButton>
       </Panel>
     );
   }
   if (error) {
     return (
       <Panel title="Claude didn't start" detail={error.message}>
-        <button type="button" className={PANEL_BUTTON} onClick={() => start()}>
+        <SoftButton size="default" onClick={() => start()}>
           Try again
-        </button>
+        </SoftButton>
       </Panel>
     );
   }
@@ -282,15 +270,14 @@ function BackgroundClaude() {
         title="Session not found"
         detail="It may have been removed. Start a new one here instead."
       >
-        <button
-          type="button"
-          className={PANEL_BUTTON}
+        <SoftButton
+          size="default"
           onClick={() =>
             entry && updateWindowData(entry.id, { [CLAUDE_SESSION_KEY]: "" })
           }
         >
           New session
-        </button>
+        </SoftButton>
       </Panel>
     );
   }
@@ -314,9 +301,8 @@ function BackgroundClaude() {
           .filter(Boolean)
           .join(" ")}
       >
-        <button
-          type="button"
-          className={PANEL_BUTTON}
+        <SoftButton
+          size="default"
           disabled={busy}
           onClick={() => {
             setBusy(true);
@@ -333,14 +319,13 @@ function BackgroundClaude() {
           }}
         >
           Resume
-        </button>
-        <button
-          type="button"
-          className={PANEL_BUTTON}
+        </SoftButton>
+        <SoftButton
+          size="default"
           onClick={() => entry && closeWindow(entry.id)}
         >
           Close
-        </button>
+        </SoftButton>
       </Panel>
     );
   }

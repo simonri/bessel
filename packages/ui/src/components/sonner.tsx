@@ -35,10 +35,10 @@ function Toaster(props: ToasterProps) {
       theme="dark"
       closeButton
       icons={{
-        success: <CircleCheckIcon className="text-emerald-400" />,
-        info: <InfoIcon className="text-sky-400" />,
-        warning: <TriangleAlertIcon className="text-amber-400" />,
-        error: <OctagonXIcon className="text-red-400" />,
+        success: <CircleCheckIcon className="text-success" />,
+        info: <InfoIcon className="text-info" />,
+        warning: <TriangleAlertIcon className="text-warning" />,
+        error: <OctagonXIcon className="text-danger" />,
         loading: <Loader2Icon className="animate-spin" />,
         close: <XIcon />,
       }}

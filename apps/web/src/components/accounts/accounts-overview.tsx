@@ -148,7 +148,7 @@ function Share({
         <div
           className={cn(
             "h-full rounded-full",
-            owed ? "bg-rose-400/70" : "bg-primary-500",
+            owed ? "bg-danger/70" : "bg-primary-500",
           )}
           style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
         />
@@ -169,10 +169,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
   if (problems.length === 0) {
     return (
       <Panel className="flex items-center gap-3 divide-y-0 p-5">
-        <CheckCircle2
-          className="size-5 shrink-0 text-emerald-300/90"
-          aria-hidden
-        />
+        <CheckCircle2 className="size-5 shrink-0 text-success/90" aria-hidden />
         <div>
           <p className="text-13 font-medium text-white/85">All up to date</p>
           <p className="type-caption text-white/45">
@@ -186,7 +183,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
     <Panel className="divide-y-0 p-5">
       <p className="mb-2 flex h-8 items-center gap-2 type-label text-white/55">
         Needs attention
-        <span className="rounded-full bg-amber-300/15 px-1.5 type-badge text-amber-200">
+        <span className="rounded-full bg-warning/15 px-1.5 type-badge text-warning">
           {problems.length}
         </span>
       </p>
@@ -198,7 +195,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
               <p className="truncate text-13 font-medium text-white/85">
                 {account.name}
               </p>
-              <p className="type-caption text-amber-200/80">{copy.title}</p>
+              <p className="type-caption text-warning/80">{copy.title}</p>
             </div>
             <SoftButton
               onClick={() => run(copy.action, account)}
@@ -296,14 +293,14 @@ function AccountRow({
           <span
             className={cn(
               "inline-flex shrink-0 items-center gap-1",
-              needsYou && "text-amber-200/85",
+              needsYou && "text-warning/85",
             )}
           >
             <span
               aria-hidden
               className={cn(
                 "size-1.5 rounded-full",
-                needsYou ? "bg-amber-300" : "bg-emerald-400/80",
+                needsYou ? "bg-warning" : "bg-success/80",
               )}
             />
             {needsYou ? "Needs you" : "Up to date"}

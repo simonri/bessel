@@ -29,6 +29,7 @@ import {
   TopbarPanelHeader,
 } from "@/components/canvas/topbar-panel";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import { SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
@@ -318,7 +319,7 @@ function CounterRow({
         type="button"
         title="Mark as done"
         aria-label={`Mark ${counter.name} as done`}
-        className="flex size-6 shrink-0 items-center justify-center rounded-md text-white/25 transition-colors duration-150 hover:bg-white/[0.06] hover:text-emerald-400"
+        className="flex size-6 shrink-0 items-center justify-center rounded-md text-white/25 transition-colors duration-150 hover:bg-white/[0.06] hover:text-success"
         onClick={onReset}
       >
         <CheckCircle2 className="size-3.5" />
@@ -407,14 +408,12 @@ function CounterDetailDialog({
             <p className="text-12 text-white/60">Done earlier</p>
             <div className="flex flex-wrap gap-1.5">
               {EARLIER_DAYS.map(({ days, label }) => (
-                <button
+                <SoftButton
                   key={days}
-                  type="button"
-                  className="rounded-md bg-white/[0.06] px-2 py-1 text-12 text-white/70 transition-colors hover:bg-white/[0.1] hover:text-white/90"
                   onClick={() => onDoneEarlier(daysAgo(days))}
                 >
                   {label}
-                </button>
+                </SoftButton>
               ))}
             </div>
             <form
@@ -465,7 +464,7 @@ function CounterDetailDialog({
                     <button
                       type="button"
                       title="Undo this reset"
-                      className="shrink-0 text-white/15 opacity-0 transition-[opacity,color] hover:text-amber-400 group-hover:opacity-100"
+                      className="shrink-0 text-white/15 opacity-0 transition-[opacity,color] hover:text-warning group-hover:opacity-100"
                       onClick={() => onUndo(reset.id)}
                     >
                       <RotateCcw className="size-3" />
@@ -480,7 +479,7 @@ function CounterDetailDialog({
           <div className="border-t border-white/10 pt-3">
             <button
               type="button"
-              className="flex items-center gap-1.5 text-12 text-white/50 transition-colors hover:text-red-400"
+              className="flex items-center gap-1.5 text-12 text-white/50 transition-colors hover:text-danger"
               onClick={() => setDeleteOpen(true)}
             >
               <Trash2 className="size-3" />

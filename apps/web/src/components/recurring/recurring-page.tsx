@@ -116,12 +116,7 @@ function SeriesIcon({
 
 function LateBadge() {
   return (
-    <span
-      className={cn(
-        BADGE,
-        "border-amber-500/25 bg-amber-500/10 text-amber-300",
-      )}
-    >
+    <span className={cn(BADGE, "border-warning/25 bg-warning/10 text-warning")}>
       Late
     </span>
   );

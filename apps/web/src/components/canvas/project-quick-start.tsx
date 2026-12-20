@@ -88,7 +88,7 @@ function ConversationItem({
       <DropdownMenuItem onSelect={onSelect}>
         <span className="min-w-0 flex-1 truncate">{conversation.title}</span>
         {running ? (
-          <span className="shrink-0 rounded bg-emerald-400/15 px-1.5 py-px text-10 font-medium text-emerald-300">
+          <span className="shrink-0 rounded bg-success/15 px-1.5 py-px text-10 font-medium text-success">
             Running
           </span>
         ) : (

@@ -228,7 +228,7 @@ function Body({
             onClose();
             handlers.onDelete([transaction.id]);
           }}
-          className="text-12 font-medium text-rose-300/80 transition-colors hover:text-rose-300"
+          className="text-12 font-medium text-danger/80 transition-colors hover:text-danger"
         >
           Delete transaction
         </button>

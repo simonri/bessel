@@ -98,7 +98,7 @@ function Problem({ children }: { children: string }) {
   return (
     <span
       title={children}
-      className="flex min-w-0 items-center gap-2 text-12 leading-snug text-amber-300/90"
+      className="flex min-w-0 items-center gap-2 text-12 leading-snug text-warning/90"
     >
       <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
       <span className="line-clamp-2">{children}</span>
@@ -246,7 +246,7 @@ function HyperliquidDialog({
             }}
             className="font-mono text-12"
           />
-          {error && <p className="text-12 text-rose-300">{error}</p>}
+          {error && <p className="text-12 text-danger">{error}</p>}
           <DialogFooter>
             <PrimaryButton type="submit" disabled={!input.trim()}>
               Add

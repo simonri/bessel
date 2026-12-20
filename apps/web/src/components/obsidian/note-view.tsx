@@ -21,6 +21,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { Notice, SoftButton } from "@/components/ui-kit";
 import { useNote, useReadNote, useVaultMutations } from "./hooks/use-vault";
 import type { NoteMode } from "./lib/vault-state";
 import { basenameOf, isImageRel, vaultAssetUrl } from "./lib/wikilinks";
@@ -581,24 +582,23 @@ export const NoteView = forwardRef<NoteViewHandle, NoteViewProps>(
         </div>
 
         {conflict && (
-          <div className="mx-5 mb-3 flex shrink-0 items-center gap-2 rounded-md border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-12 text-amber-200/90">
-            <TriangleAlert className="size-3.5 shrink-0" />
-            <span className="flex-1">This note changed on disk</span>
-            <button
-              type="button"
-              onClick={() => void handleReload()}
-              className="shrink-0 rounded border border-amber-400/30 px-2 py-1 text-11 transition-colors hover:bg-amber-400/15"
-            >
-              Reload
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleKeepMine()}
-              className="shrink-0 rounded border border-amber-400/30 px-2 py-1 text-11 transition-colors hover:bg-amber-400/15"
-            >
-              Keep mine
-            </button>
-          </div>
+          <Notice
+            tone="warning"
+            icon={<TriangleAlert />}
+            className="mx-5 mb-3"
+            actions={
+              <>
+                <SoftButton onClick={() => void handleReload()}>
+                  Reload
+                </SoftButton>
+                <SoftButton onClick={() => void handleKeepMine()}>
+                  Keep mine
+                </SoftButton>
+              </>
+            }
+          >
+            This note changed on disk
+          </Notice>
         )}
 
         <div ref={readingContainerRef} className="min-h-0 flex-1 overflow-auto">

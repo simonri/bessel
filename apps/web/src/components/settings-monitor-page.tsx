@@ -143,15 +143,13 @@ export function MonitorPage() {
           )}
         </SettingsSection>
         {status.needsConfig && (
-          <p className="mt-2.5 text-12 text-amber-300/80">
+          <p className="mt-2.5 text-12 text-warning/80">
             This machine isn't connected to your account yet. Reinstall to
             connect it.
           </p>
         )}
         {status.active && status.idleWarning && (
-          <p className="mt-2.5 text-12 text-amber-300/80">
-            {status.idleWarning}
-          </p>
+          <p className="mt-2.5 text-12 text-warning/80">{status.idleWarning}</p>
         )}
       </div>
 

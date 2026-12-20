@@ -77,6 +77,7 @@ import {
 } from "@/components/transactions/transaction-tags";
 import {
   EmptyState,
+  Notice,
   PageHeader,
   PeriodNav,
   placeholderKeys,
@@ -571,23 +572,25 @@ function Transactions() {
       {tagged && <TagFilterSummary tags={filters.tag ?? []} />}
 
       {reviewing && transactions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary-500/20 bg-primary-500/[0.05] px-3 py-2">
-          <span className="mr-auto text-12 text-white/60">
-            Check each one, then mark it reviewed. New imports land here.
-          </span>
-          <SoftButton
-            onClick={() =>
-              handleReview(
-                transactions.map((t) => t.id),
-                true,
-              )
-            }
-            disabled={reviewMutation.isPending}
-          >
-            <CheckCheck />
-            Mark all {transactions.length} shown as reviewed
-          </SoftButton>
-        </div>
+        <Notice
+          tone="accent"
+          actions={
+            <SoftButton
+              onClick={() =>
+                handleReview(
+                  transactions.map((t) => t.id),
+                  true,
+                )
+              }
+              disabled={reviewMutation.isPending}
+            >
+              <CheckCheck />
+              Mark all {transactions.length} shown as reviewed
+            </SoftButton>
+          }
+        >
+          Check each one, then mark it reviewed. New imports land here.
+        </Notice>
       )}
 
       {isLoading ? (
@@ -688,7 +691,7 @@ function Transactions() {
               <SoftButton
                 onClick={() => handleDeleteRows([...selected])}
                 disabled={deleteMutation.isPending}
-                className="bg-red-500/10 text-red-400 hover:bg-red-500/15 hover:text-red-300"
+                destructive
               >
                 <Trash2 />
                 Delete

@@ -44,7 +44,7 @@ export function UpcomingList({
             <span
               className={cn(
                 "w-20 shrink-0 text-12",
-                p.late ? "text-amber-300" : "text-white/45",
+                p.late ? "text-warning" : "text-white/45",
               )}
             >
               {p.late ? "Late" : dueLabel(p.date, today)}

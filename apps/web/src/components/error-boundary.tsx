@@ -1,5 +1,6 @@
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { captureException } from "@/lib/sentry";
 
 interface Props {
@@ -37,36 +38,31 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="max-w-md w-full text-center space-y-4">
             <div className="flex justify-center">
               <div className="rounded-full bg-destructive/10 p-3">
-                <AlertTriangle className="size-6 text-destructive" />
+                <AlertTriangle className="size-6 text-danger" />
               </div>
             </div>
             <div className="space-y-2">
               <h1 className="type-title">Something went wrong</h1>
-              <p className="text-13 text-muted-foreground">
+              <p className="text-13 text-white/55">
                 An unexpected error occurred. Try refreshing the page.
               </p>
             </div>
             {this.state.error && (
-              <pre className="rounded-md bg-muted p-3 text-12 text-left text-muted-foreground overflow-auto max-h-32">
+              <pre className="rounded-md bg-white/[0.04] p-3 text-12 text-left text-white/55 overflow-auto max-h-32">
                 {this.state.error.message}
               </pre>
             )}
             <div className="flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={this.handleReset}
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-13 font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
+              <PrimaryButton onClick={this.handleReset}>
                 <RotateCcw className="size-4" />
                 Try again
-              </button>
-              <button
-                type="button"
+              </PrimaryButton>
+              <SoftButton
+                size="default"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-13 font-medium hover:bg-accent transition-colors"
               >
                 Refresh page
-              </button>
+              </SoftButton>
             </div>
           </div>
         </div>

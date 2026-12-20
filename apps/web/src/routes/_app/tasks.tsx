@@ -54,6 +54,7 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { TaskSelectionProvider } from "@/components/tasks/task-selection";
 import { isDueTodayOrEarlier } from "@/components/tasks/today-groups";
 import { TodayView } from "@/components/tasks/today-view";
+import { PrimaryButton, QuietButton } from "@/components/ui-kit";
 import {
   taskMutationOptions,
   useTaskCacheHelpers,
@@ -820,23 +821,18 @@ function Tasks() {
                 : `${picked.size} ${picked.size === 1 ? "task" : "tasks"} picked`}
             </span>
             {picked.size > 0 && (
-              <button
-                type="button"
-                onClick={() => setPicked(new Set())}
-                className="shrink-0 rounded-md px-2 py-1 text-12 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80"
-              >
+              <QuietButton onClick={() => setPicked(new Set())}>
                 Clear
-              </button>
+              </QuietButton>
             )}
-            <button
-              type="button"
+            <PrimaryButton
+              size="sm"
               disabled={pickedTasks.length === 0}
               onClick={() => setSendOpen(true)}
-              className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg bg-primary-500 px-3 text-12 font-medium text-white transition-colors duration-150 hover:bg-primary-400 disabled:opacity-40"
             >
               <Send className="size-3.5" />
               Send to Claude…
-            </button>
+            </PrimaryButton>
           </div>
         )}
         {canSelect && (

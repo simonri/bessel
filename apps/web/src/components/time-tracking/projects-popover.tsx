@@ -258,7 +258,7 @@ function ProjectEditor({
           placeholder="Hourly rate"
           aria-label="Hourly rate"
           inputMode="decimal"
-          className={cn(!rateValid && "border-red-400/50")}
+          className={cn(!rateValid && "border-danger/50")}
         />
         <TextInput
           value={currency}
@@ -267,7 +267,7 @@ function ProjectEditor({
           }
           placeholder="SEK"
           aria-label="Currency"
-          className={cn("w-20 shrink-0", !currencyValid && "border-red-400/50")}
+          className={cn("w-20 shrink-0", !currencyValid && "border-danger/50")}
         />
       </div>
       <PrimaryButton

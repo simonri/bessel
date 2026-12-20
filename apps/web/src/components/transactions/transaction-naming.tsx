@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
-import { SoftButton, TextInput } from "@/components/ui-kit";
+import { Notice, SoftButton, TextInput } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 
@@ -182,11 +182,12 @@ export function NameSuggestions({
   });
   if (suggestions.length === 0) return null;
   return (
-    <section
+    <Notice
+      role="region"
       aria-label="Rename others"
-      className="rounded-xl border border-primary-500/20 bg-primary-500/[0.06] p-3.5"
+      tone="accent"
+      title={`Call these "${name}" too?`}
     >
-      <p className="text-13 text-white/80">Call these "{name}" too?</p>
       <ul className="mt-2 space-y-1.5">
         {suggestions.map((suggestion) => (
           <li key={suggestion.description} className="flex items-center gap-3">
@@ -218,7 +219,7 @@ export function NameSuggestions({
           </li>
         ))}
       </ul>
-    </section>
+    </Notice>
   );
 }
 

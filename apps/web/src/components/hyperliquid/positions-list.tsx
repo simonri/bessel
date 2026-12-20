@@ -25,7 +25,7 @@ export function LiveBadge({ live }: { live: boolean }) {
       <span
         className={cn(
           "size-1.5 rounded-full",
-          live ? "bg-emerald-300 motion-safe:animate-pulse" : "bg-white/25",
+          live ? "bg-success motion-safe:animate-pulse" : "bg-white/25",
         )}
       />
       {live ? "Live" : "Reconnecting"}
@@ -75,9 +75,7 @@ function PositionCard({
           <span
             className={cn(
               "rounded-full px-2 py-px type-badge",
-              long
-                ? "bg-emerald-300/15 text-emerald-200"
-                : "bg-rose-300/15 text-rose-200",
+              long ? "bg-success/15 text-success" : "bg-danger/15 text-danger",
             )}
           >
             {long ? "Long" : "Short"} {p.leverage}×

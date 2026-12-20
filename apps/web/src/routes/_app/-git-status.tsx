@@ -14,6 +14,8 @@ import {
   useWindowEntry,
   useWindowVisible,
 } from "@/components/canvas/window-manager";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import { Notice, SoftButton } from "@/components/ui-kit";
 import { WidgetErrorBoundary } from "@/components/widget-error-boundary";
 import { client } from "@/lib/client";
 import { CommitItem } from "./-commit-item";
@@ -408,15 +410,9 @@ export function GitStatus() {
     onError: (e) => setError(extractErrorMessage(e)),
   });
 
-  const abortMergeWithConfirm = () => {
-    if (
-      window.confirm(
-        "Abort the merge? All conflict resolutions will be discarded.",
-      )
-    ) {
-      mergeAbortMutation.mutate();
-    }
-  };
+  const [confirming, setConfirming] = useState<
+    "abort-merge" | GitFileEntry[] | null
+  >(null);
 
   const discardMutation = useMutation({
     mutationFn: (files: GitFileEntry[]) => {
@@ -437,13 +433,20 @@ export function GitStatus() {
     onError: (e) => setError(extractErrorMessage(e)),
   });
 
-  const discardWithConfirm = (files: GitFileEntry[]) => {
-    const label =
-      files.length === 1 ? `"${files[0]!.path}"` : `${files.length} files`;
-    if (window.confirm(`Discard changes to ${label}? This cannot be undone.`)) {
-      discardMutation.mutate(files);
-    }
-  };
+  const confirmation =
+    confirming === "abort-merge"
+      ? {
+          title: "Abort the merge?",
+          description: "All conflict resolutions will be discarded.",
+          confirmLabel: "Abort merge",
+          run: () => mergeAbortMutation.mutate(),
+        }
+      : confirming && {
+          title: `Discard changes to ${confirming.length === 1 ? `"${confirming[0]!.path}"` : `${confirming.length} files`}?`,
+          description: "This can't be undone.",
+          confirmLabel: "Discard",
+          run: () => discardMutation.mutate(confirming),
+        };
 
   const status = statusQuery.data;
   const changes = [...(status?.unstaged ?? []), ...(status?.untracked ?? [])];
@@ -518,13 +521,13 @@ export function GitStatus() {
             <GitBranch className="size-3" />
             <span className="max-w-[72px] truncate">{branch}</span>
             {(status.ahead ?? 0) > 0 && (
-              <span className="flex items-center gap-0.5 text-amber-400/70">
+              <span className="flex items-center gap-0.5 text-warning/70">
                 <ArrowUp className="size-2.5" />
                 {status.ahead}
               </span>
             )}
             {(status.behind ?? 0) > 0 && (
-              <span className="flex items-center gap-0.5 text-sky-400/70">
+              <span className="flex items-center gap-0.5 text-info/70">
                 <ArrowDown className="size-2.5" />
                 {status.behind}
               </span>
@@ -546,22 +549,23 @@ export function GitStatus() {
       </div>
 
       {(mergeInProgress || conflicted.length > 0) && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-amber-400/20 bg-amber-400/10 px-3 py-1.5">
-          <TriangleAlert className="size-3 shrink-0 text-amber-400/80" />
-          <span className="min-w-0 flex-1 truncate text-11 text-amber-200/80">
-            {conflicted.length > 0
-              ? `Merge conflicts in ${conflicted.length} file${conflicted.length === 1 ? "" : "s"} — resolve and stage them, then commit`
-              : "Merge in progress — commit to finish it"}
-          </span>
-          <button
-            type="button"
-            onClick={abortMergeWithConfirm}
-            disabled={mergeAbortMutation.isPending}
-            className="shrink-0 rounded border border-amber-400/30 px-1.5 py-0.5 text-10 text-amber-200/80 transition-colors hover:bg-amber-400/15 disabled:opacity-40"
-          >
-            {mergeAbortMutation.isPending ? "Aborting…" : "Abort merge"}
-          </button>
-        </div>
+        <Notice
+          flush
+          tone="warning"
+          icon={<TriangleAlert />}
+          actions={
+            <SoftButton
+              onClick={() => setConfirming("abort-merge")}
+              disabled={mergeAbortMutation.isPending}
+            >
+              {mergeAbortMutation.isPending ? "Aborting…" : "Abort merge"}
+            </SoftButton>
+          }
+        >
+          {conflicted.length > 0
+            ? `Merge conflicts in ${conflicted.length} file${conflicted.length === 1 ? "" : "s"}. Resolve and stage them, then commit.`
+            : "Merge in progress. Commit to finish it."}
+        </Notice>
       )}
 
       {unconfiguredCount > 0 && (
@@ -582,7 +586,7 @@ export function GitStatus() {
           {/* Commit area — at top, like VS Code */}
           <div className="shrink-0 space-y-1.5 border-b border-white/[0.06] p-2">
             {error && (
-              <p className="truncate text-10 text-red-400/80" title={error}>
+              <p className="truncate text-10 text-danger/80" title={error}>
                 {error}
               </p>
             )}
@@ -601,11 +605,10 @@ export function GitStatus() {
               }}
             />
             <div className="flex gap-1">
-              <button
-                type="button"
+              <SoftButton
                 onClick={() => commitMutation.mutate(commitMessage)}
                 disabled={!canCommit}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-md bg-white/[0.08] py-1.5 text-12 font-medium text-white/70 transition-colors hover:bg-white/[0.12] hover:text-white disabled:cursor-default disabled:opacity-25"
+                className="flex-1"
               >
                 <Check className="size-3" />
                 {commitMutation.isPending
@@ -613,7 +616,7 @@ export function GitStatus() {
                   : mergeInProgress
                     ? "Commit merge"
                     : "Commit"}
-              </button>
+              </SoftButton>
               <button
                 type="button"
                 onClick={() => pullMutation.mutate()}
@@ -741,7 +744,7 @@ export function GitStatus() {
                   }
                   onDiscardAll={
                     changes.length > 0
-                      ? () => discardWithConfirm(changes)
+                      ? () => setConfirming(changes)
                       : undefined
                   }
                 />
@@ -769,9 +772,7 @@ export function GitStatus() {
                           )
                         }
                         onDiscard={() =>
-                          discardWithConfirm(
-                            selectionTargets(changes, false, file),
-                          )
+                          setConfirming(selectionTargets(changes, false, file))
                         }
                       />
                     ))}
@@ -863,6 +864,19 @@ export function GitStatus() {
           )}
         </div>
       </div>
+      {confirmation && (
+        <ConfirmDeleteDialog
+          open
+          onOpenChange={(open) => !open && setConfirming(null)}
+          title={confirmation.title}
+          description={confirmation.description}
+          confirmLabel={confirmation.confirmLabel}
+          onConfirm={() => {
+            confirmation.run();
+            setConfirming(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -194,7 +194,7 @@ export function PriorityPicker({
 }
 
 const DUE_TONE = {
-  overdue: "text-red-300",
+  overdue: "text-danger",
   today: "text-primary-300",
   upcoming: "text-white/85",
 } as const;

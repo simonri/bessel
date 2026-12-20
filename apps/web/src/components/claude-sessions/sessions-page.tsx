@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import {
   EmptyState,
   IconButton,
+  Notice,
   Panel,
   SectionLabel,
   SoftButton,
@@ -258,10 +259,9 @@ export function SessionsPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       {!available && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-12 text-amber-200/80">
-          <AlertTriangle className="mt-px size-3.5 shrink-0" />
-          Couldn't run the claude CLI — is Claude Code installed and on PATH?
-        </div>
+        <Notice tone="warning" icon={<AlertTriangle />}>
+          Couldn't run the claude CLI. Is Claude Code installed and on PATH?
+        </Notice>
       )}
 
       <section>

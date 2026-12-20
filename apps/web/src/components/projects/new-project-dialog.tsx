@@ -501,7 +501,7 @@ function BrowseStep({
           </form>
         )}
         {error && (
-          <p className="px-2.5 py-2 text-13 text-amber-300/85">{error}</p>
+          <p className="px-2.5 py-2 text-13 text-warning/85">{error}</p>
         )}
         {shown.map((d) => (
           <button

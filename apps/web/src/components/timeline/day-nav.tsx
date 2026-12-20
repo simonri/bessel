@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { QuietButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 
 const ARROW =
@@ -21,13 +22,9 @@ export function DayNav({
   return (
     <div className="flex items-center gap-2">
       {onToday && (
-        <button
-          type="button"
-          onClick={onToday}
-          className="h-8 rounded-full px-3 text-12 font-medium text-primary-300 transition-colors duration-150 hover:bg-primary-500/10"
-        >
+        <QuietButton size="default" onClick={onToday}>
           Back to today
-        </button>
+        </QuietButton>
       )}
       <div className="flex h-8 items-center gap-1 rounded-full bg-white/[0.04] px-0.5 ring-1 ring-white/[0.06]">
         <button

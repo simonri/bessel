@@ -173,14 +173,14 @@ function Callout({ callout }: { callout: RecipeCallout }) {
       className={cn(
         "flex gap-2.5 rounded-xl px-3.5 py-2.5 ring-1",
         warning
-          ? "bg-amber-400/10 text-amber-100/90 ring-amber-300/15"
+          ? "bg-warning/10 text-warning/90 ring-warning/15"
           : "bg-primary-500/10 text-primary-200/90 ring-primary-400/15",
       )}
     >
       <Icon
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          warning ? "text-amber-300" : "text-primary-300",
+          warning ? "text-warning" : "text-primary-300",
         )}
       />
       <div className="min-w-0 leading-relaxed">

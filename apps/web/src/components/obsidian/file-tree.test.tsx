@@ -22,6 +22,7 @@ function entry(rel: string, kind: VaultEntry["kind"]): VaultEntry {
 function renderTree(entries: VaultEntry[]) {
   const onOpen = vi.fn();
   const onReveal = vi.fn();
+  const onTrash = vi.fn();
   const props: FileTreeProps = {
     root: "/vault",
     entries,
@@ -32,12 +33,12 @@ function renderTree(entries: VaultEntry[]) {
     onCreateNote: vi.fn(),
     onCreateFolder: vi.fn(),
     onRename: vi.fn(),
-    onTrash: vi.fn(),
+    onTrash,
     onReveal,
     onPinToCanvas: vi.fn(),
   };
   render(<FileTree {...props} />);
-  return { onOpen, onReveal };
+  return { onOpen, onReveal, onTrash };
 }
 
 describe("FileTree file opening", () => {
@@ -68,5 +69,35 @@ describe("FileTree file opening", () => {
       .filter((button) => button.textContent?.startsWith("Note "));
     expect(mountedRows.length).toBeGreaterThan(0);
     expect(mountedRows.length).toBeLessThan(100);
+  });
+});
+
+describe("FileTree trash", () => {
+  const askToTrash = async () => {
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Note" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Trash" }));
+    return screen.findByRole("alertdialog", {
+      name: 'Move "Note" to trash?',
+    });
+  };
+
+  it("trashes only after the confirm dialog", async () => {
+    const { onTrash } = renderTree([entry("Note.md", "md")]);
+
+    await askToTrash();
+    expect(onTrash).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Move to trash" }));
+
+    expect(onTrash).toHaveBeenCalledExactlyOnceWith("Note.md");
+  });
+
+  it("keeps the note on cancel", async () => {
+    const { onTrash } = renderTree([entry("Note.md", "md")]);
+
+    await askToTrash();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(onTrash).not.toHaveBeenCalled();
   });
 });

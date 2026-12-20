@@ -144,7 +144,7 @@ export function PortsDialog({
                       type="button"
                       onClick={() => setKillTarget(entry)}
                       title="Kill process"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/30 transition-colors hover:bg-red-500/10 hover:text-red-400"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/30 transition-colors hover:bg-danger/10 hover:text-danger"
                     >
                       <XCircle className="size-3.5" />
                     </button>

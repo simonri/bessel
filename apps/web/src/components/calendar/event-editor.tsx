@@ -438,7 +438,7 @@ export function EventEditor({
               href={conferenceUrl}
               target="_blank"
               rel="noreferrer noopener"
-              className={cn(plainControlClass, "text-sky-300/90")}
+              className={cn(plainControlClass, "text-info/90")}
             >
               Join video call
             </a>

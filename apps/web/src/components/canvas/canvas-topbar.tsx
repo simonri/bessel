@@ -181,7 +181,7 @@ export const CanvasTopBar = memo(function CanvasTopBar({
                 aria-label="Close Bessel"
                 className={cn(
                   TOPBAR_ICON_BUTTON,
-                  "rounded-full text-white/30 hover:bg-red-500/15 hover:text-red-300",
+                  "rounded-full text-white/30 hover:bg-danger/15 hover:text-danger",
                 )}
               >
                 <X />

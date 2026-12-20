@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { memo, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import {
   buildTree,
   filterTree,
@@ -154,72 +155,85 @@ const TreeRow = memo(function TreeRow({
     }
   };
 
-  const trashWithConfirm = () => {
-    if (
-      window.confirm(`Move "${node.name || basenameOf(node.rel)}" to trash?`)
-    ) {
-      onTrash(node.rel);
-    }
-  };
+  const [confirmingTrash, setConfirmingTrash] = useState(false);
+  const trashItem = (
+    <ContextMenuItem
+      variant="destructive"
+      onSelect={() => setConfirmingTrash(true)}
+    >
+      <Trash2 />
+      Trash
+    </ContextMenuItem>
+  );
+  const trashDialog = (
+    <ConfirmDeleteDialog
+      open={confirmingTrash}
+      onOpenChange={setConfirmingTrash}
+      title={`Move "${node.kind === "md" ? basenameOf(node.rel) : node.name}" to trash?`}
+      description="You can restore it from your computer's trash."
+      confirmLabel="Move to trash"
+      onConfirm={() => onTrash(node.rel)}
+    />
+  );
 
   if (node.kind === "dir") {
     const expanded = isExpanded(node.rel);
     return (
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <button
-            type="button"
-            onClick={() => onToggle(node.rel)}
-            style={{ paddingLeft: indent }}
-            className={cn(ROW, "text-white/60 hover:bg-white/[0.05]")}
-          >
-            <ChevronRight
-              className={cn(
-                "size-3 shrink-0 text-white/30 transition-transform",
-                expanded && "rotate-90",
-              )}
-            />
-            {expanded ? (
-              <FolderOpen className="size-3.5 shrink-0 text-white/35" />
-            ) : (
-              <Folder className="size-3.5 shrink-0 text-white/35" />
-            )}
-            {isRenaming ? (
-              <RenameInput
-                value={renameValue}
-                onChange={onRenameValueChange}
-                onCommit={onCommitRename}
-                onCancel={onCancelRename}
+      <>
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <button
+              type="button"
+              onClick={() => onToggle(node.rel)}
+              style={{ paddingLeft: indent }}
+              className={cn(ROW, "text-white/60 hover:bg-white/[0.05]")}
+            >
+              <ChevronRight
+                className={cn(
+                  "size-3 shrink-0 text-white/30 transition-transform",
+                  expanded && "rotate-90",
+                )}
               />
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{node.name}</span>
-            )}
-          </button>
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-          <ContextMenuItem onSelect={() => onCreateNote(node.rel)}>
-            <FileText />
-            New note
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => onCreateFolder(node.rel)}>
-            <FolderPlus />
-            New folder
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => onStartRename(node)}>
-            <Pencil />
-            Rename
-          </ContextMenuItem>
-          <ContextMenuItem onSelect={() => onReveal(node.rel)}>
-            <SquareArrowOutUpRight />
-            Reveal in file manager
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" onSelect={trashWithConfirm}>
-            <Trash2 />
-            Trash
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
+              {expanded ? (
+                <FolderOpen className="size-3.5 shrink-0 text-white/35" />
+              ) : (
+                <Folder className="size-3.5 shrink-0 text-white/35" />
+              )}
+              {isRenaming ? (
+                <RenameInput
+                  value={renameValue}
+                  onChange={onRenameValueChange}
+                  onCommit={onCommitRename}
+                  onCancel={onCancelRename}
+                />
+              ) : (
+                <span className="min-w-0 flex-1 truncate">{node.name}</span>
+              )}
+            </button>
+          </ContextMenuTrigger>
+          <ContextMenuContent>
+            <ContextMenuItem onSelect={() => onCreateNote(node.rel)}>
+              <FileText />
+              New note
+            </ContextMenuItem>
+            <ContextMenuItem onSelect={() => onCreateFolder(node.rel)}>
+              <FolderPlus />
+              New folder
+            </ContextMenuItem>
+            <ContextMenuItem onSelect={() => onStartRename(node)}>
+              <Pencil />
+              Rename
+            </ContextMenuItem>
+            <ContextMenuItem onSelect={() => onReveal(node.rel)}>
+              <SquareArrowOutUpRight />
+              Reveal in file manager
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            {trashItem}
+          </ContextMenuContent>
+        </ContextMenu>
+        {trashDialog}
+      </>
     );
   }
 
@@ -230,68 +244,70 @@ const TreeRow = memo(function TreeRow({
   const label = isMd ? basenameOf(node.rel) : node.name;
 
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        <button
-          type="button"
-          style={{ paddingLeft: indent + 18 }}
-          onClick={(e) => {
-            onOpen(node.rel, { newTab: e.metaKey || e.ctrlKey });
-          }}
-          className={cn(
-            ROW,
-            isActive
-              ? "bg-primary/15 text-white/90"
-              : "text-white/55 hover:bg-white/[0.05] hover:text-white/80",
+    <>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <button
+            type="button"
+            style={{ paddingLeft: indent + 18 }}
+            onClick={(e) => {
+              onOpen(node.rel, { newTab: e.metaKey || e.ctrlKey });
+            }}
+            className={cn(
+              ROW,
+              isActive
+                ? "bg-primary/15 text-white/90"
+                : "text-white/55 hover:bg-white/[0.05] hover:text-white/80",
+            )}
+          >
+            <Icon className="size-3.5 shrink-0 text-white/30" />
+            {isRenaming ? (
+              <RenameInput
+                value={renameValue}
+                onChange={onRenameValueChange}
+                onCommit={onCommitRename}
+                onCancel={onCancelRename}
+              />
+            ) : (
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+            )}
+          </button>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          {isPreviewable && (
+            <ContextMenuItem
+              onSelect={() => onOpen(node.rel, { newTab: true })}
+            >
+              <SquareArrowOutUpRight />
+              Open in new tab
+            </ContextMenuItem>
           )}
-        >
-          <Icon className="size-3.5 shrink-0 text-white/30" />
-          {isRenaming ? (
-            <RenameInput
-              value={renameValue}
-              onChange={onRenameValueChange}
-              onCommit={onCommitRename}
-              onCancel={onCancelRename}
-            />
-          ) : (
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-          )}
-        </button>
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        {isPreviewable && (
-          <ContextMenuItem onSelect={() => onOpen(node.rel, { newTab: true })}>
+          <ContextMenuItem onSelect={() => onStartRename(node)}>
+            <Pencil />
+            Rename
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => onReveal(node.rel)}>
             <SquareArrowOutUpRight />
-            Open in new tab
+            Reveal in file manager
           </ContextMenuItem>
-        )}
-        <ContextMenuItem onSelect={() => onStartRename(node)}>
-          <Pencil />
-          Rename
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => onReveal(node.rel)}>
-          <SquareArrowOutUpRight />
-          Reveal in file manager
-        </ContextMenuItem>
-        {isMd && (
-          <ContextMenuItem onSelect={() => onPinToCanvas(node.rel)}>
-            <Pin />
-            Pin to canvas
-          </ContextMenuItem>
-        )}
-        {isMd && (
-          <ContextMenuItem onSelect={copyLink}>
-            <Link2 />
-            Copy Obsidian link
-          </ContextMenuItem>
-        )}
-        <ContextMenuSeparator />
-        <ContextMenuItem variant="destructive" onSelect={trashWithConfirm}>
-          <Trash2 />
-          Trash
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+          {isMd && (
+            <ContextMenuItem onSelect={() => onPinToCanvas(node.rel)}>
+              <Pin />
+              Pin to canvas
+            </ContextMenuItem>
+          )}
+          {isMd && (
+            <ContextMenuItem onSelect={copyLink}>
+              <Link2 />
+              Copy Obsidian link
+            </ContextMenuItem>
+          )}
+          <ContextMenuSeparator />
+          {trashItem}
+        </ContextMenuContent>
+      </ContextMenu>
+      {trashDialog}
+    </>
   );
 });
 

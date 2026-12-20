@@ -120,7 +120,7 @@ function TradeRow({ trade }: { trade: TradeSchema }) {
           "flex size-8 shrink-0 items-center justify-center rounded-full",
           buy
             ? "bg-primary-500/15 text-primary-300"
-            : "bg-emerald-400/10 text-emerald-300",
+            : "bg-success/10 text-success",
         )}
       >
         <Icon className="size-3.5" />

@@ -57,7 +57,7 @@ export function AboutPage() {
             ) : status === "checking" ? (
               <span className="text-white/50">Checking…</span>
             ) : status === "up-to-date" ? (
-              <span className="text-emerald-400">Up to date</span>
+              <span className="text-success">Up to date</span>
             ) : status === "available" ? (
               <span className="text-primary-400">
                 Downloading
@@ -69,7 +69,7 @@ export function AboutPage() {
                 ready - restart to use it
               </span>
             ) : (
-              <span className="text-red-400">Could not check for updates</span>
+              <span className="text-danger">Could not check for updates</span>
             )
           }
         >

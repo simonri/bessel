@@ -272,7 +272,7 @@ export function LinkifiedText({ text }: { text: string }) {
             rel="noopener noreferrer"
             title={part.href}
             onClick={(e) => e.stopPropagation()}
-            className="text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition-colors hover:text-sky-200 hover:decoration-sky-200"
+            className="text-info underline decoration-info/40 underline-offset-2 transition-colors hover:text-info hover:decoration-info"
           >
             {shortLink(part.href)}
           </a>

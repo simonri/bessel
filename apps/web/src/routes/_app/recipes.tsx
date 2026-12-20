@@ -59,7 +59,7 @@ import {
 } from "@/components/recipes/recipe-style";
 import { RecipeTidyBanner } from "@/components/recipes/recipe-tidy-banner";
 import { useRecipeCooks } from "@/components/recipes/use-recipe-cooks";
-import { IconButton } from "@/components/ui-kit";
+import { IconButton, PrimaryButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { useLocalDay } from "@/lib/local-day";
@@ -166,14 +166,9 @@ function NewRecipeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          title="New recipe"
-          aria-label="New recipe"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-500 text-white transition-[background-color,transform] duration-150 hover:bg-primary-400 active:scale-95 data-[state=open]:bg-primary-400"
-        >
+        <PrimaryButton square title="New recipe" aria-label="New recipe">
           <Plus className="size-4" />
-        </button>
+        </PrimaryButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"

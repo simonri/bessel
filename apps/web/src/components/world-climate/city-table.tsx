@@ -109,41 +109,41 @@ const AIRBNB_ORDER: AirbnbRule["status"][] = [
 
 const AIRBNB_TONE: Record<AirbnbRule["status"], string> = {
   allowed: "text-white/60",
-  restricted: "text-amber-300",
-  banned: "text-rose-300",
+  restricted: "text-warning",
+  banned: "text-danger",
   unavailable: "text-white/40",
 };
 
 const ADVISORY_TONE: Record<AdvisoryLevel, string> = {
   1: "text-white/60",
   2: "text-white/60",
-  3: "text-amber-300",
-  4: "text-rose-300",
+  3: "text-warning",
+  4: "text-danger",
 };
 
 const VISA_ORDER: VisaEntry[] = ["free", "arrival", "eta", "evisa", "required"];
 
 const VISA_TONE: Record<VisaEntry, string> = {
-  free: "text-emerald-300",
+  free: "text-success",
   arrival: "text-white/60",
   eta: "text-white/60",
   evisa: "text-white/60",
-  required: "text-amber-300",
+  required: "text-warning",
 };
 
 const RIDES_ORDER: Rides["status"][] = ["yes", "limited", "no"];
 
 const RIDES_TONE: Record<Rides["status"], string> = {
   yes: "text-white/70",
-  limited: "text-amber-300",
-  no: "text-rose-300",
+  limited: "text-warning",
+  no: "text-danger",
 };
 
 const MALARIA_TONE: Record<MalariaRisk, string> = {
   none: "text-white/60",
   low: "text-white/60",
-  moderate: "text-amber-300",
-  high: "text-rose-300",
+  moderate: "text-warning",
+  high: "text-danger",
 };
 
 function sortValue(
@@ -364,7 +364,7 @@ export function CityTable({
                   className={cn(
                     "px-4 py-1.5 text-right",
                     p.storms[month] >= 0.2
-                      ? "text-amber-300"
+                      ? "text-warning"
                       : p.storms[month] > 0
                         ? "text-white/70"
                         : "text-white/30",
@@ -429,7 +429,7 @@ export function CityTable({
                       ? "text-white/30"
                       : Math.min(p.internet.downMbps, p.internet.upMbps * 4) <
                           50
-                        ? "text-amber-300"
+                        ? "text-warning"
                         : "text-white/70",
                   )}
                   title={
@@ -459,7 +459,7 @@ export function CityTable({
                     p.beaches === null
                       ? "text-white/30"
                       : p.beaches === 0
-                        ? "text-amber-300"
+                        ? "text-warning"
                         : "text-white/70",
                   )}
                   title={
@@ -498,7 +498,7 @@ export function CityTable({
                   className={cn(
                     "px-4 py-1.5",
                     facts.tapWater === "safe"
-                      ? "text-emerald-300"
+                      ? "text-success"
                       : facts.tapWater === "unsafe"
                         ? "text-white/60"
                         : "text-white/30",

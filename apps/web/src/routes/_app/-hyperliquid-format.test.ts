@@ -66,8 +66,8 @@ describe("hyperliquid formatting", () => {
   });
 
   it("tones PnL by sign", () => {
-    expect(pnlTone(5)).toContain("emerald");
-    expect(pnlTone(-5)).toContain("rose");
+    expect(pnlTone(5)).toBe("text-success");
+    expect(pnlTone(-5)).toBe("text-danger");
     expect(pnlTone(0)).toBe("text-white/90");
     expect(pnlTone(null)).toBe("text-white/90");
   });

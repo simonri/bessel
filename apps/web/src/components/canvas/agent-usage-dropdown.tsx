@@ -226,7 +226,7 @@ export function AgentUsageDropdown() {
                     );
                   })}
                   {stale && (
-                    <p className="text-11 text-amber-300/75">
+                    <p className="text-11 text-warning/75">
                       Last updated{" "}
                       {formatDistanceToNowStrict(new Date(lastObserved))} ago.
                       It updates while the Bessel desktop app is open.

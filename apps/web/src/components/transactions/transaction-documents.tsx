@@ -321,10 +321,7 @@ function DocumentViewer({
                 <Download aria-hidden />
                 Download
               </SoftButton>
-              <SoftButton
-                onClick={() => setConfirming(true)}
-                className="bg-red-500/10 text-red-300 hover:bg-red-500/15 hover:text-red-200"
-              >
+              <SoftButton onClick={() => setConfirming(true)} destructive>
                 <Trash2 aria-hidden />
                 Remove
               </SoftButton>

@@ -306,7 +306,7 @@ function Assurance({
 }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-300 [&_svg]:size-3.5">
+      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-success/10 text-success [&_svg]:size-3.5">
         {icon}
       </span>
       <span className="text-13 text-white/75">{children}</span>

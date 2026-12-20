@@ -3,10 +3,12 @@ import {
   CONTROL_SQUARE,
   type ControlSize,
 } from "@bessel/ui/lib/control-size";
+import { BUTTON_STYLE } from "@bessel/ui/lib/control-style";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type {
   ButtonHTMLAttributes,
   CSSProperties,
+  HTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
 } from "react";
@@ -193,7 +195,7 @@ export function IconButton({
         CONTROL_SQUARE[size],
         "flex shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-3.5",
         destructive
-          ? "hover:bg-red-500/10 hover:text-red-400"
+          ? "hover:bg-danger/10 hover:text-danger"
           : "hover:bg-white/[0.06] hover:text-white/85",
         className,
       )}
@@ -202,19 +204,27 @@ export function IconButton({
   );
 }
 
+type LabelledButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  size?: "sm" | "default";
+};
+
+const LABELLED_BUTTON =
+  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-12 font-medium outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5";
+
 export function SoftButton({
+  destructive,
   size = "sm",
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  size?: "sm" | "default";
-}) {
+}: LabelledButtonProps & { destructive?: boolean }) {
   return (
     <button
       type="button"
       className={cn(
+        LABELLED_BUTTON,
         CONTROL_HEIGHT[size],
-        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-white/[0.06] px-2.5 text-12 font-medium text-white/75 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white/90 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5",
+        "px-2.5",
+        destructive ? BUTTON_STYLE.danger : BUTTON_STYLE.soft,
         className,
       )}
       {...props}
@@ -222,24 +232,117 @@ export function SoftButton({
   );
 }
 
-export function PrimaryButton({
-  size = "default",
+/** Cancel and other ways out, beside a SoftButton or PrimaryButton. */
+export function QuietButton({
+  size = "sm",
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  size?: "sm" | "default";
-}) {
+}: LabelledButtonProps) {
   return (
     <button
       type="button"
       className={cn(
+        LABELLED_BUTTON,
         CONTROL_HEIGHT[size],
-        size === "sm" ? "rounded-md px-3" : "rounded-lg px-4",
-        "inline-flex items-center justify-center gap-1.5 border border-primary-500/25 bg-primary-500/10 text-12 font-medium text-primary-300 transition-colors duration-150 hover:border-primary-500/40 hover:bg-primary-500/[0.16] hover:text-primary-200 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5",
+        "px-2.5",
+        BUTTON_STYLE.quiet,
         className,
       )}
       {...props}
     />
+  );
+}
+
+/** The one thing to do here. `square` for an icon alone. */
+export function PrimaryButton({
+  size = "default",
+  square,
+  className,
+  ...props
+}: LabelledButtonProps & { square?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        LABELLED_BUTTON,
+        square
+          ? CONTROL_SQUARE[size]
+          : [CONTROL_HEIGHT[size], size === "sm" ? "px-3" : "px-4"],
+        BUTTON_STYLE.primary,
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+const NOTICE_TONE = {
+  info: ["border-white/[0.07] bg-white/[0.03]", "text-white/45"],
+  accent: ["border-primary-500/20 bg-primary-500/[0.07]", "text-primary-300"],
+  warning: ["border-warning/20 bg-warning/[0.07]", "text-warning"],
+  danger: ["border-danger/20 bg-danger/[0.08]", "text-danger"],
+} as const;
+
+/**
+ * Something to know, right where it matters. Only the icon and surface carry
+ * the tone; the words stay as readable as the rest.
+ */
+export function Notice({
+  tone = "info",
+  icon,
+  title,
+  actions,
+  flush,
+  className,
+  children,
+  ...props
+}: Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
+  tone?: keyof typeof NOTICE_TONE;
+  icon?: ReactNode;
+  title?: ReactNode;
+  /** Buttons, on the right while there's room. */
+  actions?: ReactNode;
+  /** A bar across the top of a widget, edge to edge. */
+  flush?: boolean;
+}) {
+  const [surface, accent] = NOTICE_TONE[tone];
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-12 text-white/65",
+        surface,
+        flush ? "shrink-0 border-b" : "rounded-lg border",
+        className,
+      )}
+      {...props}
+    >
+      <div
+        className={cn(
+          "flex min-w-40 flex-1 gap-2",
+          title ? "items-start" : "items-center",
+        )}
+      >
+        {icon && (
+          <span
+            aria-hidden
+            className={cn(
+              "flex h-4 shrink-0 items-center [&_svg]:size-3.5",
+              title && "h-5",
+              accent,
+            )}
+          >
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          {title && <p className="text-13 text-white/85">{title}</p>}
+          {children}
+        </div>
+      </div>
+      {actions && (
+        <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
+      )}
+    </div>
   );
 }
 

@@ -443,7 +443,7 @@ export function RowMenu({
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
-          className="text-red-400 focus:bg-red-500/10 focus:text-red-400"
+          className="text-danger focus:bg-danger/10 focus:text-danger"
           onClick={() => handlers.onDelete([transaction.id])}
         >
           <Trash2 className="size-4" />

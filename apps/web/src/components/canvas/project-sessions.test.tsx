@@ -266,9 +266,9 @@ describe("ProjectSessions", () => {
       screen.getByTitle("Tasks ×2 - Git").querySelector("span[aria-hidden]")!;
     expect(dot().className).toContain("bg-white/20");
     act(() => setWindowAgentStatus(first.id, "free"));
-    expect(dot().className).toContain("bg-emerald-400");
+    expect(dot().className).toContain("bg-success");
     act(() => setWindowAgentStatus(second.id, "working"));
-    expect(dot().className).toContain("bg-amber-400");
+    expect(dot().className).toContain("bg-warning");
     act(() => {
       setWindowAgentStatus(first.id, null);
       setWindowAgentStatus(second.id, null);

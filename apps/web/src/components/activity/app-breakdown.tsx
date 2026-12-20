@@ -1,6 +1,7 @@
 import type { ActivityAppSummary } from "@bessel/client";
 import { useState } from "react";
 import { pastel } from "@/components/timeline/day-ribbon";
+import { QuietButton } from "@/components/ui-kit";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import { appHue } from "./activity-insights";
 
@@ -59,13 +60,12 @@ export function AppBreakdown({
         );
       })}
       {apps.length > VISIBLE_APPS && (
-        <button
-          type="button"
+        <QuietButton
           onClick={() => setShowAll((v) => !v)}
-          className="mx-2 my-1 self-start rounded-full px-2.5 py-1 text-11 font-medium text-white/50 transition-colors hover:bg-white/[0.05] hover:text-white/80"
+          className="mx-2 my-1 self-start"
         >
           {showAll ? "Show fewer" : `Show all ${apps.length} apps`}
-        </button>
+        </QuietButton>
       )}
     </div>
   );
