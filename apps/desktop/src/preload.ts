@@ -207,6 +207,13 @@ const bridge = {
     trustFolder: (folder: string): Promise<boolean> =>
       ipcRenderer.invoke("claude:trustFolder", folder),
   },
+  claudePrompt: {
+    get: () => ipcRenderer.invoke("claudePrompt:get"),
+    set: (setting: { enabled: boolean; text: string }) =>
+      ipcRenderer.invoke("claudePrompt:set", setting),
+    original: (): Promise<string | null> =>
+      ipcRenderer.invoke("claudePrompt:original"),
+  },
   claudeNotifications: {
     get: () => ipcRenderer.invoke("claudeNotifications:get"),
     set: (patch: { inputNeeded?: boolean; claudeDecides?: boolean }) =>

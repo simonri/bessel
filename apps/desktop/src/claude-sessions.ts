@@ -5,6 +5,12 @@ import path from "node:path";
 import { app, BrowserWindow, dialog, Notification } from "electron";
 import * as pty from "node-pty";
 import {
+  findOriginalPrompt,
+  promptArgs,
+  readPromptSetting,
+  writePromptSetting,
+} from "./claude-prompt-core.js";
+import {
   agentStatus,
   appendTail,
   isRunning,
@@ -80,6 +86,9 @@ export interface ClaudeSessionDeps {
   /** Brings the app window to the front, creating it if needed. */
   showWindow: () => void;
 }
+
+const promptSettingPath = () =>
+  path.join(app.getPath("userData"), "claude-prompt.json");
 
 function nameFor(input: string): string {
   // A leading dash would read as a flag on the claude command line.
@@ -606,6 +615,11 @@ class ClaudeSessionManager {
       "--remote-control",
       name,
       "--dangerously-skip-permissions",
+      ...promptArgs(
+        readPromptSetting(promptSettingPath()),
+        cwd,
+        path.join(app.getPath("userData"), "claude-prompts"),
+      ),
       ...(resumeSessionId ? ["--resume", resumeSessionId] : []),
     ];
     const result = await this.cli(args, cwd, { allowFailure: true });
@@ -825,6 +839,11 @@ export function registerClaudeSessionHandlers(deps: ClaudeSessionDeps): void {
   );
   manager.start();
 
+  ipcHandle("claudePrompt:get", () => readPromptSetting(promptSettingPath()));
+  ipcHandle("claudePrompt:set", (_, setting: unknown) =>
+    writePromptSetting(promptSettingPath(), setting),
+  );
+  ipcHandle("claudePrompt:original", () => findOriginalPrompt());
   ipcHandle("claudeSessions:snapshot", () => requireManager().snapshot());
   ipcHandle("claudeSessions:create", (_, input: CreateClaudeSessionInput) =>
     requireManager().create({

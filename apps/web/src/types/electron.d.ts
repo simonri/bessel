@@ -24,6 +24,12 @@ export interface RemoteControlStatus {
   state: "off" | "running" | "starting" | "failed" | "untrusted";
 }
 
+export interface ClaudePromptSetting {
+  enabled: boolean;
+  /** Kept while disabled, so switching back doesn't lose it. */
+  text: string;
+}
+
 export interface PhoneNotifications {
   /** Claude's "Push when actions required". */
   inputNeeded: boolean;
@@ -245,6 +251,13 @@ declare global {
       claude: {
         /** Says yes to Claude's trust prompt for `folder`, as if it had been asked there. */
         trustFolder: (folder: string) => Promise<boolean>;
+      };
+      /** The system prompt for sessions Bessel starts; Claude's own while disabled. */
+      claudePrompt: {
+        get: () => Promise<ClaudePromptSetting>;
+        set: (setting: ClaudePromptSetting) => Promise<ClaudePromptSetting>;
+        /** Claude's current prompt, or null if no session here has recorded it. */
+        original: () => Promise<string | null>;
       };
       /** Claude's own push settings for the Claude app, in ~/.claude/settings.json. */
       claudeNotifications: {

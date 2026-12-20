@@ -11,6 +11,7 @@ import {
   StartFromPhone,
 } from "@/components/settings-claude-computer";
 import { KnownAboutYou } from "@/components/settings-claude-memory";
+import { SystemPromptSection } from "@/components/settings-claude-prompt";
 import {
   SettingsError,
   SettingsLoading,
@@ -195,6 +196,7 @@ export function ClaudePage() {
       <Connect />
       <KnownAboutYou />
       <Memory />
+      <SystemPromptSection />
       <StartFromPhone />
       <PhoneNotificationsSection />
     </div>
