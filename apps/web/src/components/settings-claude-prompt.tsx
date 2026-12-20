@@ -79,7 +79,7 @@ export function SystemPromptSection() {
         <div className="space-y-3 py-3">
           <Textarea
             aria-label="Your system prompt"
-            className="max-h-[50vh] min-h-48 resize-y font-mono text-12"
+            className="max-h-80 min-h-48 resize-y font-mono text-12"
             spellCheck={false}
             value={text}
             placeholder={

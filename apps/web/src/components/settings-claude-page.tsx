@@ -4,7 +4,7 @@ import {
 } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { Check, Copy } from "lucide-react";
+import { Check, ChevronRight, Copy } from "lucide-react";
 import { useState } from "react";
 import {
   PhoneNotificationsSection,
@@ -61,32 +61,39 @@ export function CopyButton({
 }
 
 const STEPS = [
-  "In Claude, open Settings and then Connectors.",
+  "In Claude, open Customize and then Connectors.",
   "Choose Add custom connector, name it Bessel and paste the address.",
   "Sign in with your Bessel account when Claude asks.",
 ];
 
 function Connect() {
   const address = useConnectorAddress();
+  const [showSteps, setShowSteps] = useState(false);
   const command =
-    address && `claude mcp add --transport http bessel ${address}`;
+    address && `claude mcp add --scope user --transport http bessel ${address}`;
   return (
     <SettingsSection
       title="Connect"
-      description="Claude can then read your tasks, calendar, contacts, recipes, health and money, and add tasks, recipes and events. It never deletes anything or moves money."
+      description="Claude can then see what's in Bessel, from tasks, calendar and mail to health, places and money. It can add and change tasks, goals and recipes, add events and draft emails. It never sends mail, moves money or deletes your data."
     >
       <SettingsRow
         label="Connector address"
         description={<span className="font-mono">{address ?? "…"}</span>}
       >
+        <SoftButton
+          aria-expanded={showSteps}
+          onClick={() => setShowSteps((s) => !s)}
+        >
+          How to connect
+        </SoftButton>
         <CopyButton
           text={address}
           label="Copy address"
           ariaLabel="Copy the connector address"
         />
       </SettingsRow>
-      <div className="py-3">
-        <ol className="space-y-1.5">
+      {showSteps && (
+        <ol className="space-y-1.5 py-3">
           {STEPS.map((step, i) => (
             <li key={step} className="flex gap-2.5 text-13 text-white/75">
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-11 text-white/55 tabular-nums">
@@ -96,19 +103,27 @@ function Connect() {
             </li>
           ))}
         </ol>
-      </div>
-      <SettingsRow
-        label="Claude Code"
-        description={
-          <span className="font-mono break-all">{command ?? "…"}</span>
-        }
-      >
-        <CopyButton
-          text={command}
-          label="Copy command"
-          ariaLabel="Copy the Claude Code command"
-        />
-      </SettingsRow>
+      )}
+      {showSteps && (
+        <SettingsRow
+          label="Claude Code"
+          description={
+            <>
+              Connected already if it's signed in to the same Claude account.
+              Otherwise run:
+              <span className="block break-all font-mono">
+                {command ?? "…"}
+              </span>
+            </>
+          }
+        >
+          <CopyButton
+            text={command}
+            label="Copy command"
+            ariaLabel="Copy the Claude Code command"
+          />
+        </SettingsRow>
+      )}
     </SettingsSection>
   );
 }
@@ -123,31 +138,31 @@ function Note({
   updatedAt: Date;
 }) {
   const [open, setOpen] = useState(false);
-  const long = content.split("\n").length > 6 || content.length > 480;
   return (
-    <li className="py-3">
-      <div className="flex items-baseline justify-between gap-4">
-        <h4 className="truncate font-mono text-13 text-white/85">{noteKey}</h4>
+    <li>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="group flex w-full items-center gap-2 py-3 text-left"
+      >
+        <ChevronRight
+          className={cn(
+            "size-3.5 shrink-0 text-white/40 transition-transform",
+            open && "rotate-90",
+          )}
+        />
+        <span className="min-w-0 flex-1 truncate font-mono text-13 text-white/75 transition-colors group-hover:text-white/90">
+          {noteKey}
+        </span>{" "}
         <span className="shrink-0 text-12 text-white/40">
           Updated {formatDistanceToNow(updatedAt, { addSuffix: true })}
         </span>
-      </div>
-      <p
-        className={cn(
-          "mt-1.5 whitespace-pre-wrap break-words text-12 leading-relaxed text-white/60",
-          long && !open && "line-clamp-6",
-        )}
-      >
-        {content}
-      </p>
-      {long && (
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          className="mt-1 text-12 text-white/45 transition-colors hover:text-white/80"
-        >
-          {open ? "Show less" : "Show all"}
-        </button>
+      </button>
+      {open && (
+        <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words pb-3 pl-5.5 text-12 leading-relaxed text-white/60">
+          {content}
+        </p>
       )}
     </li>
   );
@@ -189,7 +204,7 @@ function Memory() {
   );
 }
 
-/** How to connect Claude to Bessel over MCP, and what it knows about the user. */
+/** Connecting Claude to Bessel, what it knows about the user, and how it runs on this computer. */
 export function ClaudePage() {
   return (
     <div className="space-y-8">

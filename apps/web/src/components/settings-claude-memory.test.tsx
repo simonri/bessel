@@ -59,6 +59,12 @@ vi.mock("@bessel/client", async (importOriginal) => ({
 
 const { KnownAboutYou } = await import("./settings-claude-memory");
 
+const search = (value: string) =>
+  fireEvent.change(screen.getByLabelText("Search what Claude knows"), {
+    target: { value },
+  });
+const topic = (name: string) => screen.findByRole("button", { name });
+
 function mount() {
   return render(
     <QueryClientProvider
@@ -98,42 +104,74 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("KnownAboutYou", () => {
-  it("groups facts by area, alphabetically, and marks guesses", async () => {
+  it("shows only topics until one is opened, one at a time", async () => {
+    api.facts.push(fact("4", "kropp", "längd", "180 cm"));
     mount();
 
-    await screen.findByText("44 (EU)");
-    const areas = screen
-      .getAllByRole("region")
-      .map((r) => r.getAttribute("aria-label"));
-    expect(areas).toEqual(["kropp/kläder", "sömn"]);
+    const body = await topic("kropp 2");
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["kropp 2", "sömn 2"]);
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.getByText("4 facts")).toBeTruthy();
+
+    fireEvent.click(body);
+    expect(
+      screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")),
+    ).toEqual(["kropp", "kropp/kläder"]);
+
+    fireEvent.click(await topic("sömn 2"));
+    expect(screen.queryByText("44 (EU)")).toBeNull();
+    fireEvent.click(await topic("sömn 2"));
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+
+  it("shows a long list a part at a time", async () => {
+    api.facts = Array.from({ length: 45 }, (_, i) =>
+      fact(`${i}`, "mat", `rätt ${i}`, `Gillar rätt ${i}`),
+    );
+    mount();
+    await topic("mat 45");
+
+    search("gillar");
+    expect(screen.getByText("45 of 45 facts")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+    fireEvent.click(screen.getByRole("button", { name: "Show 20 more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show 5 more" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(45);
+    expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+
+    search("rätt");
+    expect(screen.getAllByRole("listitem")).toHaveLength(20);
+  });
+
+  it("marks guesses", async () => {
+    mount();
+
+    fireEvent.click(await topic("sömn 2"));
     const sleep = within(screen.getByRole("region", { name: "sömn" }));
     expect(sleep.getByText("Släckt 02:00, upp 10:15")).toBeTruthy();
     expect(sleep.getByText("Guess")).toBeTruthy();
     expect(screen.getAllByText("Guess")).toHaveLength(1);
-    expect(screen.getByText("3 facts in 2 areas")).toBeTruthy();
   });
 
   it("finds facts by every word typed, across area, attribute and statement", async () => {
     mount();
-    await screen.findByText("44 (EU)");
+    await topic("sömn 2");
 
-    fireEvent.change(screen.getByLabelText("Search what Claude knows"), {
-      target: { value: "SÖMN kväll" },
-    });
+    search("SÖMN kväll");
 
     expect(screen.queryByText("44 (EU)")).toBeNull();
     expect(screen.queryByText("Släckt 02:00, upp 10:15")).toBeNull();
     expect(screen.getByText("Kvällsmänniska")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Search what Claude knows"), {
-      target: { value: "nothing like this" },
-    });
+    search("nothing like this");
     expect(screen.getByText("Nothing matches.")).toBeTruthy();
   });
 
   it("saves a correction", async () => {
     mount();
-    await screen.findByText("44 (EU)");
+    fireEvent.click(await topic("kropp 1"));
 
     fireEvent.click(screen.getByRole("button", { name: "Correct skostorlek" }));
     fireEvent.change(
@@ -150,7 +188,7 @@ describe("KnownAboutYou", () => {
 
   it("doesn't save an unchanged correction", async () => {
     mount();
-    await screen.findByText("44 (EU)");
+    fireEvent.click(await topic("kropp 1"));
 
     fireEvent.click(screen.getByRole("button", { name: "Correct skostorlek" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -161,7 +199,7 @@ describe("KnownAboutYou", () => {
 
   it("forgets a fact only after a second click", async () => {
     mount();
-    await screen.findByText("44 (EU)");
+    fireEvent.click(await topic("kropp 1"));
 
     fireEvent.click(screen.getByRole("button", { name: "Forget skostorlek" }));
     expect(api.forgotten).toEqual([]);

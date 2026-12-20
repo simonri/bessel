@@ -7,7 +7,7 @@ import {
 } from "@bessel/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useState } from "react";
 import {
   SettingsError,
   SettingsLoading,
@@ -15,6 +15,7 @@ import {
 } from "@/components/settings-ui";
 import { IconButton, SoftButton, TextInput } from "@/components/ui-kit";
 import { client } from "@/lib/client";
+import { cn } from "@/lib/utils";
 
 function matches(fact: MemoryFactSchema, words: string[]): boolean {
   const text =
@@ -124,30 +125,91 @@ function FactRow({ fact }: { fact: MemoryFactSchema }) {
   );
 }
 
-/** Everything assistants have learned about the user, to look through and correct. */
+const PAGE_SIZE = 20;
+
+/** Facts by area, the first ones only until asked for more. */
+function FactList({ facts }: { facts: MemoryFactSchema[] }) {
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const areas = new Map<string, MemoryFactSchema[]>();
+  for (const fact of facts.slice(0, limit)) {
+    const list = areas.get(fact.area);
+    if (list) list.push(fact);
+    else areas.set(fact.area, [fact]);
+  }
+  const hidden = facts.length - limit;
+  return (
+    <div className="space-y-4">
+      {[...areas].map(([area, items]) => (
+        <section key={area} aria-label={area}>
+          <h4 className="text-12 font-medium text-white/55">{area}</h4>
+          <ul className="divide-y divide-white/[0.05]">
+            {items.map((fact) => (
+              <FactRow key={fact.id} fact={fact} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {hidden > 0 && (
+        <SoftButton onClick={() => setLimit(limit + PAGE_SIZE)}>
+          Show {Math.min(hidden, PAGE_SIZE)} more
+        </SoftButton>
+      )}
+    </div>
+  );
+}
+
+/** "kropp/kläder" belongs to "kropp". */
+const topicOf = (fact: MemoryFactSchema) =>
+  fact.area.split("/")[0]?.trim() || fact.area;
+
+const byArea = (a: MemoryFactSchema, b: MemoryFactSchema) =>
+  a.area.localeCompare(b.area);
+
+function Topics({ facts }: { facts: MemoryFactSchema[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const topics = new Map<string, MemoryFactSchema[]>();
+  for (const fact of [...facts].sort(byArea)) {
+    const list = topics.get(topicOf(fact));
+    if (list) list.push(fact);
+    else topics.set(topicOf(fact), [fact]);
+  }
+  const shown = open === null ? undefined : topics.get(open);
+  return (
+    <>
+      <div className="flex flex-wrap gap-1.5">
+        {[...topics].map(([topic, items]) => (
+          <SoftButton
+            key={topic}
+            aria-expanded={topic === open}
+            className={cn(topic === open && "bg-white/[0.14] text-white/90")}
+            onClick={() => setOpen(topic === open ? null : topic)}
+          >
+            {topic}{" "}
+            <span className="text-white/40 tabular-nums">{items.length}</span>
+          </SoftButton>
+        ))}
+      </div>
+      {shown && <FactList key={open} facts={shown} />}
+    </>
+  );
+}
+
+/** What assistants have learned about the user: search it or open a topic, and correct it. */
 export function KnownAboutYou() {
   const { data, isLoading, isError } = useQuery(
     listMemoryFactsOptions({ client }),
   );
   const [query, setQuery] = useState("");
   const facts = data?.facts ?? [];
-  const areas = useMemo(() => {
-    const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const byArea = new Map<string, MemoryFactSchema[]>();
-    for (const fact of facts) {
-      if (!matches(fact, words)) continue;
-      const list = byArea.get(fact.area);
-      if (list) list.push(fact);
-      else byArea.set(fact.area, [fact]);
-    }
-    return [...byArea.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [facts, query]);
-  const areaCount = new Set(facts.map((fact) => fact.area)).size;
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const found = words.length
+    ? facts.filter((fact) => matches(fact, words)).sort(byArea)
+    : null;
 
   return (
     <SettingsSection
       title="What Claude knows about you"
-      description="What the morning and evening reports, and any Claude chat, have learned. Correct anything that's wrong, and Claude takes your word over its own guesses."
+      description="Learned from your reports and chats. Search or pick a topic to read it, and correct anything that's wrong: your word counts over Claude's guesses."
     >
       {isLoading ? (
         <SettingsLoading />
@@ -166,21 +228,14 @@ export function KnownAboutYou() {
               className="max-w-64"
             />
             <span className="text-12 text-white/40 tabular-nums">
-              {facts.length} {facts.length === 1 ? "fact" : "facts"} in{" "}
-              {areaCount} {areaCount === 1 ? "area" : "areas"}
+              {found && `${found.length} of `}
+              {facts.length} {facts.length === 1 ? "fact" : "facts"}
             </span>
           </div>
-          {areas.length ? (
-            areas.map(([area, items]) => (
-              <section key={area} aria-label={area}>
-                <h4 className="text-12 font-medium text-white/55">{area}</h4>
-                <ul className="divide-y divide-white/[0.05]">
-                  {items.map((fact) => (
-                    <FactRow key={fact.id} fact={fact} />
-                  ))}
-                </ul>
-              </section>
-            ))
+          {!found ? (
+            <Topics facts={facts} />
+          ) : found.length ? (
+            <FactList key={words.join(" ")} facts={found} />
           ) : (
             <p className="text-13 text-white/45">Nothing matches.</p>
           )}

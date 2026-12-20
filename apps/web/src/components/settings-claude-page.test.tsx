@@ -90,16 +90,19 @@ describe("ClaudePage connect", () => {
     mount();
     await screen.findByText("https://api.example.com/mcp");
 
+    fireEvent.click(screen.getByRole("button", { name: "How to connect" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Copy the Claude Code command" }),
     );
     expect(writeText).toHaveBeenCalledWith(
-      "claude mcp add --transport http bessel https://api.example.com/mcp",
+      "claude mcp add --scope user --transport http bessel https://api.example.com/mcp",
     );
   });
 
   it("walks through adding the connector in Claude", () => {
     mount();
+    expect(screen.queryByRole("listitem")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "How to connect" }));
 
     const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(steps[0]).toContain("Connectors");
@@ -109,7 +112,7 @@ describe("ClaudePage connect", () => {
 });
 
 describe("ClaudePage memory", () => {
-  it("lists each note with its key and content, in the order the API gives", async () => {
+  it("lists the notes in the order the API gives, each opened on its own", async () => {
     api.notes = [
       {
         key: "morgonrapport",
@@ -124,34 +127,23 @@ describe("ClaudePage memory", () => {
     ];
     mount();
 
-    await screen.findByText("morgonrapport");
-    const keys = screen
-      .getAllByRole("heading", { level: 4 })
-      .map((h) => h.textContent);
-    expect(keys).toEqual(["morgonrapport", "kvallsrapport"]);
+    const morning = await screen.findByRole("button", {
+      name: "morgonrapport Updated about 1 hour ago",
+    });
+    const evening = screen.getByRole("button", {
+      name: "kvallsrapport Updated 2 days ago",
+    });
+    expect(
+      morning.compareDocumentPosition(evening) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByText(/Nej tack: Fars dag/)).toBeNull();
+
+    fireEvent.click(morning);
     expect(screen.getByText(/Nej tack: Fars dag/)).toBeTruthy();
-    expect(screen.getByText("Updated about 1 hour ago")).toBeTruthy();
-    expect(screen.getByText("Updated 2 days ago")).toBeTruthy();
-  });
-
-  it("folds a long note until asked to show all of it", async () => {
-    api.notes = [
-      {
-        key: "morgonrapport",
-        content: Array.from({ length: 10 }, (_, i) => `rad ${i}`).join("\n"),
-        updated_at: new Date(),
-      },
-      { key: "kort", content: "kort", updated_at: new Date() },
-    ];
-    mount();
-
-    const body = (await screen.findByText(/rad 9/)) as HTMLElement;
-    expect(body.className).toContain("line-clamp-6");
-    expect(screen.getAllByRole("button", { name: "Show all" })).toHaveLength(1);
-
-    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
-    expect(body.className).not.toContain("line-clamp-6");
-    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+    expect(screen.queryByText("Gym: 3 dagar")).toBeNull();
+    fireEvent.click(morning);
+    expect(screen.queryByText(/Nej tack: Fars dag/)).toBeNull();
   });
 
   it("says when there's nothing yet", async () => {
