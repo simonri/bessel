@@ -31,6 +31,8 @@ export interface StoredClaudeSession {
   remoteUrl?: string;
   /** Earlier ids of this conversation: resuming continues it under a new one. */
   previousSessionIds?: string[];
+  /** The session id known to hold a conversation, to notice if Claude deletes it. */
+  conversedId?: string;
 }
 
 /**
@@ -62,6 +64,8 @@ export interface ClaudeSessionView {
   remoteUrl: string | null;
   /** Every id this conversation has had, current one first. */
   conversationIds: string[];
+  /** Claude has deleted the conversation, so there is nothing to resume. */
+  conversationLost: boolean;
 }
 
 /** A session running on this machine that Bessel didn't start. */
@@ -116,4 +120,23 @@ export interface CreateClaudeSessionInput {
   resumeSessionId?: string;
 }
 
+/** One tool or message as it was sent. */
+export interface ClaudeRequestPart {
+  title: string;
+  text: string;
+}
+
+/** Everything Claude Code last sent to Claude in a conversation. */
+export interface ClaudeRequest {
+  at: number;
+  model: string | null;
+  system: string;
+  tools: ClaudeRequestPart[];
+  /** What Claude Code added, such as CLAUDE.md, and the messages recorded with it. */
+  messages: ClaudeRequestPart[];
+  /** How many more messages went along: the chat's own, recorded elsewhere. */
+  otherMessages: number;
+}
+
 export const UNTRUSTED_WORKSPACE_ERROR = "CLAUDE_UNTRUSTED_WORKSPACE";
+export const CONVERSATION_LOST_ERROR = "CLAUDE_CONVERSATION_LOST";

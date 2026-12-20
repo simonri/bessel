@@ -199,6 +199,24 @@ export function sessionContinuing(
   );
 }
 
+/**
+ * Whether the session had a conversation that Claude has since deleted, which
+ * it does with those unused for `cleanupPeriodDays` (30 by default). Claude
+ * starts such a session over empty without a word.
+ */
+export function conversationLost(
+  session: StoredClaudeSession,
+  hasConversation: (cwd: string, sessionId: string) => boolean,
+): boolean {
+  const { sessionId, conversedId, previousSessionIds } = session;
+  return (
+    // A resumed session can keep its id, and is only resumed with a transcript.
+    (conversedId === sessionId ||
+      previousSessionIds?.includes(sessionId) === true) &&
+    !hasConversation(session.cwd, sessionId)
+  );
+}
+
 /** Ended sessions are kept around to be resumed, but not forever. */
 export function pruneEnded(
   sessions: readonly StoredClaudeSession[],
@@ -252,7 +270,7 @@ export function projectTranscriptDirs(
   ];
 }
 
-function findTranscript(cwd: string, sessionId: string): string | null {
+export function findTranscript(cwd: string, sessionId: string): string | null {
   for (const { dir } of projectTranscriptDirs(cwd)) {
     const file = path.join(dir, `${sessionId}.jsonl`);
     if (fs.existsSync(file)) return file;

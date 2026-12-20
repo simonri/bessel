@@ -21,6 +21,7 @@ import {
 import { useProjects } from "@/hooks/use-projects";
 import {
   claudeSessionsApi,
+  isConversationLostError,
   isLive,
   STATUS_LABEL,
   toAgentStatus,
@@ -149,7 +150,9 @@ function SessionRow({
                   .then(onOpen)
                   .catch((err: unknown) =>
                     toast.error(
-                      errorMessage(err, "Couldn't resume the session"),
+                      isConversationLostError(err)
+                        ? "Claude Code has deleted this conversation, so it can't be resumed"
+                        : errorMessage(err, "Couldn't resume the session"),
                     ),
                   )
               }

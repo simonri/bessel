@@ -10,9 +10,12 @@ import {
   readPromptSetting,
   writePromptSetting,
 } from "./claude-prompt-core.js";
+import { readLastRequest } from "./claude-request-core.js";
 import {
   agentStatus,
   appendTail,
+  conversationLost,
+  findTranscript,
   isRunning,
   isSessionId,
   isUntrustedWorkspaceError,
@@ -32,9 +35,11 @@ import {
   type ClaudeAgentEntry,
   type ClaudeConversation,
   type ClaudeConversationPreview,
+  type ClaudeRequest,
   type ClaudeSessionStatus,
   type ClaudeSessionsSnapshot,
   type ClaudeSessionView,
+  CONVERSATION_LOST_ERROR,
   type CreateClaudeSessionInput,
   type ExternalClaudeSession,
   type StoredClaudeSession,
@@ -179,15 +184,15 @@ class ClaudeSessionManager {
       );
       if (known) return this.resume(known.key);
     }
-    const resume =
-      resumeId && transcriptExists(cwd, resumeId) ? resumeId : undefined;
+    if (resumeId && !transcriptExists(cwd, resumeId))
+      throw new Error(CONVERSATION_LOST_ERROR);
     // Held until the session is stored: windows opened together all create
     // at once, and must not all pick the same free name.
     const name = this.uniqueName(nameFor(input.name));
     this.reservedNames.add(name);
     let started: { bgId: string; sessionId: string };
     try {
-      started = await this.startBackground(cwd, name, resume);
+      started = await this.startBackground(cwd, name, resumeId);
     } finally {
       this.reservedNames.delete(name);
     }
@@ -199,7 +204,7 @@ class ClaudeSessionManager {
       name,
       cwd,
       ...(input.projectId ? { projectId: input.projectId } : {}),
-      ...(resume ? { previousSessionIds: [resume] } : {}),
+      ...(resumeId ? { previousSessionIds: [resumeId] } : {}),
       createdAt: Date.now(),
     };
     this.store.sessions.push(session);
@@ -246,6 +251,8 @@ class ClaudeSessionManager {
     session: StoredClaudeSession,
     status: ClaudeSessionStatus,
   ): Promise<void> {
+    if (!isRunning(status) && this.lost(session))
+      throw new Error(CONVERSATION_LOST_ERROR);
     // Claude may have dropped a stopped session since the last poll.
     const respawned =
       status === "stopped" &&
@@ -484,7 +491,12 @@ class ClaudeSessionManager {
     for (const action of actions) {
       const session = this.store.sessions.find((s) => s.key === action.key);
       if (!session) continue;
-      if (action.kind === "end") {
+      const lost = action.kind !== "end" && this.lost(session);
+      if (lost)
+        this.deps.log(
+          `claude session not restarted, its conversation is gone key=${session.key}`,
+        );
+      if (action.kind === "end" || lost) {
         // Ended from the session itself (/exit) or elsewhere; drop Claude's
         // stopped entry so `claude agents` doesn't fill up with them.
         if (agentStatus(byId.get(session.bgId)) === "stopped")
@@ -515,6 +527,13 @@ class ClaudeSessionManager {
       const agent = byId.get(session.bgId);
       if (agent && agent.sessionId !== session.sessionId) {
         session.sessionId = agent.sessionId;
+        changed = true;
+      }
+      if (
+        session.conversedId !== session.sessionId &&
+        this.hasConversation(session.cwd, session.sessionId)
+      ) {
+        session.conversedId = session.sessionId;
         changed = true;
       }
     }
@@ -750,6 +769,18 @@ class ClaudeSessionManager {
     return has;
   }
 
+  // Asks the disk each time: Claude may delete it while Bessel runs.
+  private lost(session: StoredClaudeSession): boolean {
+    return conversationLost(session, transcriptHasConversation);
+  }
+
+  /** What was last sent to Claude in the session, or null if nothing was yet. */
+  async lastRequest(key: string): Promise<ClaudeRequest | null> {
+    const session = this.require(key);
+    const file = findTranscript(session.cwd, session.sessionId);
+    return file ? readLastRequest(file) : null;
+  }
+
   private status(session: StoredClaudeSession): ClaudeSessionStatus {
     const agent = this.agentFor(session);
     return sessionStatus(session, agent, {
@@ -763,6 +794,7 @@ class ClaudeSessionManager {
   }
 
   private view(session: StoredClaudeSession): ClaudeSessionView {
+    const status = this.status(session);
     return {
       key: session.key,
       bgId: session.bgId,
@@ -772,12 +804,15 @@ class ClaudeSessionManager {
       projectId: session.projectId ?? null,
       createdAt: session.createdAt,
       endedAt: session.endedAt ?? null,
-      status: this.status(session),
+      status,
       remoteUrl: session.remoteUrl ?? null,
       conversationIds: [
         session.sessionId,
         ...(session.previousSessionIds ?? []),
       ].filter(Boolean),
+      conversationLost:
+        (status === "ended" || status === "stopped" || status === "missing") &&
+        this.lost(session),
     };
   }
 
@@ -880,6 +915,9 @@ export function registerClaudeSessionHandlers(deps: ClaudeSessionDeps): void {
   );
   ipcHandle("claudeSessions:remoteUrl", (_, key: string) =>
     requireManager().remoteUrl(key),
+  );
+  ipcHandle("claudeSessions:lastRequest", (_, key: string) =>
+    requireManager().lastRequest(key),
   );
   ipcHandle("claudeSessions:conversations", (_, cwd: string) =>
     requireManager().conversations(cwd),

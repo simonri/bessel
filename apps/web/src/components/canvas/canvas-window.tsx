@@ -22,6 +22,7 @@ import {
   MoreHorizontal,
   Pencil,
   Power,
+  ScrollText,
   Smartphone,
   X,
 } from "lucide-react";
@@ -37,6 +38,7 @@ import {
   isLive,
   useClaudeSession,
 } from "@/components/claude-sessions/claude-sessions-store";
+import { LastRequestDialog } from "@/components/claude-sessions/last-request-dialog";
 import { RemoteLinkPopover } from "@/components/claude-sessions/remote-link-popover";
 import { SessionName } from "@/components/claude-sessions/session-name";
 import {
@@ -206,6 +208,42 @@ function RemoteLinkButton({ entry }: { entry: WindowEntry }) {
         <Smartphone className="size-3" />
       </Button>
     </RemoteLinkPopover>
+  );
+}
+
+// What Claude Code sends is mostly out of sight in the terminal: its own
+// instructions, the tools and files like CLAUDE.md.
+function LastRequestButton({ entry }: { entry: WindowEntry }) {
+  const [open, setOpen] = useState(false);
+  const session = useClaudeSession(
+    entry.data?.[CLAUDE_SESSION_KEY] || undefined,
+  );
+  if (!session || !window.electron?.claudeSessions.lastRequest) return null;
+  return (
+    // Presses in the dialog bubble here too, and the title bar would take them
+    // as dragging or closing the window.
+    <span
+      className="contents"
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      <Button
+        variant="ghost"
+        size="iconSm"
+        shape="pill"
+        onClick={() => setOpen(true)}
+        title="Show the prompt sent to Claude"
+        className="text-white/40 hover:bg-white/10 hover:text-white/80"
+      >
+        <ScrollText className="size-3" />
+      </Button>
+      <LastRequestDialog
+        sessionKey={session.key}
+        open={open}
+        onClose={() => setOpen(false)}
+      />
+    </span>
   );
 }
 
@@ -413,7 +451,12 @@ export const CanvasWindow = memo(function CanvasWindow({
         {moduleSupportsProject(entry.module) && (
           <ProjectSwitcher entry={entry} />
         )}
-        {entry.module === "claudeCode" && <RemoteLinkButton entry={entry} />}
+        {entry.module === "claudeCode" && (
+          <>
+            <LastRequestButton entry={entry} />
+            <RemoteLinkButton entry={entry} />
+          </>
+        )}
         <WindowMenu
           entry={entry}
           onRename={claudeSession ? () => setRenaming(true) : undefined}

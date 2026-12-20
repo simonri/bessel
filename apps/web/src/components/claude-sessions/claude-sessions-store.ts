@@ -4,6 +4,7 @@ import {
   type ClaudeSessionStatus,
   type ClaudeSessionsSnapshot,
   type ClaudeSessionView,
+  CONVERSATION_LOST_ERROR,
   UNTRUSTED_WORKSPACE_ERROR,
 } from "./claude-sessions-types";
 
@@ -77,6 +78,12 @@ export function claudeSessionsApi() {
 export function isUntrustedWorkspaceError(error: unknown): boolean {
   return (
     error instanceof Error && error.message.includes(UNTRUSTED_WORKSPACE_ERROR)
+  );
+}
+
+export function isConversationLostError(error: unknown): boolean {
+  return (
+    error instanceof Error && error.message.includes(CONVERSATION_LOST_ERROR)
   );
 }
 

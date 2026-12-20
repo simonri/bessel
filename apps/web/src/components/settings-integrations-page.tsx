@@ -46,13 +46,11 @@ import {
 } from "@/components/calendar/use-calendar-data";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { useContactSources } from "@/components/contacts/use-contacts";
+import { CopyButton } from "@/components/copy-button";
 import { IntegrationIcon } from "@/components/integration-icons";
 import { useOpenPage } from "@/components/open-page-context";
 import type { PageKey } from "@/components/pages";
-import {
-  CopyButton,
-  useConnectorAddress,
-} from "@/components/settings-claude-page";
+import { useConnectorAddress } from "@/components/settings-claude-page";
 import {
   useCloseSettings,
   useOpenSettings,

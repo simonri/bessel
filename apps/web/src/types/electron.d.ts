@@ -1,6 +1,7 @@
 import type {
   ClaudeConversation,
   ClaudeConversationPreview,
+  ClaudeRequest,
   ClaudeSessionsSnapshot,
   ClaudeSessionView,
   CreateClaudeSessionInput,
@@ -216,6 +217,8 @@ declare global {
         remove: (key: string) => Promise<void>;
         adopt: (bgId: string, projectId?: string) => Promise<ClaudeSessionView>;
         remoteUrl: (key: string) => Promise<string | null>;
+        /** Everything last sent to Claude in the session. */
+        lastRequest: (key: string) => Promise<ClaudeRequest | null>;
         conversations: (cwd: string) => Promise<ClaudeConversation[]>;
         conversationPreview: (
           cwd: string,

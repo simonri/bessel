@@ -108,6 +108,7 @@ function claudeSession(
     status: "working",
     remoteUrl: null,
     conversationIds: [],
+    conversationLost: false,
     ...overrides,
   };
 }

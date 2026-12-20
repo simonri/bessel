@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   agentStatus,
   appendTail,
+  conversationLost,
   isSessionId,
   listConversations,
   parseAgents,
@@ -139,6 +140,30 @@ describe("CLI output parsing", () => {
     [agent({ state: "done" }), "idle"],
   ] as const)("maps %o to %s", (entry, status) => {
     expect(agentStatus(entry)).toBe(status);
+  });
+});
+
+describe("conversationLost", () => {
+  const gone = () => false;
+
+  it("notices that Claude deleted a conversation", () => {
+    const { sessionId } = stored();
+    const known = stored({ conversedId: sessionId });
+    expect(conversationLost(known, gone)).toBe(true);
+    expect(conversationLost(known, () => true)).toBe(false);
+    expect(
+      conversationLost(stored({ previousSessionIds: [sessionId] }), gone),
+    ).toBe(true);
+  });
+
+  it("isn't so for a session nothing was said in yet", () => {
+    expect(conversationLost(stored(), gone)).toBe(false);
+    expect(
+      conversationLost(
+        stored({ conversedId: "earlier", previousSessionIds: ["earlier"] }),
+        gone,
+      ),
+    ).toBe(false);
   });
 });
 

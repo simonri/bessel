@@ -8,6 +8,7 @@ import type {
 import type {
   ClaudeConversation,
   ClaudeConversationPreview,
+  ClaudeRequest,
   ClaudeSessionsSnapshot,
   ClaudeSessionView,
   CreateClaudeSessionInput,
@@ -174,6 +175,8 @@ const bridge = {
       ipcRenderer.invoke("claudeSessions:adopt", bgId, projectId),
     remoteUrl: (key: string): Promise<string | null> =>
       ipcRenderer.invoke("claudeSessions:remoteUrl", key),
+    lastRequest: (key: string): Promise<ClaudeRequest | null> =>
+      ipcRenderer.invoke("claudeSessions:lastRequest", key),
     conversations: (cwd: string): Promise<ClaudeConversation[]> =>
       ipcRenderer.invoke("claudeSessions:conversations", cwd),
     conversationPreview: (

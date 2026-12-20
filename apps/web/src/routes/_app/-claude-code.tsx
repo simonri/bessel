@@ -8,6 +8,7 @@ import {
 } from "@/components/canvas/window-manager";
 import {
   claudeSessionsApi,
+  isConversationLostError,
   isRunning,
   isUntrustedWorkspaceError,
   toAgentStatus,
@@ -59,7 +60,7 @@ function Starting({ label }: { label: string }) {
   );
 }
 
-type StartError = { untrusted: boolean; message: string };
+type StartError = { untrusted: boolean; lost?: boolean; message: string };
 
 // SSH projects keep the old foreground behaviour: a background session must
 // run on the remote host itself, which this doesn't manage.
@@ -138,7 +139,7 @@ function BackgroundClaude() {
   const [startedHere, setStartedHere] = useState(false);
   const creating = useRef(false);
 
-  const start = () => {
+  const start = (resumeId = entry?.data?.claudeSessionId) => {
     if (!entry || creating.current) return;
     creating.current = true;
     setError(null);
@@ -151,7 +152,7 @@ function BackgroundClaude() {
         projectId,
         // Windows from before background sessions carry a conversation id;
         // continue that conversation rather than starting over.
-        resumeSessionId: entry.data?.claudeSessionId || undefined,
+        resumeSessionId: resumeId || undefined,
       })
       .then((view) => {
         setStartedHere(true);
@@ -164,6 +165,7 @@ function BackgroundClaude() {
       .catch((err: unknown) =>
         setError({
           untrusted: isUntrustedWorkspaceError(err),
+          lost: isConversationLostError(err),
           message: err instanceof Error ? err.message : String(err),
         }),
       )
@@ -226,10 +228,42 @@ function BackgroundClaude() {
       </Panel>
     );
   }
+  if (error?.lost || session?.conversationLost) {
+    return (
+      <Panel
+        title="This conversation is gone"
+        detail="Claude Code deletes conversations that haven't been used for a while, 30 days unless you change cleanupPeriodDays in its settings. There is nothing left to resume."
+      >
+        <button
+          type="button"
+          className={PANEL_BUTTON}
+          onClick={() => {
+            if (!entry) return;
+            updateWindowData(entry.id, {
+              [CLAUDE_SESSION_KEY]: "",
+              claudeSessionId: "",
+            });
+            // Without a session to let go of, nothing else starts a new one.
+            if (sessionKey) setError(null);
+            else start("");
+          }}
+        >
+          New session
+        </button>
+        <button
+          type="button"
+          className={PANEL_BUTTON}
+          onClick={() => entry && closeWindow(entry.id)}
+        >
+          Close
+        </button>
+      </Panel>
+    );
+  }
   if (error) {
     return (
       <Panel title="Claude didn't start" detail={error.message}>
-        <button type="button" className={PANEL_BUTTON} onClick={start}>
+        <button type="button" className={PANEL_BUTTON} onClick={() => start()}>
           Try again
         </button>
       </Panel>
@@ -284,6 +318,7 @@ function BackgroundClaude() {
               .catch((err: unknown) =>
                 setError({
                   untrusted: isUntrustedWorkspaceError(err),
+                  lost: isConversationLostError(err),
                   message: err instanceof Error ? err.message : String(err),
                 }),
               )

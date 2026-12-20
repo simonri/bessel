@@ -50,6 +50,7 @@ function session(overrides: Partial<ClaudeSessionView>): ClaudeSessionView {
     status: "working",
     remoteUrl: null,
     conversationIds: [],
+    conversationLost: false,
     ...overrides,
   };
 }

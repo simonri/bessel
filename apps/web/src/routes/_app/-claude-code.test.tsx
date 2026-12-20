@@ -9,10 +9,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const UNTRUSTED = "Workspace not trusted";
+const LOST = "Conversation lost";
 
 const state = vi.hoisted(() => ({
   create: vi.fn(),
   trustFolder: vi.fn(),
+  resume: vi.fn(),
+  session: undefined as object | undefined,
   windowData: {} as Record<string, string>,
   terminalArgs: [] as string[],
 }));
@@ -24,20 +27,26 @@ vi.mock("@/components/canvas/window-manager", () => ({
     data: state.windowData,
   }),
   useWindowActions: () => ({
-    updateWindowData: (_id: string, data: Record<string, string>) =>
-      Object.assign(state.windowData, data),
+    updateWindowData: (_id: string, data: Record<string, string>) => {
+      state.windowData = { ...state.windowData, ...data };
+    },
     closeWindow: vi.fn(),
   }),
   useWindowStatus: () => null,
   useWorkspaceMeta: () => ({ workspaces: [{ id: "ws1", projectId: "p1" }] }),
 }));
 vi.mock("@/components/claude-sessions/claude-sessions-store", () => ({
-  claudeSessionsApi: () => ({ create: state.create }),
+  claudeSessionsApi: () => ({
+    create: state.create,
+    resume: state.resume,
+  }),
+  isConversationLostError: (err: unknown) =>
+    err instanceof Error && err.message.includes(LOST),
   isRunning: () => false,
   isUntrustedWorkspaceError: (err: unknown) =>
     err instanceof Error && err.message.includes(UNTRUSTED),
   toAgentStatus: () => null,
-  useClaudeSession: () => undefined,
+  useClaudeSession: (key?: string) => (key ? state.session : undefined),
   useClaudeSessionsLoaded: () => true,
 }));
 vi.mock("@/components/terminal-widget", () => ({
@@ -51,7 +60,9 @@ const { ClaudeCode } = await import("./-claude-code");
 
 beforeEach(() => {
   state.windowData = { projectPath: "/home/me/app", projectName: "app" };
+  state.session = undefined;
   state.create.mockReset();
+  state.resume.mockReset();
   state.trustFolder.mockReset();
   state.create.mockRejectedValue(new Error(UNTRUSTED));
   Object.defineProperty(window, "electron", {
@@ -120,6 +131,52 @@ describe("Claude window", () => {
     render(<ClaudeCode />);
 
     await waitFor(() => expect(lastBoardOf("k9")).toBe("ws1"));
+  });
+});
+
+describe("A conversation Claude has deleted", () => {
+  const ended = { key: "k9", status: "ended", conversationLost: false };
+
+  it("is said to be gone, with no Resume, and a new session on request", async () => {
+    state.windowData.claudeSessionKey = "k9";
+    state.session = { ...ended, conversationLost: true };
+    const { rerender } = render(<ClaudeCode />);
+
+    expect(screen.getByText("This conversation is gone")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+    expect(state.create).not.toHaveBeenCalled();
+
+    state.create.mockResolvedValue({ key: "k10" });
+    fireEvent.click(screen.getByRole("button", { name: "New session" }));
+    rerender(<ClaudeCode />);
+
+    await waitFor(() => expect(state.windowData.claudeSessionKey).toBe("k10"));
+    expect(state.create.mock.calls[0][0].resumeSessionId).toBeUndefined();
+  });
+
+  it("is said to be gone when resuming finds out", async () => {
+    state.windowData.claudeSessionKey = "k9";
+    state.session = ended;
+    state.resume.mockRejectedValue(new Error(LOST));
+    render(<ClaudeCode />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+
+    expect(await screen.findByText("This conversation is gone")).toBeTruthy();
+  });
+
+  it("isn't replaced by an empty one in a window made to continue it", async () => {
+    state.windowData.claudeSessionId = "old";
+    state.create.mockRejectedValueOnce(new Error(LOST));
+    render(<ClaudeCode />);
+
+    await screen.findByText("This conversation is gone");
+    expect(state.create.mock.calls[0][0].resumeSessionId).toBe("old");
+
+    state.create.mockResolvedValue({ key: "k10" });
+    fireEvent.click(screen.getByRole("button", { name: "New session" }));
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(2));
+    expect(state.create.mock.calls[1][0].resumeSessionId).toBeUndefined();
   });
 });
 

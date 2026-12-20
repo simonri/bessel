@@ -9,7 +9,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import readline from "node:readline";
+import { requestLines } from "./claude-request-core.js";
 import { claudeProjectDir } from "./claude-sessions-core.js";
 
 export interface ClaudePromptSetting {
@@ -21,6 +21,7 @@ export interface ClaudePromptSetting {
 const MAX_PROMPT_LENGTH = 200_000;
 const MAX_TRANSCRIPTS = 40;
 const SHAPE_PREFIX = '{"type":"api-request-shape"';
+const SHAPE_START = Buffer.from(SHAPE_PREFIX);
 /** Only prompts of background sessions, which is how Bessel runs Claude. */
 const BACKGROUND_HEADING = "# Background Session";
 /** Opens every prompt Bessel passes, to tell it from Claude's own in a transcript. */
@@ -141,12 +142,10 @@ export async function findOriginalPrompt(
   projects = path.join(os.homedir(), ".claude", "projects"),
 ): Promise<string | null> {
   for (const file of recentTranscripts(projects)) {
-    const lines = readline.createInterface({
-      input: fs.createReadStream(file),
-      crlfDelay: Number.POSITIVE_INFINITY,
-    });
     let latest: string | null = null;
-    for await (const line of lines) latest = originalPromptIn(line) ?? latest;
+    for await (const { line } of requestLines(file))
+      if (line.subarray(0, SHAPE_PREFIX.length).equals(SHAPE_START))
+        latest = originalPromptIn(line.toString("utf8")) ?? latest;
     if (latest) return latest;
   }
   return null;

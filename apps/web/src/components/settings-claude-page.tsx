@@ -4,8 +4,9 @@ import {
 } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { Check, ChevronRight, Copy } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { CopyButton } from "@/components/copy-button";
 import {
   PhoneNotificationsSection,
   StartFromPhone,
@@ -29,35 +30,6 @@ export function useConnectorAddress(): string | undefined {
     staleTime: Number.POSITIVE_INFINITY,
   });
   return data?.url;
-}
-
-export function CopyButton({
-  text,
-  label,
-  ariaLabel,
-}: {
-  /** Undefined while it's still loading, which disables the button. */
-  text: string | undefined;
-  label: string;
-  ariaLabel: string;
-}) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <SoftButton
-      aria-label={ariaLabel}
-      disabled={!text}
-      onClick={() => {
-        if (!text) return;
-        void navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        });
-      }}
-    >
-      {copied ? <Check /> : <Copy />}
-      {copied ? "Copied" : label}
-    </SoftButton>
-  );
 }
 
 const STEPS = [
