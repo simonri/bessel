@@ -90,6 +90,30 @@ function repositoryRoot(cwd: string): string | null {
   }
 }
 
+function promptContent(setting: ClaudePromptSetting, cwd: string): string {
+  const body = setting.text.replaceAll(MEMORY_DIR, () => memoryDir(cwd));
+  return `${MARKER}\n${body}`;
+}
+
+/** Identifies the prompt sessions in `cwd` are started with; empty for Claude's own. */
+export function promptId(setting: ClaudePromptSetting, cwd: string): string {
+  if (!setting.enabled) return "";
+  const hash = crypto.createHash("sha256").update(promptContent(setting, cwd));
+  return hash.digest("hex").slice(0, 16);
+}
+
+/** The `promptId` of a system prompt that was sent; "other" for an earlier one of the user's. */
+export function sentPromptId(
+  system: string,
+  setting: ClaudePromptSetting,
+  cwd: string,
+): string {
+  if (!system.includes(MARKER)) return "";
+  return setting.enabled && system.includes(promptContent(setting, cwd).trim())
+    ? promptId(setting, cwd)
+    : "other";
+}
+
 /**
  * The flags that make a session in `cwd` use the user's prompt; none for
  * Claude's own. The file is named by its content: a session reads it again
@@ -101,17 +125,11 @@ export function promptArgs(
   filesDir: string,
 ): string[] {
   if (!setting.enabled) return [];
-  let body = setting.text;
-  if (body.includes(MEMORY_DIR)) {
-    const dir = memoryDir(cwd);
-    fs.mkdirSync(dir, { recursive: true });
-    body = body.replaceAll(MEMORY_DIR, () => dir);
-  }
-  const content = `${MARKER}\n${body}`;
-  const hash = crypto.createHash("sha256").update(content).digest("hex");
-  const file = path.join(filesDir, `${hash.slice(0, 16)}.md`);
+  if (setting.text.includes(MEMORY_DIR))
+    fs.mkdirSync(memoryDir(cwd), { recursive: true });
+  const file = path.join(filesDir, `${promptId(setting, cwd)}.md`);
   fs.mkdirSync(filesDir, { recursive: true, mode: 0o700 });
-  if (!fs.existsSync(file)) writeAtomic(file, content);
+  if (!fs.existsSync(file)) writeAtomic(file, promptContent(setting, cwd));
   return ["--system-prompt-file", file];
 }
 

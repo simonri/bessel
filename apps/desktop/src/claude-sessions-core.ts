@@ -120,19 +120,19 @@ export function sessionStatus(
   {
     checked,
     pending,
-    hasConversation = true,
+    spokenTo = true,
   }: {
     checked: boolean;
     pending: boolean;
-    /** Whether anything was said yet: a fresh session also reports "blocked". */
-    hasConversation?: boolean;
+    /** Whether anything was said since it was started: until then Claude reports "blocked" too. */
+    spokenTo?: boolean;
   },
 ): ClaudeSessionStatus {
   if (session.endedAt !== undefined) return "ended";
   if (!checked) return "starting";
   const status = agentStatus(agent);
   if (!isRunning(status) && pending) return "starting";
-  if (status === "waiting" && !hasConversation) return "idle";
+  if (status === "waiting" && !spokenTo) return "idle";
   return status;
 }
 
@@ -576,4 +576,31 @@ export function transcriptPreview(
   } finally {
     fs.closeSync(fd);
   }
+}
+
+const PASTE_START = "\x1b[200~";
+/** Up and down bring back an earlier message to edit. */
+const HISTORY_KEYS = new Set(["\x1b[A", "\x1b[B", "\x1bOA", "\x1bOB"]);
+
+/**
+ * Whether a session's prompt box holds unsent text after `data` reached its
+ * terminal. Errs on the side of yes: deleting the text again isn't noticed.
+ */
+export function hasUnsentInput(before: boolean, data: string): boolean {
+  if (data.startsWith(PASTE_START) || HISTORY_KEYS.has(data)) return true;
+  // Shift+Enter: a new line in the message.
+  if (data === "\x1b\r" || data.endsWith("\\\r")) return true;
+  // Other keys, and what the terminal reports by itself: focus, mouse, colours.
+  if (data.startsWith("\x1b")) return before;
+  return !(data.endsWith("\r") || data.endsWith("\x03"));
+}
+
+/** Whether a message was sent in the conversation after `time`. */
+export function saidSince(
+  cwd: string,
+  sessionId: string,
+  time: number,
+): boolean {
+  const preview = transcriptPreview(cwd, sessionId);
+  return preview?.exchanges.some((e) => e.at > time) ?? false;
 }

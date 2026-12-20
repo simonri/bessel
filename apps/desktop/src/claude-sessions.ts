@@ -5,9 +5,12 @@ import path from "node:path";
 import { app, BrowserWindow, dialog, Notification } from "electron";
 import * as pty from "node-pty";
 import {
+  type ClaudePromptSetting,
   findOriginalPrompt,
   promptArgs,
+  promptId,
   readPromptSetting,
+  sentPromptId,
   writePromptSetting,
 } from "./claude-prompt-core.js";
 import { readLastRequest } from "./claude-request-core.js";
@@ -16,6 +19,7 @@ import {
   appendTail,
   conversationLost,
   findTranscript,
+  hasUnsentInput,
   isRunning,
   isSessionId,
   isUntrustedWorkspaceError,
@@ -25,6 +29,7 @@ import {
   parseRemoteUrl,
   pruneEnded,
   reconcile,
+  saidSince,
   sessionContinuing,
   sessionStatus,
   transcriptExists,
@@ -35,6 +40,7 @@ import {
   type ClaudeAgentEntry,
   type ClaudeConversation,
   type ClaudeConversationPreview,
+  type ClaudePromptChange,
   type ClaudeRequest,
   type ClaudeSessionStatus,
   type ClaudeSessionsSnapshot,
@@ -55,6 +61,8 @@ const CLI_TIMEOUT_MS = 30_000;
 // A session Bessel just started or woke may take a moment to report as
 // running; until then it's "starting", not ended.
 const PENDING_GRACE_MS = 30_000;
+// A message just sent may not show as Claude working yet.
+const INPUT_QUIET_MS = 5_000;
 const REMOTE_URL_RETRY_MS = 15_000;
 const AGENT_LOOKUP_ATTEMPTS = 10;
 const AGENT_LOOKUP_INTERVAL_MS = 300;
@@ -76,6 +84,12 @@ const MAX_MESSAGE_LENGTH = 100_000;
 interface StoreFile {
   sessions: StoredClaudeSession[];
   quitPromptDismissed?: boolean;
+}
+
+interface StartedSession {
+  bgId: string;
+  sessionId: string;
+  promptId: string;
 }
 
 interface CliResult {
@@ -131,11 +145,15 @@ class ClaudeSessionManager {
   private polling: Promise<void> | null = null;
   private stopped = false;
   private readonly reviving = new Map<string, Promise<void>>();
+  private promptSetting: ClaudePromptSetting;
+  private readonly promptIds = new Map<string, string>();
+  private readonly lastInputAt = new Map<string, number>();
 
   constructor(
     private readonly storePath: string,
     private readonly deps: ClaudeSessionDeps,
   ) {
+    this.promptSetting = readPromptSetting(promptSettingPath());
     this.store = this.load();
   }
 
@@ -190,21 +208,28 @@ class ClaudeSessionManager {
     // at once, and must not all pick the same free name.
     const name = this.uniqueName(nameFor(input.name));
     this.reservedNames.add(name);
-    let started: { bgId: string; sessionId: string };
+    const before = resumeId
+      ? await this.sentPrompt(cwd, resumeId)
+      : this.currentPromptId(cwd);
+    const switched = before !== this.currentPromptId(cwd);
+    let started: StartedSession;
     try {
-      started = await this.startBackground(cwd, name, resumeId);
+      started = await this.startBackground(cwd, name, resumeId, switched);
     } finally {
       this.reservedNames.delete(name);
     }
-    const { bgId, sessionId } = started;
     const session: StoredClaudeSession = {
       key: crypto.randomUUID(),
-      bgId,
-      sessionId,
+      ...started,
       name,
       cwd,
       ...(input.projectId ? { projectId: input.projectId } : {}),
-      ...(resumeId ? { previousSessionIds: [resumeId] } : {}),
+      ...(resumeId
+        ? { previousSessionIds: [resumeId], untouchedSince: Date.now() }
+        : {}),
+      ...(switched
+        ? { promptSwitched: true, promptNotice: { at: Date.now() } }
+        : {}),
       createdAt: Date.now(),
     };
     this.store.sessions.push(session);
@@ -235,9 +260,16 @@ class ClaudeSessionManager {
     )
       return Promise.resolve();
 
+    return this.restarting(session, () => this.reviveNow(session, status));
+  }
+
+  private restarting(
+    session: StoredClaudeSession,
+    restart: () => Promise<void>,
+  ): Promise<void> {
     const wasPending = this.pending.has(session.key);
     this.markPending(session.key);
-    const attempt = this.reviveNow(session, status)
+    const attempt = restart()
       .catch((err: unknown) => {
         if (!wasPending) this.pending.delete(session.key);
         throw err;
@@ -253,47 +285,192 @@ class ClaudeSessionManager {
   ): Promise<void> {
     if (!isRunning(status) && this.lost(session))
       throw new Error(CONVERSATION_LOST_ERROR);
+    await this.recordPrompt(session);
+    const outdated =
+      session.promptId !== this.currentPromptId(session.cwd) &&
+      !session.adopted;
+    // Left registered, Claude would continue it as a copy under a new id.
+    if (status === "stopped" && outdated) await this.discardAgent(session);
     // Claude may have dropped a stopped session since the last poll.
     const respawned =
       status === "stopped" &&
+      !outdated &&
       (await this.cli(["respawn", session.bgId]).then(
         () => true,
         () => false,
       ));
-    if (!respawned && !isRunning(status)) {
-      const resume = transcriptExists(session.cwd, session.sessionId)
-        ? session.sessionId
-        : undefined;
-      const started = await this.startBackground(
-        session.cwd,
-        session.name,
-        resume,
-      );
-      // Only a resumed conversation carries the old one on; a fresh start
-      // leaves it behind, to be found in the list of past conversations.
-      if (resume)
-        session.previousSessionIds = [
-          session.sessionId,
-          ...(session.previousSessionIds ?? []),
-        ];
-      session.bgId = started.bgId;
-      session.sessionId = started.sessionId;
-      delete session.remoteUrl;
-    }
+    if (!respawned && !isRunning(status)) await this.startAgain(session);
     delete session.endedAt;
+    delete session.unsentInput;
     this.markPending(session.key);
     this.save();
   }
 
+  /** Starts a session Claude no longer has, continuing its conversation if it had one. */
+  private async startAgain(session: StoredClaudeSession): Promise<void> {
+    const resume = transcriptHasConversation(session.cwd, session.sessionId)
+      ? session.sessionId
+      : undefined;
+    const before = session.promptId;
+    const switched = before !== this.currentPromptId(session.cwd);
+    const started = await this.startBackground(
+      session.cwd,
+      session.name,
+      resume,
+      switched || session.promptSwitched,
+    );
+    // Only a resumed conversation carries the old one on; a fresh start
+    // leaves it behind, to be found in the list of past conversations.
+    if (resume) {
+      session.previousSessionIds = [
+        ...new Set([session.sessionId, ...(session.previousSessionIds ?? [])]),
+      ];
+      session.untouchedSince = Date.now();
+    }
+    Object.assign(session, started);
+    if (switched) {
+      session.promptSwitched = true;
+      session.promptNotice = { at: Date.now() };
+    }
+    delete session.adopted;
+    delete session.remoteUrl;
+    delete session.unsentInput;
+  }
+
+  private async discardAgent(session: StoredClaudeSession): Promise<void> {
+    await this.cli(["stop", session.bgId], undefined, { allowFailure: true });
+    await this.cli(["rm", session.bgId], undefined, { allowFailure: true });
+    this.forgetAgent(session.bgId);
+  }
+
+  // --- system prompt ---------------------------------------------------
+
+  setPrompt(value: unknown): ClaudePromptSetting {
+    this.promptSetting = writePromptSetting(promptSettingPath(), value);
+    this.promptIds.clear();
+    this.publish();
+    void this.refresh();
+    return this.promptSetting;
+  }
+
+  /** Changes the prompt at once, even if it clears what's typed but not sent. */
+  async switchPrompt(key: string): Promise<void> {
+    const session = this.require(key);
+    if (!this.promptOutdated(session)) return;
+    if (this.status(session) !== "idle")
+      throw new Error(`${session.name} isn't free right now`);
+    await this.restartWithPrompt(session);
+    await this.refresh();
+  }
+
+  dismissPromptNotice(key: string): void {
+    delete this.require(key).promptNotice;
+    this.save();
+    this.publish();
+  }
+
+  /** Follows what is typed into a session's terminal, so a restart doesn't throw it away. */
+  terminalInput(bgId: string, data: string): void {
+    const session = this.store.sessions.find((s) => s.bgId === bgId);
+    if (!session) return;
+    const before = session.unsentInput === true;
+    const unsent = hasUnsentInput(before, data);
+    if (!data.startsWith("\x1b")) this.lastInputAt.set(session.key, Date.now());
+    if (unsent === before) return;
+    session.unsentInput = unsent;
+    this.save();
+    this.publish();
+  }
+
+  private currentPromptId(cwd: string): string {
+    let id = this.promptIds.get(cwd);
+    if (id === undefined) {
+      id = promptId(this.promptSetting, cwd);
+      this.promptIds.set(cwd, id);
+    }
+    return id;
+  }
+
+  private promptOutdated(session: StoredClaudeSession): boolean {
+    return (
+      session.promptId !== undefined &&
+      session.promptId !== this.currentPromptId(session.cwd) &&
+      !session.adopted &&
+      !this.lost(session)
+    );
+  }
+
+  /** The prompt a conversation last ran with; Claude's own if none was sent. */
+  private async sentPrompt(cwd: string, sessionId: string): Promise<string> {
+    const file = findTranscript(cwd, sessionId);
+    const request = file ? await readLastRequest(file) : null;
+    return sentPromptId(request?.system ?? "", this.promptSetting, cwd);
+  }
+
+  /** For sessions from before Bessel kept track of it. */
+  private async recordPrompt(session: StoredClaudeSession): Promise<void> {
+    if (session.promptId !== undefined) return;
+    session.promptId = await this.sentPrompt(session.cwd, session.sessionId);
+    // What was typed there until now is unknown.
+    if (this.promptOutdated(session)) session.unsentInput = true;
+    this.save();
+  }
+
+  private restartWithPrompt(session: StoredClaudeSession): Promise<void> {
+    const inFlight = this.reviving.get(session.key);
+    if (inFlight) return inFlight;
+    this.deps.log(`claude session restarts for new prompt key=${session.key}`);
+    return this.restarting(session, async () => {
+      // So that failing to start shows as stopped, not as ended by the user.
+      this.wasRunning.delete(session.key);
+      await this.discardAgent(session);
+      this.publish();
+      await this.startAgain(session);
+      this.markPending(session.key);
+      this.save();
+    });
+  }
+
+  /** One at a time: what the others are doing may change meanwhile. */
+  private async switchNextPrompt(): Promise<void> {
+    const session = this.store.sessions.find(
+      (s) =>
+        this.promptOutdated(s) &&
+        this.status(s) === "idle" &&
+        !s.unsentInput &&
+        Date.now() - (this.lastInputAt.get(s.key) ?? 0) > INPUT_QUIET_MS,
+    );
+    if (!session) return;
+    await this.restartWithPrompt(session).catch((err: Error) =>
+      this.deps.log(
+        `claude session restart failed key=${session.key}: ${err.message}`,
+      ),
+    );
+  }
+
+  private promptChange(
+    session: StoredClaudeSession,
+    status: ClaudeSessionStatus,
+  ): ClaudePromptChange | null {
+    const custom = this.promptSetting.enabled;
+    if (this.promptOutdated(session)) {
+      if (status === "starting") return null;
+      if (!isRunning(status)) return { state: "onResume", custom };
+      const held = status === "idle" && session.unsentInput === true;
+      return { state: held ? "unsent" : "busy", custom };
+    }
+    if (!session.promptNotice || session.endedAt !== undefined) return null;
+    return { state: session.promptNotice.used ? "using" : "next", custom };
+  }
+
   async end(key: string): Promise<void> {
     const session = this.require(key);
+    // Ending it halfway through a restart would leave the new one running.
+    await this.reviving.get(key)?.catch(() => undefined);
     // Tolerant: the session may stop on its own (or a poll may clean it up)
     // between these steps.
-    if (agentStatus(this.agentFor(session)) !== "missing") {
-      await this.cli(["stop", session.bgId], undefined, { allowFailure: true });
-      await this.cli(["rm", session.bgId], undefined, { allowFailure: true });
-      this.forgetAgent(session.bgId);
-    }
+    if (agentStatus(this.agentFor(session)) !== "missing")
+      await this.discardAgent(session);
     this.markEnded(session);
     await this.refresh();
   }
@@ -409,6 +586,7 @@ class ClaudeSessionManager {
       cwd: agent.cwd,
       ...(projectId ? { projectId } : {}),
       createdAt: agent.startedAt || Date.now(),
+      adopted: true,
     };
     this.store.sessions.push(session);
     this.save();
@@ -472,6 +650,7 @@ class ClaudeSessionManager {
 
     const now = Date.now();
     for (const [key, deadline] of this.pending) {
+      if (this.reviving.has(key)) continue;
       const session = this.store.sessions.find((s) => s.key === key);
       if (
         !session ||
@@ -522,6 +701,10 @@ class ClaudeSessionManager {
     // would otherwise read as stopped for a moment.
     this.checked = true;
 
+    for (const session of this.store.sessions)
+      if (session.endedAt === undefined && session.sessionId)
+        await this.recordPrompt(session);
+
     let changed = false;
     for (const session of this.store.sessions) {
       const agent = byId.get(session.bgId);
@@ -534,6 +717,23 @@ class ClaudeSessionManager {
         this.hasConversation(session.cwd, session.sessionId)
       ) {
         session.conversedId = session.sessionId;
+        changed = true;
+      }
+      if (
+        session.untouchedSince !== undefined &&
+        (agentStatus(agent) === "working" ||
+          saidSince(session.cwd, session.sessionId, session.untouchedSince))
+      ) {
+        delete session.untouchedSince;
+        changed = true;
+      }
+      const notice = session.promptNotice;
+      if (
+        notice &&
+        !notice.used &&
+        saidSince(session.cwd, session.sessionId, notice.at)
+      ) {
+        notice.used = true;
         changed = true;
       }
     }
@@ -549,6 +749,8 @@ class ClaudeSessionManager {
     );
     this.notifyTransitions();
     await this.fillRemoteUrl(now);
+    this.publish();
+    await this.switchNextPrompt();
     this.publish();
   }
 
@@ -623,7 +825,10 @@ class ClaudeSessionManager {
     cwd: string,
     name: string,
     resumeSessionId: string | undefined,
-  ): Promise<{ bgId: string; sessionId: string }> {
+    promptSwitched = false,
+  ): Promise<StartedSession> {
+    const prompt = this.promptSetting;
+    const id = promptId(prompt, cwd);
     // Remote Control is requested explicitly rather than relying on the
     // user's `remoteControlAtStartup` setting: reaching these sessions from
     // claude.ai and the phone is the point of running them in the background.
@@ -635,10 +840,13 @@ class ClaudeSessionManager {
       name,
       "--dangerously-skip-permissions",
       ...promptArgs(
-        readPromptSetting(promptSettingPath()),
+        prompt,
         cwd,
         path.join(app.getPath("userData"), "claude-prompts"),
       ),
+      ...(prompt.enabled || promptSwitched
+        ? ["--system-prompt-snapshot", "off"]
+        : []),
       ...(resumeSessionId ? ["--resume", resumeSessionId] : []),
     ];
     const result = await this.cli(args, cwd, { allowFailure: true });
@@ -657,13 +865,15 @@ class ClaudeSessionManager {
       const agent = agents.find(
         (a) => a.kind === "background" && a.id === bgId,
       );
-      if (agent) return { bgId, sessionId: agent.sessionId };
+      if (agent) {
+        return { bgId, sessionId: agent.sessionId, promptId: id };
+      }
       await new Promise((resolve) =>
         setTimeout(resolve, AGENT_LOOKUP_INTERVAL_MS),
       );
     }
     // The poll fills the id in once Claude lists the session.
-    return { bgId, sessionId: "" };
+    return { bgId, sessionId: "", promptId: id };
   }
 
   private async cli(
@@ -786,10 +996,12 @@ class ClaudeSessionManager {
     return sessionStatus(session, agent, {
       checked: this.checked,
       pending: this.pending.has(session.key),
-      hasConversation: this.hasConversation(
-        session.cwd,
-        agent?.sessionId ?? session.sessionId,
-      ),
+      spokenTo:
+        session.untouchedSince === undefined &&
+        this.hasConversation(
+          session.cwd,
+          agent?.sessionId ?? session.sessionId,
+        ),
     });
   }
 
@@ -813,6 +1025,7 @@ class ClaudeSessionManager {
       conversationLost:
         (status === "ended" || status === "stopped" || status === "missing") &&
         this.lost(session),
+      prompt: this.promptChange(session, status),
     };
   }
 
@@ -876,7 +1089,7 @@ export function registerClaudeSessionHandlers(deps: ClaudeSessionDeps): void {
 
   ipcHandle("claudePrompt:get", () => readPromptSetting(promptSettingPath()));
   ipcHandle("claudePrompt:set", (_, setting: unknown) =>
-    writePromptSetting(promptSettingPath(), setting),
+    requireManager().setPrompt(setting),
   );
   ipcHandle("claudePrompt:original", () => findOriginalPrompt());
   ipcHandle("claudeSessions:snapshot", () => requireManager().snapshot());
@@ -919,6 +1132,12 @@ export function registerClaudeSessionHandlers(deps: ClaudeSessionDeps): void {
   ipcHandle("claudeSessions:lastRequest", (_, key: string) =>
     requireManager().lastRequest(key),
   );
+  ipcHandle("claudeSessions:switchPrompt", (_, key: string) =>
+    requireManager().switchPrompt(key),
+  );
+  ipcHandle("claudeSessions:dismissPromptNotice", (_, key: string) =>
+    requireManager().dismissPromptNotice(key),
+  );
   ipcHandle("claudeSessions:conversations", (_, cwd: string) =>
     requireManager().conversations(cwd),
   );
@@ -927,6 +1146,11 @@ export function registerClaudeSessionHandlers(deps: ClaudeSessionDeps): void {
     (_, cwd: string, sessionId: string) =>
       requireManager().conversationPreview(cwd, sessionId),
   );
+}
+
+/** `data` as written to a terminal that runs `claude` with `args`. */
+export function noteClaudeInput(args: readonly string[], data: string): void {
+  if (args[0] === "attach" && args[1]) manager?.terminalInput(args[1], data);
 }
 
 export function stopClaudeSessions(): void {

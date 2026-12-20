@@ -109,6 +109,7 @@ function claudeSession(
     remoteUrl: null,
     conversationIds: [],
     conversationLost: false,
+    prompt: null,
     ...overrides,
   };
 }

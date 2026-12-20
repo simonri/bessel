@@ -26,6 +26,7 @@ import { isLoginAnswer, loopbackAuthState } from "./auth-callback.js";
 import { registerAvanzaHandlers } from "./avanza.js";
 import {
   confirmCloseWithClaudeSessions,
+  noteClaudeInput,
   registerClaudeSessionHandlers,
   skipCloseConfirmation,
   stopClaudeSessions,
@@ -586,6 +587,8 @@ interface PtySession {
   /** null while the spawn is still resolving the child environment. */
   pty: pty.IPty | null;
   output: OutputCoalescer;
+  /** What `claude` was started with, when that's what runs in it. */
+  claudeArgs: readonly string[] | null;
 }
 
 const ptySessions = new Map<string, PtySession>();
@@ -1247,6 +1250,7 @@ app.whenReady().then(() => {
         output: new OutputCoalescer((data) =>
           broadcast("terminal:data", sessionId, data, generation),
         ),
+        claudeArgs: config.command === "claude" ? config.args : null,
       };
       ptySessions.set(sessionId, session);
 
@@ -1317,7 +1321,10 @@ app.whenReady().then(() => {
 
   ipcOn("terminal:input", (_, sessionId: string, data: unknown) => {
     if (typeof data !== "string") return;
-    ptySessions.get(sessionId)?.pty?.write(data);
+    const session = ptySessions.get(sessionId);
+    if (!session?.pty) return;
+    session.pty.write(data);
+    if (session.claudeArgs) noteClaudeInput(session.claudeArgs, data);
   });
 
   ipcOn(

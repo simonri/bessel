@@ -7,7 +7,9 @@ import {
   originalPromptIn,
   parsePromptSetting,
   promptArgs,
+  promptId,
   readPromptSetting,
+  sentPromptId,
   writePromptSetting,
 } from "./claude-prompt-core.js";
 
@@ -81,6 +83,20 @@ describe("prompt setting", () => {
     const second = promptArgs({ enabled: true, text: "Two" }, home, files);
     expect(passed(first)).toContain("One");
     expect(passed(second)).toContain("Two");
+  });
+
+  it("tells which prompt was sent", () => {
+    const setting = { enabled: true, text: "One {{memory_dir}} \n" };
+    const sent = `You are Claude Code.\n\n${passed(promptArgs(setting, home, files)).trim()}`;
+    const id = promptId(setting, home);
+    expect(id).toBeTruthy();
+    expect(sentPromptId(sent, setting, home)).toBe(id);
+    expect(sentPromptId(sent, { ...setting, text: "Two" }, home)).toBe("other");
+    expect(sentPromptId(sent, { ...setting, enabled: false }, home)).toBe(
+      "other",
+    );
+    expect(sentPromptId("Claude's own", setting, home)).toBe("");
+    expect(promptId({ ...setting, enabled: false }, home)).toBe("");
   });
 
   it("points at the repository's memory, from a folder or worktree of it too", () => {

@@ -51,6 +51,7 @@ function session(overrides: Partial<ClaudeSessionView>): ClaudeSessionView {
     remoteUrl: null,
     conversationIds: [],
     conversationLost: false,
+    prompt: null,
     ...overrides,
   };
 }

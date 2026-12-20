@@ -64,6 +64,23 @@ export interface ClaudeSessionView {
   conversationIds: string[];
   /** Claude has deleted the conversation, so there is nothing to resume. */
   conversationLost: boolean;
+  /** Null when the session simply runs with the current prompt. */
+  prompt: ClaudePromptChange | null;
+}
+
+/**
+ * Where a session is in changing to the system prompt now in settings. Claude
+ * only reads it when started, so Bessel restarts the session in between.
+ * - busy: changes once Claude isn't working or asking something
+ * - unsent: held back, as text typed but not sent would be lost
+ * - onResume: not running; changes when resumed
+ * - next: changed, nothing sent with it yet
+ * - using: changed and in use
+ */
+export interface ClaudePromptChange {
+  state: "busy" | "unsent" | "onResume" | "next" | "using";
+  /** Whether it is the user's own prompt, rather than back to Claude's. */
+  custom: boolean;
 }
 
 /** A session running on this machine that Bessel didn't start. */

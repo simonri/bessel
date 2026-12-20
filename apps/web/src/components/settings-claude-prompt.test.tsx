@@ -83,6 +83,9 @@ describe("SystemPromptSection", () => {
     );
     await waitFor(() => expect(button("Save").disabled).toBe(true));
     expect(editor()?.value).toBe("New");
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringContaining("Open sessions change to it"),
+    );
   });
 
   it("goes back to Claude's prompt and keeps yours for later", async () => {

@@ -66,6 +66,7 @@ const RUNNING = {
   remoteUrl: null,
   conversationIds: ["s-resumed", "c-running"],
   conversationLost: false,
+  prompt: null,
 };
 const claudeSessions = {
   snapshot: vi.fn(async () => ({

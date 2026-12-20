@@ -6,6 +6,7 @@ import {
   agentStatus,
   appendTail,
   conversationLost,
+  hasUnsentInput,
   isSessionId,
   listConversations,
   parseAgents,
@@ -621,19 +622,19 @@ describe("sessionStatus", () => {
     expect(
       sessionStatus(stored(), blocked, {
         ...checkedNow,
-        hasConversation: false,
+        spokenTo: false,
       }),
     ).toBe("idle");
     expect(
       sessionStatus(stored(), blocked, {
         ...checkedNow,
-        hasConversation: true,
+        spokenTo: true,
       }),
     ).toBe("waiting");
     expect(
       sessionStatus(stored(), agent({ status: "busy" }), {
         ...checkedNow,
-        hasConversation: false,
+        spokenTo: false,
       }),
     ).toBe("working");
   });
@@ -645,5 +646,27 @@ describe("sessionStatus", () => {
         pending: true,
       }),
     ).toBe("ended");
+  });
+});
+
+describe("hasUnsentInput", () => {
+  const after = (...keys: string[]) => keys.reduce(hasUnsentInput, false);
+
+  it("is so from typing, pasting or bringing back a message until it's sent", () => {
+    expect(after("h", "i")).toBe(true);
+    expect(after("\x1b[200~line\r\x1b[201~")).toBe(true);
+    expect(after("\x1b[A")).toBe(true);
+    expect(after("h", "\x1b\r")).toBe(true);
+    expect(after("h", "\\\r")).toBe(true);
+    expect(after("h", "\r")).toBe(false);
+    expect(after("hi\r")).toBe(false);
+    expect(after("h", "\x03")).toBe(false);
+  });
+
+  it("isn't changed by what the terminal reports by itself", () => {
+    for (const report of ["\x1b[I", "\x1b[<0;1;1M", "\x1b[?1;2c", "\x1b"]) {
+      expect(after(report)).toBe(false);
+      expect(after("h", report)).toBe(true);
+    }
   });
 });

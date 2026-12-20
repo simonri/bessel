@@ -15,6 +15,10 @@ import {
   useClaudeSession,
   useClaudeSessionsLoaded,
 } from "@/components/claude-sessions/claude-sessions-store";
+import {
+  PromptNotice,
+  promptChangeText,
+} from "@/components/claude-sessions/prompt-notice";
 import { rememberBoard } from "@/components/claude-sessions/session-boards";
 import { CLAUDE_SESSION_KEY } from "@/components/claude-sessions/use-open-claude-session";
 import { TerminalWidget } from "@/components/terminal-widget";
@@ -301,11 +305,14 @@ function BackgroundClaude() {
     return (
       <Panel
         title={ended ? "This session has ended" : "This session isn't running"}
-        detail={
+        detail={[
           ended
             ? "Resume it to pick up the conversation where it left off."
-            : "It stopped, for example when the computer restarted. Resume it to pick up where it left off."
-        }
+            : "It stopped, for example when the computer restarted. Resume it to pick up where it left off.",
+          session.prompt && promptChangeText(session.prompt),
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
         <button
           type="button"
@@ -339,17 +346,22 @@ function BackgroundClaude() {
   }
 
   return (
-    // Re-attach whenever Claude gives the session a new id (a resume).
-    <TerminalWidget
-      key={session.bgId}
-      command="claude"
-      args={["attach", session.bgId]}
-      cwd={session.cwd}
-      taskDropZone
-      commands={startedHere ? decodeCommands(entry?.data?.commands) : []}
-      ignoreTitle
-      blockSuspend
-    />
+    <div className="flex h-full flex-col">
+      <PromptNotice session={session} />
+      <div className="min-h-0 flex-1">
+        {/* Re-attach whenever Claude gives the session a new id (a resume). */}
+        <TerminalWidget
+          key={session.bgId}
+          command="claude"
+          args={["attach", session.bgId]}
+          cwd={session.cwd}
+          taskDropZone
+          commands={startedHere ? decodeCommands(entry?.data?.commands) : []}
+          ignoreTitle
+          blockSuspend
+        />
+      </div>
+    </div>
   );
 }
 

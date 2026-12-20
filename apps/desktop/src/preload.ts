@@ -177,6 +177,10 @@ const bridge = {
       ipcRenderer.invoke("claudeSessions:remoteUrl", key),
     lastRequest: (key: string): Promise<ClaudeRequest | null> =>
       ipcRenderer.invoke("claudeSessions:lastRequest", key),
+    switchPrompt: (key: string): Promise<void> =>
+      ipcRenderer.invoke("claudeSessions:switchPrompt", key),
+    dismissPromptNotice: (key: string): Promise<void> =>
+      ipcRenderer.invoke("claudeSessions:dismissPromptNotice", key),
     conversations: (cwd: string): Promise<ClaudeConversation[]> =>
       ipcRenderer.invoke("claudeSessions:conversations", cwd),
     conversationPreview: (

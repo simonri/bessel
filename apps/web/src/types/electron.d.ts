@@ -219,6 +219,9 @@ declare global {
         remoteUrl: (key: string) => Promise<string | null>;
         /** Everything last sent to Claude in the session. */
         lastRequest: (key: string) => Promise<ClaudeRequest | null>;
+        /** Restarts a free session with the current system prompt, losing unsent text. */
+        switchPrompt: (key: string) => Promise<void>;
+        dismissPromptNotice: (key: string) => Promise<void>;
         conversations: (cwd: string) => Promise<ClaudeConversation[]>;
         conversationPreview: (
           cwd: string,

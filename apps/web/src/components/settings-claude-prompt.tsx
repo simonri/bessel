@@ -26,7 +26,12 @@ export function SystemPromptSection() {
   const save = useMutation({
     mutationFn: (setting: ClaudePromptSetting) =>
       api?.set(setting) ?? Promise.resolve(null),
-    onSuccess: (saved) => queryClient.setQueryData(QUERY_KEY, saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(QUERY_KEY, saved);
+      toast.success(
+        "System prompt updated. Open sessions change to it as soon as Claude is free.",
+      );
+    },
     onError: showError,
   });
   const loadOriginal = useMutation({
@@ -62,7 +67,7 @@ export function SystemPromptSection() {
   return (
     <SettingsSection
       title="System prompt"
-      description="What Claude is told before your first message. Applies to new conversations you start in Bessel."
+      description="What Claude is told before your first message. Applies to the conversations you have in Bessel, open ones too."
     >
       <SettingsToggleRow
         label="Use your own prompt"
@@ -115,7 +120,6 @@ export function SystemPromptSection() {
                     onSuccess: () => {
                       setDraft(null);
                       setEditing(false);
-                      toast.success("New conversations use your prompt");
                     },
                   },
                 )

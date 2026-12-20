@@ -27,6 +27,7 @@ const session = (
     sessionId: "",
     conversationIds: [],
     conversationLost: false,
+    prompt: null,
   }) as unknown as ClaudeSessionView;
 
 const state = vi.hoisted(() => ({

@@ -31,6 +31,7 @@ import type {
   ClaudeSessionView,
   ExternalClaudeSession,
 } from "./claude-sessions-types";
+import { promptChangeText } from "./prompt-notice";
 import { RemoteLinkPopover } from "./remote-link-popover";
 import { useShowCanvas } from "./show-canvas-context";
 import { StatusDot } from "./status-dot";
@@ -99,6 +100,11 @@ function SessionRow({
           cwd={session.cwd}
           since={session.endedAt ?? session.createdAt}
         />
+        {session.prompt && (
+          <p className="mt-0.5 text-11 text-primary-300">
+            {promptChangeText(session.prompt)}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {live ? (

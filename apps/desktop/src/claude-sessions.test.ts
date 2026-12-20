@@ -41,6 +41,10 @@ vi.mock("node:child_process", () => ({
     queueMicrotask(() => {
       if (args[0] === "agents")
         child.stdout.emit("data", Buffer.from(JSON.stringify(mocks.agents)));
+      if (args[0] === "rm")
+        mocks.agents = mocks.agents.filter(
+          (agent) => (agent as { id?: string }).id !== args[1],
+        );
       if (args[0] === "--bg") {
         mocks.agents.push({
           id: "aaaaaaaa",
@@ -49,6 +53,8 @@ vi.mock("node:child_process", () => ({
           kind: "background",
           sessionId: NEW_ID,
           status: "idle",
+          // As Claude does until something is said, also when it continues.
+          state: "blocked",
         });
         child.stdout.emit("data", Buffer.from("backgrounded · aaaaaaaa · x"));
       }
@@ -58,9 +64,8 @@ vi.mock("node:child_process", () => ({
   },
 }));
 
-const { registerClaudeSessionHandlers, stopClaudeSessions } = await import(
-  "./claude-sessions.js"
-);
+const { noteClaudeInput, registerClaudeSessionHandlers, stopClaudeSessions } =
+  await import("./claude-sessions.js");
 
 const OLD_ID = "11111111-1111-4111-8111-111111111111";
 const NEW_ID = "22222222-2222-4222-8222-222222222222";
@@ -207,4 +212,200 @@ it("remembers which sessions hold a conversation", async () => {
     "utf8",
   );
   expect(JSON.parse(saved).sessions[0].conversedId).toBe(OLD_ID);
+});
+
+describe("a changed system prompt", () => {
+  const agent = (status?: string) => ({
+    id: "bbbbbbbb",
+    cwd: mocks.home,
+    kind: "background",
+    sessionId: OLD_ID,
+    ...(status ? { pid: 1, status } : {}),
+  });
+  const set = (enabled: boolean, text = "Be brief.") =>
+    call("claudePrompt:set", { enabled, text });
+  const current = async () =>
+    (await call<ClaudeSessionsSnapshot>("claudeSessions:snapshot"))
+      .sessions[0] as ClaudeSessionView;
+  const reaches = (state: string | undefined) =>
+    vi.waitFor(
+      async () => expect((await current()).prompt?.state).toBe(state),
+      4_000,
+    );
+  const ran = (command: string) =>
+    mocks.commands.filter((args) => args[0] === command);
+  const type = (data: string) => noteClaudeInput(["attach", "bbbbbbbb"], data);
+  const say = (at: number) =>
+    fs.appendFileSync(
+      path.join(
+        mocks.home,
+        ".claude/projects",
+        mocks.home.replace(/[^A-Za-z0-9]/g, "-"),
+        `${NEW_ID}.jsonl`,
+      ),
+      `${JSON.stringify({
+        type: "user",
+        timestamp: new Date(at).toISOString(),
+        message: { role: "user", content: "Hi" },
+      })}\n`,
+    );
+
+  it("restarts a free session in the same conversation, and says so until seen", async () => {
+    writeTranscript();
+    mocks.agents = [agent("idle")];
+    launch({ conversedId: OLD_ID, promptId: "" });
+    await settled("idle");
+    expect((await current()).prompt).toBeNull();
+    expect(started()).toEqual([]);
+
+    await set(true);
+    await reaches("next");
+
+    const order = mocks.commands
+      .map((args) => args[0])
+      .filter((c) => c === "stop" || c === "rm" || c === "--bg");
+    expect(order).toEqual(["stop", "rm", "--bg"]);
+    const args = started()[0] as string[];
+    expect(args.slice(args.indexOf("--resume"))).toEqual(["--resume", OLD_ID]);
+    expect(args).toEqual(
+      expect.arrayContaining(["--system-prompt-snapshot", "off"]),
+    );
+    const file = args[args.indexOf("--system-prompt-file") + 1] as string;
+    expect(fs.readFileSync(file, "utf8")).toContain("Be brief.");
+    expect((await current()).prompt?.custom).toBe(true);
+
+    say(Date.now() - 60_000);
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect((await current()).prompt?.state).toBe("next");
+    expect((await current()).status).toBe("idle");
+    say(Date.now() + 1_000);
+    await reaches("using");
+    // Now it is a question.
+    expect((await current()).status).toBe("waiting");
+
+    await call("claudeSessions:dismissPromptNotice", "k1");
+    expect((await current()).prompt).toBeNull();
+    expect(started()).toHaveLength(1);
+  }, 10_000);
+
+  it("waits for Claude to finish", async () => {
+    writeTranscript();
+    mocks.agents = [agent("busy")];
+    launch({ promptId: "" });
+    await settled("working");
+
+    await set(true);
+    expect((await current()).prompt?.state).toBe("busy");
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(started()).toEqual([]);
+    await expect(call("claudeSessions:switchPrompt", "k1")).rejects.toThrow(
+      "isn't free",
+    );
+
+    mocks.agents = [agent("idle")];
+    await reaches("next");
+    expect(started()).toHaveLength(1);
+  }, 10_000);
+
+  it("leaves text that isn't sent alone until asked", async () => {
+    writeTranscript();
+    mocks.agents = [agent("idle")];
+    launch({ promptId: "" });
+    await settled("idle");
+    type("h");
+
+    await set(true);
+    expect((await current()).prompt?.state).toBe("unsent");
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(started()).toEqual([]);
+
+    await call("claudeSessions:switchPrompt", "k1");
+    expect((await current()).prompt?.state).toBe("next");
+    expect(started()).toHaveLength(1);
+  }, 10_000);
+
+  it("gives a message just sent time to show as work", async () => {
+    writeTranscript();
+    mocks.agents = [agent("idle")];
+    launch({ promptId: "" });
+    await settled("idle");
+    type("hi\r");
+
+    await set(true);
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(started()).toEqual([]);
+  }, 10_000);
+
+  it("applies to a stopped session when it starts again, which respawn wouldn't", async () => {
+    writeTranscript();
+    mocks.agents = [agent()];
+    launch({ conversedId: OLD_ID, promptId: "earlier" });
+
+    await settled("idle");
+
+    expect(ran("respawn")).toEqual([]);
+    expect(ran("rm")).toEqual([["rm", "bbbbbbbb"]]);
+    expect(started()[0]).toEqual(
+      expect.arrayContaining(["--resume", OLD_ID, "off"]),
+    );
+    expect(started()[0]).not.toContain("--system-prompt-file");
+    expect((await current()).prompt).toEqual({ state: "next", custom: false });
+  });
+
+  it("is said to come on resume, for an ended session", async () => {
+    writeTranscript();
+    launch({ endedAt: Date.now(), promptId: "" });
+    await settled("ended");
+    await set(true);
+    expect((await current()).prompt?.state).toBe("onResume");
+  });
+
+  it("keeps telling Claude not to go back to the first prompt", async () => {
+    writeTranscript();
+    launch({ conversedId: OLD_ID, promptId: "", promptSwitched: true });
+    await settled("idle");
+    expect(started()[0]).toEqual(
+      expect.arrayContaining(["--system-prompt-snapshot", "off"]),
+    );
+    expect((await current()).prompt).toBeNull();
+  });
+
+  it("leaves an unchanged session's start as it was", async () => {
+    writeTranscript();
+    launch({ conversedId: OLD_ID, promptId: "" });
+    await settled("idle");
+    expect(started()[0]).not.toContain("--system-prompt-snapshot");
+  });
+
+  it("finds out what a session from before ran with, and asks before restarting it", async () => {
+    writeTranscript();
+    mocks.agents = [agent("idle")];
+    fs.writeFileSync(
+      path.join(mocks.home, "data", "claude-prompt.json"),
+      JSON.stringify({ enabled: true, text: "Be brief." }),
+    );
+    launch({});
+    await reaches("unsent");
+    expect(started()).toEqual([]);
+  });
+
+  it("never restarts a session started outside Bessel", async () => {
+    writeTranscript();
+    mocks.agents = [agent("idle")];
+    launch({ promptId: "", adopted: true });
+    await settled("idle");
+    await set(true);
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(started()).toEqual([]);
+    expect((await current()).prompt).toBeNull();
+  }, 10_000);
+
+  it("never restarts a session whose conversation is only in its memory", async () => {
+    mocks.agents = [agent("idle")];
+    launch({ promptId: "", conversedId: OLD_ID });
+    await settled("idle");
+    await set(true);
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(started()).toEqual([]);
+  }, 10_000);
 });
