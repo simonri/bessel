@@ -510,12 +510,15 @@ class ClaudeSessionManager {
     if (status !== "idle" && status !== "waiting")
       throw new Error(`${session.name} isn't free right now`);
 
+    const env = (await this.deps.childEnv()) as Record<string, string>;
+    // Not restarted for a new prompt while the message is on its way.
+    this.lastInputAt.set(session.key, Number.POSITIVE_INFINITY);
     const term = pty.spawn("claude", ["attach", session.bgId], {
       name: "xterm-256color",
       cols: 120,
       rows: 40,
       cwd: session.cwd,
-      env: (await this.deps.childEnv()) as Record<string, string>,
+      env,
     });
     try {
       await new Promise<void>((resolve, reject) => {
@@ -553,6 +556,7 @@ class ClaudeSessionManager {
       term.write("\r");
       await new Promise((resolve) => setTimeout(resolve, SEND_DETACH_DELAY_MS));
     } finally {
+      this.lastInputAt.set(session.key, Date.now());
       term.kill();
     }
     this.deps.log(

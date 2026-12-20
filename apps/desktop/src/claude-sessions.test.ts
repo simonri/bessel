@@ -25,7 +25,17 @@ vi.mock("electron", () => ({
   dialog: {},
   Notification: { isSupported: () => false },
 }));
-vi.mock("node-pty", () => ({}));
+vi.mock("node-pty", () => ({
+  spawn: () => ({
+    onData: (draw: (data: string) => void) => {
+      const timer = setTimeout(() => draw("ready"), 0);
+      return { dispose: () => clearTimeout(timer) };
+    },
+    onExit: () => ({ dispose: () => {} }),
+    write: () => {},
+    kill: () => {},
+  }),
+}));
 vi.mock("./ipc.js", () => ({
   broadcast: () => {},
   ipcHandle: (name: string, handler: (...args: unknown[]) => unknown) =>
@@ -334,6 +344,22 @@ describe("a changed system prompt", () => {
     await set(true);
     await new Promise((resolve) => setTimeout(resolve, 2_300));
     expect(started()).toEqual([]);
+  }, 10_000);
+
+  it("doesn't restart under a message Bessel is sending", async () => {
+    writeTranscript();
+    mocks.agents = [agent("idle")];
+    launch({ promptId: "" });
+    await settled("idle");
+
+    const sending = call("claudeSessions:send", "k1", "Hi");
+    await set(true);
+    await sending;
+    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    expect(started()).toEqual([]);
+    // Held back for a while, not for good.
+    await reaches("next");
+    expect(started()).toHaveLength(1);
   }, 10_000);
 
   it("applies to a stopped session when it starts again, which respawn wouldn't", async () => {
