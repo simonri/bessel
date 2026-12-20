@@ -20,6 +20,9 @@ export function NewFolderDialog({
   onCreate: (rel: string) => void;
 }) {
   const [name, setName] = useState("");
+  // Keeps saying where while the dialog fades out.
+  const [shown, setShown] = useState(parent);
+  if (parent !== null && parent !== shown) setShown(parent);
   const close = () => {
     setName("");
     onClose();
@@ -32,7 +35,7 @@ export function NewFolderDialog({
         <DialogHeader>
           <DialogTitle>New folder</DialogTitle>
           <DialogDescription>
-            {parent ? `In ${parent}` : "At the top of the vault"}
+            {shown ? `In ${shown}` : "At the top of the vault"}
           </DialogDescription>
         </DialogHeader>
         <form
