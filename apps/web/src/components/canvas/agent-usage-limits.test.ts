@@ -41,13 +41,13 @@ describe("resetLabel", () => {
 
   it("names the day and time further out", () => {
     expect(resetLabel(new Date(2026, 9, 5, 5, 0), now)).toBe(
-      "Resets Mon 5:00 AM",
+      "Resets Mon 05:00",
     );
   });
 
   it("rounds a reset reported just before the hour", () => {
     expect(resetLabel(new Date(2026, 9, 5, 4, 59, 59, 590), now)).toBe(
-      "Resets Mon 5:00 AM",
+      "Resets Mon 05:00",
     );
   });
 

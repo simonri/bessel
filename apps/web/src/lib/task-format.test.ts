@@ -14,7 +14,7 @@ describe("describeDue", () => {
       tone: "overdue",
     });
     expect(describeDue(new Date(2026, 8, 20), NOW)).toEqual({
-      label: "Since Sep 20",
+      label: "Since 20 Sep",
       tone: "overdue",
     });
   });
@@ -40,11 +40,11 @@ describe("describeDue", () => {
 
   it("dates a task a week or more ahead", () => {
     expect(describeDue(new Date(2026, 9, 15), NOW)).toEqual({
-      label: "Oct 15",
+      label: "15 Oct",
       tone: "upcoming",
     });
     expect(describeDue(new Date(2026, 10, 3), NOW)).toEqual({
-      label: "Nov 3",
+      label: "3 Nov",
       tone: "upcoming",
     });
   });

@@ -39,14 +39,14 @@ export function planLabel(tier: string | null | undefined): string | null {
 
 /**
  * Within a day, a countdown ("Resets in 2 hr 59 min"); further out, the
- * moment itself ("Resets Mon 5:00 AM").
+ * moment itself ("Resets Mon 05:00").
  */
 export function resetLabel(resetsAt: Date, now: Date = new Date()): string {
   // Anthropic reports resets a hair before the hour (04:59:59.59).
   const at = roundToNearestMinutes(resetsAt);
   const minutes = differenceInMinutes(at, roundToNearestMinutes(now));
   if (minutes < 1) return "Reset";
-  if (minutes >= 24 * 60) return `Resets ${format(at, "EEE h:mm a")}`;
+  if (minutes >= 24 * 60) return `Resets ${format(at, "EEE HH:mm")}`;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return hours > 0

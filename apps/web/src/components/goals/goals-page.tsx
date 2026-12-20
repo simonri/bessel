@@ -70,7 +70,7 @@ function History({ score }: { score: GoalScore }) {
       {score.history.map((period) => (
         <span
           key={String(period.start)}
-          title={`${format(period.start, "MMM d")}: ${period.value}`}
+          title={`${format(period.start, "d MMM")}: ${period.value}`}
           className={cn(
             "size-2.5 rounded-full",
             period.met ? "bg-success/80" : "bg-white/[0.12]",

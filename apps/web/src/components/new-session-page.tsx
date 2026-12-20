@@ -35,6 +35,7 @@ import {
   SoftButton,
 } from "@/components/ui-kit";
 import { isDesktop } from "@/lib/environment";
+import { timeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
 
 type AgentModule = Extract<ModuleKey, "claudeCode" | "codex" | "grok">;
@@ -43,17 +44,6 @@ const COUNTS = [1, 2, 3, 4] as const;
 type Count = (typeof COUNTS)[number];
 const NEW_CONVERSATION = "";
 const MAX_RESUMED_NAME = 48;
-
-function timeAgo(ms: number, now = Date.now()): string {
-  const minutes = Math.max(0, Math.round((now - ms) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(ms).toLocaleDateString();
-}
 
 // Aspect of the little layout preview — roughly a widescreen canvas in grid
 // cells, so the tiles look like what will actually open.

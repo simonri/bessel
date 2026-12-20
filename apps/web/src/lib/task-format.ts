@@ -77,7 +77,7 @@ export function formatDueDate(value: Date | string | null | undefined): string {
   if (isToday(d)) return "Today";
   if (isTomorrow(d)) return "Tomorrow";
   if (isYesterday(d)) return "Yesterday";
-  return format(d, "MMM d");
+  return format(d, "d MMM");
 }
 
 export function getDueDateColor(
@@ -132,14 +132,14 @@ export function describeDue(
         ? "Yesterday"
         : days > -7
           ? `Since ${format(date, "EEE")}`
-          : `Since ${format(date, "MMM d")}`;
+          : `Since ${format(date, "d MMM")}`;
     return { label, tone: "overdue" };
   }
   if (days === 0) return { label: "Today", tone: "today" };
   if (days === 1) return { label: "Tomorrow", tone: "upcoming" };
   const date = parseDueDate(value);
   if (days < 7) return { label: format(date, "EEE"), tone: "upcoming" };
-  return { label: format(date, "MMM d"), tone: "upcoming" };
+  return { label: format(date, "d MMM"), tone: "upcoming" };
 }
 
 export function formatRecurrence(task: TaskSchema): string | null {

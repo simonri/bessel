@@ -298,7 +298,7 @@ export function AgentUsageDropdown() {
                           className="rounded-lg border border-white/10 bg-popover px-2.5 py-1 text-12 font-medium text-white/85 shadow-xl [&>span]:hidden"
                         >
                           <span className="text-white/50">
-                            {format(parseISO(d.date), "MMM d")} -{" "}
+                            {format(parseISO(d.date), "d MMM")} -{" "}
                           </span>
                           {d.total > 0
                             ? `${fmtTokens(d.total)} tokens`

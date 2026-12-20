@@ -47,7 +47,7 @@ function hourTs(date: Date, hour: number): number {
 }
 
 function fmtClock(ts: number): string {
-  return format(new Date(ts * 1000), "h:mma").toLowerCase();
+  return format(new Date(ts * 1000), "HH:mm");
 }
 
 function Block({
@@ -199,7 +199,7 @@ export function DayRibbon({
                       : "translateX(-50%)",
               }}
             >
-              {format(new Date(hourTs(date, hour) * 1000), "ha").toLowerCase()}
+              {format(new Date(hourTs(date, hour) * 1000), "HH:mm")}
             </span>
           );
         })}

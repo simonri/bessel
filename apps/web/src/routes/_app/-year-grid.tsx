@@ -105,7 +105,7 @@ function YearGridCell({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       type="button"
-      aria-label={format(day.d, "MMM d, yyyy")}
+      aria-label={format(day.d, "d MMM yyyy")}
       aria-pressed={isSelected}
       className={cn(
         "relative aspect-square cursor-pointer rounded-[2px] outline-none transition-shadow duration-150 hover:ring-1 hover:ring-inset hover:ring-white/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/60",
@@ -121,7 +121,7 @@ function YearGridCell({
     >
       {visible && (
         <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-popover px-2 py-1 text-11 tabular-nums text-white/85 shadow-lg">
-          <span className="text-white/45">{format(day.d, "MMM d")} - </span>
+          <span className="text-white/45">{format(day.d, "d MMM")} - </span>
           {day.secs > 0 ? fmtDur(day.secs) : emptyLabel}
         </div>
       )}

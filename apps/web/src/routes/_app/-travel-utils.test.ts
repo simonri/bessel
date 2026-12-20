@@ -12,9 +12,9 @@ describe("formatVisitedDate", () => {
 
     it("shows the day visited, as the client parsed it", () => {
       expect(formatVisitedDate(new Date("2026-03-05T00:00:00Z"))).toBe(
-        "Mar 5, 2026",
+        "5 Mar 2026",
       );
-      expect(formatVisitedDate("2026-03-05")).toBe("Mar 5, 2026");
+      expect(formatVisitedDate("2026-03-05")).toBe("5 Mar 2026");
     });
   });
 
@@ -28,7 +28,7 @@ describe("formatVisitedDate", () => {
 
     it("shows the day visited", () => {
       expect(formatVisitedDate(new Date("2026-03-05T00:00:00Z"))).toBe(
-        "Mar 5, 2026",
+        "5 Mar 2026",
       );
     });
   });

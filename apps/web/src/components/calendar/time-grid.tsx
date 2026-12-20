@@ -555,7 +555,7 @@ export function TimeGrid<E extends GridEvent>({
               className="absolute right-2 -translate-y-1/2 text-10 tabular-nums text-white/35"
               style={{ top: h * HOUR_HEIGHT }}
             >
-              {format(new Date(2000, 0, 1, (h + dayStartHour) % 24), "h a")}
+              {format(new Date(2000, 0, 1, (h + dayStartHour) % 24), "HH:mm")}
             </span>
           ))}
           {todayIndex !== -1 && (
@@ -563,7 +563,7 @@ export function TimeGrid<E extends GridEvent>({
               className="absolute right-1 z-10 -translate-y-1/2 rounded-[4px] bg-red-500 px-1 py-px text-10 font-medium tabular-nums text-white"
               style={{ top: nowTop }}
             >
-              {format(realNow, "h:mma")}
+              {format(realNow, "HH:mm")}
             </span>
           )}
         </div>
@@ -669,8 +669,8 @@ export function TimeGrid<E extends GridEvent>({
                       past={event.end <= now && event.id !== DRAFT_ID}
                       subtitle={
                         height < COMPACT_EVENT_HEIGHT
-                          ? format(addHours(event.start, dayStartHour), "h:mm")
-                          : `${format(addHours(event.start, dayStartHour), "h:mm")}–${format(addHours(event.end, dayStartHour), "h:mm a")}`
+                          ? format(addHours(event.start, dayStartHour), "HH:mm")
+                          : `${format(addHours(event.start, dayStartHour), "HH:mm")}–${format(addHours(event.end, dayStartHour), "HH:mm")}`
                       }
                       color={chipColor(event)}
                       accent={draftOr(event, colorOf(event.calendarId))}

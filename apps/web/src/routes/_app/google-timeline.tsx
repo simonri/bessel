@@ -476,7 +476,7 @@ function VisitContent({
         <span className="mt-0.5 block text-11 text-white/50">
           <TimeRange segment={visit} day={day} />
           <span className="text-white/30">
-            {" · "}
+            {" - "}
             {formatDuration(visit.end_at.getTime() - visit.start_at.getTime())}
           </span>
         </span>
@@ -520,7 +520,7 @@ function ActivityContent({
       <span className="min-w-0 flex-1">
         <span className="block text-12 text-white/70">
           {label}
-          <span className="text-white/40"> · {details.join(" · ")}</span>
+          <span className="text-white/40"> - {details.join(", ")}</span>
         </span>
         <span className="block text-11 text-white/40">
           <TimeRange segment={activity} day={day} />

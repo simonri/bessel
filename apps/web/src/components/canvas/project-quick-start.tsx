@@ -30,6 +30,7 @@ import {
   widgetSummary,
 } from "@/hooks/use-workspace-templates";
 import { isDesktop } from "@/lib/environment";
+import { timeAgo } from "@/lib/time-ago";
 import { MODULE_REGISTRY, moduleSupportsProject } from "./module-registry";
 import type { ProjectWithPath } from "./project-picker-menu";
 import {
@@ -44,17 +45,6 @@ const OTHER_AGENTS = ["codex", "grok", "terminal"] as const;
 
 function shortenPath(path: string): string {
   return path.replace(/^\/(?:home|Users)\/[^/]+(?=\/|$)/, "~");
-}
-
-function timeAgo(ms: number, now = Date.now()): string {
-  const minutes = Math.max(0, Math.round((now - ms) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(ms).toLocaleDateString();
 }
 
 function projectData(project: ProjectWithPath): Record<string, string> {

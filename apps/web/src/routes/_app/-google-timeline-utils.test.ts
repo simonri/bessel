@@ -88,7 +88,7 @@ describe("localTime", () => {
   it("adds the date when the time is on another day", () => {
     const at = new Date("2026-09-01T20:00:00Z");
     expect(localTime(at, 120, "2026-09-01")).toBe("22:00");
-    expect(localTime(at, 420, "2026-09-01")).toMatch(/Sep 2, 03:00$/);
+    expect(localTime(at, 420, "2026-09-01")).toMatch(/^2 Sep, 03:00$/);
   });
 
   it("labels offsets", () => {

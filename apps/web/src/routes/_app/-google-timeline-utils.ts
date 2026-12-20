@@ -1,4 +1,5 @@
 import type { LocationActivity, LocationVisit } from "@bessel/client";
+import { format } from "date-fns";
 import {
   Bike,
   Bus,
@@ -12,6 +13,7 @@ import {
   TrainFront,
   TramFront,
 } from "lucide-react";
+import { fromApiDate } from "@/lib/local-day";
 
 /** A calendar date as "yyyy-mm-dd", independent of any time zone. */
 export type IsoDay = string;
@@ -25,18 +27,18 @@ export function dayParam(day: IsoDay): Date {
   return new Date(`${day}T00:00:00Z`);
 }
 
-/** long: "Fri, Oct 2, 2026"; medium: "Oct 2, 2026"; short: "Oct 2". */
+const DAY_PATTERN = {
+  long: "EEE d MMM yyyy",
+  medium: "d MMM yyyy",
+  short: "d MMM",
+} as const;
+
+/** long: "Fri 2 Oct 2026"; medium: "2 Oct 2026"; short: "2 Oct". */
 export function formatDay(
   day: IsoDay,
-  pattern: "long" | "medium" | "short" = "long",
+  pattern: keyof typeof DAY_PATTERN = "long",
 ) {
-  return dayParam(day).toLocaleDateString(undefined, {
-    timeZone: "UTC",
-    weekday: pattern === "long" ? "short" : undefined,
-    month: "short",
-    day: "numeric",
-    year: pattern === "short" ? undefined : "numeric",
-  });
+  return format(fromApiDate(dayParam(day)), DAY_PATTERN[pattern]);
 }
 
 /** Nearest day with data before or after `day`, or null at either end. */

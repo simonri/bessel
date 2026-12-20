@@ -26,7 +26,7 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
             className="relative flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-white/[0.03]"
           >
             <span className="w-14 shrink-0 text-right text-11 tabular-nums text-white/40">
-              {format(new Date(m.ts * 1000), "h:mma").toLowerCase()}
+              {format(new Date(m.ts * 1000), "HH:mm")}
             </span>
             {/* The rail is drawn per row, above and below each icon, so it
                 always runs through the icons' centres and stops at the ends. */}

@@ -197,7 +197,7 @@ function ActivityPage() {
               </Select>
             )}
             <DayNav
-              label={isCurrentDay ? "Today" : format(date, "EEE, MMM d")}
+              label={isCurrentDay ? "Today" : format(date, "EEE d MMM")}
               onPrev={() => setDate(subDays(date, 1))}
               onNext={() => setDate(addDays(date, 1))}
               nextDisabled={isCurrentDay}

@@ -4,6 +4,7 @@ import {
   HoverCardTrigger,
 } from "@bessel/ui/components/hover-card";
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { format } from "date-fns";
 import { GitBranch } from "lucide-react";
 import {
   type ComponentProps,
@@ -72,14 +73,6 @@ function usePreview(
   }, [cwd, conversation.sessionId, key, live]);
   return state;
 }
-
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-};
 
 function Prompt({ children }: { children: ReactNode }) {
   return (
@@ -198,14 +191,11 @@ function PreviewCard({
         </p>
         <div className="flex items-center gap-1.5 text-11 text-white/40">
           <span className="tabular-nums">
-            {new Date(latest?.at ?? conversation.updatedAt).toLocaleString(
-              undefined,
-              DATE_FORMAT,
-            )}
+            {format(latest?.at ?? conversation.updatedAt, "EEE d MMM, HH:mm")}
           </span>
           {conversation.worktree && (
             <span className="flex min-w-0 items-center gap-1">
-              <span aria-hidden>·</span>
+              <span aria-hidden>-</span>
               <GitBranch className="size-3 shrink-0" />
               <span className="truncate">{conversation.worktree}</span>
             </span>

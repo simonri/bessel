@@ -26,7 +26,7 @@ export function httpUrl(url: string | null | undefined): string | null {
 }
 
 export function fmtTime(d: Date): string {
-  return format(d, d.getMinutes() === 0 ? "h a" : "h:mm a");
+  return format(d, "HH:mm");
 }
 
 export function fmtDuration(ms: number): string {
@@ -240,7 +240,7 @@ function MonthPicker({
             <button
               key={day.getTime()}
               type="button"
-              aria-label={format(day, "EEEE, MMMM d, yyyy")}
+              aria-label={format(day, "EEEE d MMMM yyyy")}
               aria-pressed={selected}
               onClick={() => onSelect(day)}
               className={cn(
@@ -272,7 +272,7 @@ export function DateSelect({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger aria-label={label} className={plainControlClass}>
-        {format(value, "EEE MMM d")}
+        {format(value, "EEE d MMM")}
       </PopoverTrigger>
       <PopoverContent
         align="start"

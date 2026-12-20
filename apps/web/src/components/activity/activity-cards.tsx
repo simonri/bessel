@@ -14,7 +14,7 @@ const FOCUS_HUE = 25;
 const TASKS_HUE = 150;
 
 function clock(ts: number): string {
-  return format(new Date(ts * 1000), "h:mma").toLowerCase();
+  return format(new Date(ts * 1000), "HH:mm");
 }
 
 function StatCard({

@@ -545,8 +545,8 @@ describe("TimeGrid dayStartHour", () => {
     const slot = chip.parentElement as HTMLElement;
     expect(slot.style.top).toBe(`${21 * 48}px`);
     expect(chip.textContent).toContain("1:00");
-    expect(screen.getByText("5 AM")).toBeTruthy();
-    expect(screen.queryByText("1 AM")).not.toBeNull();
+    expect(screen.getByText("05:00")).toBeTruthy();
+    expect(screen.queryByText("01:00")).not.toBeNull();
   });
 
   it("creates at real times from a press near the top", () => {

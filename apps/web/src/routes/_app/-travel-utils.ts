@@ -59,7 +59,7 @@ export function formatVisitedDate(value: unknown): string {
   if (!at || Number.isNaN(at.getTime())) return "";
   return format(
     new Date(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()),
-    "MMM d, yyyy",
+    "d MMM yyyy",
   );
 }
 

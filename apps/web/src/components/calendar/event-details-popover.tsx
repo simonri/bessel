@@ -116,12 +116,12 @@ function When({ event }: { event: CalendarEvent }) {
     const start = parseISO(event.startDate);
     const last = addDays(parseISO(event.endDate), -1);
     return isSameDay(start, last) ? (
-      <span className="px-1.5 text-white/85">{format(start, "EEE MMM d")}</span>
+      <span className="px-1.5 text-white/85">{format(start, "EEE d MMM")}</span>
     ) : (
       <span className="flex items-center px-1.5 text-white/85">
-        {format(start, "EEE MMM d")}
+        {format(start, "EEE d MMM")}
         <ArrowRight className="mx-2 size-3.5 text-white/30" />
-        {format(last, "EEE MMM d")}
+        {format(last, "EEE d MMM")}
       </span>
     );
   }
@@ -140,11 +140,11 @@ function When({ event }: { event: CalendarEvent }) {
         {duration}
       </span>
       <span className="flex w-full items-center px-1.5 leading-7 text-white/85">
-        {format(event.start, "EEE MMM d")}
+        {format(event.start, "EEE d MMM")}
         {!sameDay && (
           <>
             <ArrowRight className="mx-2 size-3.5 text-white/30" />
-            {format(event.end, "EEE MMM d")}
+            {format(event.end, "EEE d MMM")}
           </>
         )}
       </span>

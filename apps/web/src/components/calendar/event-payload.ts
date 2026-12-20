@@ -133,7 +133,7 @@ export function repeatPresets(start: Date): RepeatPreset[] {
     },
     {
       key: "yearly",
-      label: `Every year on ${format(start, "MMM d")}`,
+      label: `Every year on ${format(start, "d MMM")}`,
       recurrence: rec("yearly"),
     },
   ];
@@ -199,7 +199,7 @@ export function describeRecurrence(
   }
   if (recurrence.count) text += `, ${recurrence.count} times`;
   if (recurrence.until) {
-    text += `, until ${format(new Date(`${recurrence.until}T00:00`), "MMM d, yyyy")}`;
+    text += `, until ${format(new Date(`${recurrence.until}T00:00`), "d MMM yyyy")}`;
   }
   return text;
 }

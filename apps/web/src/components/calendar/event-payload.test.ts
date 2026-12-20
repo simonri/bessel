@@ -101,7 +101,7 @@ describe("repeat presets", () => {
       "Every weekday (Mon–Fri)",
       "Every week on Wednesday",
       "Every month on the 7th",
-      "Every year on Oct 7",
+      "Every year on 7 Oct",
     ]);
     expect(
       presets.find((p) => p.key === "weekly")?.recurrence?.by_weekday,
@@ -174,7 +174,7 @@ describe("repeat presets", () => {
         },
         wed(9),
       ),
-    ).toBe("Every 2 weeks on Mon, Thu, until Dec 31, 2026");
+    ).toBe("Every 2 weeks on Mon, Thu, until 31 Dec 2026");
     expect(
       describeRecurrence(
         {

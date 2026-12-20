@@ -14,9 +14,7 @@ const ROWS = [
 const HALF_HOUR = 1800;
 
 function clock(ts: number): string {
-  return format(new Date(ts * 1000), "h a")
-    .toLowerCase()
-    .replace(" ", "");
+  return format(new Date(ts * 1000), "HH:mm");
 }
 
 /** The night as stage lanes over time. */
@@ -50,7 +48,7 @@ export function NightChart({ segments }: { segments: TimelineSegment[] }) {
               {blocks.map((b) => (
                 <span
                   key={`${b.start_ts}-${b.label}`}
-                  title={`${meta.label} - ${format(new Date(b.start_ts * 1000), "h:mma").toLowerCase()} for ${fmtDur(b.end_ts - b.start_ts)}`}
+                  title={`${meta.label} - ${format(new Date(b.start_ts * 1000), "HH:mm")} for ${fmtDur(b.end_ts - b.start_ts)}`}
                   className="absolute inset-y-1 min-w-1 transition-opacity duration-150 hover:opacity-80"
                   style={{
                     left: `${pct(b.start_ts)}%`,

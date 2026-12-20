@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import type { Range } from "@/lib/hyperliquid";
 
 export const RANGE_LABELS: Record<Range, { short: string; long: string }> = {
@@ -122,34 +123,16 @@ export function formatPercent(fraction: number): string {
 /** Axis and tooltip labels sized to the range: hours for a day, dates beyond. */
 export function formatTime(ts: number, range: Range, detailed = false): string {
   const date = new Date(ts);
-  if (range === "day") {
-    return date.toLocaleTimeString(undefined, {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  }
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: range === "allTime" ? "numeric" : undefined,
-    hour: detailed ? "2-digit" : undefined,
-    minute: detailed ? "2-digit" : undefined,
-    hour12: detailed ? false : undefined,
-  });
+  if (range === "day") return format(date, "HH:mm");
+  const day = range === "allTime" ? "d MMM yyyy" : "d MMM";
+  return format(date, detailed ? `${day}, HH:mm` : day);
 }
 
 /** Axis label for a tick from `timeTicks`. */
 export function formatTick(ts: number, range: Range): string {
   const date = new Date(ts);
   if (range === "day") return formatTime(ts, range);
-  if (range === "allTime") {
-    return date.toLocaleDateString(undefined, {
-      month: "short",
-      year: "numeric",
-    });
-  }
-  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return format(date, range === "allTime" ? "MMM yyyy" : "d MMM");
 }
 
 const HOUR = 3_600_000;

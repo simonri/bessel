@@ -150,7 +150,7 @@ function TimelinePage() {
             </Select>
           )}
           <DayNav
-            label={isToday ? "Today" : format(date, "EEE, MMM d")}
+            label={isToday ? "Today" : format(date, "EEE d MMM")}
             onPrev={() => setDate(subDays(date, 1))}
             onNext={() => setDate(addDays(date, 1))}
             nextDisabled={isToday}

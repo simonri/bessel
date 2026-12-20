@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { CheckCircle2, Clock, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -77,13 +78,7 @@ function toDateInputValue(date: Date): string {
 }
 
 function formatDateTime(date: Date): string {
-  return date.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return format(date, "d MMM yyyy, HH:mm");
 }
 
 export function Counters() {

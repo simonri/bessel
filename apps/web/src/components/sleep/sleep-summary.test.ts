@@ -26,9 +26,9 @@ describe("sleep summary", () => {
     expect(eveningMinutes("2026-10-02T23:40:00+02:00")).toBe(340);
     expect(eveningMinutes("2026-10-03T00:30:00+02:00")).toBe(390);
     expect(eveningMinutes("2026-10-03T07:10:00+02:00")).toBe(790);
-    expect(formatEveningClock(340)).toBe("11:40pm");
-    expect(formatEveningClock(390)).toBe("12:30am");
-    expect(formatEveningClock(790)).toBe("7:10am");
+    expect(formatEveningClock(340)).toBe("23:40");
+    expect(formatEveningClock(390)).toBe("00:30");
+    expect(formatEveningClock(790)).toBe("07:10");
   });
 
   it("describes a night warmly, by how long it was", () => {

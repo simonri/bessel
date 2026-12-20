@@ -37,9 +37,7 @@ export function formatEveningClock(minutes: number): string {
   const total = (Math.round(minutes) + 18 * 60) % (24 * 60);
   const h = Math.floor(total / 60);
   const m = total % 60;
-  const suffix = h < 12 ? "am" : "pm";
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${String(m).padStart(2, "0")}${suffix}`;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 export interface RhythmStats {
