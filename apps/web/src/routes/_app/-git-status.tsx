@@ -16,7 +16,7 @@ import {
   useWindowVisible,
 } from "@/components/canvas/window-manager";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
-import { Notice, SoftButton } from "@/components/ui-kit";
+import { Notice, OptionSelect, SoftButton } from "@/components/ui-kit";
 import { WidgetErrorBoundary } from "@/components/widget-error-boundary";
 import { client } from "@/lib/client";
 import { CommitItem } from "./-commit-item";
@@ -505,17 +505,14 @@ export function GitStatus() {
     <div className="flex h-full flex-col overflow-hidden">
       {/* ── Top bar: project + branch ── */}
       <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] px-3 py-1.5">
-        <select
+        <OptionSelect
+          aria-label="Code folder"
+          size="sm"
           value={selectedProject?.id ?? ""}
-          onChange={(e) => selectProject(e.target.value)}
-          className="min-w-0 flex-1 cursor-pointer truncate bg-transparent text-12 text-white/65 outline-none"
-        >
-          {projects.map((p) => (
-            <option key={p.id} value={p.id} className="bg-neutral-900">
-              {p.name}
-            </option>
-          ))}
-        </select>
+          onChange={selectProject}
+          options={projects.map((p) => ({ value: p.id, label: p.name }))}
+          className="min-w-0 flex-1 border-transparent bg-transparent px-1.5 hover:bg-white/[0.04]"
+        />
 
         {status && (
           <div className="flex shrink-0 items-center gap-1 text-11 text-white/50">

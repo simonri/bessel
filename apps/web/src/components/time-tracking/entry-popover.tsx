@@ -234,7 +234,6 @@ function EntryForm({
                   : "New project"
               }
               aria-label="New project name"
-              className="h-8"
               autoFocus={projects.length === 0}
             />
             <IconButton

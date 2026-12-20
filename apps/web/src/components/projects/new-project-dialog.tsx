@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { TextInput } from "@/components/ui-kit";
+import {
+  PrimaryButton,
+  QuietButton,
+  SoftButton,
+  TextInput,
+} from "@/components/ui-kit";
 import { folderName, useProjectMutations } from "@/hooks/use-project-mutations";
 import { useProjects } from "@/hooks/use-projects";
 import { client } from "@/lib/client";
@@ -36,10 +41,6 @@ const SLOW_CONNECT_MS = 5000;
 
 const ROW =
   "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-13 text-white/80 transition-colors duration-150 hover:bg-white/[0.05]";
-const SECONDARY_BUTTON =
-  "flex h-8 items-center gap-1.5 rounded-lg px-3 text-13 text-white/55 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85 disabled:pointer-events-none disabled:opacity-40";
-const PRIMARY_BUTTON =
-  "flex h-8 items-center gap-1.5 rounded-lg bg-primary-500 px-3.5 text-13 font-medium text-white transition-colors duration-150 hover:bg-primary-400 disabled:pointer-events-none disabled:opacity-40";
 
 const isMac = () =>
   typeof window !== "undefined" && window.electron?.platform === "darwin";
@@ -202,14 +203,14 @@ function StartStep({
               autoCapitalize="off"
               className="flex-1"
             />
-            <button
+            <SoftButton
+              size="default"
               type="submit"
               disabled={!highlighted && !trimmed}
-              className={cn(SECONDARY_BUTTON, "bg-white/[0.05]")}
             >
               Connect
               <CornerDownLeft className="size-3 opacity-60" />
-            </button>
+            </SoftButton>
           </form>
           {shown.length > 0 && (
             <div className="-mx-2.5 max-h-56 overflow-y-auto">
@@ -241,17 +242,17 @@ function StartStep({
           Signs in with your SSH keys. Password logins aren't supported.
         </p>
         {configExists && (
-          <button
-            type="button"
+          <QuietButton
+            size="default"
             onClick={() =>
               window.electron?.ssh
                 .openConfig()
                 .catch(() => toast.error("Couldn't open your SSH config"))
             }
-            className={cn(SECONDARY_BUTTON, "shrink-0 text-primary-300")}
+            className="text-primary-300"
           >
             Open SSH config
-          </button>
+          </QuietButton>
         )}
       </Footer>
     </>
@@ -315,13 +316,11 @@ function ConnectingStep({
         )}
       </div>
       <Footer>
-        <button type="button" onClick={onBack} className={SECONDARY_BUTTON}>
+        <QuietButton size="default" onClick={onBack}>
           {error ? "Back" : "Cancel"} <Hint>Esc</Hint>
-        </button>
+        </QuietButton>
         {error ? (
-          <button type="button" onClick={onRetry} className={PRIMARY_BUTTON}>
-            Try again
-          </button>
+          <PrimaryButton onClick={onRetry}>Try again</PrimaryButton>
         ) : null}
       </Footer>
     </>
@@ -465,14 +464,10 @@ function BrowseStep({
           ) : (
             <span />
           )}
-          <button
-            type="button"
-            onClick={() => onNewFolderChange("")}
-            className={cn(SECONDARY_BUTTON, "h-7 px-2 text-12")}
-          >
+          <QuietButton size="sm" onClick={() => onNewFolderChange("")}>
             <FolderPlus className="size-3.5" />
             New folder
-          </button>
+          </QuietButton>
         </div>
       </div>
 
@@ -526,21 +521,16 @@ function BrowseStep({
       </div>
 
       <Footer>
-        <button type="button" onClick={onBack} className={SECONDARY_BUTTON}>
+        <QuietButton size="default" onClick={onBack}>
           Back <Hint>Esc</Hint>
-        </button>
+        </QuietButton>
         <div className="flex min-w-0 items-center gap-3">
           <span className="min-w-0 truncate text-12 text-white/40">
             {folderName(cwd) || "/"}
           </span>
-          <button
-            type="button"
-            onClick={onOpen}
-            disabled={busy}
-            className={PRIMARY_BUTTON}
-          >
+          <PrimaryButton onClick={onOpen} disabled={busy}>
             Open <Hint>{isMac() ? "⌘↵" : "Ctrl ↵"}</Hint>
-          </button>
+          </PrimaryButton>
         </div>
       </Footer>
     </>
@@ -578,13 +568,9 @@ function WebStart({
           aria-label="Folder path"
           className="flex-1"
         />
-        <button
-          type="submit"
-          disabled={!path.trim() || creating}
-          className={PRIMARY_BUTTON}
-        >
+        <PrimaryButton type="submit" disabled={!path.trim() || creating}>
           Add
-        </button>
+        </PrimaryButton>
       </form>
     </>
   );

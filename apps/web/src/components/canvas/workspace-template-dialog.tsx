@@ -239,7 +239,7 @@ function TemplateEditor({
           id="template-name"
           value={draft.name}
           onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-          placeholder="e.g. Deep work — 4 terminals"
+          placeholder="e.g. Deep work - 4 terminals"
           autoFocus
         />
       </div>

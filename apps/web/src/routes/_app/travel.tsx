@@ -27,7 +27,6 @@ import {
   Map as MapIcon,
   MapPin,
   Phone,
-  Search,
   SearchX,
   Trash2,
   X,
@@ -49,8 +48,8 @@ import {
   IconButton,
   Panel,
   PeriodNav,
+  SearchInput,
   SoftButton,
-  TextInput,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import {
@@ -319,15 +318,13 @@ function Travel() {
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {showFilters && (
             <>
-              <div className="relative min-w-32 flex-1 @lg:w-48 @lg:flex-none">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-white/30" />
-                <TextInput
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search places…"
-                  className="h-7 pl-8 text-12"
-                />
-              </div>
+              <SearchInput
+                size="sm"
+                className="min-w-32 flex-1 @lg:w-48 @lg:flex-none"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search places…"
+              />
               <Select
                 value={sort}
                 onValueChange={(value) => {

@@ -116,7 +116,7 @@ export function NameHeading({
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={onKeyDown}
         onBlur={onBlur}
-        className="h-8 type-heading"
+        className="type-heading"
       />
     );
   }

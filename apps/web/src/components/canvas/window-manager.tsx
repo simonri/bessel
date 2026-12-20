@@ -273,7 +273,7 @@ function placeNewWidget(
 
 function toastNoRoom(module: ModuleKey) {
   toast.warning(
-    `No room for ${MODULE_REGISTRY[module].title} — free up space or close a widget`,
+    `No room for ${MODULE_REGISTRY[module].title}. Free up space or close a widget`,
   );
 }
 
@@ -843,7 +843,7 @@ export function WindowManager({ children }: { children: React.ReactNode }) {
         viewportRowsRef.current,
       );
       if (!placed) {
-        toast.warning("No room in that workspace — free up space there first");
+        toast.warning("No room in that workspace. Free up space there first");
         return false;
       }
       commit((p) =>
@@ -910,7 +910,7 @@ export function WindowManager({ children }: { children: React.ReactNode }) {
       }
       if (skipped > 0) {
         toast.warning(
-          `Opened ${added.length} of ${specs.length} widgets — no room for the rest`,
+          `Opened ${added.length} of ${specs.length} widgets. No room for the rest`,
         );
       }
       return { opened: added.length, skipped };

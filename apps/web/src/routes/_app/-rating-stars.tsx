@@ -20,7 +20,7 @@ export function RatingStars({
           key={i}
           className={cn(
             size === "sm" ? "size-3" : "size-4",
-            i < rating ? "fill-amber-400 text-amber-400" : "text-white/15",
+            i < rating ? "fill-warning text-warning" : "text-white/15",
           )}
         />
       ))}

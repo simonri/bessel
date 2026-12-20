@@ -85,7 +85,7 @@ function SshFolderPicker({
           /permission denied|publickey|batch mode|host key|resolve|connect|timed out|refused/i.test(
             raw,
           )
-            ? "Couldn't connect over SSH — the host must allow key-based (non-interactive) auth."
+            ? "Couldn't connect over SSH. The host must allow key-based (non-interactive) auth."
             : raw,
         );
       } finally {

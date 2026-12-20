@@ -82,7 +82,8 @@ export function DevicesPage() {
                   onChange={(e) => setEditName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && saveEdit()}
                   onBlur={saveEdit}
-                  className="h-7 flex-1"
+                  size="sm"
+                  className="flex-1"
                 />
               ) : (
                 <div className="min-w-0">

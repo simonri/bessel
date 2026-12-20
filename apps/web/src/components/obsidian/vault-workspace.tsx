@@ -23,6 +23,7 @@ import {
 import { ImagePreview } from "./image-preview";
 import { useVaultUiState } from "./lib/vault-state";
 import { basenameOf, newNoteRel, parentOf, resolveLink } from "./lib/wikilinks";
+import { NewFolderDialog } from "./new-folder-dialog";
 import { NoteView, type NoteViewHandle } from "./note-view";
 import { OutlinePanel } from "./outline-panel";
 import { QuickSwitcher as VaultSearchDialog } from "./quick-switcher";
@@ -302,11 +303,10 @@ export function VaultWorkspace({ root, onSwitchVault }: VaultWorkspaceProps) {
     [files, createNote, openNote, updateUiState],
   );
 
+  const [newFolderIn, setNewFolderIn] = useState<string | null>(null);
   const handleCreateFolder = useCallback(
-    async (folder: string) => {
-      const name = window.prompt("Folder name")?.trim();
-      if (!name) return;
-      const rel = folder ? `${folder}/${name}` : name;
+    async (rel: string) => {
+      const folder = parentOf(rel);
       try {
         await createFolder.mutateAsync(rel);
         updateUiState((prev) =>
@@ -446,7 +446,7 @@ export function VaultWorkspace({ root, onSwitchVault }: VaultWorkspaceProps) {
             }
             onOpen={handleOpenFile}
             onCreateNote={handleCreateNote}
-            onCreateFolder={handleCreateFolder}
+            onCreateFolder={setNewFolderIn}
             onRename={handleTreeRename}
             onTrash={handleTrash}
             onReveal={handleReveal}
@@ -507,6 +507,12 @@ export function VaultWorkspace({ root, onSwitchVault }: VaultWorkspaceProps) {
           </>
         )}
       </ResizablePanelGroup>
+
+      <NewFolderDialog
+        parent={newFolderIn}
+        onClose={() => setNewFolderIn(null)}
+        onCreate={(rel) => void handleCreateFolder(rel)}
+      />
 
       <VaultSearchDialog
         root={root}
