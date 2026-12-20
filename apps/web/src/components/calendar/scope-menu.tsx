@@ -103,7 +103,7 @@ export function MovePrompt({
         align="start"
         sideOffset={8}
         collisionPadding={12}
-        className="w-64 rounded-xl border-white/10 p-2 shadow-2xl"
+        className="w-64 p-2"
       >
         {recurring ? (
           <>

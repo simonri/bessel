@@ -1,6 +1,8 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { StatusPage } from "@/components/status-page";
+import { PrimaryButton } from "@/components/ui-kit";
 import { startLogin } from "@/providers/auth";
 
 export const Route = createFileRoute("/login")({
@@ -31,28 +33,18 @@ function LoginPage() {
 
   if (error) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4 max-w-md text-center">
-          <p className="text-13 text-white/70">Authentication error</p>
-          <p className="text-12 text-white/50">{error.message}</p>
-          <button
-            type="button"
-            onClick={() => void startLogin(loginWithRedirect)}
-            className="text-12 text-white/60 underline"
-          >
+      <StatusPage
+        title="Couldn't sign in"
+        actions={
+          <PrimaryButton onClick={() => void startLogin(loginWithRedirect)}>
             Try again
-          </button>
-        </div>
-      </div>
+          </PrimaryButton>
+        }
+      >
+        {error.message}
+      </StatusPage>
     );
   }
 
-  return (
-    <div className="flex h-screen w-screen items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-4">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-        <p className="text-13 text-white/50">Signing in…</p>
-      </div>
-    </div>
-  );
+  return <StatusPage pending title="Signing in…" />;
 }

@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bessel/ui/components/select";
+import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { Plus, Trash2, X } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { PrimaryButton, QuietButton } from "@/components/ui-kit";
@@ -234,8 +235,7 @@ function LabelPicker({
   );
 }
 
-const INPUT =
-  "h-8 w-full min-w-0 rounded-lg bg-white/[0.05] px-2.5 text-13 text-white/85 ring-1 ring-white/[0.06] outline-none placeholder:text-white/25 focus:bg-white/[0.07] focus:ring-primary-400/40";
+const INPUT = cn(FIELD_STYLE, "h-8 w-full min-w-0 rounded-lg px-3 text-13");
 
 function Methods({
   field,
@@ -441,7 +441,7 @@ export function ContactEditor({
           />
         )}
       </Field>
-      {error && <p className="text-12 text-destructive">{error}</p>}
+      {error && <p className="text-12 text-danger">{error}</p>}
       <div className="flex items-center gap-2">
         <PrimaryButton type="submit" disabled={saving}>
           {saving ? "Saving…" : contact ? "Save" : "Add contact"}

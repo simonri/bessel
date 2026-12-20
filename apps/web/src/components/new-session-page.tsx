@@ -33,6 +33,7 @@ import {
   PrimaryButton,
   QuietButton,
   SoftButton,
+  TextInput,
 } from "@/components/ui-kit";
 import { isDesktop } from "@/lib/environment";
 import { timeAgo } from "@/lib/time-ago";
@@ -586,13 +587,11 @@ export function NewSessionPage({
             </Field>
 
             <Field label="Name" hint="Optional">
-              <input
-                type="text"
+              <TextInput
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={defaultName}
                 aria-label="Session name"
-                className="h-8 w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 text-13 text-white/90 outline-none transition-colors placeholder:text-white/30 focus:border-primary-500/50"
               />
             </Field>
           </>

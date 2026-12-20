@@ -298,7 +298,7 @@ function CalendarToggle({
       className="flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-13 outline-none transition-colors duration-150 hover:bg-white/[0.05] focus-visible:ring-1 focus-visible:ring-white/25"
     >
       <span
-        className="flex size-3.5 shrink-0 items-center justify-center rounded-[4px] border-[1.5px]"
+        className="flex size-3.5 shrink-0 items-center justify-center rounded-sm border-[1.5px]"
         style={{
           borderColor: calendar.color,
           background: visible ? calendar.color : "transparent",

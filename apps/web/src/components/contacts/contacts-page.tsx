@@ -17,14 +17,18 @@ import {
   Phone,
   Plus,
   RefreshCw,
-  Search,
   StickyNote,
   Users,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { ConnectInSettings } from "@/components/connect-in-settings";
-import { IconButton, PrimaryButton, SoftButton } from "@/components/ui-kit";
+import {
+  IconButton,
+  PrimaryButton,
+  SearchInput,
+  SoftButton,
+} from "@/components/ui-kit";
 import { useLocalDay } from "@/lib/local-day";
 import { cn } from "@/lib/utils";
 import { ContactEditor } from "./contact-editor";
@@ -400,17 +404,13 @@ export function ContactsPage() {
     <div className="@container -m-4 flex min-h-0 flex-1">
       <aside className="flex w-60 shrink-0 flex-col border-r border-white/[0.06] bg-white/[0.015] @2xl:w-72">
         <div className="flex shrink-0 items-center gap-1.5 p-2.5 pb-1.5">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/30" />
-            <input
-              type="search"
-              placeholder="Search name, number, email…"
-              aria-label="Search contacts"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-8 w-full rounded-full bg-white/[0.05] pr-3 pl-8 text-12 text-white/85 ring-1 ring-white/[0.06] outline-none transition-[box-shadow,background-color] placeholder:text-white/30 focus:bg-white/[0.07] focus:ring-primary-400/40"
-            />
-          </div>
+          <SearchInput
+            className="flex-1"
+            placeholder="Search name, number, email…"
+            aria-label="Search contacts"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
           <IconButton
             title="Sync now"
             aria-label="Sync now"

@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { Check, ChefHat, History, X } from "lucide-react";
 import { useState } from "react";
-import { PrimaryButton } from "@/components/ui-kit";
+import { PrimaryButton, TextInput } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { localIsoDay } from "@/lib/local-day";
 import { apiDay, cookedLabel, lastCookedDay } from "./recipe-meta";
@@ -83,13 +83,14 @@ export function CookedMenu({
             if (otherDay) log(otherDay);
           }}
         >
-          <input
+          <TextInput
+            size="sm"
             type="date"
             aria-label="Another day"
             max={today}
             value={otherDay}
             onChange={(e) => setOtherDay(e.target.value)}
-            className="h-7 min-w-0 flex-1 rounded-md bg-white/[0.05] px-2 text-12 text-white/80 [color-scheme:dark]"
+            className="flex-1"
           />
           <button
             type="submit"

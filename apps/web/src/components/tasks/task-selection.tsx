@@ -34,7 +34,7 @@ export function SelectBox({
     <span
       aria-hidden
       className={cn(
-        "flex size-[18px] shrink-0 items-center justify-center rounded-[5px] transition-colors duration-150",
+        "flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors duration-150",
         checked
           ? "bg-primary-500 text-white"
           : "shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.3)]",

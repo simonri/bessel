@@ -30,7 +30,7 @@ import {
   TopbarPanelHeader,
 } from "@/components/canvas/topbar-panel";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
-import { SoftButton } from "@/components/ui-kit";
+import { SoftButton, TextInput } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
@@ -421,13 +421,14 @@ function CounterDetailDialog({
                 setPickedDay("");
               }}
             >
-              <input
+              <TextInput
+                size="sm"
                 type="date"
                 aria-label="Day it was done"
                 value={pickedDay}
                 max={toDateInputValue(new Date())}
                 onChange={(e) => setPickedDay(e.target.value)}
-                className="h-7 rounded-md border border-white/10 bg-white/[0.04] px-2 text-12 text-white/80 outline-none [color-scheme:dark]"
+                className="w-auto"
               />
               <button
                 type="submit"

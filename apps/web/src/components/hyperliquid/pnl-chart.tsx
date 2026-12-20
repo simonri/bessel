@@ -83,7 +83,7 @@ export function PnlChart({ points, range }: { points: Point[]; range: Range }) {
               const point = payload?.[0]?.payload as Point | undefined;
               if (!active || !point) return null;
               return (
-                <div className="rounded-xl bg-popover px-3 py-2 text-11 shadow-xl ring-1 ring-white/10">
+                <div className="rounded-lg border border-white/10 bg-popover px-3 py-2 text-11 shadow-xl">
                   <p className="text-white/45">
                     {formatTime(point.ts, range, true)}
                   </p>

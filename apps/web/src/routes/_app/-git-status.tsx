@@ -1,4 +1,5 @@
 import { listProjectsOptions, type ProjectSchema } from "@bessel/client";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -590,13 +591,13 @@ export function GitStatus() {
                 {error}
               </p>
             )}
-            <textarea
+            <Textarea
               ref={commitTextareaRef}
               value={commitMessage}
               onChange={(e) => setCommitMessage(e.target.value)}
               placeholder="Message"
               rows={1}
-              className="w-full resize-none overflow-hidden rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-2 text-12 text-white/80 placeholder:text-white/20 outline-none transition-colors focus:border-white/20"
+              className="min-h-0 resize-none overflow-hidden text-12"
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                   e.preventDefault();

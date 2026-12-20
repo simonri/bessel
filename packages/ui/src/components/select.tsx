@@ -1,6 +1,7 @@
 "use client";
 
 import { CONTROL_HEIGHT, type ControlSize } from "@bessel/ui/lib/control-size";
+import { FIELD_STYLE, FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
@@ -43,7 +44,8 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "border-white/10 text-white/85 data-[placeholder]:text-white/35 [&_svg:not([class*='text-'])]:text-white/40 hover:border-white/15 focus-visible:border-primary-500/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive flex w-full items-center justify-between gap-2 border bg-white/[0.04] whitespace-nowrap transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        FIELD_STYLE,
+        "data-[placeholder]:text-white/35 [&_svg:not([class*='text-'])]:text-white/40 flex w-full items-center justify-between gap-2 whitespace-nowrap *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         CONTROL_HEIGHT[size],
         TRIGGER_SIZE[size],
         className,
@@ -71,7 +73,8 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "relative z-50 max-h-(--radix-select-content-available-height) min-w-[10rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-xl border border-white/10 bg-popover text-white/80 shadow-2xl",
+          "relative z-50 max-h-(--radix-select-content-available-height) min-w-[10rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto ",
+          FLOATING_SURFACE,
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,

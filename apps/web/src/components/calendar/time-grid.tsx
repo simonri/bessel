@@ -560,7 +560,7 @@ export function TimeGrid<E extends GridEvent>({
           ))}
           {todayIndex !== -1 && (
             <span
-              className="absolute right-1 z-10 -translate-y-1/2 rounded-[4px] bg-red-500 px-1 py-px text-10 font-medium tabular-nums text-white"
+              className="absolute right-1 z-10 -translate-y-1/2 rounded-sm bg-red-500 px-1 py-px text-10 font-medium tabular-nums text-white"
               style={{ top: nowTop }}
             >
               {format(realNow, "HH:mm")}
@@ -799,7 +799,7 @@ function EventChip({
       onPointerDown={editable ? onDragStart : undefined}
       aria-pressed={selected}
       className={cn(
-        "group/chip relative flex w-full overflow-hidden rounded-[5px] border-l-[3px] px-1.5 py-0.5 text-left text-11 leading-tight outline-none transition-[filter] duration-150 focus-visible:ring-1 focus-visible:ring-white/40",
+        "group/chip relative flex w-full overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-11 leading-tight outline-none transition-[filter] duration-150 focus-visible:ring-1 focus-visible:ring-white/40",
         !selected && "hover:brightness-125",
         editable && "cursor-grab active:cursor-grabbing",
         draft && "border border-dashed border-white/40",

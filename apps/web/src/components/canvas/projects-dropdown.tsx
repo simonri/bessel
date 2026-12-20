@@ -11,7 +11,12 @@ import { FolderOpen, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
-import { PrimaryButton, QuietButton, SoftButton } from "@/components/ui-kit";
+import {
+  PrimaryButton,
+  QuietButton,
+  SoftButton,
+  TextInput,
+} from "@/components/ui-kit";
 import { useProjects } from "@/hooks/use-projects";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
 import { errorDetail } from "@/lib/api-error";
@@ -318,31 +323,29 @@ export function ProjectsDropdown() {
               <div key={p.id}>
                 {editingId === p.id ? (
                   <div className="space-y-2 rounded-lg bg-white/[0.03] p-2">
-                    <input
-                      type="text"
+                    <TextInput
+                      size="sm"
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       placeholder="Name"
                       ref={focusOnMount}
-                      className="w-full rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 text-12 text-white/80 outline-none placeholder:text-white/20 focus:border-primary-500/40"
                     />
                     <p className="text-11 text-white/30">
                       Location on this device
                     </p>
-                    <input
-                      type="text"
+                    <TextInput
+                      size="sm"
                       value={editSshHost}
                       onChange={(e) => setEditSshHost(e.target.value)}
                       placeholder="SSH Host (optional, e.g. user@host)"
-                      className="w-full rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 text-12 text-white/80 outline-none placeholder:text-white/20 focus:border-primary-500/40"
                     />
                     <div className="flex gap-1.5">
-                      <input
-                        type="text"
+                      <TextInput
+                        size="sm"
                         value={editPath}
                         onChange={(e) => setEditPath(e.target.value)}
                         placeholder="Path"
-                        className="min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 text-12 text-white/80 outline-none placeholder:text-white/20 focus:border-primary-500/40"
+                        className="flex-1"
                       />
                       <SoftButton
                         onClick={() =>

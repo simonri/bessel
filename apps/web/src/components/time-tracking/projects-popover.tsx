@@ -70,7 +70,7 @@ export function ProjectsPopover({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="flex max-h-[min(560px,calc(100vh-6rem))] w-[340px] flex-col overflow-hidden rounded-xl border-white/10 p-0 shadow-2xl"
+        className="flex max-h-[min(560px,calc(100vh-6rem))] w-[340px] flex-col overflow-hidden p-0"
       >
         <div className="shrink-0 px-4 pt-3 pb-2">
           <p className="text-13 font-medium text-white/90">Projects</p>

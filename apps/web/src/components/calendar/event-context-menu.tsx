@@ -60,7 +60,7 @@ export function EventContextMenu({
                     aria-label={current ? `${label} (clear)` : label}
                     // Picking the current colour again goes back to the calendar's.
                     onSelect={() => onColor(current ? null : id)}
-                    className="flex size-3.5 items-center justify-center rounded-[4px] p-0 transition-transform hover:scale-110 focus:scale-110 focus:ring-2 focus:ring-white/30"
+                    className="flex size-3.5 items-center justify-center rounded-sm p-0 transition-transform hover:scale-110 focus:scale-110 focus:ring-2 focus:ring-white/30"
                     style={{ background: GOOGLE_EVENT_COLORS[id] }}
                   >
                     {current && (

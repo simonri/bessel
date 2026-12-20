@@ -31,7 +31,7 @@ export function AppBreakdown({
           >
             <span
               aria-hidden
-              className="flex size-7 shrink-0 items-center justify-center rounded-full type-badge uppercase"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full type-badge"
               style={{ backgroundColor: pastel(hue, 0.16), color: pastel(hue) }}
             >
               {name.slice(0, 1)}

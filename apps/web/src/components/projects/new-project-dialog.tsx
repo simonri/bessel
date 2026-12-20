@@ -1,11 +1,11 @@
 import type { ProjectSchema } from "@bessel/client";
 import { Checkbox } from "@bessel/ui/components/checkbox";
 import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 import { Spinner } from "@bessel/ui/components/spinner";
 import {
   Bookmark,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { TextInput } from "@/components/ui-kit";
 import { folderName, useProjectMutations } from "@/hooks/use-project-mutations";
 import { useProjects } from "@/hooks/use-projects";
 import { client } from "@/lib/client";
@@ -33,8 +34,6 @@ type Step =
 
 const SLOW_CONNECT_MS = 5000;
 
-const INPUT =
-  "h-9 min-w-0 flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-13 text-white/90 outline-none transition-colors duration-150 placeholder:text-white/30 focus:border-primary-500/50";
 const ROW =
   "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-13 text-white/80 transition-colors duration-150 hover:bg-white/[0.05]";
 const SECONDARY_BUTTON =
@@ -64,19 +63,19 @@ function Header({
 }) {
   return (
     <div className="px-5 pt-4 pb-3 pr-12">
-      <GlassDialogTitle className="flex items-baseline gap-2">
+      <DialogTitle className="flex items-baseline gap-2">
         {title}
         {step && (
           <span className="text-13 font-normal text-white/40">
             Step {step} of 3
           </span>
         )}
-      </GlassDialogTitle>
-      <GlassDialogDescription
+      </DialogTitle>
+      <DialogDescription
         className={cn("mt-1 text-13 text-white/50", !description && "sr-only")}
       >
         {description ?? title}
-      </GlassDialogDescription>
+      </DialogDescription>
     </div>
   );
 }
@@ -182,7 +181,7 @@ function StartStep({
               if (host) onConnect(host);
             }}
           >
-            <input
+            <TextInput
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -201,7 +200,7 @@ function StartStep({
               aria-label="Server"
               spellCheck={false}
               autoCapitalize="off"
-              className={INPUT}
+              className="flex-1"
             />
             <button
               type="submit"
@@ -570,14 +569,14 @@ function WebStart({
           if (path.trim()) onCreate(path.trim());
         }}
       >
-        <input
-          // biome-ignore lint/a11y/noAutofocus: the dialog's only field
+        <TextInput
+          // The dialog's only field.
           autoFocus
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder="/home/you/code/project"
           aria-label="Folder path"
-          className={INPUT}
+          className="flex-1"
         />
         <button
           type="submit"
@@ -710,9 +709,9 @@ export function NewProjectDialog({
   };
 
   return (
-    <GlassDialog open={open} onOpenChange={onOpenChange}>
-      <GlassDialogContent
-        className="flex w-full max-w-[34rem] flex-col gap-0 overflow-hidden p-0"
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className="max-w-[34rem] gap-0 overflow-hidden p-0"
         onEscapeKeyDown={(e) => {
           if (step.kind === "start") return;
           e.preventDefault();
@@ -759,7 +758,7 @@ export function NewProjectDialog({
             onRetry={() => connect(step.host)}
           />
         )}
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -3,11 +3,12 @@ import {
   structureRecipeTextMutation,
 } from "@bessel/client";
 import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { CircleAlert, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -81,14 +82,14 @@ export function RecipeImportDialog({
   };
 
   return (
-    <GlassDialog
+    <Dialog
       open={open}
       onOpenChange={(next) => {
         if (!structure.isPending) onOpenChange(next);
       }}
     >
-      <GlassDialogContent
-        className="flex w-[calc(100vw-2rem)] max-w-lg flex-col gap-4 p-5"
+      <DialogContent
+        className="w-[calc(100vw-2rem)] max-w-lg gap-4 p-5"
         showCloseButton={!structure.isPending}
       >
         <div className="flex items-start gap-3 pr-8">
@@ -99,16 +100,16 @@ export function RecipeImportDialog({
             <Sparkles className="size-4" />
           </span>
           <div className="flex flex-col gap-0.5">
-            <GlassDialogTitle>Paste a recipe</GlassDialogTitle>
-            <GlassDialogDescription>
+            <DialogTitle>Paste a recipe</DialogTitle>
+            <DialogDescription>
               From a website, your notes or a message - it gets sorted into
               ingredients, steps and timers for you.
-            </GlassDialogDescription>
+            </DialogDescription>
           </div>
         </div>
 
         <div className="relative">
-          <textarea
+          <Textarea
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -125,10 +126,10 @@ export function RecipeImportDialog({
             placeholder={
               "Pancakes\n\n2½ dl flour\n5 dl milk\n3 eggs\n\nWhisk everything together and let it rest for 10 minutes…"
             }
-            // biome-ignore lint/a11y/noAutofocus: the dialog exists to receive a paste
+            // The dialog exists to receive a paste.
             autoFocus
             className={cn(
-              "h-64 w-full resize-none rounded-xl bg-white/[0.04] px-3.5 py-3 text-13 leading-relaxed text-white/85 ring-1 ring-white/[0.08] outline-none transition-[box-shadow,background-color,opacity] duration-200 placeholder:text-white/25 focus:bg-white/[0.06] focus:ring-primary-400/40",
+              "h-64 resize-none leading-relaxed",
               structure.isPending && "opacity-40",
             )}
           />
@@ -182,7 +183,7 @@ export function RecipeImportDialog({
             </PrimaryButton>
           </div>
         </div>
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

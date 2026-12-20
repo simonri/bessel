@@ -122,10 +122,11 @@ export function AddressInput({
         className={className}
       />
       {suggestions.length > 0 && (
-        <div className="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-lg bg-popover ring-1 ring-white/10 shadow-2xl">
-          <ul id={listId} role="listbox" aria-label="Suggested addresses">
+        <div className="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-xl border border-white/10 bg-popover shadow-2xl">
+          <div id={listId} role="listbox" aria-label="Suggested addresses">
             {suggestions.map((s, i) => (
-              <li
+              <div
+                tabIndex={-1}
                 key={s.place_id}
                 id={`${listId}-${i}`}
                 role="option"
@@ -148,9 +149,9 @@ export function AddressInput({
                     <span className="text-white/40"> {s.secondary_text}</span>
                   )}
                 </span>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
           <p className="border-t border-white/[0.06] px-2.5 py-1 text-right text-10 text-white/30">
             Suggestions from Google
           </p>

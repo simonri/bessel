@@ -3,6 +3,7 @@ import type {
   ContactInteractionSchema,
   ContactSchema,
 } from "@bessel/client";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { format, parseISO } from "date-fns";
 import {
   CalendarDays,
@@ -136,7 +137,7 @@ export function LogPanel({
             submit();
           }}
         >
-          <textarea
+          <Textarea
             aria-label="What happened?"
             placeholder="What happened? Anything to remember?"
             value={note}
@@ -149,7 +150,7 @@ export function LogPanel({
                 submit();
               }
             }}
-            className="w-full resize-none rounded-lg bg-white/[0.05] px-3 py-2 text-13 text-white/85 ring-1 ring-white/[0.08] outline-none placeholder:text-white/30 focus:ring-primary-400/40"
+            className="resize-none"
           />
           <div className="flex items-center justify-between gap-2">
             <fieldset aria-label="Kind" className="flex gap-1">

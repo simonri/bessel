@@ -5,6 +5,7 @@ import {
   renameTransactionMutation,
   updateTransactionMutation,
 } from "@bessel/client";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import {
@@ -251,7 +252,7 @@ export function NoteField({ transaction }: { transaction: TransactionSchema }) {
   return (
     <label className="block">
       <span className="mb-1.5 block type-section text-white/55">Note</span>
-      <textarea
+      <Textarea
         value={draft}
         maxLength={1000}
         rows={2}
@@ -261,7 +262,7 @@ export function NoteField({ transaction }: { transaction: TransactionSchema }) {
           if (event.key === "Escape") event.currentTarget.blur();
         }}
         onBlur={save}
-        className="field-sizing-content min-h-16 w-full resize-none rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-13 text-white/85 outline-none transition-colors duration-150 placeholder:text-white/25 hover:border-white/15 focus:border-primary-500/50 focus:bg-white/[0.06]"
+        className="resize-none"
       />
     </label>
   );

@@ -632,7 +632,7 @@ function Transactions() {
                 </PopoverTrigger>
                 <PopoverContent
                   align="start"
-                  className="max-h-72 w-56 overflow-y-auto rounded-xl p-1.5"
+                  className="max-h-72 w-56 overflow-y-auto p-1.5"
                 >
                   <button
                     type="button"

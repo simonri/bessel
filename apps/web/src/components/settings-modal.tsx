@@ -1,10 +1,10 @@
 import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 import {
   Activity,
   Info,
@@ -13,7 +13,6 @@ import {
   MessageSquare,
   PanelLeft,
   Plug,
-  Search,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -28,6 +27,7 @@ import {
 import { MonitorPage } from "@/components/settings-monitor-page";
 import { PagesPage } from "@/components/settings-pages-page";
 import { SettingsPageHeader } from "@/components/settings-ui";
+import { SearchInput } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 
 const isDesktop = typeof window !== "undefined" && !!window.electron;
@@ -159,7 +159,7 @@ export function SettingsModal({
   const groups = matchingGroups(query);
 
   return (
-    <GlassDialog
+    <Dialog
       open={open}
       onOpenChange={(o) => {
         if (o) return;
@@ -167,43 +167,38 @@ export function SettingsModal({
         onClose();
       }}
     >
-      <GlassDialogContent
+      <DialogContent
         showCloseButton={false}
-        className="flex h-[min(800px,calc(100vh-2rem))] w-[min(1040px,calc(100vw-2rem))] max-w-none flex-col p-0"
+        className="h-[min(800px,calc(100vh-2rem))] w-[min(1040px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden p-0"
       >
         <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/10 pr-3 pl-5">
-          <GlassDialogTitle className="text-15 font-semibold text-white/90">
+          <DialogTitle className="text-15 font-semibold text-white/90">
             Settings
-          </GlassDialogTitle>
-          <GlassDialogDescription className="sr-only">
+          </DialogTitle>
+          <DialogDescription className="sr-only">
             {active.description}
-          </GlassDialogDescription>
-          <GlassDialogClose
+          </DialogDescription>
+          <DialogClose
             title="Close"
             className="flex size-7 shrink-0 items-center justify-center rounded-md text-white/45 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85 focus-visible:ring-1 focus-visible:ring-white/25"
           >
             <X className="size-4" />
-          </GlassDialogClose>
+          </DialogClose>
         </div>
 
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-white/10 bg-chrome p-3 pt-5">
-            <label className="relative block">
-              <span className="sr-only">Search settings</span>
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/35" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  const matches = groups.flatMap((g) => g.items);
-                  if (e.key === "Enter" && matches.length === 1)
-                    onPageChange(matches[0].key);
-                }}
-                placeholder="Search"
-                className="h-8 w-full rounded-lg border border-white/10 bg-white/[0.04] pr-2.5 pl-8 text-13 text-white/85 outline-none transition-colors duration-150 placeholder:text-white/30 hover:border-white/15 focus:border-white/20 focus:bg-white/[0.06]"
-              />
-            </label>
+            <SearchInput
+              aria-label="Search settings"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                const matches = groups.flatMap((g) => g.items);
+                if (e.key === "Enter" && matches.length === 1)
+                  onPageChange(matches[0].key);
+              }}
+              placeholder="Search"
+            />
 
             {groups.length === 0 && (
               <p className="px-2.5 text-12 text-white/40">
@@ -268,7 +263,7 @@ export function SettingsModal({
             )}
           </div>
         </div>
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

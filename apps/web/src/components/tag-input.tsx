@@ -1,5 +1,7 @@
+import { FIELD_STYLE, FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 const PRESET_TAGS = [
   "lunch",
@@ -23,14 +25,14 @@ const PRESET_TAGS = [
 ];
 
 const TAG_COLORS = [
-  "bg-blue-500/10 text-blue-600 border-blue-200 dark:border-blue-800",
-  "bg-purple-500/10 text-purple-600 border-purple-200 dark:border-purple-800",
-  "bg-pink-500/10 text-pink-600 border-pink-200 dark:border-pink-800",
-  "bg-orange-500/10 text-orange-600 border-orange-200 dark:border-orange-800",
-  "bg-teal-500/10 text-teal-600 border-teal-200 dark:border-teal-800",
-  "bg-indigo-500/10 text-indigo-600 border-indigo-200 dark:border-indigo-800",
-  "bg-rose-500/10 text-rose-600 border-rose-200 dark:border-rose-800",
-  "bg-cyan-500/10 text-cyan-600 border-cyan-200 dark:border-cyan-800",
+  "bg-blue-500/10 text-blue-300 border-blue-400/20",
+  "bg-purple-500/10 text-purple-300 border-purple-400/20",
+  "bg-pink-500/10 text-pink-300 border-pink-400/20",
+  "bg-orange-500/10 text-orange-300 border-orange-400/20",
+  "bg-teal-500/10 text-teal-300 border-teal-400/20",
+  "bg-indigo-500/10 text-indigo-300 border-indigo-400/20",
+  "bg-rose-500/10 text-rose-300 border-rose-400/20",
+  "bg-cyan-500/10 text-cyan-300 border-cyan-400/20",
 ];
 
 function getTagColor(tag: string) {
@@ -131,7 +133,10 @@ export function TagInput({
     <div className="space-y-2">
       <div className="relative">
         <div
-          className="border-input bg-background flex flex-wrap items-center gap-1.5 rounded-md border px-2.5 py-2 min-h-[38px] cursor-text"
+          className={cn(
+            FIELD_STYLE,
+            "flex min-h-8 cursor-text flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1 focus-within:border-primary-500/50 focus-within:bg-white/[0.06]",
+          )}
           onClick={() => inputRef.current?.focus()}
         >
           {tags.map((tag) => (
@@ -149,18 +154,23 @@ export function TagInput({
               setTimeout(() => setShowSuggestions(false), 150);
             }}
             placeholder={tags.length === 0 ? placeholder : ""}
-            className="bg-transparent text-13 outline-none flex-1 min-w-[80px] placeholder:text-muted-foreground"
+            className="bg-transparent text-13 outline-none flex-1 min-w-[80px] placeholder:text-white/25"
           />
         </div>
 
         {/* Suggestions dropdown */}
         {showSuggestions && filteredSuggestions.length > 0 && (
-          <div className="absolute z-10 mt-1 w-full rounded-md border bg-popover shadow-md max-h-[160px] overflow-y-auto">
+          <div
+            className={cn(
+              FLOATING_SURFACE,
+              "absolute z-10 mt-1 max-h-40 w-full overflow-y-auto p-1.5",
+            )}
+          >
             {filteredSuggestions.slice(0, 8).map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
-                className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-13 text-white/75 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/95"
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-13 text-white/75 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/95"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => addTag(suggestion)}
               >

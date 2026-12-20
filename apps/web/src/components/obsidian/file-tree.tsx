@@ -24,6 +24,7 @@ import {
 import { memo, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
+import { TextInput } from "@/components/ui-kit";
 import {
   buildTree,
   filterTree,
@@ -372,11 +373,11 @@ export function FileTree({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="shrink-0 border-b border-white/[0.06] p-1.5">
-        <input
+        <TextInput
+          size="sm"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Filter notes…"
-          className="w-full rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 text-12 text-white/75 outline-none placeholder:text-white/25 focus:border-white/20"
         />
       </div>
       <ContextMenu>

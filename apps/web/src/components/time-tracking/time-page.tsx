@@ -138,7 +138,7 @@ export function TimePage() {
           aria-selected={page === v}
           onClick={() => setPage(v)}
           className={cn(
-            "h-full rounded-[5px] px-2.5 text-12 font-medium transition-colors duration-150",
+            "h-full rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
             page === v
               ? "bg-white/[0.1] text-white/90"
               : "text-white/50 hover:text-white/80",

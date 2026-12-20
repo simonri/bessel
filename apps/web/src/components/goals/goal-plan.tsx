@@ -5,10 +5,11 @@ import {
   getTypicalDayOptions,
   saveGoalPlanMutation,
 } from "@bessel/client";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PrimaryButton, SectionLabel } from "@/components/ui-kit";
+import { OptionSelect, PrimaryButton, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
@@ -90,18 +91,17 @@ function TypicalDayCard() {
     <div className={cn(CARD, "flex flex-col gap-2")}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-13 font-medium text-white/80">Your typical</p>
-        <select
+        <OptionSelect
           aria-label="Weekday"
-          className="h-7 rounded-md border border-white/10 bg-white/[0.04] px-2 text-12 text-white/80"
-          value={weekday}
-          onChange={(e) => setWeekday(Number(e.target.value))}
-        >
-          {WEEKDAYS.map((name, index) => (
-            <option key={name} value={index}>
-              {name}
-            </option>
-          ))}
-        </select>
+          size="sm"
+          className="w-auto"
+          value={String(weekday)}
+          onChange={(value) => setWeekday(Number(value))}
+          options={WEEKDAYS.map((label, index) => ({
+            value: String(index),
+            label,
+          }))}
+        />
       </div>
       {data && data.days === 0 ? (
         <p className="text-12 text-white/40">
@@ -158,13 +158,13 @@ function PlanEditor() {
       {PLAN_FIELDS.map(({ key, label, prompt }) => (
         <label key={key} className="flex flex-col gap-1 text-12 text-white/55">
           {label}
-          <textarea
+          <Textarea
             rows={2}
             maxLength={5000}
             placeholder={prompt}
             value={draft[key] ?? ""}
             onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-            className="resize-y rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-13 text-white/85 outline-none placeholder:text-white/25 focus:border-primary-500/50"
+            className="resize-y"
           />
         </label>
       ))}

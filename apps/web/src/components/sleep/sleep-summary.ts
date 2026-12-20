@@ -32,7 +32,7 @@ export function eveningMinutes(iso: string): number | null {
   return (minutes - 18 * 60 + 24 * 60) % (24 * 60);
 }
 
-/** "11:40pm" for minutes since 18:00. */
+/** "23:40" for minutes since 18:00. */
 export function formatEveningClock(minutes: number): string {
   const total = (Math.round(minutes) + 18 * 60) % (24 * 60);
   const h = Math.floor(total / 60);

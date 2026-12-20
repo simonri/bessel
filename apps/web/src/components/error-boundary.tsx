@@ -1,5 +1,6 @@
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { StatusPage } from "@/components/status-page";
 import { PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { captureException } from "@/lib/sentry";
 
@@ -34,38 +35,30 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-svh items-center justify-center bg-background p-6">
-          <div className="max-w-md w-full text-center space-y-4">
-            <div className="flex justify-center">
-              <div className="rounded-full bg-destructive/10 p-3">
-                <AlertTriangle className="size-6 text-danger" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <h1 className="type-title">Something went wrong</h1>
-              <p className="text-13 text-white/55">
-                An unexpected error occurred. Try refreshing the page.
-              </p>
-            </div>
-            {this.state.error && (
-              <pre className="rounded-md bg-white/[0.04] p-3 text-12 text-left text-white/55 overflow-auto max-h-32">
-                {this.state.error.message}
-              </pre>
-            )}
-            <div className="flex justify-center gap-2">
+        <StatusPage
+          title="Something went wrong"
+          actions={
+            <>
               <PrimaryButton onClick={this.handleReset}>
-                <RotateCcw className="size-4" />
+                <RotateCcw />
                 Try again
               </PrimaryButton>
               <SoftButton
                 size="default"
                 onClick={() => window.location.reload()}
               >
-                Refresh page
+                Reload the page
               </SoftButton>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p>This part of the app crashed. Nothing you saved is lost.</p>
+          {this.state.error && (
+            <pre className="mt-3 max-h-32 overflow-auto rounded-lg border border-white/[0.07] bg-white/[0.03] p-3 text-left text-12 text-white/55">
+              {this.state.error.message}
+            </pre>
+          )}
+        </StatusPage>
       );
     }
 

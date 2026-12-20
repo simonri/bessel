@@ -1,8 +1,9 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { completeBankConnection } from "@bessel/client";
-import { Spinner } from "@bessel/ui/components/spinner";
+import { Button } from "@bessel/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { StatusPage } from "@/components/status-page";
 import { client } from "@/lib/client";
 
 type Outcome =
@@ -67,32 +68,26 @@ export function BankConnectionCallbackPage() {
       });
   }, [isLoading, isAuthenticated, loginWithRedirect, params]);
 
+  if (outcome.status === "pending")
+    return <StatusPage pending title="Connecting your bank…" />;
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-background">
-      {outcome.status === "pending" ? (
-        <div className="flex flex-col items-center gap-4">
-          <Spinner className="size-6 text-white" />
-          <p className="text-13 text-white/50">Connecting your bank…</p>
-        </div>
-      ) : (
-        <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center">
-          <p className="text-13 text-white/80">
-            {outcome.status === "connected"
-              ? `${outcome.bank} connected`
-              : "Bank not connected"}
-          </p>
-          <p className="text-12 leading-relaxed text-white/50">
-            {outcome.status === "failed"
-              ? outcome.message
-              : outcome.linked
-                ? "Transactions keep importing into the same accounts."
-                : "Choose which Bessel account each bank account imports into."}
-          </p>
-          <Link to="/accounts" className="text-12 text-white/60 underline">
-            Open accounts
-          </Link>
-        </div>
-      )}
-    </div>
+    <StatusPage
+      title={
+        outcome.status === "connected"
+          ? `${outcome.bank} connected`
+          : "Bank not connected"
+      }
+      actions={
+        <Button asChild>
+          <Link to="/accounts">Open accounts</Link>
+        </Button>
+      }
+    >
+      {outcome.status === "failed"
+        ? outcome.message
+        : outcome.linked
+          ? "Transactions keep importing into the same accounts."
+          : "Choose which Bessel account each bank account imports into."}
+    </StatusPage>
   );
 }

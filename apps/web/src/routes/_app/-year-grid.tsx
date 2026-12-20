@@ -108,7 +108,7 @@ function YearGridCell({
       aria-label={format(day.d, "d MMM yyyy")}
       aria-pressed={isSelected}
       className={cn(
-        "relative aspect-square cursor-pointer rounded-[2px] outline-none transition-shadow duration-150 hover:ring-1 hover:ring-inset hover:ring-white/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/60",
+        "relative aspect-square cursor-pointer rounded-xs outline-none transition-shadow duration-150 hover:ring-1 hover:ring-inset hover:ring-white/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/60",
         isSelected
           ? "ring-1 ring-inset ring-white/80 hover:ring-white/80"
           : isToday && "ring-1 ring-inset ring-white/30",

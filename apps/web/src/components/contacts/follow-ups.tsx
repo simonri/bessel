@@ -6,7 +6,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SoftButton } from "@/components/ui-kit";
+import { SoftButton, TextInput } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { useLogInteraction, useLogRefresh } from "./use-contact-log";
 
@@ -31,13 +31,14 @@ function NoteFollowUp({ followUp }: { followUp: ContactFollowUp }) {
         <span className="text-white/40"> - {followUp.event.title}</span>
       </p>
       <div className="flex gap-1.5">
-        <input
+        <TextInput
+          size="sm"
           aria-label={`Note about ${followUp.contact.display_name}`}
           placeholder="What did you talk about?"
           value={note}
           maxLength={2000}
           onChange={(e) => setNote(e.target.value)}
-          className="h-7 min-w-0 flex-1 rounded-md bg-white/[0.05] px-2.5 text-12 text-white/85 ring-1 ring-white/[0.08] outline-none placeholder:text-white/30 focus:ring-primary-400/40"
+          className="flex-1"
         />
         <SoftButton type="submit" disabled={logging || !note.trim()}>
           Save

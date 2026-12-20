@@ -154,7 +154,7 @@ export function TimeSelect({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="max-h-64 w-44 overflow-y-auto rounded-lg border-white/10 p-1"
+        className="max-h-64 w-44 overflow-y-auto rounded-lg p-1"
       >
         <div role="listbox" aria-label={label}>
           {options.map((option) => {
@@ -274,10 +274,7 @@ export function DateSelect({
       <PopoverTrigger aria-label={label} className={plainControlClass}>
         {format(value, "EEE d MMM")}
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-auto rounded-lg border-white/10 p-0"
-      >
+      <PopoverContent align="start" className="w-auto rounded-lg p-0">
         <MonthPicker
           value={value}
           onSelect={(day) => {

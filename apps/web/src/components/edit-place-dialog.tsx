@@ -12,6 +12,7 @@ import {
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
 import { Label } from "@bessel/ui/components/label";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -19,6 +20,7 @@ import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CategorySelect } from "@/components/category-select";
+import { PlaceStatusPicker, RatingPicker } from "@/components/place-fields";
 import { TagInput } from "@/components/tag-input";
 import { IconButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
@@ -111,7 +113,7 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Place</DialogTitle>
+          <DialogTitle>Edit place</DialogTitle>
           <DialogDescription>
             Update your notes for this place.
           </DialogDescription>
@@ -197,38 +199,21 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
             {(field) => (
               <div className="space-y-2">
                 <Label>Status</Label>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className={`flex-1 rounded-md border px-3 py-2 text-13 font-medium transition-colors ${
-                      field.state.value === "want_to_go"
-                        ? "border-amber-500 bg-amber-500/10 text-amber-500"
-                        : "border-border text-muted-foreground hover:text-foreground"
-                    }`}
-                    onClick={() => field.handleChange("want_to_go")}
-                  >
-                    Want to go
-                  </button>
-                  <button
-                    type="button"
-                    className={`flex-1 rounded-md border px-3 py-2 text-13 font-medium transition-colors ${
-                      field.state.value === "visited"
-                        ? "border-green-500 bg-green-500/10 text-green-500"
-                        : "border-border text-muted-foreground hover:text-foreground"
-                    }`}
-                    onClick={() => {
-                      field.handleChange("visited");
-                      if (!form.getFieldValue("visitedAt")) {
-                        form.setFieldValue(
-                          "visitedAt",
-                          format(new Date(), "yyyy-MM-dd"),
-                        );
-                      }
-                    }}
-                  >
-                    Visited
-                  </button>
-                </div>
+                <PlaceStatusPicker
+                  value={field.state.value}
+                  onChange={(status) => {
+                    field.handleChange(status);
+                    if (
+                      status === "visited" &&
+                      !form.getFieldValue("visitedAt")
+                    ) {
+                      form.setFieldValue(
+                        "visitedAt",
+                        format(new Date(), "yyyy-MM-dd"),
+                      );
+                    }
+                  }}
+                />
               </div>
             )}
           </form.Field>
@@ -259,26 +244,10 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
             {(field) => (
               <div className="space-y-2">
                 <Label>Rating</Label>
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      className={`text-xl transition-colors ${
-                        field.state.value && star <= field.state.value
-                          ? "text-yellow-500"
-                          : "text-muted-foreground/30 hover:text-yellow-500/50"
-                      }`}
-                      onClick={() =>
-                        field.handleChange(
-                          field.state.value === star ? null : star,
-                        )
-                      }
-                    >
-                      {"\u2605"}
-                    </button>
-                  ))}
-                </div>
+                <RatingPicker
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
               </div>
             )}
           </form.Field>
@@ -286,20 +255,20 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
           <form.Field name="review">
             {(field) => (
               <div className="space-y-2">
-                <Label htmlFor="edit-place-review">Notes / Review</Label>
-                <textarea
+                <Label htmlFor="edit-place-review">Notes</Label>
+                <Textarea
                   id="edit-place-review"
                   value={field.state.value}
                   onChange={(e) => field.handleChange(e.target.value)}
                   placeholder="Your thoughts, tips, what you ordered..."
-                  className="border-input bg-background placeholder:text-muted-foreground flex min-h-[80px] w-full rounded-md border px-3 py-2 text-13"
+                  className="min-h-20"
                 />
               </div>
             )}
           </form.Field>
 
           {mutation.isError && (
-            <p className="text-destructive text-13">
+            <p className="text-danger text-13">
               Failed to update place. Please try again.
             </p>
           )}
@@ -315,7 +284,7 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
             <form.Subscribe selector={(state) => [state.values.name] as const}>
               {([name]) => (
                 <Button type="submit" disabled={mutation.isPending || !name}>
-                  {mutation.isPending ? "Saving..." : "Save"}
+                  {mutation.isPending ? "Saving…" : "Save"}
                 </Button>
               )}
             </form.Subscribe>

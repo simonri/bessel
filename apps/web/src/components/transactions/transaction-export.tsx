@@ -85,11 +85,7 @@ export function TransactionExportMenu({
           <ChevronDown className="text-white/45" />
         </SoftButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        sideOffset={6}
-        className="w-72 rounded-xl border-white/10 bg-popover p-1 shadow-2xl"
-      >
+      <DropdownMenuContent align="end" sideOffset={6} className="w-72 p-1">
         <DropdownMenuItem
           className={item}
           onSelect={() => void download(false)}

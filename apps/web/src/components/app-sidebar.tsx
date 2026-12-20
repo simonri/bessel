@@ -249,10 +249,7 @@ function MorePagesMenu({
         side="right"
         align="start"
         sideOffset={8}
-        className={cn(
-          "bg-popover",
-          "min-w-40 border-white/10 text-white/80 shadow-2xl",
-        )}
+        className="min-w-40 text-white/80"
       >
         {MORE_PAGES.map((key) => {
           const { title, icon: Icon } = PAGE_REGISTRY[key];

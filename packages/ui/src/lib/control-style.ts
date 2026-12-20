@@ -12,3 +12,11 @@ export const BUTTON_STYLE = {
   quiet: "text-white/55 hover:bg-white/[0.06] hover:text-white/85",
   danger: "bg-danger/10 text-danger hover:bg-danger/20",
 } as const;
+
+/** Every text field, whether one line, several, or a picker. */
+export const FIELD_STYLE =
+  "border border-white/10 bg-white/[0.04] text-white/85 outline-none transition-colors duration-150 placeholder:text-white/25 hover:border-white/15 focus-visible:border-primary-500/50 focus-visible:bg-white/[0.06] aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-50";
+
+/** Anything that floats over the page: menus, popovers, previews. */
+export const FLOATING_SURFACE =
+  "rounded-xl border border-white/10 bg-popover text-white/80 shadow-2xl";

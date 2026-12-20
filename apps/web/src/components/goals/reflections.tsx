@@ -7,12 +7,13 @@ import {
   listReflectionsQueryKey,
   saveGoalPlanMutation,
 } from "@bessel/client";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { OPEN_PAGE_EVENT } from "@/components/pages";
-import { PrimaryButton, SectionLabel } from "@/components/ui-kit";
+import { OptionSelect, PrimaryButton, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
@@ -59,13 +60,13 @@ function OpenQuestion({ reflection }: { reflection: ReflectionSchema }) {
         {format(reflection.asked_at, "EEE HH:mm")}
         {context ? ` - ${context}` : ""}
       </p>
-      <textarea
+      <Textarea
         aria-label={reflection.question}
         rows={2}
         maxLength={2000}
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
-        className="resize-y rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-13 text-white/85 outline-none focus:border-primary-500/50"
+        className="resize-y"
       />
       <PrimaryButton
         type="submit"
@@ -79,6 +80,11 @@ function OpenQuestion({ reflection }: { reflection: ReflectionSchema }) {
   );
 }
 
+const QUESTIONS_PER_DAY = [0, 1, 2, 3, 4].map((n) => ({
+  value: String(n),
+  label: n === 0 ? "Off" : `${n} a day`,
+}));
+
 function QuestionsSetting() {
   const queryClient = useQueryClient();
   const { data: plan } = useQuery(getGoalPlanOptions({ client }));
@@ -89,14 +95,15 @@ function QuestionsSetting() {
     onError: () => toast.error("Couldn't change it"),
   });
   return (
-    <select
+    <OptionSelect
+      size="sm"
+      className="w-auto"
       aria-label="Questions per day"
-      className="h-7 rounded-md border border-white/10 bg-white/[0.04] px-2 text-12 text-white/80"
-      value={plan?.questions_per_day ?? 0}
+      value={String(plan?.questions_per_day ?? 0)}
       disabled={!plan || save.isPending}
-      onChange={(e) => {
+      onChange={(value) => {
         if (!plan) return;
-        const perDay = Number(e.target.value);
+        const perDay = Number(value);
         // They come as system notifications while Bessel is open.
         if (
           perDay > 0 &&
@@ -106,14 +113,8 @@ function QuestionsSetting() {
           void Notification.requestPermission();
         save.mutate({ body: { ...plan, questions_per_day: perDay } });
       }}
-    >
-      <option value={0}>Off</option>
-      {[1, 2, 3, 4].map((n) => (
-        <option key={n} value={n}>
-          {n} a day
-        </option>
-      ))}
-    </select>
+      options={QUESTIONS_PER_DAY}
+    />
   );
 }
 

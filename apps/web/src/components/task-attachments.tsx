@@ -207,10 +207,10 @@ export function InlineAttachmentBadge({
   } | null>(null);
 
   return (
-    <span className="mx-0.5 inline-flex max-w-full items-center gap-1 align-middle rounded-md border border-white/10 bg-muted/40 py-0.5 pl-0.5 pr-1.5 text-12">
+    <span className="mx-0.5 inline-flex max-w-full items-center gap-1 align-middle rounded-md border border-white/10 bg-white/[0.03] py-0.5 pl-0.5 pr-1.5 text-12">
       <span
         ref={thumbRef}
-        className="relative inline-block size-5 shrink-0 overflow-hidden rounded bg-muted"
+        className="relative inline-block size-5 shrink-0 overflow-hidden rounded bg-white/[0.06]"
         onMouseEnter={() => {
           const rect = thumbRef.current?.getBoundingClientRect();
           if (rect)
@@ -247,7 +247,7 @@ export function InlineAttachmentBadge({
           onClick={onDelete}
           disabled={deleting}
           title="Remove"
-          className="size-auto p-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
+          className="size-auto p-0 text-white/50 hover:bg-transparent hover:text-danger"
         >
           <X className="size-3" />
         </Button>
@@ -308,7 +308,7 @@ export function DescriptionWithAttachments({
 
   let offset = 0;
   return (
-    <p className="text-13 leading-relaxed whitespace-pre-wrap break-words text-muted-foreground">
+    <p className="text-13 leading-relaxed whitespace-pre-wrap break-words text-white/50">
       {segments.map((seg) => {
         // Keyed by position in the source text rather than array index —
         // segments are a deterministic, order-preserving split of

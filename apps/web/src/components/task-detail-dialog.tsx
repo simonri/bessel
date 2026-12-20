@@ -421,7 +421,7 @@ export function TaskDetailDialog({
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto text-12 text-white/50 hover:text-destructive"
+          className="ml-auto text-12 text-white/50 hover:text-danger"
           onClick={onDelete}
         >
           <Trash2 className="mr-1.5 size-3.5" />

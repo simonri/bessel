@@ -1,10 +1,10 @@
 import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 import { Copy, FolderOpen, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -45,17 +45,17 @@ export function LogsDialog({
   };
 
   return (
-    <GlassDialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <GlassDialogContent
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
         showCloseButton={false}
-        className="flex h-[70vh] w-full max-w-3xl flex-col p-0"
+        className="h-[70vh] max-w-3xl gap-0 overflow-hidden p-0"
       >
         <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
           <div>
-            <GlassDialogTitle>Logs</GlassDialogTitle>
-            <GlassDialogDescription className="mt-0.5">
+            <DialogTitle>Logs</DialogTitle>
+            <DialogDescription className="mt-0.5">
               Diagnostic log for this app, including the previous session.
-            </GlassDialogDescription>
+            </DialogDescription>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -86,9 +86,9 @@ export function LogsDialog({
             >
               <FolderOpen className="size-3.5" />
             </button>
-            <GlassDialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/25 transition-colors pointer-fine:hover:bg-white/5 pointer-fine:hover:text-white/60">
+            <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/25 transition-colors pointer-fine:hover:bg-white/5 pointer-fine:hover:text-white/60">
               <X className="size-3.5" />
-            </GlassDialogClose>
+            </DialogClose>
           </div>
         </div>
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto px-5 py-4">
@@ -107,7 +107,7 @@ export function LogsDialog({
             Copied to clipboard
           </div>
         )}
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

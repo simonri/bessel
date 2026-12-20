@@ -52,7 +52,7 @@ export function namesItsAccount(group: CalendarGroup): boolean {
 function Swatch({ color }: { color: string | undefined }) {
   return (
     <span
-      className="size-3 shrink-0 rounded-[3px]"
+      className="size-3 shrink-0 rounded-sm"
       style={{ background: color }}
     />
   );

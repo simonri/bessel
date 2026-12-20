@@ -251,7 +251,7 @@ export function ConversationPreview({
           align="start"
           sideOffset={12}
           collisionPadding={16}
-          className="w-[22rem] overflow-hidden rounded-xl border-white/10 p-0 shadow-2xl"
+          className="w-[22rem] overflow-hidden p-0"
         >
           <PreviewCard cwd={cwd} conversation={conversation} live={live} />
         </HoverCardContent>

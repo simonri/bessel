@@ -326,7 +326,7 @@ function EventDetailsView({
         <Row
           icon={
             <span
-              className="size-3 rounded-[3px]"
+              className="size-3 rounded-sm"
               style={{ background: calendar?.color }}
             />
           }

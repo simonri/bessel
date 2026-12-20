@@ -359,10 +359,7 @@ function ProjectSwitcher({ entry }: { entry: WindowEntry }) {
         side="bottom"
         align="start"
         sideOffset={8}
-        className={cn(
-          "bg-popover",
-          "w-64 overflow-hidden rounded-xl border-white/10 p-0 shadow-2xl",
-        )}
+        className="w-64 overflow-hidden p-0"
       >
         <ProjectPickerMenu
           projects={projects}

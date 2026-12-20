@@ -216,7 +216,7 @@ function formatPopulation(people: number): string {
 function TempChip({ celsius }: { celsius: number }) {
   return (
     <span
-      className="inline-flex h-6 min-w-14 items-center justify-center rounded-[4px] px-1.5 text-11 font-medium text-black/75"
+      className="inline-flex h-6 min-w-14 items-center justify-center rounded-sm px-1.5 text-11 font-medium text-black/75"
       style={{ background: tempColor(celsius) }}
     >
       {formatTemp(celsius)}
@@ -338,7 +338,7 @@ export function CityTable({
                   {score && (
                     <span
                       title={describeScore(score)}
-                      className="inline-flex h-6 min-w-9 items-center justify-center rounded-[4px] px-1.5 type-badge text-black/80"
+                      className="inline-flex h-6 min-w-9 items-center justify-center rounded-sm px-1.5 type-badge text-black/80"
                       style={{ background: scoreColor(score.total) }}
                     >
                       {score.total}

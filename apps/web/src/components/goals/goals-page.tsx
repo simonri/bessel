@@ -23,6 +23,7 @@ import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import {
   EmptyState,
   IconButton,
+  OptionSelect,
   PageHeader,
   PrimaryButton,
   SoftButton,
@@ -44,9 +45,16 @@ import {
 import { ReflectionsSection } from "./reflections";
 
 const CARD = "rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/[0.06]";
+const OWNERS = [
+  { value: "all", label: "All" },
+  { value: "personal", label: "Personal" },
+  { value: "company", label: "Company" },
+] as const;
+const PERIODS = [
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+] as const;
 const FIELD = "flex flex-col gap-1 text-12 text-white/50";
-const SELECT =
-  "h-8 rounded-lg border border-white/10 bg-white/[0.04] px-2 text-13 text-white/85 outline-none";
 
 function useRefresh() {
   const queryClient = useQueryClient();
@@ -210,19 +218,11 @@ function AddGoalDialog({
           </label>
           <label className={FIELD}>
             Measured by
-            <select
-              className={SELECT}
+            <OptionSelect
               value={draft.metric}
-              onChange={(e) =>
-                set("metric", e.target.value as GoalDraft["metric"])
-              }
-            >
-              {METRICS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => set("metric", value)}
+              options={METRICS}
+            />
             <span className="text-white/35">{metric?.hint}</span>
           </label>
           {(draft.metric === "sleep_before" ||
@@ -267,17 +267,11 @@ function AddGoalDialog({
               </label>
               <label className={FIELD}>
                 Accounts
-                <select
-                  className={SELECT}
+                <OptionSelect
                   value={draft.owner}
-                  onChange={(e) =>
-                    set("owner", e.target.value as GoalDraft["owner"])
-                  }
-                >
-                  <option value="all">All</option>
-                  <option value="personal">Personal</option>
-                  <option value="company">Company</option>
-                </select>
+                  onChange={(value) => set("owner", value)}
+                  options={OWNERS}
+                />
               </label>
             </div>
           )}
@@ -302,16 +296,11 @@ function AddGoalDialog({
             ) : (
               <label className={FIELD}>
                 Every
-                <select
-                  className={SELECT}
+                <OptionSelect
                   value={draft.period}
-                  onChange={(e) =>
-                    set("period", e.target.value as GoalDraft["period"])
-                  }
-                >
-                  <option value="week">Week</option>
-                  <option value="month">Month</option>
-                </select>
+                  onChange={(value) => set("period", value)}
+                  options={PERIODS}
+                />
               </label>
             )}
           </div>

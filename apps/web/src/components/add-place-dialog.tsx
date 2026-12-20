@@ -16,6 +16,7 @@ import {
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
 import { Label } from "@bessel/ui/components/label";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -23,6 +24,7 @@ import { Loader2, MapPin, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CategorySelect } from "@/components/category-select";
+import { PlaceStatusPicker, RatingPicker } from "@/components/place-fields";
 import { TagInput } from "@/components/tag-input";
 import { PrimaryButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
@@ -143,7 +145,7 @@ export function AddPlaceDialog() {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {step === "search" ? "Search for a Place" : "Add Place"}
+            {step === "search" ? "Search for a place" : "Add place"}
           </DialogTitle>
           <DialogDescription>
             {step === "search"
@@ -183,23 +185,23 @@ export function AddPlaceDialog() {
                   <button
                     key={result.place_id}
                     type="button"
-                    className="hover:bg-muted w-full rounded-md p-2.5 text-left transition-colors"
+                    className="w-full rounded-lg p-2.5 hover:bg-white/[0.04] text-left transition-colors"
                     onClick={() => handleSelectPlace(result)}
                   >
                     <div className="flex items-start gap-2.5">
-                      <MapPin className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                      <MapPin className="mt-0.5 text-white/40 size-4 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-1.5 min-w-0">
                           <span className="font-medium text-13 truncate">
                             {result.name}
                           </span>
                           {result.category && (
-                            <span className="text-muted-foreground text-10 bg-muted rounded px-1.5 py-0.5 capitalize shrink-0 whitespace-nowrap">
+                            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-10 text-white/55 capitalize shrink-0 whitespace-nowrap">
                               {result.category.replace(/_/g, " ")}
                             </span>
                           )}
                         </div>
-                        <div className="text-muted-foreground text-12 truncate mt-0.5">
+                        <div className="text-white/50 text-12 truncate mt-0.5">
                           {result.address}
                         </div>
                       </div>
@@ -210,12 +212,12 @@ export function AddPlaceDialog() {
             )}
 
             {searchEnabled && searchResults?.results?.length === 0 && (
-              <p className="text-muted-foreground text-center text-13 py-4">
+              <p className="text-white/50 text-center text-13 py-4">
                 No results found.
               </p>
             )}
 
-            <div className="border-t pt-3">
+            <div className="border-t border-white/[0.07] pt-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -347,38 +349,21 @@ export function AddPlaceDialog() {
               {(field) => (
                 <div className="space-y-2">
                   <Label>Status</Label>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      className={`flex-1 rounded-md border px-3 py-2 text-13 font-medium transition-colors ${
-                        field.state.value === "want_to_go"
-                          ? "border-amber-500 bg-amber-500/10 text-amber-500"
-                          : "border-border text-muted-foreground hover:text-foreground"
-                      }`}
-                      onClick={() => field.handleChange("want_to_go")}
-                    >
-                      Want to go
-                    </button>
-                    <button
-                      type="button"
-                      className={`flex-1 rounded-md border px-3 py-2 text-13 font-medium transition-colors ${
-                        field.state.value === "visited"
-                          ? "border-green-500 bg-green-500/10 text-green-500"
-                          : "border-border text-muted-foreground hover:text-foreground"
-                      }`}
-                      onClick={() => {
-                        field.handleChange("visited");
-                        if (!form.getFieldValue("visitedAt")) {
-                          form.setFieldValue(
-                            "visitedAt",
-                            format(new Date(), "yyyy-MM-dd"),
-                          );
-                        }
-                      }}
-                    >
-                      Visited
-                    </button>
-                  </div>
+                  <PlaceStatusPicker
+                    value={field.state.value}
+                    onChange={(status) => {
+                      field.handleChange(status);
+                      if (
+                        status === "visited" &&
+                        !form.getFieldValue("visitedAt")
+                      ) {
+                        form.setFieldValue(
+                          "visitedAt",
+                          format(new Date(), "yyyy-MM-dd"),
+                        );
+                      }
+                    }}
+                  />
                 </div>
               )}
             </form.Field>
@@ -408,26 +393,10 @@ export function AddPlaceDialog() {
                       {(field) => (
                         <div className="space-y-2">
                           <Label>Rating</Label>
-                          <div className="flex gap-1">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <button
-                                key={star}
-                                type="button"
-                                className={`text-xl transition-colors ${
-                                  field.state.value && star <= field.state.value
-                                    ? "text-yellow-500"
-                                    : "text-muted-foreground/30 hover:text-yellow-500/50"
-                                }`}
-                                onClick={() =>
-                                  field.handleChange(
-                                    field.state.value === star ? null : star,
-                                  )
-                                }
-                              >
-                                {"\u2605"}
-                              </button>
-                            ))}
-                          </div>
+                          <RatingPicker
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                          />
                         </div>
                       )}
                     </form.Field>
@@ -435,13 +404,13 @@ export function AddPlaceDialog() {
                     <form.Field name="review">
                       {(field) => (
                         <div className="space-y-2">
-                          <Label htmlFor="place-review">Notes / Review</Label>
-                          <textarea
+                          <Label htmlFor="place-review">Notes</Label>
+                          <Textarea
                             id="place-review"
                             value={field.state.value}
                             onChange={(e) => field.handleChange(e.target.value)}
                             placeholder="Your thoughts, tips, what you ordered..."
-                            className="border-input bg-background placeholder:text-muted-foreground flex min-h-[80px] w-full rounded-md border px-3 py-2 text-13"
+                            className="min-h-20"
                           />
                         </div>
                       )}
@@ -452,7 +421,7 @@ export function AddPlaceDialog() {
             </form.Subscribe>
 
             {mutation.isError && (
-              <p className="text-destructive text-13">
+              <p className="text-danger text-13">
                 Failed to add place. Please try again.
               </p>
             )}
@@ -470,7 +439,7 @@ export function AddPlaceDialog() {
               >
                 {([name]) => (
                   <Button type="submit" disabled={mutation.isPending || !name}>
-                    {mutation.isPending ? "Saving..." : "Save Place"}
+                    {mutation.isPending ? "Saving…" : "Save place"}
                   </Button>
                 )}
               </form.Subscribe>

@@ -33,7 +33,7 @@ export function TopbarPanel({
       align="end"
       sideOffset={8}
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-xl border-white/10 bg-popover p-0 shadow-2xl",
+        "relative flex flex-col overflow-hidden p-0",
         WIDTHS[width],
         className,
       )}

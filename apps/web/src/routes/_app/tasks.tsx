@@ -795,7 +795,7 @@ function Tasks() {
                     <ChevronLeft className="size-4" />
                     Previous
                   </Button>
-                  <span className="text-muted-foreground text-13 tabular-nums">
+                  <span className="text-white/50 text-13 tabular-nums">
                     {page} / {maxPage}
                   </span>
                   <Button

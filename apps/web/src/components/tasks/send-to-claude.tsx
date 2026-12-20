@@ -1,10 +1,10 @@
 import type { TaskSchema } from "@bessel/client";
 import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 import { Spinner } from "@bessel/ui/components/spinner";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -143,17 +143,17 @@ export function SendToClaudeDialog({
     });
 
   return (
-    <GlassDialog
+    <Dialog
       open={open}
       onOpenChange={(next) => !sendingTo && onOpenChange(next)}
     >
-      <GlassDialogContent className="flex max-h-[80vh] w-full max-w-md flex-col gap-0 p-0">
+      <DialogContent className="max-h-[80vh] max-w-md gap-0 overflow-hidden p-0">
         <div className="px-5 pt-4 pb-3">
-          <GlassDialogTitle>Send {noun} to Claude</GlassDialogTitle>
-          <GlassDialogDescription className="mt-1 text-13 text-white/50">
+          <DialogTitle>Send {noun} to Claude</DialogTitle>
+          <DialogDescription className="mt-1 text-13 text-white/50">
             Claude works through them one at a time and moves each to In review
             when it's done.
-          </GlassDialogDescription>
+          </DialogDescription>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
@@ -216,7 +216,7 @@ export function SendToClaudeDialog({
             </button>
           ))}
         </div>
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -34,7 +34,6 @@ import {
   MessageSquare,
   MoreHorizontal,
   Plus,
-  Search,
   TrendingUp,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -59,6 +58,7 @@ import { SettingsPageHeader } from "@/components/settings-ui";
 import {
   IconButton,
   PrimaryButton,
+  SearchInput,
   SoftButton,
   TextInput,
 } from "@/components/ui-kit";
@@ -718,17 +718,13 @@ export function IntegrationsPage({
           </div>
         }
       >
-        <label className="relative">
-          <span className="sr-only">Search integrations</span>
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/35" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search"
-            className="h-8 w-56 rounded-lg border border-white/10 bg-white/[0.04] pr-2.5 pl-8 text-13 text-white/85 outline-none transition-colors duration-150 placeholder:text-white/30 hover:border-white/15 focus:border-white/20 focus:bg-white/[0.06]"
-          />
-        </label>
+        <SearchInput
+          aria-label="Search integrations"
+          className="w-56"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search"
+        />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button

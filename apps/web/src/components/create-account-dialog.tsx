@@ -108,7 +108,7 @@ export function CreateAccountDialog() {
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor="account-name">
-                  Name <span className="text-destructive">*</span>
+                  Name <span className="text-danger">*</span>
                 </Label>
                 <Input
                   ref={nameRef}
@@ -150,7 +150,7 @@ export function CreateAccountDialog() {
               {(field) => (
                 <div className="space-y-2">
                   <Label htmlFor="account-currency">
-                    Currency <span className="text-destructive">*</span>
+                    Currency <span className="text-danger">*</span>
                   </Label>
                   <Input
                     id="account-currency"
@@ -168,7 +168,7 @@ export function CreateAccountDialog() {
           </div>
 
           {mutation.isError && (
-            <p className="text-destructive text-13">
+            <p className="text-danger text-13">
               Failed to create account. Please try again.
             </p>
           )}

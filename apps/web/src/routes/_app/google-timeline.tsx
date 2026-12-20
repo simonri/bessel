@@ -32,6 +32,7 @@ import {
   PeriodNav,
   SoftButton,
   StatTile,
+  TextInput,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { setSelectedDay, useSelectedDay } from "@/lib/selected-day";
@@ -295,14 +296,15 @@ function TimelineDay({
         {latest && day !== latest && (
           <SoftButton onClick={() => onPick(latest)}>Latest</SoftButton>
         )}
-        <input
+        <TextInput
+          size="sm"
           type="date"
           aria-label="Go to date"
           value={day}
           min={days[0]}
           max={latest}
           onChange={(e) => e.target.value && onPick(e.target.value)}
-          className="h-7 rounded-md border border-white/10 bg-white/[0.04] px-2 text-12 text-white/75 outline-none [color-scheme:dark] focus:border-primary-500/50"
+          className="w-auto"
         />
         <PeriodNav
           label={formatDay(day)}

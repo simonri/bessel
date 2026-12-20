@@ -1,9 +1,9 @@
 import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 
 const mod =
   typeof window !== "undefined" && window.electron?.platform === "darwin"
@@ -57,13 +57,13 @@ export function ShortcutsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <GlassDialog open={open} onOpenChange={onOpenChange}>
-      <GlassDialogContent className="flex max-h-[80vh] w-full max-w-md flex-col gap-0 p-0">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[80vh] max-w-md gap-0 overflow-hidden p-0">
         <div className="px-5 pt-4 pb-3">
-          <GlassDialogTitle>Keyboard shortcuts</GlassDialogTitle>
-          <GlassDialogDescription className="mt-1 text-13 text-white/50">
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogDescription className="mt-1 text-13 text-white/50">
             Press ? anywhere outside a text field to see this again.
-          </GlassDialogDescription>
+          </DialogDescription>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-5">
           {SHORTCUTS.map(({ area, keys }) => (
@@ -89,7 +89,7 @@ export function ShortcutsDialog({
             </section>
           ))}
         </div>
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

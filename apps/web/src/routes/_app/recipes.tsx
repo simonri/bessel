@@ -26,7 +26,6 @@ import {
   LayoutGrid,
   Pencil,
   Plus,
-  Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -59,7 +58,7 @@ import {
 } from "@/components/recipes/recipe-style";
 import { RecipeTidyBanner } from "@/components/recipes/recipe-tidy-banner";
 import { useRecipeCooks } from "@/components/recipes/use-recipe-cooks";
-import { IconButton, PrimaryButton } from "@/components/ui-kit";
+import { IconButton, PrimaryButton, SearchInput } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { useLocalDay } from "@/lib/local-day";
@@ -170,11 +169,7 @@ function NewRecipeMenu({
           <Plus className="size-4" />
         </PrimaryButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        sideOffset={6}
-        className="w-64 rounded-xl border-white/10 bg-popover p-1 shadow-2xl"
-      >
+      <DropdownMenuContent align="start" sideOffset={6} className="w-64 p-1">
         <DropdownMenuItem className={item} onSelect={onPaste}>
           <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary-300" />
           <span className="flex flex-col gap-0.5">
@@ -458,17 +453,13 @@ function Recipes() {
     <div className="@container -m-4 flex min-h-0 flex-1">
       <aside className="flex w-44 shrink-0 flex-col border-r border-white/[0.06] bg-white/[0.015] @2xl:w-64 @lg:w-52">
         <div className="flex shrink-0 items-center gap-1.5 p-2.5 pb-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/30" />
-            <input
-              type="search"
-              placeholder="Search recipes…"
-              aria-label="Search recipes"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-8 w-full rounded-full bg-white/[0.05] pr-3 pl-8 text-12 text-white/85 ring-1 ring-white/[0.06] outline-none transition-[box-shadow,background-color] placeholder:text-white/30 focus:bg-white/[0.07] focus:ring-primary-400/40"
-            />
-          </div>
+          <SearchInput
+            className="flex-1"
+            placeholder="Search recipes…"
+            aria-label="Search recipes"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
           <button
             type="button"
             onClick={() => setSort(sort === "title" ? "cooked" : "title")}

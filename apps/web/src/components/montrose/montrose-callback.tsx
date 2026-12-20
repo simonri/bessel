@@ -1,8 +1,9 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { completeMontrose, type MontroseStatusResponse } from "@bessel/client";
-import { Spinner } from "@bessel/ui/components/spinner";
+import { Button } from "@bessel/ui/components/button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { StatusPage } from "@/components/status-page";
 import { client } from "@/lib/client";
 
 /** Set when Montrose was just connected, so the accounts page offers to choose its accounts. */
@@ -78,22 +79,18 @@ export function MontroseCallbackPage() {
       });
   }, [isLoading, isAuthenticated, loginWithRedirect, navigate, params]);
 
+  if (failure === null)
+    return <StatusPage pending title="Connecting Montrose…" />;
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-background">
-      {failure === null ? (
-        <div className="flex flex-col items-center gap-4">
-          <Spinner className="size-6 text-white" />
-          <p className="text-13 text-white/50">Connecting Montrose…</p>
-        </div>
-      ) : (
-        <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center">
-          <p className="text-13 text-white/80">Montrose not connected</p>
-          <p className="text-12 leading-relaxed text-white/50">{failure}</p>
-          <Link to="/accounts" className="text-12 text-white/60 underline">
-            Open accounts
-          </Link>
-        </div>
-      )}
-    </div>
+    <StatusPage
+      title="Montrose not connected"
+      actions={
+        <Button asChild>
+          <Link to="/accounts">Open accounts</Link>
+        </Button>
+      }
+    >
+      {failure}
+    </StatusPage>
   );
 }

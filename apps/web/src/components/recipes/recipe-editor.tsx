@@ -6,6 +6,7 @@ import type {
   RecipeSection,
   RecipeStep,
 } from "@bessel/client";
+import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import {
   ChevronDown,
   ChevronUp,
@@ -134,8 +135,7 @@ function replaceAt<T>(list: T[], index: number, value: T): T[] {
 // --- small controls ------------------------------------------------------------
 
 const CARD = "rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]";
-const FIELD =
-  "h-8 min-w-0 rounded-lg bg-white/[0.04] px-2.5 text-13 text-white/90 outline-none ring-1 ring-white/[0.06] transition-[background-color,box-shadow] duration-150 placeholder:text-white/25 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:ring-primary-400/40";
+const FIELD = cn(FIELD_STYLE, "h-8 min-w-0 rounded-lg px-2.5 text-13");
 const GHOST_FIELD =
   "h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-13 text-white/90 outline-none transition-[background-color,box-shadow] duration-150 placeholder:text-white/25 hover:bg-white/[0.04] focus:bg-white/[0.06] focus:ring-1 focus:ring-primary-400/40";
 // Placeholders only appear on the row being worked on, so a long list
@@ -173,7 +173,8 @@ function AutoTextarea({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        "w-full resize-none rounded-lg bg-white/[0.04] px-2.5 py-2 text-13 leading-relaxed text-white/90 outline-none ring-1 ring-white/[0.06] transition-[background-color,box-shadow] duration-150 placeholder:text-white/25 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:ring-primary-400/40",
+        FIELD_STYLE,
+        "w-full resize-none rounded-lg px-2.5 py-2 text-13 leading-relaxed",
         className,
       )}
       {...props}

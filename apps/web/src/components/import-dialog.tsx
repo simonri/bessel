@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bessel/ui/components/select";
+import { Textarea } from "@bessel/ui/components/textarea";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
@@ -238,7 +239,7 @@ export function ImportDialog({
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor="source">
-                  Source <span className="text-destructive">*</span>
+                  Source <span className="text-danger">*</span>
                 </Label>
                 <Select
                   value={field.state.value}
@@ -271,7 +272,7 @@ export function ImportDialog({
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor="bank-account">
-                  Account <span className="text-destructive">*</span>
+                  Account <span className="text-danger">*</span>
                 </Label>
                 <Select
                   value={field.state.value}
@@ -302,7 +303,7 @@ export function ImportDialog({
                     return (
                       <div className="space-y-2">
                         <Label htmlFor="import-file">
-                          File <span className="text-destructive">*</span>
+                          File <span className="text-danger">*</span>
                         </Label>
                         <Input
                           id="import-file"
@@ -325,7 +326,7 @@ export function ImportDialog({
           <form.Subscribe selector={(s) => s.values.source}>
             {(source) =>
               source === "klarna" && klarnaSignIn ? (
-                <p className="text-12 text-muted-foreground">
+                <p className="text-12 text-white/50">
                   Klarna opens in a window. Sign in with BankID and Bessel
                   imports your pay later purchases and payments.
                 </p>
@@ -336,15 +337,15 @@ export function ImportDialog({
                       <div className="space-y-1.5">
                         <Label htmlFor="klarna-token">
                           Authorization header{" "}
-                          <span className="text-destructive">*</span>
+                          <span className="text-danger">*</span>
                         </Label>
-                        <textarea
+                        <Textarea
                           id="klarna-token"
                           value={field.state.value}
                           onChange={(e) => field.handleChange(e.target.value)}
                           placeholder="eyJhbGciOi…"
                           rows={2}
-                          className="w-full rounded-md border border-input bg-background px-3 py-2 text-12 font-mono text-muted-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+                          className="resize-none font-mono text-12"
                         />
                       </div>
                     )}
@@ -353,18 +354,18 @@ export function ImportDialog({
                     {(field) => (
                       <div className="space-y-1.5">
                         <Label htmlFor="klarna-cookie">Cookie header</Label>
-                        <textarea
+                        <Textarea
                           id="klarna-cookie"
                           value={field.state.value}
                           onChange={(e) => field.handleChange(e.target.value)}
                           placeholder="sessionId=…; kdid=…"
                           rows={2}
-                          className="w-full rounded-md border border-input bg-background px-3 py-2 text-12 font-mono text-muted-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+                          className="resize-none font-mono text-12"
                         />
                       </div>
                     )}
                   </form.Field>
-                  <p className="text-12 text-muted-foreground">
+                  <p className="text-12 text-white/50">
                     Devtools → Network → any Klarna request → Headers tab
                   </p>
                 </div>

@@ -1,9 +1,9 @@
 import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
@@ -162,16 +162,16 @@ export function LastRequestDialog({
     gcTime: 0,
   });
   return (
-    <GlassDialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <GlassDialogContent className="flex h-[80vh] w-[min(900px,calc(100vw-2rem))] flex-col">
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="h-[80vh] w-[min(900px,calc(100vw-2rem))] gap-0 overflow-hidden p-0">
         <header className="flex items-center justify-between gap-4 border-b border-white/[0.06] py-3.5 pr-14 pl-5">
           <div className="min-w-0">
-            <GlassDialogTitle>Prompt sent to Claude</GlassDialogTitle>
-            <GlassDialogDescription className="mt-0.5">
+            <DialogTitle>Prompt sent to Claude</DialogTitle>
+            <DialogDescription className="mt-0.5">
               {data
                 ? `The latest request, ${format(data.at, "d MMM HH:mm")}${data.model ? `, to ${data.model}` : ""}`
                 : "The latest request in this session"}
-            </GlassDialogDescription>
+            </DialogDescription>
           </div>
           <CopyButton
             text={data ? asText(data) : undefined}
@@ -192,7 +192,7 @@ export function LastRequestDialog({
             </p>
           )}
         </div>
-      </GlassDialogContent>
-    </GlassDialog>
+      </DialogContent>
+    </Dialog>
   );
 }

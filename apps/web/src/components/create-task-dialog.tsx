@@ -386,7 +386,7 @@ export function TaskFormDialog({
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor="task-title">
-                  Title <span className="text-destructive">*</span>
+                  Title <span className="text-danger">*</span>
                 </Label>
                 <Input
                   id="task-title"
@@ -613,7 +613,7 @@ export function TaskFormDialog({
           </form.Subscribe>
 
           {createMutation.isError && (
-            <p className="text-13 text-destructive">
+            <p className="text-13 text-danger">
               Failed to create task. Please try again.
             </p>
           )}

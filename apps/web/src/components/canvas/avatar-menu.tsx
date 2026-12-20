@@ -47,7 +47,7 @@ export function AvatarMenu() {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-52 overflow-hidden rounded-xl border-white/10 bg-popover p-0 shadow-2xl"
+        className="w-52 overflow-hidden p-0"
       >
         {user && (
           <div className="border-b border-white/[0.08] px-4 py-3">

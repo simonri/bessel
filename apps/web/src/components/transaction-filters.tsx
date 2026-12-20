@@ -154,7 +154,7 @@ function AccountDropdown({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 rounded-xl p-1.5">
+      <PopoverContent align="start" className="w-56 p-1.5">
         {accounts.length === 0 ? (
           <p className="py-2 text-center text-12 text-white/40">No accounts</p>
         ) : (
@@ -238,7 +238,7 @@ function CategoryDropdown({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="max-h-72 w-60 overflow-y-auto rounded-xl p-1.5"
+        className="max-h-72 w-60 overflow-y-auto p-1.5"
       >
         <label className={OPTION_CLASS}>
           <Checkbox
@@ -325,7 +325,7 @@ function TagDropdown({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="max-h-72 w-56 overflow-y-auto rounded-xl p-1.5"
+        className="max-h-72 w-56 overflow-y-auto p-1.5"
       >
         {options.map((tag) => (
           <label key={tag} className={OPTION_CLASS}>

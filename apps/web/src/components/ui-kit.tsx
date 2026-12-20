@@ -1,15 +1,22 @@
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@bessel/ui/components/select";
+import {
   CONTROL_HEIGHT,
   CONTROL_SQUARE,
   type ControlSize,
 } from "@bessel/ui/lib/control-size";
-import { BUTTON_STYLE } from "@bessel/ui/lib/control-style";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BUTTON_STYLE, FIELD_STYLE } from "@bessel/ui/lib/control-style";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import type {
   ButtonHTMLAttributes,
+  ComponentProps,
   CSSProperties,
   HTMLAttributes,
-  InputHTMLAttributes,
   ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
@@ -163,19 +170,82 @@ export function PageToolbar({
   );
 }
 
+type TextInputProps = Omit<ComponentProps<"input">, "size"> & {
+  size?: "sm" | "default";
+};
+
 export function TextInput({
+  size = "default",
   className,
   ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
+}: TextInputProps) {
   return (
     <input
       type="text"
       className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-13 text-white/85 outline-none transition-colors duration-150 placeholder:text-white/25 hover:border-white/15 focus:border-primary-500/50 focus:bg-white/[0.06]",
+        FIELD_STYLE,
+        CONTROL_HEIGHT[size],
+        size === "sm" ? "rounded-md px-2.5 text-12" : "rounded-lg px-3 text-13",
+        "w-full min-w-0 [color-scheme:dark]",
         className,
       )}
       {...props}
     />
+  );
+}
+
+/** Finds something in what's on screen. `className` places the whole field. */
+export function SearchInput({
+  className,
+  ...props
+}: Omit<TextInputProps, "type">) {
+  return (
+    <div className={cn("relative min-w-0", className)}>
+      <Search
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/35"
+      />
+      <TextInput type="search" className="pr-2.5 pl-8" {...props} />
+    </div>
+  );
+}
+
+/** A pick from a short, fixed list. */
+export function OptionSelect<T extends string>({
+  value,
+  onChange,
+  options,
+  size = "default",
+  className,
+  ...props
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly { value: T; label: string }[];
+  size?: "sm" | "default";
+  className?: string;
+  disabled?: boolean;
+  id?: string;
+  "aria-label"?: string;
+}) {
+  const { disabled, ...trigger } = props;
+  return (
+    <Select
+      value={value}
+      onValueChange={(next) => onChange(next as T)}
+      disabled={disabled}
+    >
+      <SelectTrigger size={size} className={className} {...trigger}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" align="start">
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

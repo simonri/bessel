@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { forwardRef, useState } from "react";
+import { TextInput } from "@/components/ui-kit";
 import {
   describeDue,
   formatRecurrence,
@@ -251,7 +252,7 @@ export function DuePicker({
         </PropertyButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-60 p-1.5">
-        <input
+        <TextInput
           aria-label="Type a due date"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
@@ -262,7 +263,7 @@ export function DuePicker({
             }
           }}
           placeholder="Try fri, tomorrow or 12/3"
-          className="mb-1 h-8 w-full rounded-md bg-white/[0.05] px-2 text-13 text-white/85 outline-none placeholder:text-white/30 focus:bg-white/[0.08]"
+          className="mb-1"
         />
         {typed.trim() && (
           <button
@@ -350,7 +351,8 @@ export function RepeatPicker({
       <PopoverContent align="start" className="w-64 space-y-3 p-3">
         <div className="flex items-center gap-2 text-13 text-white/70">
           Every
-          <input
+          <TextInput
+            size="sm"
             type="number"
             min={1}
             max={99}
@@ -364,7 +366,7 @@ export function RepeatPicker({
               );
               if (next !== interval) set({ rrule_interval: next });
             }}
-            className="h-7 w-12 rounded-md bg-white/[0.05] px-2 text-13 text-white/85 outline-none disabled:opacity-40"
+            className="w-12"
           />
         </div>
         <div className="grid grid-cols-4 gap-1">
@@ -419,7 +421,8 @@ export function RepeatPicker({
         {frequency === "monthly" && (
           <label className="flex items-center gap-2 text-13 text-white/70">
             On day
-            <input
+            <TextInput
+              size="sm"
               type="number"
               min={1}
               max={31}
@@ -430,7 +433,7 @@ export function RepeatPicker({
                 const day = Number(e.target.value);
                 set({ rrule_day_of_month: day >= 1 && day <= 31 ? day : null });
               }}
-              className="h-7 w-20 rounded-md bg-white/[0.05] px-2 text-13 text-white/85 outline-none placeholder:text-white/30"
+              className="w-20"
             />
           </label>
         )}
@@ -496,7 +499,7 @@ export function ProjectPicker({
         </PropertyButton>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-56 p-1.5">
-        <input
+        <TextInput
           aria-label="Find or create a project"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -509,7 +512,7 @@ export function ProjectPicker({
             );
           }}
           placeholder="Find or create a project"
-          className="mb-1 h-8 w-full rounded-md bg-white/[0.05] px-2 text-13 text-white/85 outline-none placeholder:text-white/30 focus:bg-white/[0.08]"
+          className="mb-1"
         />
         <div className="max-h-56 overflow-y-auto">
           {matches.map((p) => (

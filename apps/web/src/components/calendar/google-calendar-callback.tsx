@@ -1,8 +1,9 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { completeGoogleConnect } from "@bessel/client";
-import { Spinner } from "@bessel/ui/components/spinner";
+import { Button } from "@bessel/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { StatusPage } from "@/components/status-page";
 import { client } from "@/lib/client";
 import {
   appReturnURL,
@@ -71,32 +72,24 @@ export function GoogleCalendarCallbackPage() {
       });
   }, [isLoading, isAuthenticated, loginWithRedirect, params]);
 
+  if (outcome.status === "pending")
+    return <StatusPage pending title="Connecting your Google account…" />;
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-background">
-      {outcome.status === "pending" ? (
-        <div className="flex flex-col items-center gap-4">
-          <Spinner className="size-6 text-white" />
-          <p className="text-13 text-white/50">
-            Connecting your Google account…
-          </p>
-        </div>
-      ) : (
-        <div className="flex max-w-md flex-col items-center gap-3 px-6 text-center">
-          <p className="text-13 text-white/80">
-            {outcome.status === "connected"
-              ? "Google account connected"
-              : "Google account not connected"}
-          </p>
-          <p className="text-12 leading-relaxed text-white/50">
-            {outcome.status === "connected"
-              ? `${outcome.email} is syncing to Bessel. You can close this tab.`
-              : outcome.message}
-          </p>
-          <Link to="/" className="text-12 text-white/60 underline">
-            Open Bessel
-          </Link>
-        </div>
-      )}
-    </div>
+    <StatusPage
+      title={
+        outcome.status === "connected"
+          ? "Google account connected"
+          : "Google account not connected"
+      }
+      actions={
+        <Button asChild>
+          <Link to="/">Open Bessel</Link>
+        </Button>
+      }
+    >
+      {outcome.status === "connected"
+        ? `${outcome.email} is syncing to Bessel. You can close this tab.`
+        : outcome.message}
+    </StatusPage>
   );
 }

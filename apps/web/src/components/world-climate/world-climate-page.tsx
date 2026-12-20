@@ -165,7 +165,7 @@ function CountryTable({ month, query }: { month: number; query: string }) {
                 >
                   <span
                     className={cn(
-                      "flex h-6 items-center justify-center rounded-[4px] text-11 font-medium text-black/75",
+                      "flex h-6 items-center justify-center rounded-sm text-11 font-medium text-black/75",
                       i === month && "ring-1 ring-white/70",
                     )}
                     style={{ background: tempColor(t) }}

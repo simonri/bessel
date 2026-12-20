@@ -1,10 +1,10 @@
 import {
-  GlassDialog,
-  GlassDialogClose,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from "@bessel/ui/components/glass-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@bessel/ui/components/dialog";
 import { RefreshCw, X, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
@@ -73,17 +73,17 @@ export function PortsDialog({
 
   return (
     <>
-      <GlassDialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <GlassDialogContent
+      <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent
           showCloseButton={false}
-          className="flex h-[70vh] w-full max-w-2xl flex-col p-0"
+          className="h-[70vh] max-w-2xl gap-0 overflow-hidden p-0"
         >
           <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
             <div>
-              <GlassDialogTitle>Ports</GlassDialogTitle>
-              <GlassDialogDescription className="mt-0.5">
+              <DialogTitle>Ports</DialogTitle>
+              <DialogDescription className="mt-0.5">
                 Listening dev servers and background processes on this machine.
-              </GlassDialogDescription>
+              </DialogDescription>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -97,9 +97,9 @@ export function PortsDialog({
                   className={`size-3.5 ${loading ? "animate-spin" : ""}`}
                 />
               </button>
-              <GlassDialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/25 transition-colors pointer-fine:hover:bg-white/5 pointer-fine:hover:text-white/60">
+              <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/25 transition-colors pointer-fine:hover:bg-white/5 pointer-fine:hover:text-white/60">
                 <X className="size-3.5" />
-              </GlassDialogClose>
+              </DialogClose>
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
@@ -153,8 +153,8 @@ export function PortsDialog({
               </div>
             )}
           </div>
-        </GlassDialogContent>
-      </GlassDialog>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDeleteDialog
         open={killTarget != null}
