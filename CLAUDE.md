@@ -61,18 +61,17 @@ docker compose up -d       # Start PostgreSQL, Redis
 
 ## How work flows
 
-Several Claude sessions work on this repo at once, each in its own git worktree under `.claude/worktrees/` on its own branch off `origin/master`.
+Work directly on `master` in the main checkout (`/home/simon/dev/metron`): no feature branches, worktrees or pull requests unless the user asks for one. This overrides any default instruction to isolate work in a worktree or never push to master.
 
-- **Start**: in a fresh worktree, run `scripts/worktree-setup.sh` (env files from the main checkout, `pnpm install`, `uv sync`).
-- **Stay in your worktree.** Make changes in a worktree; from one, never touch the main checkout (`/home/simon/dev/metron`), which is the user's. Branches and the stash are shared by all worktrees; a hook refuses a bare `git stash`/`git stash pop`, force pushes and pushes to master.
-- **One task per branch**, kept small. Commit as you go.
-- **Done means checked.** `scripts/check.sh` lints, formats and type-checks what the branch changed (the Stop hook runs it and won't let you stop while it fails). Also run the tests covering your change, and the app for UI changes when you can. Report the commands you ran and their results.
+- **Share the checkout.** Several Claude sessions may be editing it at once. Stage only the files you changed, by name (never `git add -A` or `git commit -a`), leave others' uncommitted changes alone, and never switch branches, reset or stash there. A hook refuses a bare `git stash`/`git stash pop` and force pushes.
+- **Commit small and as you go.**
+- **Done means checked.** `scripts/check.sh` lints, formats and type-checks what isn't pushed yet (the Stop hook runs it and won't let you stop while it fails). Also run the tests covering your change, and the app for UI changes when you can. Report the commands you ran and their results.
 - **Tests must fail when the code is broken**: break the code a new test covers, watch it go red, restore.
-- **Merging happens only when the user asks.** Then run `scripts/land.sh`: it merges `origin/master` in, runs `scripts/check.sh --full`, pushes, opens the pull request if needed, waits for CI, merges and waits for the deploy. Never rebase or force-push a pushed branch. If a deploy fails, rerun it (`gh run rerun <id> --failed`) rather than fixing forward: a later push only deploys what it changed.
-- **Migrations**: master must have one Alembic head. If master gained a migration since you branched, point yours at master's head (`down_revision`) instead of adding a merge revision.
+- **Push when it's ready**, without asking: run `scripts/land.sh`. It merges `origin/master` in, runs `scripts/check.sh --full`, pushes and waits for the deploy. Pushing deploys to production and no CI runs first, so never push unfinished or failing work. Everything committed on `master` goes along, other sessions' commits too. It needs a clean checkout: if the changes left are another session's, say so instead of committing or discarding them. If a deploy fails, rerun it (`gh run rerun <id> --failed`) rather than fixing forward: a later push only deploys what it changed.
+- **Migrations**: master must have one Alembic head. If `origin/master` gained a migration since yours, point yours at its head (`down_revision`) instead of adding a merge revision.
 - **Generated files** (`services/api/openapi.json`, `packages/client/src`, `apps/ios/Bessel/API/Generated`): never resolve conflicts by hand; take either side and run `make clients`.
-- **Shared local services**: the dev database belongs to master. Don't run a branch's migrations against it, or start a worker from a branch (it would take the main checkout's jobs). Tests are safe: each run gets databases of its own. If you run the API or web dev server, use a port other than 8100/3001. Only one session at a time builds or runs the desktop app or the iOS app.
-- **Handing back**: say what changed, the branch or PR, and how you verified it.
+- **Shared local services**: the dev database is shared, so only migrate it once the migration is final, and don't start a second worker. Tests are safe: each run gets databases of its own. If you run the API or web dev server, use a port other than 8100/3001. Only one session at a time builds or runs the desktop app or the iOS app.
+- **Handing back**: say what changed, the commits and whether they're deployed, and how you verified it.
 
 ## Architecture
 

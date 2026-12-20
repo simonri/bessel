@@ -1,7 +1,7 @@
 # ==============================================================================
 # Pull request checks
 # ==============================================================================
-# What a pull request must pass before it lands (scripts/land.sh waits for it):
+# What a pull request must pass before it lands (work normally goes straight to master instead):
 # the parts of the monorepo it changed are linted, typed and tested, the API
 # contract holds, and there is a single Alembic head. Runs on every pull
 # request so there is always a check to wait for; jobs skip what didn't change.
