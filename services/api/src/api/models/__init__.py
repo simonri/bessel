@@ -25,6 +25,7 @@ from .contact import (
   ContactSource,
 )
 from .counter import Counter, CounterReset
+from .daily_focus import DailyFocus
 from .device import Device
 from .document import Document, TransactionDocument
 from .goal import Goal, GoalCheckin, GoalComparison, GoalMetric, GoalPeriod, GoalPlan, GoalSensitivity, Reflection
@@ -37,6 +38,7 @@ from .ingest_token import IngestToken
 from .klarna import KlarnaPayLater
 from .location_import import LocationImport
 from .location_segment import LocationSegment
+from .memory_change import MemoryChange
 from .memory_event import MemoryEvent
 from .memory_fact import MemoryFact
 from .memory_person import MemoryPerson
@@ -90,6 +92,7 @@ __all__ = [
   "CategoryRule",
   "Counter",
   "CounterReset",
+  "DailyFocus",
   "Device",
   "Document",
   "Goal",
@@ -110,6 +113,7 @@ __all__ = [
   "KlarnaPayLater",
   "LocationImport",
   "LocationSegment",
+  "MemoryChange",
   "MemoryEvent",
   "MemoryFact",
   "MemoryPerson",

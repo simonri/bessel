@@ -11,6 +11,7 @@ from api.mcp.tools import (
   calendar,
   contacts,
   counters,
+  focus,
   goals,
   health,
   location,
@@ -44,4 +45,5 @@ TOOLS: list[ToolSpec] = [
   *money.TOOLS,
   *weather.TOOLS,
   *notes.TOOLS,
+  *focus.TOOLS,
 ]

@@ -730,6 +730,113 @@
         ]
       }
     },
+    "/v1/focus": {
+      "get": {
+        "tags": [
+          "focus"
+        ],
+        "summary": "Get Daily Focus",
+        "description": "The one thing an assistant chose for the day, if it has.",
+        "operationId": "get_daily_focus",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/focus/{focus_id}": {
+      "patch": {
+        "tags": [
+          "focus"
+        ],
+        "summary": "Update Daily Focus",
+        "operationId": "update_daily_focus",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "focus_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Focus Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FocusUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Focus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/memory/facts": {
       "get": {
         "tags": [
@@ -898,6 +1005,22 @@
             }
           },
           {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MemoryEventKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -1011,6 +1134,99 @@
               "type": "string",
               "format": "uuid",
               "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memory/changes": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "List Memory Changes",
+        "description": "What assistants added, changed and ended in memory, newest first.",
+        "operationId": "list_memory_changes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryChangesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/memory/changes/{change_id}/undo": {
+      "post": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Undo Memory Change",
+        "description": "Put it back as it was; 409 when it has changed again since.",
+        "operationId": "undo_memory_change",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Change Id"
             }
           }
         ],
@@ -16963,6 +17179,31 @@
             },
             "type": "array",
             "title": "People"
+          },
+          "review_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review On",
+            "description": "For a decision: when to look back at it."
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "For a decision looked back at: how it turned out."
           }
         },
         "type": "object",
@@ -16979,7 +17220,9 @@
           "detail",
           "importance",
           "sensitivity",
-          "people"
+          "people",
+          "review_on",
+          "outcome"
         ],
         "title": "EventBrief"
       },
@@ -17541,6 +17784,95 @@
           "against"
         ],
         "title": "Evidence"
+      },
+      "Focus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The one thing, in a few words."
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why",
+            "description": "Why this and why today, in a sentence."
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "title",
+          "why",
+          "task_id",
+          "done"
+        ],
+        "title": "Focus"
+      },
+      "FocusResponse": {
+        "properties": {
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Focus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "focus"
+        ],
+        "title": "FocusResponse"
+      },
+      "FocusUpdate": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "title": "FocusUpdate"
       },
       "GoalCheckinCreate": {
         "properties": {
@@ -20745,6 +21077,108 @@
         ],
         "title": "MeetingBriefPerson"
       },
+      "MemoryChangeSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "event",
+              "person"
+            ],
+            "title": "Subject"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "replaced",
+              "ended"
+            ],
+            "title": "Action"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "How it read before; empty when it was added."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "How it reads now; empty when it was replaced or ended."
+          },
+          "sensitivity": {
+            "$ref": "#/components/schemas/MemorySensitivity"
+          },
+          "undone": {
+            "type": "boolean",
+            "title": "Undone"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "subject",
+          "action",
+          "title",
+          "before",
+          "after",
+          "sensitivity",
+          "undone",
+          "can_undo"
+        ],
+        "title": "MemoryChangeSchema"
+      },
+      "MemoryChangesResponse": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryChangeSchema"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changes"
+        ],
+        "title": "MemoryChangesResponse"
+      },
       "MemoryEventCategory": {
         "type": "string",
         "enum": [
@@ -20757,6 +21191,7 @@
           "health",
           "travel",
           "milestone",
+          "decision",
           "other"
         ],
         "title": "MemoryEventCategory"
@@ -20765,7 +21200,8 @@
         "type": "string",
         "enum": [
           "event",
-          "day"
+          "day",
+          "chapter"
         ],
         "title": "MemoryEventKind"
       },
@@ -21637,7 +22073,7 @@
           },
           "kind": {
             "$ref": "#/components/schemas/MemoryEventKind",
-            "description": "event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.",
+            "description": "event: one thing that happened. day: the diary entry summing up a whole day, one per day. chapter: the story of a week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it.",
             "default": "event"
           },
           "people": {
@@ -21651,6 +22087,32 @@
             "maxItems": 20,
             "title": "People",
             "description": "Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name."
+          },
+          "review_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review On",
+            "description": "For a decision (category decision, with the options and what the user expects in detail): when to look back at it."
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome",
+            "description": "For a decision looked back at: how it turned out, against what was expected."
           },
           "importance": {
             "type": "integer",

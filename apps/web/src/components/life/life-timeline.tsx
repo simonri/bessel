@@ -31,6 +31,7 @@ const PAGE = 50;
 const MAX = 200;
 const SHOWN = [
   { value: "events", label: "Events" },
+  { value: "chapters", label: "Weeks and months" },
   { value: "all", label: "Events and every day" },
 ] as const;
 
@@ -46,7 +47,12 @@ export function LifeTimeline() {
   const { data, isLoading, isError } = useQuery({
     ...listMemoryEventsOptions({
       client,
-      query: { query: query || undefined, diary: shown === "all", limit },
+      query: {
+        query: query || undefined,
+        diary: shown !== "events",
+        kind: shown === "chapters" ? "chapter" : undefined,
+        limit,
+      },
     }),
     placeholderData: keepPreviousData,
   });

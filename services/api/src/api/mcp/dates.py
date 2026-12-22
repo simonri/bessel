@@ -95,3 +95,15 @@ def local_window(start: date, end: date, tz: ZoneInfo, *, max_days: int) -> tupl
     datetime.combine(start, time.min, tzinfo=tz).astimezone(UTC),
     datetime.combine(end + timedelta(days=1), time.min, tzinfo=tz).astimezone(UTC),
   )
+
+
+def zone_for(user: User) -> ZoneInfo:
+  """Memory works before the user's apps have reported a timezone; dates then fall on UTC days."""
+  try:
+    return ZoneInfo(user.timezone or "UTC")
+  except (ZoneInfoNotFoundError, ValueError, OSError):
+    return ZoneInfo("UTC")
+
+
+def today_for(user: User) -> date:
+  return today_in(zone_for(user))

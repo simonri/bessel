@@ -3371,6 +3371,18 @@ export type EventBrief = {
    * People
    */
   people: Array<string>;
+  /**
+   * Review On
+   *
+   * For a decision: when to look back at it.
+   */
+  review_on: Date | null;
+  /**
+   * Outcome
+   *
+   * For a decision looked back at: how it turned out.
+   */
+  outcome: string | null;
 };
 
 /**
@@ -3668,6 +3680,57 @@ export type EvidenceOutput = {
    * True when it speaks against the fact.
    */
   against: boolean;
+};
+
+/**
+ * Focus
+ */
+export type Focus = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Day
+   */
+  day: Date;
+  /**
+   * Title
+   *
+   * The one thing, in a few words.
+   */
+  title: string;
+  /**
+   * Why
+   *
+   * Why this and why today, in a sentence.
+   */
+  why: string | null;
+  /**
+   * Task Id
+   */
+  task_id: string | null;
+  /**
+   * Done
+   */
+  done: boolean;
+};
+
+/**
+ * FocusResponse
+ */
+export type FocusResponse = {
+  focus: Focus | null;
+};
+
+/**
+ * FocusUpdate
+ */
+export type FocusUpdate = {
+  /**
+   * Done
+   */
+  done: boolean;
 };
 
 /**
@@ -5629,6 +5692,63 @@ export type MeetingBriefPerson = {
 };
 
 /**
+ * MemoryChangeSchema
+ */
+export type MemoryChangeSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Created At
+   */
+  created_at: Date;
+  /**
+   * Subject
+   */
+  subject: "fact" | "event" | "person";
+  /**
+   * Action
+   */
+  action: "added" | "changed" | "replaced" | "ended";
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Before
+   *
+   * How it read before; empty when it was added.
+   */
+  before: string | null;
+  /**
+   * After
+   *
+   * How it reads now; empty when it was replaced or ended.
+   */
+  after: string | null;
+  sensitivity: MemorySensitivity;
+  /**
+   * Undone
+   */
+  undone: boolean;
+  /**
+   * Can Undo
+   */
+  can_undo: boolean;
+};
+
+/**
+ * MemoryChangesResponse
+ */
+export type MemoryChangesResponse = {
+  /**
+   * Changes
+   */
+  changes: Array<MemoryChangeSchema>;
+};
+
+/**
  * MemoryEventCategory
  */
 export const MemoryEventCategory = {
@@ -5641,6 +5761,7 @@ export const MemoryEventCategory = {
   HEALTH: "health",
   TRAVEL: "travel",
   MILESTONE: "milestone",
+  DECISION: "decision",
   OTHER: "other",
 } as const;
 
@@ -5653,7 +5774,11 @@ export type MemoryEventCategory =
 /**
  * MemoryEventKind
  */
-export const MemoryEventKind = { EVENT: "event", DAY: "day" } as const;
+export const MemoryEventKind = {
+  EVENT: "event",
+  DAY: "day",
+  CHAPTER: "chapter",
+} as const;
 
 /**
  * MemoryEventKind
@@ -6205,7 +6330,7 @@ export type NewEvent = {
    */
   detail?: string | null;
   /**
-   * event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.
+   * event: one thing that happened. day: the diary entry summing up a whole day, one per day. chapter: the story of a week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it.
    */
   kind?: MemoryEventKind;
   /**
@@ -6214,6 +6339,18 @@ export type NewEvent = {
    * Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name.
    */
   people?: Array<string>;
+  /**
+   * Review On
+   *
+   * For a decision (category decision, with the options and what the user expects in detail): when to look back at it.
+   */
+  review_on?: Date | null;
+  /**
+   * Outcome
+   *
+   * For a decision looked back at: how it turned out, against what was expected.
+   */
+  outcome?: string | null;
   /**
    * Importance
    *
@@ -10867,6 +11004,69 @@ export type ListAssistantNotesResponses = {
 export type ListAssistantNotesResponse =
   ListAssistantNotesResponses[keyof ListAssistantNotesResponses];
 
+export type GetDailyFocusData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Day
+     */
+    day: Date;
+  };
+  url: "/v1/focus";
+};
+
+export type GetDailyFocusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDailyFocusError = GetDailyFocusErrors[keyof GetDailyFocusErrors];
+
+export type GetDailyFocusResponses = {
+  /**
+   * Successful Response
+   */
+  200: FocusResponse;
+};
+
+export type GetDailyFocusResponse =
+  GetDailyFocusResponses[keyof GetDailyFocusResponses];
+
+export type UpdateDailyFocusData = {
+  body: FocusUpdate;
+  path: {
+    /**
+     * Focus Id
+     */
+    focus_id: string;
+  };
+  query?: never;
+  url: "/v1/focus/{focus_id}";
+};
+
+export type UpdateDailyFocusErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateDailyFocusError =
+  UpdateDailyFocusErrors[keyof UpdateDailyFocusErrors];
+
+export type UpdateDailyFocusResponses = {
+  /**
+   * Successful Response
+   */
+  200: Focus;
+};
+
+export type UpdateDailyFocusResponse =
+  UpdateDailyFocusResponses[keyof UpdateDailyFocusResponses];
+
 export type ListMemoryFactsData = {
   body?: never;
   path?: never;
@@ -10961,6 +11161,10 @@ export type ListMemoryEventsData = {
      */
     diary?: boolean;
     /**
+     * Kind
+     */
+    kind?: MemoryEventKind | null;
+    /**
      * Limit
      */
     limit?: number;
@@ -11050,6 +11254,70 @@ export type ForgetMemoryEventResponses = {
 
 export type ForgetMemoryEventResponse =
   ForgetMemoryEventResponses[keyof ForgetMemoryEventResponses];
+
+export type ListMemoryChangesData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Limit
+     */
+    limit?: number;
+  };
+  url: "/v1/memory/changes";
+};
+
+export type ListMemoryChangesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListMemoryChangesError =
+  ListMemoryChangesErrors[keyof ListMemoryChangesErrors];
+
+export type ListMemoryChangesResponses = {
+  /**
+   * Successful Response
+   */
+  200: MemoryChangesResponse;
+};
+
+export type ListMemoryChangesResponse =
+  ListMemoryChangesResponses[keyof ListMemoryChangesResponses];
+
+export type UndoMemoryChangeData = {
+  body?: never;
+  path: {
+    /**
+     * Change Id
+     */
+    change_id: string;
+  };
+  query?: never;
+  url: "/v1/memory/changes/{change_id}/undo";
+};
+
+export type UndoMemoryChangeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoMemoryChangeError =
+  UndoMemoryChangeErrors[keyof UndoMemoryChangeErrors];
+
+export type UndoMemoryChangeResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type UndoMemoryChangeResponse =
+  UndoMemoryChangeResponses[keyof UndoMemoryChangeResponses];
 
 export type ListMemoryPeopleData = {
   body?: never;

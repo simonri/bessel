@@ -139,6 +139,8 @@ class EventBrief(Schema):
   importance: int
   sensitivity: MemorySensitivity
   people: list[str]
+  review_on: date | None = Field(description="For a decision: when to look back at it.")
+  outcome: str | None = Field(description="For a decision looked back at: how it turned out.")
 
 
 class MemoryProfile(Schema):
@@ -271,9 +273,16 @@ class NewEvent(Schema):
   detail: str | None = Field(default=None, max_length=4000, description="What is worth knowing about it later.")
   kind: MemoryEventKind = Field(
     default=MemoryEventKind.event,
-    description="event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.",
+    description=(
+      "event: one thing that happened. day: the diary entry summing up a whole day, one per day. chapter: the story of a "
+      + "week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it."
+    ),
   )
   people: PeopleNames = Field(default_factory=list)
+  review_on: date | None = Field(
+    default=None, description="For a decision (category decision, with the options and what the user expects in detail): when to look back at it."
+  )
+  outcome: str | None = Field(default=None, max_length=2000, description="For a decision looked back at: how it turned out, against what was expected.")
   importance: int = Field(default=3, ge=1, le=5, description="5 a turning point in life, 4 worth remembering in years, 3 this month, 1-2 everyday.")
   sensitivity: MemorySensitivity = MemorySensitivity.normal
   evidence: list[Evidence] = Field(default_factory=list, max_length=10)
@@ -283,6 +292,10 @@ class NewEvent(Schema):
   def _in_order(self) -> "NewEvent":
     if self.ended_on is not None and self.ended_on < self.happened_on:
       raise ValueError("ended_on must not be before happened_on")
+    if self.kind == MemoryEventKind.chapter and self.ended_on is None:
+      raise ValueError("a chapter needs ended_on, the last day it covers")
+    if self.kind == MemoryEventKind.chapter and self.about is not None:
+      raise ValueError("a chapter is about the user's own life")
     if self.kind == MemoryEventKind.day and (self.about is not None or self.precision != DatePrecision.day):
       raise ValueError("a diary entry is about one of the user's own days")
     # What isn't known is stored the same way every time, so the same event told again is recognised.
@@ -302,6 +315,23 @@ class SavedEvent(Schema):
 
 class SaveEventsResponse(Schema):
   results: list[SavedEvent]
+
+
+class MemoryChangeSchema(Schema):
+  id: UUID
+  created_at: datetime
+  subject: Literal["fact", "event", "person"]
+  action: Literal["added", "changed", "replaced", "ended"]
+  title: str
+  before: str | None = Field(description="How it read before; empty when it was added.")
+  after: str | None = Field(description="How it reads now; empty when it was replaced or ended.")
+  sensitivity: MemorySensitivity
+  undone: bool
+  can_undo: bool
+
+
+class MemoryChangesResponse(Schema):
+  changes: list[MemoryChangeSchema]
 
 
 class MemoryEventsResponse(Schema):
@@ -387,5 +417,6 @@ class MemoryReview(Schema):
   events_as_facts: list[ProfileFact] = Field(description="Facts that tell what happened one day: save them with save_events, then end them.")
   people_unlinked: list[ProfileFact] = Field(description="Facts naming someone known without being linked to them: update `people`.")
   same_name: list[list[PersonBrief]] = Field(description="People who may be the same person.")
+  decisions_due: list[EventBrief] = Field(description="Decisions whose day to look back has come: ask how it turned out and save the outcome.")
   total_facts: int
   total_events: int

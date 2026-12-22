@@ -25,6 +25,8 @@ const EVENT = {
   importance: 3,
   sensitivity: "private",
   people: ["Anna"],
+  review_on: null,
+  outcome: null,
 };
 const PERSON = {
   id: "p1",
@@ -48,6 +50,9 @@ const BORN = {
 
 const api = vi.hoisted(() => ({
   listed: [] as { query?: string; diary?: boolean }[],
+  events: null as unknown[] | null,
+  changes: [] as unknown[],
+  undone: [] as string[],
   saved: [] as Record<string, unknown>[],
   forgotten: [] as string[],
   updated: [] as unknown[],
@@ -63,7 +68,7 @@ vi.mock("@bessel/client", async (importOriginal) => ({
     queryKey: ["events", query],
     queryFn: async () => {
       api.listed.push(query);
-      return { events: [EVENT], total: 1 };
+      return { events: api.events ?? [EVENT], total: 1 };
     },
   }),
   saveMemoryEventMutation: () => ({
@@ -74,6 +79,17 @@ vi.mock("@bessel/client", async (importOriginal) => ({
   forgetMemoryEventMutation: () => ({
     mutationFn: async ({ path }: { path: { event_id: string } }) => {
       api.forgotten.push(path.event_id);
+    },
+  }),
+  listMemoryFactsQueryKey: () => ["facts"],
+  listMemoryChangesQueryKey: () => ["changes"],
+  listMemoryChangesOptions: () => ({
+    queryKey: ["changes"],
+    queryFn: async () => ({ changes: api.changes }),
+  }),
+  undoMemoryChangeMutation: () => ({
+    mutationFn: async ({ path }: { path: { change_id: string } }) => {
+      api.undone.push(path.change_id);
     },
   }),
   listMemoryPeopleQueryKey: () => ["people"],
@@ -137,6 +153,9 @@ const mountPerson = () =>
 
 beforeEach(() => {
   api.listed = [];
+  api.events = null;
+  api.changes = [];
+  api.undone = [];
   api.saved = [];
   api.forgotten = [];
   api.updated = [];
@@ -179,6 +198,63 @@ describe("timeline", () => {
     expect(api.forgotten).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Forget it" }));
     await waitFor(() => expect(api.forgotten).toEqual(["e1"]));
+  });
+});
+
+describe("decisions", () => {
+  it("keep when to look back and how it turned out when edited", async () => {
+    api.events = [
+      {
+        ...EVENT,
+        title: "Took the offer",
+        category: "decision",
+        review_on: day("2026-08-01"),
+      },
+    ];
+    mount();
+    expect(await screen.findByText("Look back 1 Aug 2026")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Took the offer" }),
+    );
+    fireEvent.change(screen.getByLabelText("How it turned out"), {
+      target: { value: "Better than expected" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.saved).toHaveLength(1));
+    expect(api.saved[0]).toMatchObject({
+      category: "decision",
+      review_on: day("2026-08-01"),
+      outcome: "Better than expected",
+    });
+  });
+});
+
+describe("changes", () => {
+  it("shows how things were and became, and takes one back", async () => {
+    const change = {
+      created_at: new Date(2026, 4, 3, 4),
+      subject: "fact",
+      action: "changed",
+      title: "coffee",
+      before: "Two cups",
+      after: "Three cups",
+      sensitivity: "normal",
+      undone: false,
+      can_undo: true,
+    };
+    api.changes = [
+      { ...change, id: "c1" },
+      { ...change, id: "c2", title: "tea", undone: true, can_undo: false },
+    ];
+    mount();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Changes" }), {
+      button: 0,
+    });
+    const night = await screen.findByRole("region", { name: "Sunday 3 May" });
+    expect(night.textContent).toContain("Two cupsThree cups");
+    expect(screen.queryByRole("button", { name: "Undo tea" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo coffee" }));
+    await waitFor(() => expect(api.undone).toEqual(["c1"]));
   });
 });
 

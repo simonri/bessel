@@ -5386,6 +5386,31 @@ export const EventBriefSchema = {
       type: "array",
       title: "People",
     },
+    review_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Review On",
+      description: "For a decision: when to look back at it.",
+    },
+    outcome: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Outcome",
+      description: "For a decision looked back at: how it turned out.",
+    },
   },
   type: "object",
   required: [
@@ -5402,6 +5427,8 @@ export const EventBriefSchema = {
     "importance",
     "sensitivity",
     "people",
+    "review_on",
+    "outcome",
   ],
   title: "EventBrief",
 } as const;
@@ -5947,6 +5974,87 @@ export const Evidence_OutputSchema = {
   type: "object",
   required: ["source", "ref", "day", "note", "against"],
   title: "Evidence",
+} as const;
+
+export const FocusSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    day: {
+      type: "string",
+      format: "date",
+      title: "Day",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+      description: "The one thing, in a few words.",
+    },
+    why: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Why",
+      description: "Why this and why today, in a sentence.",
+    },
+    task_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Task Id",
+    },
+    done: {
+      type: "boolean",
+      title: "Done",
+    },
+  },
+  type: "object",
+  required: ["id", "day", "title", "why", "task_id", "done"],
+  title: "Focus",
+} as const;
+
+export const FocusResponseSchema = {
+  properties: {
+    focus: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/Focus",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+  },
+  type: "object",
+  required: ["focus"],
+  title: "FocusResponse",
+} as const;
+
+export const FocusUpdateSchema = {
+  properties: {
+    done: {
+      type: "boolean",
+      title: "Done",
+    },
+  },
+  type: "object",
+  required: ["done"],
+  title: "FocusUpdate",
 } as const;
 
 export const GoalCheckinCreateSchema = {
@@ -9129,6 +9237,99 @@ export const MeetingBriefPersonSchema = {
   title: "MeetingBriefPerson",
 } as const;
 
+export const MemoryChangeSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      title: "Created At",
+    },
+    subject: {
+      type: "string",
+      enum: ["fact", "event", "person"],
+      title: "Subject",
+    },
+    action: {
+      type: "string",
+      enum: ["added", "changed", "replaced", "ended"],
+      title: "Action",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+    before: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Before",
+      description: "How it read before; empty when it was added.",
+    },
+    after: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "After",
+      description: "How it reads now; empty when it was replaced or ended.",
+    },
+    sensitivity: {
+      $ref: "#/components/schemas/MemorySensitivity",
+    },
+    undone: {
+      type: "boolean",
+      title: "Undone",
+    },
+    can_undo: {
+      type: "boolean",
+      title: "Can Undo",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "created_at",
+    "subject",
+    "action",
+    "title",
+    "before",
+    "after",
+    "sensitivity",
+    "undone",
+    "can_undo",
+  ],
+  title: "MemoryChangeSchema",
+} as const;
+
+export const MemoryChangesResponseSchema = {
+  properties: {
+    changes: {
+      items: {
+        $ref: "#/components/schemas/MemoryChangeSchema",
+      },
+      type: "array",
+      title: "Changes",
+    },
+  },
+  type: "object",
+  required: ["changes"],
+  title: "MemoryChangesResponse",
+} as const;
+
 export const MemoryEventCategorySchema = {
   type: "string",
   enum: [
@@ -9141,6 +9342,7 @@ export const MemoryEventCategorySchema = {
     "health",
     "travel",
     "milestone",
+    "decision",
     "other",
   ],
   title: "MemoryEventCategory",
@@ -9148,7 +9350,7 @@ export const MemoryEventCategorySchema = {
 
 export const MemoryEventKindSchema = {
   type: "string",
-  enum: ["event", "day"],
+  enum: ["event", "day", "chapter"],
   title: "MemoryEventKind",
 } as const;
 
@@ -10002,7 +10204,7 @@ export const NewEventSchema = {
     kind: {
       $ref: "#/components/schemas/MemoryEventKind",
       description:
-        "event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.",
+        "event: one thing that happened. day: the diary entry summing up a whole day, one per day. chapter: the story of a week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it.",
       default: "event",
     },
     people: {
@@ -10017,6 +10219,34 @@ export const NewEventSchema = {
       title: "People",
       description:
         "Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name.",
+    },
+    review_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Review On",
+      description:
+        "For a decision (category decision, with the options and what the user expects in detail): when to look back at it.",
+    },
+    outcome: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Outcome",
+      description:
+        "For a decision looked back at: how it turned out, against what was expected.",
     },
     importance: {
       type: "integer",

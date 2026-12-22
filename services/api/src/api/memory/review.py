@@ -10,7 +10,7 @@ import numpy as np
 from api.memory.evidence import against
 from api.memory.names import mention_of, part_of_name
 from api.memory.people import brief as person_brief
-from api.memory.schemas import FactPair, MemoryReview, PersonBrief, ProfileFact
+from api.memory.schemas import EventBrief, FactPair, MemoryReview, PersonBrief, ProfileFact
 from api.models.memory_fact import MemoryFact, MemoryStatus
 from api.models.memory_person import MemoryPerson
 
@@ -72,6 +72,7 @@ def review(
   vectors: dict[UUID, list[float]],
   *,
   events: int,
+  decisions: Sequence[EventBrief],
   now: datetime,
   brief: Callable[[MemoryFact], ProfileFact],
 ) -> MemoryReview:
@@ -87,6 +88,7 @@ def review(
     events_as_facts=briefs([f for f in oldest_first if tells_what_happened(f)]),
     people_unlinked=briefs(_unlinked(facts, people)),
     same_name=_same_name(people)[:LIST_MAX],
+    decisions_due=list(decisions[:LIST_MAX]),
     total_facts=len(facts),
     total_events=events,
   )

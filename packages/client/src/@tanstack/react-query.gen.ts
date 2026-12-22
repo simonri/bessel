@@ -85,6 +85,7 @@ import {
   getContactReminders,
   getCryptoPrice,
   getDailyActivity,
+  getDailyFocus,
   getDailySleep,
   getGoalPlan,
   getHealthSummary,
@@ -142,6 +143,7 @@ import {
   listHealthkitSleep,
   listHealthkitWorkouts,
   listIngestTokens,
+  listMemoryChanges,
   listMemoryEvents,
   listMemoryFacts,
   listMemoryPeople,
@@ -195,6 +197,7 @@ import {
   syncMontrose,
   tagTransactions,
   undoCompleteTask,
+  undoMemoryChange,
   undoReset,
   unpairTransfer,
   updateBankAccount,
@@ -206,6 +209,7 @@ import {
   updateContactPhoto,
   updateContactTags,
   updateCounter,
+  updateDailyFocus,
   updateDevice,
   updateGoal,
   updateMe,
@@ -439,6 +443,9 @@ import type {
   GetDailyActivityData,
   GetDailyActivityError,
   GetDailyActivityResponse,
+  GetDailyFocusData,
+  GetDailyFocusError,
+  GetDailyFocusResponse,
   GetDailySleepData,
   GetDailySleepError,
   GetDailySleepResponse,
@@ -585,6 +592,9 @@ import type {
   ListHealthkitWorkoutsResponse,
   ListIngestTokensData,
   ListIngestTokensResponse,
+  ListMemoryChangesData,
+  ListMemoryChangesError,
+  ListMemoryChangesResponse,
   ListMemoryEventsData,
   ListMemoryEventsError,
   ListMemoryEventsResponse,
@@ -730,6 +740,9 @@ import type {
   UndoCompleteTaskData,
   UndoCompleteTaskError,
   UndoCompleteTaskResponse,
+  UndoMemoryChangeData,
+  UndoMemoryChangeError,
+  UndoMemoryChangeResponse,
   UndoResetData,
   UndoResetError,
   UndoResetResponse,
@@ -763,6 +776,9 @@ import type {
   UpdateCounterData,
   UpdateCounterError,
   UpdateCounterResponse,
+  UpdateDailyFocusData,
+  UpdateDailyFocusError,
+  UpdateDailyFocusResponse,
   UpdateDeviceData,
   UpdateDeviceError,
   UpdateDeviceResponse,
@@ -1237,6 +1253,60 @@ export const listAssistantNotesOptions = (
     queryKey: listAssistantNotesQueryKey(options),
   });
 
+export const getDailyFocusQueryKey = (options: Options<GetDailyFocusData>) =>
+  createQueryKey("getDailyFocus", options);
+
+/**
+ * Get Daily Focus
+ *
+ * The one thing an assistant chose for the day, if it has.
+ */
+export const getDailyFocusOptions = (options: Options<GetDailyFocusData>) =>
+  queryOptions<
+    GetDailyFocusResponse,
+    GetDailyFocusError,
+    GetDailyFocusResponse,
+    ReturnType<typeof getDailyFocusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDailyFocus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDailyFocusQueryKey(options),
+  });
+
+/**
+ * Update Daily Focus
+ */
+export const updateDailyFocusMutation = (
+  options?: Partial<Options<UpdateDailyFocusData>>,
+): UseMutationOptions<
+  UpdateDailyFocusResponse,
+  UpdateDailyFocusError,
+  Options<UpdateDailyFocusData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateDailyFocusResponse,
+    UpdateDailyFocusError,
+    Options<UpdateDailyFocusData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateDailyFocus({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listMemoryFactsQueryKey = (
   options?: Options<ListMemoryFactsData>,
 ) => createQueryKey("listMemoryFacts", options);
@@ -1489,6 +1559,65 @@ export const forgetMemoryEventMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await forgetMemoryEvent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listMemoryChangesQueryKey = (
+  options?: Options<ListMemoryChangesData>,
+) => createQueryKey("listMemoryChanges", options);
+
+/**
+ * List Memory Changes
+ *
+ * What assistants added, changed and ended in memory, newest first.
+ */
+export const listMemoryChangesOptions = (
+  options?: Options<ListMemoryChangesData>,
+) =>
+  queryOptions<
+    ListMemoryChangesResponse,
+    ListMemoryChangesError,
+    ListMemoryChangesResponse,
+    ReturnType<typeof listMemoryChangesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMemoryChanges({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMemoryChangesQueryKey(options),
+  });
+
+/**
+ * Undo Memory Change
+ *
+ * Put it back as it was; 409 when it has changed again since.
+ */
+export const undoMemoryChangeMutation = (
+  options?: Partial<Options<UndoMemoryChangeData>>,
+): UseMutationOptions<
+  UndoMemoryChangeResponse,
+  UndoMemoryChangeError,
+  Options<UndoMemoryChangeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UndoMemoryChangeResponse,
+    UndoMemoryChangeError,
+    Options<UndoMemoryChangeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await undoMemoryChange({
         ...options,
         ...fnOptions,
         throwOnError: true,

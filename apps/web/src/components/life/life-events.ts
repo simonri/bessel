@@ -17,6 +17,7 @@ export const CATEGORIES: { value: MemoryEventCategory; label: string }[] = [
   { value: "health", label: "Health" },
   { value: "travel", label: "Travel" },
   { value: "milestone", label: "Milestone" },
+  { value: "decision", label: "Decision" },
 ];
 
 export const PRECISIONS: { value: DatePrecision; label: string }[] = [

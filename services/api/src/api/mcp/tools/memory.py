@@ -1,15 +1,15 @@
 from datetime import date
 from typing import Annotated
 from uuid import UUID
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from mcp.server.mcpserver import Context
 from pydantic import Field
 
 from api.common.schemas import Schema
 from api.mcp.context import user_session
-from api.mcp.dates import DAY_HELP, check_order, parse_day, today_in
+from api.mcp.dates import DAY_HELP, check_order, parse_day, today_for, zone_for
 from api.mcp.tools.common import ToolSpec, read, write
+from api.memory.changes import recorded
 from api.memory.events import memory_event_service
 from api.memory.people import memory_people_service
 from api.memory.schemas import (
@@ -32,19 +32,6 @@ from api.memory.schemas import (
 )
 from api.memory.service import memory_service
 from api.models.memory_fact import MemorySensitivity, MemoryStatus
-from api.models.user import User
-
-
-def _zone(user: User) -> ZoneInfo:
-  """Memory works before the user's apps have reported a timezone; dates then fall on UTC days."""
-  try:
-    return ZoneInfo(user.timezone or "UTC")
-  except (ZoneInfoNotFoundError, ValueError, OSError):
-    return ZoneInfo("UTC")
-
-
-def _today(user: User) -> date:
-  return today_in(_zone(user))
 
 
 async def get_profile(
@@ -67,8 +54,8 @@ async def get_profile(
   hundreds of questions already.
   """
   async with user_session(ctx) as (session, user):
-    zone = _zone(user)
-    return await memory_service.profile(session, user, today=today_in(zone), tz=zone, sensitive=sensitive or ())
+    zone = zone_for(user)
+    return await memory_service.profile(session, user, today=today_for(user), tz=zone, sensitive=sensitive or ())
 
 
 EVIDENCE_SHOWN = 3
@@ -127,7 +114,7 @@ async def get_person(
   the user's mail and messages for the same name.
   """
   async with user_session(ctx) as (session, user):
-    return await memory_people_service.dossier(session, user, name, tz=_zone(user))
+    return await memory_people_service.dossier(session, user, name, tz=zone_for(user))
 
 
 async def save_person(
@@ -147,7 +134,7 @@ async def save_person(
   new by themselves."""
   changes = {"relation": relation, "aliases": aliases, "name": new_name, "contact_id": contact_id}
   changes |= {"birthday": birthday, "lives_in": lives_in, "socials": socials}
-  async with user_session(ctx) as (session, user):
+  async with user_session(ctx) as (session, user), recorded(session, user):
     person = await memory_people_service.save(session, user, name, PersonUpdate(**{key: value for key, value in changes.items() if value is not None}))
     return await memory_people_service.merge(session, user, person.id, same_as) if same_as else person
 
@@ -158,14 +145,14 @@ async def get_timeline(
   end: Annotated[str | None, Field(description="To this day, the same way. Leave out to include what is coming.")] = None,
   query: Annotated[str | None, Field(max_length=300, description="Only what mentions all of these words.")] = None,
   person: Annotated[str | None, Field(max_length=200, description="What this person was part of, and their own life.")] = None,
-  diary: Annotated[bool, Field(description="Include the diary entries that sum up each day.")] = True,
+  diary: Annotated[bool, Field(description="Include the diary entries of each day and the chapters that sum up weeks and months.")] = True,
   limit: Annotated[int, Field(ge=1, le=200)] = 50,
   offset: Annotated[int, Field(ge=0)] = 0,
 ) -> MemoryEventsResponse:
   """What happened in the user's life and when, newest first, and what is coming. For "what did I do in November?",
   "when did I last...?" and for being up to date. Appointments are in get_calendar_events; this is what came of them."""
   async with user_session(ctx) as (session, user):
-    today = _today(user)
+    today = today_for(user)
     first, last = (parse_day(day, today) if day else None for day in (start, end))
     check_order(first, last)
     events, total = await memory_event_service.timeline(
@@ -179,8 +166,9 @@ async def save_events(ctx: Context, events: Annotated[list[NewEvent], Field(min_
   time. With `about` it goes on that person's own timeline: what they told about their past, or news about them. What stays
   true belongs in remember instead; often one thing gives both.
 
-  The same event told again corrects it, as does event_id. Never copy other people's messages."""
-  async with user_session(ctx) as (session, user):
+  A choice that matters is a decision: the options, why this one and what the user expects in detail, and review_on for
+  when to look back. The same event told again corrects it, as does event_id. Never copy other people's messages."""
+  async with user_session(ctx) as (session, user), recorded(session, user):
     return SaveEventsResponse(results=await memory_event_service.save(session, user, events))
 
 
@@ -190,7 +178,7 @@ async def review_memory(ctx: Context) -> MemoryReview:
   to consolidate rather than reading all facts. Merge and end with revise_memory, but let the user decide first about
   anything they said themselves or that is in the profile."""
   async with user_session(ctx) as (session, user):
-    return await memory_service.review(session, user)
+    return await memory_service.review(session, user, today=today_for(user))
 
 
 async def remember(
@@ -206,8 +194,8 @@ async def remember(
   checked against in based_on. About other people keep only what matters for the user's relationship with them,
   never message contents, and name them in `people`. What happened on one day goes in save_events.
   """
-  async with user_session(ctx) as (session, user):
-    results = await memory_service.remember(session, user, facts, today=_today(user))
+  async with user_session(ctx) as (session, user), recorded(session, user):
+    results = await memory_service.remember(session, user, facts, today=today_for(user))
   return RememberResponse(results=results)
 
 
@@ -219,8 +207,8 @@ async def revise_memory(
 
   Nothing is deleted: a replaced or ended fact keeps its history for search_memory(include_past or as_of).
   """
-  async with user_session(ctx) as (session, user):
-    results = await memory_service.revise(session, user, changes, today=_today(user))
+  async with user_session(ctx) as (session, user), recorded(session, user):
+    results = await memory_service.revise(session, user, changes, today=today_for(user))
   return ReviseResponse(results=results)
 
 

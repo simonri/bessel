@@ -28,7 +28,7 @@ class MemoryEventService:
     for item in items:
       existing = await self._existing(repository, user, item)
       if existing is not None and item.kind != existing.kind:
-        raise ValidationError("A diary entry can't become an event, or an event a diary entry; save it as a new one")
+        raise ValidationError("An event, a diary entry and a chapter can't become one another; save it as a new one")
     results = []
     for item in items:
       people = await memory_people_service.named(session, user, item.people)
@@ -44,6 +44,7 @@ class MemoryEventService:
       event.happened_on, event.ended_on = item.happened_on, item.ended_on
       event.title, event.detail = item.title.strip(), (item.detail or "").strip() or None
       event.importance, event.sensitivity = item.importance, item.sensitivity
+      event.review_on, event.outcome = item.review_on, (item.outcome or "").strip() or None
       event.evidence = merged_evidence(event.evidence, item.evidence)
       event.people = people
       await session.flush()
@@ -58,6 +59,9 @@ class MemoryEventService:
       return event
     if item.kind == MemoryEventKind.day:
       return await repository.diary_entry(user.id, item.happened_on)
+    if item.kind == MemoryEventKind.chapter:
+      overlapping = await repository.list_between(user.id, start=item.happened_on, end=item.ended_on)
+      return next((e for e in overlapping if e.kind == item.kind and (e.happened_on, e.ended_on) == (item.happened_on, item.ended_on)), None)
     same_day = await repository.list_between(user.id, start=item.happened_on, end=item.happened_on)
     return next(
       (
@@ -81,6 +85,7 @@ class MemoryEventService:
     query: str | None = None,
     person: str | None = None,
     diary: bool = True,
+    kind: MemoryEventKind | None = None,
     lives: bool = False,
     min_importance: int = 1,
     limit: int,
@@ -88,7 +93,7 @@ class MemoryEventService:
     sensitive: Sequence[MemorySensitivity] | None = None,
   ) -> tuple[list[EventBrief], int]:
     """The user's own events overlapping the days, newest first, and how many there are in all; with `person`, those they
-    were part of and their own life; with `lives`, everyone's. `sensitive` None shows every kind."""
+    were part of and their own life; with `lives`, everyone's. Without `diary`, only what happened: no days or chapters. `sensitive` None shows every kind."""
     events = await MemoryEventRepository.from_session(session).list_between(user.id, start=start, end=end)
     who: set[UUID] | None = None
     if person is not None:
@@ -96,7 +101,9 @@ class MemoryEventService:
     words = set(name_words(query)) if query else set()
 
     def fits(event: MemoryEvent) -> bool:
-      if (event.kind == MemoryEventKind.day and not diary) or event.importance < min_importance:
+      if (event.kind != MemoryEventKind.event and not diary) or event.importance < min_importance:
+        return False
+      if kind is not None and event.kind != kind:
         return False
       if sensitive is not None and event.sensitivity not in {MemorySensitivity.normal, *sensitive}:
         return False

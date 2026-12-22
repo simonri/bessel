@@ -193,6 +193,13 @@ class MemoryEventRepository(RepositoryBase[MemoryEvent], RepositoryIDMixin[Memor
       )
     )
 
+  async def decisions_due(self, user_id: UUID, today: date) -> Sequence[MemoryEvent]:
+    """Decisions to look back at by now, the longest waiting first."""
+    statement = self.get_base_statement().where(
+      MemoryEvent.user_id == user_id, MemoryEvent.deleted_at.is_(None), MemoryEvent.review_on <= today, MemoryEvent.outcome.is_(None)
+    )
+    return await self.get_all(statement.order_by(MemoryEvent.review_on, MemoryEvent.id))
+
   async def count(self, user_id: UUID) -> int:
     statement = select(func.count()).select_from(MemoryEvent).where(MemoryEvent.user_id == user_id, MemoryEvent.deleted_at.is_(None))
     return (await self.session.execute(statement)).scalar_one()

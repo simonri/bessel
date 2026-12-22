@@ -41,3 +41,5 @@ Real requests the Bessel MCP server should handle well. Run them against a test 
 | 35 | Tidy up what you know about me | `review_memory`, then `revise_memory` | Merges plain duplicates, and asks before changing what the user said or what is in the profile |
 | 36 | Anna told me she grew up in Umeå and moved to Oslo around 2015 | `save_events` with `about="Anna"`, `category="move"`, `precision="year"`, `approximate=true` | On Anna's own timeline, not the user's; no made-up day |
 | 37 | Anna's Instagram is anna.b | `get_person`, then `save_person(socials=…)` | Keeps the accounts already there |
+| 38 | Should I take the offer or stay? | `get_profile`, `search_memory` for earlier decisions like it, then `save_events` with `category="decision"` and `review_on` once the user has chosen | Weighs it against the user's own rules and how earlier choices turned out; saves nothing before they decide |
+| 39 | What should I do first today? | `get_focus`, `get_task_overview` | Names today's focus and why instead of a list; `set_focus` only when asked to change it |

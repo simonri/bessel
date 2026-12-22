@@ -14,6 +14,7 @@ from api.counters.endpoints import router as counters_router
 from api.devices.endpoints import router as devices_router
 from api.diagnostics.endpoints import router as diagnostics_router
 from api.documents.endpoints import router as documents_router
+from api.focus.endpoints import router as focus_router
 from api.goals.endpoints import router as goals_router
 from api.gym.endpoints import router as gym_router
 from api.healthkit.endpoints import router as healthkit_router
@@ -44,6 +45,7 @@ router.include_router(activity_router)
 router.include_router(agent_usage_router)
 router.include_router(addresses_router)
 router.include_router(assistant_notes_router)
+router.include_router(focus_router)
 router.include_router(memory_router)
 router.include_router(bank_accounts_router)
 router.include_router(avanza_router)

@@ -15,6 +15,7 @@ from api.models.memory_person import MemoryPerson, memory_event_people
 class MemoryEventKind(StrEnum):
   event = "event"
   day = "day"
+  chapter = "chapter"
 
 
 class MemoryEventCategory(StrEnum):
@@ -27,6 +28,7 @@ class MemoryEventCategory(StrEnum):
   health = "health"
   travel = "travel"
   milestone = "milestone"
+  decision = "decision"
   other = "other"
 
 
@@ -43,7 +45,7 @@ class MemoryEvent(RecordModel):
   __tablename__ = "memory_events"
 
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-  # `day` is the diary entry for a whole day, one per day.
+  # `day` is the diary entry for a whole day, one per day; `chapter` sums up a week, a month or a year.
   kind: Mapped[MemoryEventKind] = mapped_column(Enum(MemoryEventKind, name="memory_event_kind"), nullable=False)
   # Whose life it is part of; empty for the user's own. `people` are those the user shared it with.
   about_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("memory_people.id", ondelete="CASCADE"), nullable=True, index=True)
@@ -59,6 +61,9 @@ class MemoryEvent(RecordModel):
   ended_on: Mapped[date | None] = mapped_column(Date, nullable=True)
   title: Mapped[str] = mapped_column(String(300), nullable=False)
   detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+  # For a decision: when to look back at it, and how it turned out.
+  review_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+  outcome: Mapped[str | None] = mapped_column(Text, nullable=True)
   importance: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3, server_default=text("3"))
   sensitivity: Mapped[MemorySensitivity] = mapped_column(
     Enum(MemorySensitivity, name="memory_sensitivity", create_type=False), nullable=False, default=MemorySensitivity.normal, server_default="normal"

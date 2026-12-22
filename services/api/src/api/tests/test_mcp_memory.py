@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
-from api.mcp.tools import memory as memory_tools
+from api.mcp import dates as memory_tools
 from api.memory import service
 from api.models.memory_fact import MemoryFact, MemoryKind, MemoryStatus
 from api.models.user import User

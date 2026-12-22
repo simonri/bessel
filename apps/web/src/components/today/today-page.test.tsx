@@ -13,6 +13,7 @@ import { resetUserStorageForTests } from "@/lib/user-storage";
 
 const actions = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn() }));
 const saved = vi.hoisted(() => vi.fn());
+const daily = vi.hoisted(() => ({ focus: null as unknown, update: vi.fn() }));
 vi.mock("@/hooks/use-task-status-actions", () => ({
   useTaskStatusActions: () => actions,
 }));
@@ -24,6 +25,12 @@ vi.mock("./get-started", () => ({
 vi.mock("@bessel/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bessel/client")>()),
   saveMemoryEventMutation: () => ({ mutationFn: saved }),
+  getDailyFocusQueryKey: () => ["focus"],
+  getDailyFocusOptions: () => ({
+    queryKey: ["focus"],
+    queryFn: async () => ({ focus: daily.focus }),
+  }),
+  updateDailyFocusMutation: () => ({ mutationFn: daily.update }),
 }));
 
 const { TasksPart } = await import("./today-page");
@@ -54,6 +61,8 @@ beforeEach(() => {
   actions.start.mockReset();
   actions.complete.mockReset();
   saved.mockReset().mockResolvedValue({});
+  daily.focus = null;
+  daily.update.mockReset();
 });
 afterEach(cleanup);
 
@@ -98,6 +107,63 @@ describe("the task to start with", () => {
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(actions.complete).toHaveBeenCalledWith(started);
+  });
+});
+
+describe("what Claude chose for the day", () => {
+  const tasks = [task("First", { priority: 4 }), task("Second")];
+  const chosen = (extra = {}) => ({
+    id: "f1",
+    day: new Date(2026, 9, 8),
+    title: "Pay the invoice",
+    why: "It's due tomorrow",
+    task_id: null,
+    done: false,
+    ...extra,
+  });
+
+  it("comes first, with why, and the tasks wait below", async () => {
+    daily.focus = chosen();
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await screen.findByText("It's due tomorrow");
+    expect(focus().textContent).toContain("Pay the invoice");
+    const rest = screen.getByRole("region", { name: "Then" }).textContent;
+    expect(rest).toMatch(/First.*Second/);
+  });
+
+  it("is ticked off here, and then the tasks take over", async () => {
+    daily.focus = chosen();
+    daily.update.mockResolvedValue(chosen({ done: true }));
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await screen.findByText("It's due tomorrow");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(focus().textContent).toContain("First"));
+    expect(daily.update.mock.calls[0][0]).toMatchObject({
+      path: { focus_id: "f1" },
+      body: { done: true },
+    });
+    expect(actions.complete).not.toHaveBeenCalled();
+  });
+
+  it("finishes the task behind it too, which isn't listed again", async () => {
+    daily.focus = chosen({ task_id: "Second" });
+    daily.update.mockResolvedValue(chosen({ done: true }));
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await screen.findByText("It's due tomorrow");
+    expect(
+      screen.getByRole("region", { name: "Then" }).textContent,
+    ).not.toContain("Second");
+    fireEvent.click(screen.getByRole("button", { name: "Already done" }));
+    expect(actions.complete).toHaveBeenCalledWith(tasks[1]);
+  });
+
+  it("steps aside for something else", async () => {
+    daily.focus = chosen();
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await screen.findByText("It's due tomorrow");
+    fireEvent.click(screen.getByRole("button", { name: "Something else" }));
+    expect(focus().textContent).toContain("First");
+    expect(screen.queryByText("Pay the invoice")).toBeNull();
   });
 });
 

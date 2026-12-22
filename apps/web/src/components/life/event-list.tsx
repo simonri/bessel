@@ -1,7 +1,8 @@
 import type { EventBrief } from "@bessel/client";
+import { format } from "date-fns";
 import { Pencil, Trash2 } from "lucide-react";
 import { IconButton, Panel, SectionLabel } from "@/components/ui-kit";
-import { useLocalDay } from "@/lib/local-day";
+import { fromApiDate, useLocalDay } from "@/lib/local-day";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "./category-icon";
 import { byMonth, eventDays } from "./life-events";
@@ -46,6 +47,17 @@ function EventRow({
           <p className="mt-0.5 whitespace-pre-line break-words text-12 text-white/50">
             {event.detail}
           </p>
+        )}
+        {event.outcome ? (
+          <p className="mt-1 whitespace-pre-line text-12 text-white/70">
+            How it turned out: {event.outcome}
+          </p>
+        ) : (
+          event.review_on && (
+            <p className="mt-1 text-12 text-white/50">
+              Look back {format(fromApiDate(event.review_on), "d MMM yyyy")}
+            </p>
+          )
         )}
         {(event.people.length > 0 || event.sensitivity !== "normal") && (
           <p className="mt-1 text-11 text-white/40">

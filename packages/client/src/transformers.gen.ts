@@ -31,6 +31,7 @@ import type {
   GetBankAccountResponse,
   GetContactRemindersResponse,
   GetContactResponse,
+  GetDailyFocusResponse,
   GetHealthSummaryResponse,
   GetInvestmentAccountsResponse,
   GetInvestmentPerformanceResponse,
@@ -69,6 +70,7 @@ import type {
   ListHealthkitSleepResponse,
   ListHealthkitWorkoutsResponse,
   ListIngestTokensResponse,
+  ListMemoryChangesResponse,
   ListMemoryEventsResponse,
   ListMemoryFactsResponse,
   ListNotificationsResponse,
@@ -106,6 +108,7 @@ import type {
   UpdateContactResponse,
   UpdateContactTagsResponse,
   UpdateCounterResponse,
+  UpdateDailyFocusResponse,
   UpdateDeviceResponse,
   UpdateGoalResponse,
   UpdatePlaceResponse,
@@ -160,6 +163,32 @@ export const listAssistantNotesResponseTransformer = async (
   return data;
 };
 
+const focusSchemaResponseTransformer = (data: any) => {
+  data.day = new Date(data.day);
+  return data;
+};
+
+const focusResponseSchemaResponseTransformer = (data: any) => {
+  if (data.focus) {
+    data.focus = focusSchemaResponseTransformer(data.focus);
+  }
+  return data;
+};
+
+export const getDailyFocusResponseTransformer = async (
+  data: any,
+): Promise<GetDailyFocusResponse> => {
+  data = focusResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const updateDailyFocusResponseTransformer = async (
+  data: any,
+): Promise<UpdateDailyFocusResponse> => {
+  data = focusSchemaResponseTransformer(data);
+  return data;
+};
+
 const evidenceOutputSchemaResponseTransformer = (data: any) => {
   if (data.day) {
     data.day = new Date(data.day);
@@ -211,6 +240,9 @@ const eventBriefSchemaResponseTransformer = (data: any) => {
   if (data.ended_on) {
     data.ended_on = new Date(data.ended_on);
   }
+  if (data.review_on) {
+    data.review_on = new Date(data.review_on);
+  }
   return data;
 };
 
@@ -232,6 +264,25 @@ export const saveMemoryEventResponseTransformer = async (
   data: any,
 ): Promise<SaveMemoryEventResponse> => {
   data = eventBriefSchemaResponseTransformer(data);
+  return data;
+};
+
+const memoryChangeSchemaSchemaResponseTransformer = (data: any) => {
+  data.created_at = new Date(data.created_at);
+  return data;
+};
+
+const memoryChangesResponseSchemaResponseTransformer = (data: any) => {
+  data.changes = data.changes.map((item: any) =>
+    memoryChangeSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listMemoryChangesResponseTransformer = async (
+  data: any,
+): Promise<ListMemoryChangesResponse> => {
+  data = memoryChangesResponseSchemaResponseTransformer(data);
   return data;
 };
 

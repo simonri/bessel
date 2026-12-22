@@ -55,6 +55,8 @@ def event_brief(event: MemoryEvent) -> EventBrief:
     importance=event.importance,
     sensitivity=event.sensitivity,
     people=[person.name for person in event.people],
+    review_on=event.review_on,
+    outcome=event.outcome,
   )
 
 

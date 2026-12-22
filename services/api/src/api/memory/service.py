@@ -22,7 +22,7 @@ from api.memory.embeddings import Embedder, embedding_key, get_embedder
 from api.memory.events import memory_event_service
 from api.memory.evidence import against, merged_evidence, user_said_so
 from api.memory.people import brief as person_brief
-from api.memory.people import memory_people_service, shown_people
+from api.memory.people import event_brief, memory_people_service, shown_people
 from api.memory.repository import MemoryEventRepository, MemoryFactRepository, MemoryPersonRepository
 from api.memory.review import review
 from api.memory.schemas import (
@@ -57,6 +57,7 @@ RECENT_MAX = 30
 # What changed and what happened are there to keep up, so each gets less room than who the user is.
 RECENT_MAX_CHARS = 2000
 TIMELINE_BACK = timedelta(days=14)
+CHAPTER_BACK = timedelta(days=45)
 TIMELINE_AHEAD = timedelta(days=60)
 TIMELINE_MAX = 25
 TIMELINE_MAX_CHARS = 2000
@@ -232,23 +233,26 @@ class MemoryService:
     )
 
   async def _recent_events(self, session: AsyncSession, user: User, *, today: date, sensitive: Sequence[MemorySensitivity]) -> list[EventBrief]:
-    """What matters of the last two weeks and the coming two months, and how the latest day went."""
+    """What matters of the last two weeks and the coming two months, and how the latest day and chapter went."""
     window = {"start": today - TIMELINE_BACK, "end": today + TIMELINE_AHEAD, "sensitive": sensitive}
     events, _ = await memory_event_service.timeline(session, user, **window, diary=False, min_importance=TIMELINE_MIN_IMPORTANCE, limit=TIMELINE_MAX)
     everything, _ = await memory_event_service.timeline(session, user, **window, limit=1000)
     latest_day = [event for event in everything if event.kind == MemoryEventKind.day and event.happened_on <= today][:1]
+    chapter = {"kind": MemoryEventKind.chapter, "start": today - CHAPTER_BACK, "end": today}
+    chapters, _ = await memory_event_service.timeline(session, user, **chapter, sensitive=sensitive, limit=1)
     ranked = sorted(events, key=lambda event: (-event.importance, abs((event.happened_on - today).days)))
-    kept = _within([*latest_day, *ranked], lambda event: len(event.title) + len(event.detail or ""), chars=TIMELINE_MAX_CHARS, count=TIMELINE_MAX)
+    kept = _within([*latest_day, *chapters, *ranked], lambda event: len(event.title) + len(event.detail or ""), chars=TIMELINE_MAX_CHARS, count=TIMELINE_MAX)
     return sorted(kept, key=lambda event: event.happened_on, reverse=True)
 
-  async def review(self, session: AsyncSession, user: User) -> MemoryReview:
+  async def review(self, session: AsyncSession, user: User, *, today: date) -> MemoryReview:
     repository = MemoryFactRepository.from_session(session)
     facts = await repository.list_current(user.id)
     people = await MemoryPersonRepository.from_session(session).list_all(user.id)
     embedder = get_embedder()
     vectors = await self._vectors(repository, facts, embedder) if embedder is not None else {}
-    events = await MemoryEventRepository.from_session(session).count(user.id)
-    return review(facts, people, vectors, events=events, now=utc_now(), brief=_brief)
+    events = MemoryEventRepository.from_session(session)
+    decisions = [event_brief(event) for event in await events.decisions_due(user.id, today)]
+    return review(facts, people, vectors, events=await events.count(user.id), decisions=decisions, now=utc_now(), brief=_brief)
 
   async def count(self, session: AsyncSession, user: User, *, area: str | None, status: MemoryStatus | None, as_of: date | None, include_past: bool) -> int:
     return await MemoryFactRepository.from_session(session).count(user.id, area=area, status=status, as_of=as_of, include_past=include_past)

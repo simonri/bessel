@@ -40,6 +40,7 @@ import {
   getBankAccountResponseTransformer,
   getContactRemindersResponseTransformer,
   getContactResponseTransformer,
+  getDailyFocusResponseTransformer,
   getHealthSummaryResponseTransformer,
   getInvestmentAccountsResponseTransformer,
   getInvestmentPerformanceResponseTransformer,
@@ -78,6 +79,7 @@ import {
   listHealthkitSleepResponseTransformer,
   listHealthkitWorkoutsResponseTransformer,
   listIngestTokensResponseTransformer,
+  listMemoryChangesResponseTransformer,
   listMemoryEventsResponseTransformer,
   listMemoryFactsResponseTransformer,
   listNotificationsResponseTransformer,
@@ -115,6 +117,7 @@ import {
   updateContactResponseTransformer,
   updateContactTagsResponseTransformer,
   updateCounterResponseTransformer,
+  updateDailyFocusResponseTransformer,
   updateDeviceResponseTransformer,
   updateGoalResponseTransformer,
   updatePlaceResponseTransformer,
@@ -347,6 +350,9 @@ import type {
   GetDailyActivityData,
   GetDailyActivityErrors,
   GetDailyActivityResponses,
+  GetDailyFocusData,
+  GetDailyFocusErrors,
+  GetDailyFocusResponses,
   GetDailySleepData,
   GetDailySleepErrors,
   GetDailySleepResponses,
@@ -495,6 +501,9 @@ import type {
   ListHealthkitWorkoutsResponses,
   ListIngestTokensData,
   ListIngestTokensResponses,
+  ListMemoryChangesData,
+  ListMemoryChangesErrors,
+  ListMemoryChangesResponses,
   ListMemoryEventsData,
   ListMemoryEventsErrors,
   ListMemoryEventsResponses,
@@ -644,6 +653,9 @@ import type {
   UndoCompleteTaskData,
   UndoCompleteTaskErrors,
   UndoCompleteTaskResponses,
+  UndoMemoryChangeData,
+  UndoMemoryChangeErrors,
+  UndoMemoryChangeResponses,
   UndoResetData,
   UndoResetErrors,
   UndoResetResponses,
@@ -677,6 +689,9 @@ import type {
   UpdateCounterData,
   UpdateCounterErrors,
   UpdateCounterResponses,
+  UpdateDailyFocusData,
+  UpdateDailyFocusErrors,
+  UpdateDailyFocusResponses,
   UpdateDeviceData,
   UpdateDeviceErrors,
   UpdateDeviceResponses,
@@ -1003,6 +1018,50 @@ export const listAssistantNotes = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Get Daily Focus
+ *
+ * The one thing an assistant chose for the day, if it has.
+ */
+export const getDailyFocus = <ThrowOnError extends boolean = false>(
+  options: Options<GetDailyFocusData, ThrowOnError>,
+): RequestResult<GetDailyFocusResponses, GetDailyFocusErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDailyFocusResponses,
+    GetDailyFocusErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getDailyFocusResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/focus",
+    ...options,
+  });
+
+/**
+ * Update Daily Focus
+ */
+export const updateDailyFocus = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateDailyFocusData, ThrowOnError>,
+): RequestResult<
+  UpdateDailyFocusResponses,
+  UpdateDailyFocusErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateDailyFocusResponses,
+    UpdateDailyFocusErrors,
+    ThrowOnError
+  >({
+    responseTransformer: updateDailyFocusResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/focus/{focus_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
  * List Memory Facts
  *
  * What assistants know about the user now, most important first.
@@ -1137,6 +1196,51 @@ export const forgetMemoryEvent = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/memory/events/{event_id}",
+    ...options,
+  });
+
+/**
+ * List Memory Changes
+ *
+ * What assistants added, changed and ended in memory, newest first.
+ */
+export const listMemoryChanges = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMemoryChangesData, ThrowOnError>,
+): RequestResult<
+  ListMemoryChangesResponses,
+  ListMemoryChangesErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListMemoryChangesResponses,
+    ListMemoryChangesErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listMemoryChangesResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/changes",
+    ...options,
+  });
+
+/**
+ * Undo Memory Change
+ *
+ * Put it back as it was; 409 when it has changed again since.
+ */
+export const undoMemoryChange = <ThrowOnError extends boolean = false>(
+  options: Options<UndoMemoryChangeData, ThrowOnError>,
+): RequestResult<
+  UndoMemoryChangeResponses,
+  UndoMemoryChangeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UndoMemoryChangeResponses,
+    UndoMemoryChangeErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/changes/{change_id}/undo",
     ...options,
   });
 

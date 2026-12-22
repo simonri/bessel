@@ -67,6 +67,10 @@ function EventForm({
     event?.precision ?? "day",
   );
   const [approximate, setApproximate] = useState(event?.approximate ?? false);
+  const [reviewOn, setReviewOn] = useState(
+    event?.review_on ? isoDay(event.review_on) : "",
+  );
+  const [outcome, setOutcome] = useState(event?.outcome ?? "");
   const save = useMutation({
     ...saveMemoryEventMutation({ client }),
     onSuccess: () => {
@@ -95,6 +99,8 @@ function EventForm({
           .filter(Boolean),
         importance: event?.importance ?? 3,
         sensitivity,
+        review_on: reviewOn ? apiDate(reviewOn) : null,
+        outcome: outcome.trim() || null,
         evidence: [{ source: "user" }],
       },
     });
@@ -130,7 +136,7 @@ function EventForm({
           />
         </label>
       </div>
-      {event?.kind !== "day" && (
+      {(event?.kind ?? "event") === "event" && (
         <div className="grid grid-cols-2 gap-3">
           <div className={FIELD}>
             What you know of the date
@@ -168,6 +174,27 @@ function EventForm({
           onChange={(e) => setDetail(e.target.value)}
         />
       </label>
+      {category === "decision" && (
+        <>
+          <label className={FIELD}>
+            Look back at it on
+            <TextInput
+              type="date"
+              value={reviewOn}
+              onChange={(e) => setReviewOn(e.target.value)}
+            />
+          </label>
+          <label className={FIELD}>
+            How it turned out
+            <Textarea
+              rows={2}
+              maxLength={2000}
+              value={outcome}
+              onChange={(e) => setOutcome(e.target.value)}
+            />
+          </label>
+        </>
+      )}
       {!about && (
         <label className={FIELD}>
           With, separated by commas

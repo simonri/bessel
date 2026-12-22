@@ -9,6 +9,7 @@ import {
   HeartPulse,
   House,
   Plane,
+  Signpost,
   Users,
 } from "lucide-react";
 import { CATEGORIES } from "./life-events";
@@ -23,6 +24,7 @@ const ICONS = {
   health: HeartPulse,
   travel: Plane,
   milestone: Flag,
+  decision: Signpost,
   other: Circle,
 } satisfies Record<MemoryEventCategory, unknown>;
 

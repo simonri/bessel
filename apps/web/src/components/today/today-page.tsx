@@ -1,7 +1,15 @@
-import { listTasksOptions, type TaskSchema, TaskStatus } from "@bessel/client";
-import { useQuery } from "@tanstack/react-query";
+import {
+  getDailyFocusOptions,
+  getDailyFocusQueryKey,
+  listTasksOptions,
+  type TaskSchema,
+  TaskStatus,
+  updateDailyFocusMutation,
+} from "@bessel/client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useOpenPage } from "@/components/open-page-context";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import { NewTaskButton } from "@/components/tasks/new-task-button";
@@ -9,6 +17,7 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { PageHeader, QuietButton } from "@/components/ui-kit";
 import { useTaskStatusActions } from "@/hooks/use-task-status-actions";
 import { client } from "@/lib/client";
+import { apiDate } from "@/lib/local-day";
 import { userStorage } from "@/lib/user-storage";
 import { AgendaBlock } from "./agenda-block";
 import { Block, CARD } from "./block";
@@ -64,6 +73,25 @@ function useOpenTasks(): TaskSchema[] | undefined {
   return data?.items;
 }
 
+/** The one thing Claude chose for the day, until it's done. */
+function useChosenFocus(day: string) {
+  const queryClient = useQueryClient();
+  const options = { client, query: { day: apiDate(day) } };
+  const { data } = useQuery(getDailyFocusOptions(options));
+  const update = useMutation({
+    ...updateDailyFocusMutation({ client }),
+    onSuccess: (focus) =>
+      queryClient.setQueryData(getDailyFocusQueryKey(options), { focus }),
+    onError: () => toast.error("Couldn't save it"),
+  });
+  const focus = data?.focus;
+  return {
+    chosen: focus && !focus.done ? focus : null,
+    finish: (id: string) =>
+      update.mutate({ path: { focus_id: id }, body: { done: true } }),
+  };
+}
+
 const REST_SHOWN = 4;
 
 /** One task to start with, and the others below it, out of the way. */
@@ -79,12 +107,22 @@ export function TasksPart({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const skipped = useSkipped(format(now, "yyyy-MM-dd"));
   const onboarding = useGetStarted().shown;
+  const { chosen, finish } = useChosenFocus(format(now, "yyyy-MM-dd"));
   if (!tasks) return null;
-  const { focus, rest, hasOther } = todayTasks(tasks, now, skipped.ids);
+  const today = todayTasks(tasks, now, skipped.ids);
+  const { hasOther } = today;
+  const byClaude = chosen && !skipped.ids.includes(chosen.id) ? chosen : null;
+  const focus = byClaude
+    ? (tasks.find((task) => task.id === byClaude.task_id) ?? null)
+    : today.focus;
+  const rest = [
+    ...(byClaude && today.focus ? [today.focus] : []),
+    ...today.rest,
+  ].filter((task) => task.id !== focus?.id);
   const more = rest.length - REST_SHOWN;
 
-  const skip = (task: TaskSchema) => {
-    const ids = [...skipped.ids, task.id];
+  const skip = (id: string) => {
+    const ids = [...skipped.ids, id];
     // Once round and nothing left: start over from the top.
     const { focus: next } = todayTasks(tasks, now, ids);
     skipped.save(next && ids.includes(next.id) ? [] : ids);
@@ -92,18 +130,29 @@ export function TasksPart({
 
   return (
     <>
-      {focus && (
+      {(byClaude || focus) && (
         <FocusCard
-          key={focus.id}
+          key={byClaude?.id ?? focus?.id}
+          title={byClaude?.title ?? focus?.title ?? ""}
+          why={byClaude?.why}
           task={focus}
-          onOpen={() => setSelectedId(focus.id)}
-          onStart={() => actions.start(focus)}
-          onComplete={() => actions.complete(focus)}
-          onSkip={hasOther ? () => skip(focus) : undefined}
+          onOpen={focus ? () => setSelectedId(focus.id) : undefined}
+          onStart={focus ? () => actions.start(focus) : undefined}
+          onComplete={() => {
+            if (focus) actions.complete(focus);
+            if (byClaude) finish(byClaude.id);
+          }}
+          onSkip={
+            byClaude
+              ? () => skip(byClaude.id)
+              : focus && hasOther
+                ? () => skip(focus.id)
+                : undefined
+          }
         />
       )}
       <Block
-        title={focus ? "Then" : "Tasks"}
+        title={byClaude || focus ? "Then" : "Tasks"}
         page="tasks"
         action={tasks.length > 0 ? <NewTaskButton /> : undefined}
       >
@@ -114,7 +163,7 @@ export function TasksPart({
           </div>
         ) : rest.length === 0 ? (
           <p className="text-13 text-white/45">
-            {focus
+            {byClaude || focus
               ? "Nothing else is due today."
               : "Nothing due today. Pick something from your tasks when you're ready."}
           </p>

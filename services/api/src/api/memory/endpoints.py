@@ -4,10 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 
 from api.contacts.keeping import user_zone
+from api.memory.changes import memory_change_service
 from api.memory.events import memory_event_service
 from api.memory.people import memory_people_service
 from api.memory.schemas import (
   EventBrief,
+  MemoryChangesResponse,
   MemoryEventsResponse,
   MemoryFactSchema,
   MemoryFactsResponse,
@@ -19,6 +21,7 @@ from api.memory.schemas import (
   PersonUpdate,
 )
 from api.memory.service import memory_service
+from api.models.memory_event import MemoryEventKind
 from api.postgres import DBSession
 from api.users.dependencies import CurrentDBUser
 
@@ -49,11 +52,12 @@ async def list_memory_events(
   current_user: CurrentDBUser,
   query: Annotated[str | None, Query(max_length=300)] = None,
   diary: bool = True,
+  kind: MemoryEventKind | None = None,
   limit: Annotated[int, Query(ge=1, le=200)] = 100,
   offset: Annotated[int, Query(ge=0)] = 0,
 ) -> MemoryEventsResponse:
   """What happened in the user's life and what is coming, newest first."""
-  events, total = await memory_event_service.timeline(session, current_user, query=query, diary=diary, limit=limit, offset=offset)
+  events, total = await memory_event_service.timeline(session, current_user, query=query, diary=diary, kind=kind, limit=limit, offset=offset)
   return MemoryEventsResponse(events=events, total=total)
 
 
@@ -67,6 +71,18 @@ async def save_memory_event(event: NewEvent, session: DBSession, current_user: C
 @router.delete("/events/{event_id}", summary="Forget Memory Event", status_code=204)
 async def forget_memory_event(event_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
   await memory_event_service.forget(session, current_user, event_id)
+
+
+@router.get("/changes", summary="List Memory Changes", response_model=MemoryChangesResponse)
+async def list_memory_changes(session: DBSession, current_user: CurrentDBUser, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> MemoryChangesResponse:
+  """What assistants added, changed and ended in memory, newest first."""
+  return MemoryChangesResponse(changes=await memory_change_service.latest(session, current_user, limit))
+
+
+@router.post("/changes/{change_id}/undo", summary="Undo Memory Change", status_code=204)
+async def undo_memory_change(change_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
+  """Put it back as it was; 409 when it has changed again since."""
+  await memory_change_service.undo(session, current_user, change_id)
 
 
 @router.get("/people", summary="List Memory People", response_model=PeopleResponse)
