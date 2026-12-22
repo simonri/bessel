@@ -115,7 +115,7 @@ jobs:
     if: needs.detect-changes.outputs.api == 'true' || needs.detect-changes.outputs.worker == 'true'
     strategy:
       matrix:
-        part: [0, 1, 2]
+        part: [0, 1, 2, 3, 4]
     defaults:
       run:
         working-directory: services/api
@@ -162,12 +162,12 @@ jobs:
       - name: One Alembic head
         if: matrix.part == 0
         run: test "$(uv run alembic heads | grep -c .)" -eq 1 || { uv run alembic heads; echo "::error::More than one Alembic head."; exit 1; }
-      # Every third test file; the parts together are all of them. Coverage is measured on pull requests.
+      # Every fifth test file; the parts together are all of them. Coverage is measured on pull requests.
       - name: Tests
         env:
           BESSEL_ENV: testing
         run: |
-          mapfile -t files < <(find . -path ./.venv -prune -o -name 'test_*.py' -print | sort | awk "NR % 3 == ${{ matrix.part }}")
+          mapfile -t files < <(find . -path ./.venv -prune -o -name 'test_*.py' -print | sort | awk "NR % 5 == ${{ matrix.part }}")
           uv run python -m pytest "${files[@]}" -q -n auto
 
   # ============================================================================
