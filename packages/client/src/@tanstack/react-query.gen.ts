@@ -13,6 +13,7 @@ import {
   addTransactionDocument,
   answerQuestion,
   answerReflection,
+  approvePreparedWork,
   authorizeBankConnection,
   authorizeContactEditing,
   authorizeGoogle,
@@ -43,6 +44,7 @@ import {
   createTask,
   createTimeEntry,
   createTimeProject,
+  decideOnPreparedWork,
   deleteBankAccount,
   deleteCalendarEvent,
   deleteCategory,
@@ -154,6 +156,7 @@ import {
   listNotifications,
   listOpenQuestions,
   listPlaces,
+  listPreparedWork,
   listProjects,
   listRecipeCooks,
   listRecipes,
@@ -246,6 +249,9 @@ import type {
   AnswerReflectionData,
   AnswerReflectionError,
   AnswerReflectionResponse,
+  ApprovePreparedWorkData,
+  ApprovePreparedWorkError,
+  ApprovePreparedWorkResponse,
   AuthorizeBankConnectionData,
   AuthorizeBankConnectionError,
   AuthorizeBankConnectionResponse,
@@ -335,6 +341,9 @@ import type {
   CreateTimeProjectData,
   CreateTimeProjectError,
   CreateTimeProjectResponse,
+  DecideOnPreparedWorkData,
+  DecideOnPreparedWorkError,
+  DecideOnPreparedWorkResponse,
   DeleteBankAccountData,
   DeleteBankAccountError,
   DeleteBankAccountResponse,
@@ -629,6 +638,8 @@ import type {
   ListPlacesData,
   ListPlacesError,
   ListPlacesResponse,
+  ListPreparedWorkData,
+  ListPreparedWorkResponse,
   ListProjectsData,
   ListProjectsError,
   ListProjectsResponse,
@@ -1420,6 +1431,94 @@ export const skipQuestionMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await skipQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPreparedWorkQueryKey = (
+  options?: Options<ListPreparedWorkData>,
+) => createQueryKey("listPreparedWork", options);
+
+/**
+ * List Prepared Work
+ *
+ * What assistants did the first part of and left for the user, the oldest first.
+ */
+export const listPreparedWorkOptions = (
+  options?: Options<ListPreparedWorkData>,
+) =>
+  queryOptions<
+    ListPreparedWorkResponse,
+    DefaultError,
+    ListPreparedWorkResponse,
+    ReturnType<typeof listPreparedWorkQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPreparedWork({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPreparedWorkQueryKey(options),
+  });
+
+/**
+ * Approve Prepared Work
+ *
+ * Moves the result into a task. Nothing is sent, booked or paid.
+ */
+export const approvePreparedWorkMutation = (
+  options?: Partial<Options<ApprovePreparedWorkData>>,
+): UseMutationOptions<
+  ApprovePreparedWorkResponse,
+  ApprovePreparedWorkError,
+  Options<ApprovePreparedWorkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ApprovePreparedWorkResponse,
+    ApprovePreparedWorkError,
+    Options<ApprovePreparedWorkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await approvePreparedWork({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Decide On Prepared Work
+ *
+ * Send it back with what should be different, drop it, or take either back.
+ */
+export const decideOnPreparedWorkMutation = (
+  options?: Partial<Options<DecideOnPreparedWorkData>>,
+): UseMutationOptions<
+  DecideOnPreparedWorkResponse,
+  DecideOnPreparedWorkError,
+  Options<DecideOnPreparedWorkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DecideOnPreparedWorkResponse,
+    DecideOnPreparedWorkError,
+    Options<DecideOnPreparedWorkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await decideOnPreparedWork({
         ...options,
         ...fnOptions,
         throwOnError: true,

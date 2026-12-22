@@ -816,6 +816,26 @@ export type Answer = {
 };
 
 /**
+ * ApprovedWork
+ */
+export type ApprovedWork = {
+  /**
+   * Task Id
+   */
+  task_id: string;
+  /**
+   * Task Title
+   */
+  task_title: string;
+  /**
+   * Created
+   *
+   * False when it was added to a task that was there already.
+   */
+  created: boolean;
+};
+
+/**
  * AssetType
  */
 export const AssetType = {
@@ -7370,6 +7390,64 @@ export type PortfolioSeries = {
 };
 
 /**
+ * PreparedWorkResponse
+ */
+export type PreparedWorkResponse = {
+  /**
+   * Ready
+   */
+  ready: Array<PreparedWorkSchema>;
+  /**
+   * Being Redone
+   *
+   * Sent back and waiting for a new version.
+   */
+  being_redone: number;
+};
+
+/**
+ * PreparedWorkSchema
+ */
+export type PreparedWorkSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Why
+   */
+  why: string;
+  /**
+   * Next Step
+   */
+  next_step: string;
+  /**
+   * Result
+   */
+  result: string;
+  /**
+   * Unsure
+   */
+  unsure: string | null;
+  /**
+   * Private
+   */
+  private: boolean;
+  /**
+   * Task Id
+   */
+  task_id: string | null;
+  /**
+   * Created At
+   */
+  created_at: Date;
+};
+
+/**
  * PriceChangeSchema
  */
 export type PriceChangeSchema = {
@@ -10260,6 +10338,22 @@ export type WhatsAppStatus = {
 };
 
 /**
+ * WorkDecision
+ */
+export type WorkDecision = {
+  /**
+   * Status
+   *
+   * ready takes back a decision.
+   */
+  status: "ready" | "changes" | "discarded";
+  /**
+   * Note
+   */
+  note?: string | null;
+};
+
+/**
  * YearAmount
  */
 export type YearAmount = {
@@ -11342,6 +11436,87 @@ export type SkipQuestionResponses = {
 
 export type SkipQuestionResponse =
   SkipQuestionResponses[keyof SkipQuestionResponses];
+
+export type ListPreparedWorkData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/prepared";
+};
+
+export type ListPreparedWorkResponses = {
+  /**
+   * Successful Response
+   */
+  200: PreparedWorkResponse;
+};
+
+export type ListPreparedWorkResponse =
+  ListPreparedWorkResponses[keyof ListPreparedWorkResponses];
+
+export type ApprovePreparedWorkData = {
+  body?: never;
+  path: {
+    /**
+     * Work Id
+     */
+    work_id: string;
+  };
+  query?: never;
+  url: "/v1/prepared/{work_id}/approve";
+};
+
+export type ApprovePreparedWorkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ApprovePreparedWorkError =
+  ApprovePreparedWorkErrors[keyof ApprovePreparedWorkErrors];
+
+export type ApprovePreparedWorkResponses = {
+  /**
+   * Successful Response
+   */
+  200: ApprovedWork;
+};
+
+export type ApprovePreparedWorkResponse =
+  ApprovePreparedWorkResponses[keyof ApprovePreparedWorkResponses];
+
+export type DecideOnPreparedWorkData = {
+  body: WorkDecision;
+  path: {
+    /**
+     * Work Id
+     */
+    work_id: string;
+  };
+  query?: never;
+  url: "/v1/prepared/{work_id}";
+};
+
+export type DecideOnPreparedWorkErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DecideOnPreparedWorkError =
+  DecideOnPreparedWorkErrors[keyof DecideOnPreparedWorkErrors];
+
+export type DecideOnPreparedWorkResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DecideOnPreparedWorkResponse =
+  DecideOnPreparedWorkResponses[keyof DecideOnPreparedWorkResponses];
 
 export type ListMoodsData = {
   body?: never;

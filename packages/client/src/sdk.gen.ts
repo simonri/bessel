@@ -87,6 +87,7 @@ import {
   listNotificationsResponseTransformer,
   listOpenQuestionsResponseTransformer,
   listPlacesResponseTransformer,
+  listPreparedWorkResponseTransformer,
   listProjectsResponseTransformer,
   listRecipeCooksResponseTransformer,
   listRecipesResponseTransformer,
@@ -145,6 +146,9 @@ import type {
   AnswerReflectionData,
   AnswerReflectionErrors,
   AnswerReflectionResponses,
+  ApprovePreparedWorkData,
+  ApprovePreparedWorkErrors,
+  ApprovePreparedWorkResponses,
   AuthorizeBankConnectionData,
   AuthorizeBankConnectionErrors,
   AuthorizeBankConnectionResponses,
@@ -234,6 +238,9 @@ import type {
   CreateTimeProjectData,
   CreateTimeProjectErrors,
   CreateTimeProjectResponses,
+  DecideOnPreparedWorkData,
+  DecideOnPreparedWorkErrors,
+  DecideOnPreparedWorkResponses,
   DeleteBankAccountData,
   DeleteBankAccountErrors,
   DeleteBankAccountResponses,
@@ -533,6 +540,8 @@ import type {
   ListPlacesData,
   ListPlacesErrors,
   ListPlacesResponses,
+  ListPreparedWorkData,
+  ListPreparedWorkResponses,
   ListProjectsData,
   ListProjectsErrors,
   ListProjectsResponses,
@@ -1148,6 +1157,73 @@ export const skipQuestion = <ThrowOnError extends boolean = false>(
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/questions/{question_id}/skip",
     ...options,
+  });
+
+/**
+ * List Prepared Work
+ *
+ * What assistants did the first part of and left for the user, the oldest first.
+ */
+export const listPreparedWork = <ThrowOnError extends boolean = false>(
+  options?: Options<ListPreparedWorkData, ThrowOnError>,
+): RequestResult<ListPreparedWorkResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListPreparedWorkResponses,
+    unknown,
+    ThrowOnError
+  >({
+    responseTransformer: listPreparedWorkResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/prepared",
+    ...options,
+  });
+
+/**
+ * Approve Prepared Work
+ *
+ * Moves the result into a task. Nothing is sent, booked or paid.
+ */
+export const approvePreparedWork = <ThrowOnError extends boolean = false>(
+  options: Options<ApprovePreparedWorkData, ThrowOnError>,
+): RequestResult<
+  ApprovePreparedWorkResponses,
+  ApprovePreparedWorkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ApprovePreparedWorkResponses,
+    ApprovePreparedWorkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/prepared/{work_id}/approve",
+    ...options,
+  });
+
+/**
+ * Decide On Prepared Work
+ *
+ * Send it back with what should be different, drop it, or take either back.
+ */
+export const decideOnPreparedWork = <ThrowOnError extends boolean = false>(
+  options: Options<DecideOnPreparedWorkData, ThrowOnError>,
+): RequestResult<
+  DecideOnPreparedWorkResponses,
+  DecideOnPreparedWorkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    DecideOnPreparedWorkResponses,
+    DecideOnPreparedWorkErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/prepared/{work_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

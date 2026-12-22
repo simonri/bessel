@@ -1272,6 +1272,28 @@ export const AnswerSchema = {
   title: "Answer",
 } as const;
 
+export const ApprovedWorkSchema = {
+  properties: {
+    task_id: {
+      type: "string",
+      format: "uuid",
+      title: "Task Id",
+    },
+    task_title: {
+      type: "string",
+      title: "Task Title",
+    },
+    created: {
+      type: "boolean",
+      title: "Created",
+      description: "False when it was added to a task that was there already.",
+    },
+  },
+  type: "object",
+  required: ["task_id", "task_title", "created"],
+  title: "ApprovedWork",
+} as const;
+
 export const AssetTypeSchema = {
   type: "string",
   enum: [
@@ -12149,6 +12171,97 @@ export const PortfolioSeriesSchema = {
   title: "PortfolioSeries",
 } as const;
 
+export const PreparedWorkResponseSchema = {
+  properties: {
+    ready: {
+      items: {
+        $ref: "#/components/schemas/PreparedWorkSchema",
+      },
+      type: "array",
+      title: "Ready",
+    },
+    being_redone: {
+      type: "integer",
+      title: "Being Redone",
+      description: "Sent back and waiting for a new version.",
+    },
+  },
+  type: "object",
+  required: ["ready", "being_redone"],
+  title: "PreparedWorkResponse",
+} as const;
+
+export const PreparedWorkSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+    why: {
+      type: "string",
+      title: "Why",
+    },
+    next_step: {
+      type: "string",
+      title: "Next Step",
+    },
+    result: {
+      type: "string",
+      title: "Result",
+    },
+    unsure: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Unsure",
+    },
+    private: {
+      type: "boolean",
+      title: "Private",
+    },
+    task_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Task Id",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      title: "Created At",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "title",
+    "why",
+    "next_step",
+    "result",
+    "unsure",
+    "private",
+    "task_id",
+    "created_at",
+  ],
+  title: "PreparedWorkSchema",
+} as const;
+
 export const PriceChangeSchemaSchema = {
   properties: {
     date: {
@@ -16820,6 +16933,32 @@ export const WhatsAppStatusSchema = {
   type: "object",
   required: ["last_heard_at", "messages"],
   title: "WhatsAppStatus",
+} as const;
+
+export const WorkDecisionSchema = {
+  properties: {
+    status: {
+      type: "string",
+      enum: ["ready", "changes", "discarded"],
+      title: "Status",
+      description: "ready takes back a decision.",
+    },
+    note: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Note",
+    },
+  },
+  type: "object",
+  required: ["status"],
+  title: "WorkDecision",
 } as const;
 
 export const YearAmountSchema = {

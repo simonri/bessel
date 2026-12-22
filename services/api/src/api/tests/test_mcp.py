@@ -174,6 +174,7 @@ class TestTools:
       "save_person",
       "set_focus",
       "ask_questions",
+      "prepare_work",
       "draft_email",
       "draft_reply",
     }
@@ -200,6 +201,7 @@ class TestTools:
       "save_person",
       "set_focus",
       "save_note",
+      "prepare_work",
     }
 
   @pytest.mark.asyncio
@@ -353,6 +355,8 @@ ISOLATION_TESTED = {
   "search_whatsapp",
   "get_answers",
   "ask_questions",
+  "prepare_work",
+  "get_prepared_work",
   "get_focus",
   "set_focus",
   "get_computer_activity",

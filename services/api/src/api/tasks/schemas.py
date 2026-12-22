@@ -68,7 +68,8 @@ class TaskSchema(IDSchema, TimestampedSchema):
 # arithmetic of the next occurrence (a 500 on completing it), and notes had no end.
 Tag = Annotated[str, Field(min_length=1, max_length=50)]
 Tags = Annotated[list[Tag], Field(max_length=20)]
-Description = Annotated[str, Field(max_length=20_000)]
+MAX_DESCRIPTION = 20_000
+Description = Annotated[str, Field(max_length=MAX_DESCRIPTION)]
 Interval = Annotated[int, Field(ge=1, le=365)]
 MAX_REORDER = 1000
 

@@ -20,6 +20,7 @@ from api.mcp.tools import (
   moods,
   notes,
   patterns,
+  prepared,
   questions,
   recipes,
   tasks,
@@ -48,6 +49,7 @@ TOOLS: list[ToolSpec] = [
   *notes.TOOLS,
   *focus.TOOLS,
   *questions.TOOLS,
+  *prepared.TOOLS,
   *moods.TOOLS,
   *whatsapp.TOOLS,
 ]

@@ -78,6 +78,7 @@ import type {
   ListNotificationsResponse,
   ListOpenQuestionsResponse,
   ListPlacesResponse,
+  ListPreparedWorkResponse,
   ListProjectsResponse,
   ListRecipeCooksResponse,
   ListRecipesResponse,
@@ -210,6 +211,25 @@ export const listOpenQuestionsResponseTransformer = async (
   data: any,
 ): Promise<ListOpenQuestionsResponse> => {
   data = questionsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const preparedWorkSchemaSchemaResponseTransformer = (data: any) => {
+  data.created_at = new Date(data.created_at);
+  return data;
+};
+
+const preparedWorkResponseSchemaResponseTransformer = (data: any) => {
+  data.ready = data.ready.map((item: any) =>
+    preparedWorkSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listPreparedWorkResponseTransformer = async (
+  data: any,
+): Promise<ListPreparedWorkResponse> => {
+  data = preparedWorkResponseSchemaResponseTransformer(data);
   return data;
 };
 

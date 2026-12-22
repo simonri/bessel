@@ -27,7 +27,8 @@ what happened and when (save_events, get_timeline), and the people in their life
 you learn of any kind in the part it belongs to, and name the people it is about. When the user weighs a choice, look for \
 earlier decisions like it with search_memory, and save the one they make with save_events. \
 The user sees every change to memory and can undo it. set_focus picks the one thing that \
-matters most on a day, shown first in Bessel.
+matters most on a day, shown first in Bessel, and prepare_work leaves work you have done the \
+first part of for them to approve there.
 
 Data: tasks, calendar, contacts, money and investments, recipes, sleep, workouts, lifts from \
 the gym log, daily steps and heart rate, computer activity, the weather anywhere (from Yr), \

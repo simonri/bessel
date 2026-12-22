@@ -29,6 +29,7 @@ from api.moods.endpoints import router as moods_router
 from api.notifications.endpoints import router as notifications_router
 from api.open_banking.endpoints import router as open_banking_router
 from api.places.endpoints import router as places_router
+from api.prepared.endpoints import router as prepared_router
 from api.projects.endpoints import router as projects_router
 from api.questions.endpoints import router as questions_router
 from api.recipes.endpoints import router as recipes_router
@@ -50,6 +51,7 @@ router.include_router(addresses_router)
 router.include_router(assistant_notes_router)
 router.include_router(focus_router)
 router.include_router(questions_router)
+router.include_router(prepared_router)
 router.include_router(moods_router)
 router.include_router(whatsapp_router)
 router.include_router(memory_router)

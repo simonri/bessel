@@ -46,6 +46,7 @@ from .montrose import MontroseAccount, MontroseConnection
 from .mood import Mood, MoodMark
 from .notification import Notification
 from .place import Place
+from .prepared_work import PreparedWork, WorkStatus
 from .project import Project
 from .project_device_config import ProjectDeviceConfig
 from .question import Question, QuestionKind
@@ -127,6 +128,7 @@ __all__ = [
   "MoodMark",
   "Notification",
   "Place",
+  "PreparedWork",
   "Project",
   "ProjectDeviceConfig",
   "RawTransaction",
@@ -145,4 +147,5 @@ __all__ = [
   "TransactionNameRule",
   "TransactionDocument",
   "WhatsAppMessage",
+  "WorkStatus",
 ]

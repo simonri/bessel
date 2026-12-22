@@ -957,6 +957,134 @@
         }
       }
     },
+    "/v1/prepared": {
+      "get": {
+        "tags": [
+          "prepared"
+        ],
+        "summary": "List Prepared Work",
+        "description": "What assistants did the first part of and left for the user, the oldest first.",
+        "operationId": "list_prepared_work",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedWorkResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/prepared/{work_id}/approve": {
+      "post": {
+        "tags": [
+          "prepared"
+        ],
+        "summary": "Approve Prepared Work",
+        "description": "Moves the result into a task. Nothing is sent, booked or paid.",
+        "operationId": "approve_prepared_work",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovedWork"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/prepared/{work_id}": {
+      "patch": {
+        "tags": [
+          "prepared"
+        ],
+        "summary": "Decide On Prepared Work",
+        "description": "Send it back with what should be different, drop it, or take either back.",
+        "operationId": "decide_on_prepared_work",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "work_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Work Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/moods": {
       "get": {
         "tags": [
@@ -13380,6 +13508,31 @@
         "type": "object",
         "title": "Answer"
       },
+      "ApprovedWork": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "task_title": {
+            "type": "string",
+            "title": "Task Title"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created",
+            "description": "False when it was added to a task that was there already."
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "task_title",
+          "created"
+        ],
+        "title": "ApprovedWork"
+      },
       "AssetType": {
         "type": "string",
         "enum": [
@@ -24458,6 +24611,98 @@
         ],
         "title": "PortfolioSeries"
       },
+      "PreparedWorkResponse": {
+        "properties": {
+          "ready": {
+            "items": {
+              "$ref": "#/components/schemas/PreparedWorkSchema"
+            },
+            "type": "array",
+            "title": "Ready"
+          },
+          "being_redone": {
+            "type": "integer",
+            "title": "Being Redone",
+            "description": "Sent back and waiting for a new version."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "being_redone"
+        ],
+        "title": "PreparedWorkResponse"
+      },
+      "PreparedWorkSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          },
+          "unsure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsure"
+          },
+          "private": {
+            "type": "boolean",
+            "title": "Private"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "why",
+          "next_step",
+          "result",
+          "unsure",
+          "private",
+          "task_id",
+          "created_at"
+        ],
+        "title": "PreparedWorkSchema"
+      },
       "PriceChangeSchema": {
         "properties": {
           "date": {
@@ -29243,6 +29488,37 @@
           "messages"
         ],
         "title": "WhatsAppStatus"
+      },
+      "WorkDecision": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "changes",
+              "discarded"
+            ],
+            "title": "Status",
+            "description": "ready takes back a decision."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "WorkDecision"
       },
       "YearAmount": {
         "properties": {

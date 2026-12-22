@@ -287,6 +287,12 @@ enum API {
         var note: String?
     }
 
+    struct ApprovedWork: Codable, Hashable {
+        var taskId: UUID
+        var taskTitle: String
+        var created: Bool
+    }
+
     enum AssetType: String, Codable, Hashable, CaseIterable, LenientEnum {
         case stock
         case etf
@@ -2172,6 +2178,23 @@ enum API {
         @Lossy var points: [ValuePoint]
     }
 
+    struct PreparedWorkResponse: Codable, Hashable {
+        @Lossy var ready: [PreparedWorkSchema]
+        var beingRedone: Int
+    }
+
+    struct PreparedWorkSchema: Codable, Hashable {
+        var id: UUID
+        var title: String
+        var why: String
+        var nextStep: String
+        var result: String
+        var unsure: String?
+        var `private`: Bool
+        var taskId: UUID?
+        var createdAt: Date
+    }
+
     struct PriceChangeSchema: Codable, Hashable {
         var date: Date
         var oldAmount: Int
@@ -3034,6 +3057,11 @@ enum API {
     struct WhatsAppStatus: Codable, Hashable {
         var lastHeardAt: Date?
         var messages: Int
+    }
+
+    struct WorkDecision: Encodable, Hashable {
+        var status: String
+        var note: String??
     }
 
     struct YearAmount: Codable, Hashable {
@@ -3995,6 +4023,34 @@ extension API.Answer {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.chosen, forKey: .chosen)
         try container.encodeIfPresent(self.note, forKey: .note)
+    }
+}
+
+extension API.ApprovedWork {
+    private enum DecodingKeys: String, CodingKey {
+        case taskId
+        case taskTitle
+        case created
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.taskId = try container.decode(UUID.self, forKey: .taskId)
+        self.taskTitle = try container.decode(String.self, forKey: .taskTitle)
+        self.created = try container.decode(Bool.self, forKey: .created)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case taskId = "task_id"
+        case taskTitle = "task_title"
+        case created
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.taskId, forKey: .taskId)
+        try container.encode(self.taskTitle, forKey: .taskTitle)
+        try container.encode(self.created, forKey: .created)
     }
 }
 
@@ -11113,6 +11169,82 @@ extension API.PortfolioSeries {
     }
 }
 
+extension API.PreparedWorkResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case ready
+        case beingRedone
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._ready = try container.decode(Lossy<API.PreparedWorkSchema>.self, forKey: .ready)
+        self.beingRedone = try container.decode(Int.self, forKey: .beingRedone)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case ready
+        case beingRedone = "being_redone"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.ready, forKey: .ready)
+        try container.encode(self.beingRedone, forKey: .beingRedone)
+    }
+}
+
+extension API.PreparedWorkSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case title
+        case why
+        case nextStep
+        case result
+        case unsure
+        case `private`
+        case taskId
+        case createdAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.why = try container.decode(String.self, forKey: .why)
+        self.nextStep = try container.decode(String.self, forKey: .nextStep)
+        self.result = try container.decode(String.self, forKey: .result)
+        self.unsure = try container.decodeIfPresent(String.self, forKey: .unsure)
+        self.private = try container.decode(Bool.self, forKey: .`private`)
+        self.taskId = try container.decodeIfPresent(UUID.self, forKey: .taskId)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case title
+        case why
+        case nextStep = "next_step"
+        case result
+        case unsure
+        case `private`
+        case taskId = "task_id"
+        case createdAt = "created_at"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.title, forKey: .title)
+        try container.encode(self.why, forKey: .why)
+        try container.encode(self.nextStep, forKey: .nextStep)
+        try container.encode(self.result, forKey: .result)
+        try container.encodeIfPresent(self.unsure, forKey: .unsure)
+        try container.encode(self.private, forKey: .`private`)
+        try container.encodeIfPresent(self.taskId, forKey: .taskId)
+        try container.encode(API.Instant(self.createdAt), forKey: .createdAt)
+    }
+}
+
 extension API.PriceChangeSchema {
     private enum DecodingKeys: String, CodingKey {
         case date
@@ -14169,6 +14301,19 @@ extension API.WhatsAppStatus {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encodeIfPresent(self.lastHeardAt.map(API.Instant.init), forKey: .lastHeardAt)
         try container.encode(self.messages, forKey: .messages)
+    }
+}
+
+extension API.WorkDecision {
+    private enum EncodingKeys: String, CodingKey {
+        case status
+        case note
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.status, forKey: .status)
+        if let value = self.note { try container.encode(value, forKey: .note) }
     }
 }
 
