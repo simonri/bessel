@@ -189,6 +189,13 @@ class TestTimeline:
     assert sorted(await timeline(connect)) == ["Möte", "Slutligt"]
 
   @pytest.mark.asyncio
+  async def test_two_users_have_a_diary_each(self, connect: ConnectFixture) -> None:
+    for token, title in (("token-a", "Min dag"), ("token-b", "Deras dag")):
+      await events(connect, {"title": title, "happened_on": "2026-12-01", "kind": "day"}, token=token)
+    assert await timeline(connect) == ["Min dag"]
+    assert await timeline(connect, token="token-b") == ["Deras dag"]
+
+  @pytest.mark.asyncio
   async def test_another_users_event_cannot_be_changed_and_nothing_is_half_saved(self, connect: ConnectFixture) -> None:
     [theirs] = await events(connect, {"title": "Deras", "happened_on": "2026-03-01"}, token="token-b")
 

@@ -8,18 +8,29 @@ import { join } from "node:path";
 // here, with the user's own login, so that no workflow needs a key to that repo.
 const SOURCE = "simonri/bessel";
 const PUBLIC = "simonri/bessel-releases";
+const FILES = ["Bessel-linux-x86_64.AppImage", "latest-linux.yml"];
 const BUILD_TIMEOUT_MS = 40 * 60_000;
 
+// gh may be a mise shim, which otherwise mixes lines of its own into the answers.
+const env = { ...process.env, MISE_QUIET: "1" };
 const gh = (...args) =>
-  execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", 2] });
-const has = (repo, tag) => {
+  execFileSync("gh", args, {
+    encoding: "utf8",
+    env,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+/** The release's state, or null when there is none. */
+const release = (repo, tag) => {
   try {
-    execFileSync("gh", ["release", "view", tag, "-R", repo], {
-      stdio: "ignore",
-    });
-    return true;
+    return JSON.parse(
+      execFileSync(
+        "gh",
+        ["release", "view", tag, "-R", repo, "--json", "isDraft"],
+        { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"] },
+      ),
+    );
   } catch {
-    return false;
+    return null;
   }
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -28,7 +39,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function publish(tag) {
   const deadline = Date.now() + BUILD_TIMEOUT_MS;
   console.log(`Waiting for GitHub to build ${tag}...`);
-  while (!has(SOURCE, tag)) {
+  // A draft is one whose files are still being uploaded.
+  while (release(SOURCE, tag)?.isDraft !== false) {
     const [run] = JSON.parse(
       gh(
         ...["run", "list", "-R", SOURCE, "--workflow", "release-desktop.yml"],
@@ -43,9 +55,12 @@ export async function publish(tag) {
   const dir = mkdtempSync(join(tmpdir(), "bessel-release-"));
   try {
     gh("release", "download", tag, "-R", SOURCE, "-D", dir);
-    const files = readdirSync(dir).map((name) => join(dir, name));
+    const missing = FILES.filter((name) => !readdirSync(dir).includes(name));
+    if (missing.length) throw new Error(`Not built: ${missing.join(", ")}`);
+    // The version last: once it is there, installed copies go for the app.
+    const files = FILES.map((name) => join(dir, name));
     // A draft until every file is there, so the updater never sees half a release.
-    if (!has(PUBLIC, tag))
+    if (!release(PUBLIC, tag))
       gh(
         ...["release", "create", tag, "-R", PUBLIC, "--draft"],
         ...["--title", tag.replace(/^v/, ""), "--notes", ""],

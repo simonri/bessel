@@ -42,6 +42,12 @@ def configured(monkeypatch: pytest.MonkeyPatch) -> None:
   monkeypatch.setattr(settings, "GOOGLE_OAUTH_CLIENT_SECRET", "secret")
 
 
+@pytest.fixture(autouse=True)
+def in_october(monkeypatch: pytest.MonkeyPatch) -> None:
+  """The events here have dates of their own, and a sync only looks so far back."""
+  monkeypatch.setattr("api.calendars.service.utc_now", lambda: datetime(2026, 10, 1, tzinfo=UTC))
+
+
 @pytest_asyncio.fixture
 async def redis() -> AsyncIterator[Redis]:
   client = create_redis("script")

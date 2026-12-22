@@ -15,6 +15,7 @@ from api.models.bank_account import BankAccount
 from api.models.document import Document
 from api.models.transaction import Transaction, TransactionDirection
 from api.models.user import User
+from api.postgres import AsyncSession
 from api.settings import Environment, settings
 from api.tests.fixtures.database import SaveFixture
 from botocore.exceptions import ClientError
@@ -22,6 +23,7 @@ from botocore.response import StreamingBody
 from botocore.stub import Stubber
 from httpx import AsyncClient
 from PIL import Image
+from sqlalchemy import select
 
 
 def a_pdf(pages: int = 2, *, width: float = 595, height: float = 842) -> bytes:
@@ -275,6 +277,17 @@ class TestTransactionDocuments:
     assert response.status_code == 204
     assert (_stored(alone["id"]), (await client.get(f"/v1/documents/{alone['id']}/file")).status_code) == ([], 404)
     assert _stored(shared["id"]) == ["original", "page-1.webp", "page-2.webp", "thumbnail.webp"]
+
+  @pytest.mark.asyncio
+  async def test_deleting_transactions_leaves_another_users_loose_documents(
+    self, client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, account: BankAccount, other_user: User
+  ) -> None:
+    theirs = Document(user_id=other_user.id, filename="theirs.pdf", content_type="application/pdf", size_bytes=1, sha256="0" * 64, page_count=1)
+    await save_fixture(theirs)
+    mine = await _transaction(save_fixture, account)
+    response = await client.request("DELETE", "/v1/transactions", json={"ids": [str(mine.id)]})
+    assert response.is_success
+    assert (await session.execute(select(Document.filename))).scalars().all() == ["theirs.pdf"]
 
   @pytest.mark.asyncio
   async def test_deleting_an_account_deletes_its_documents(self, client: AsyncClient, save_fixture: SaveFixture, account: BankAccount) -> None:

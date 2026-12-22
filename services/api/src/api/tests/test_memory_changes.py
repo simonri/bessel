@@ -1,9 +1,10 @@
 """What assistants change in memory, seen and taken back by the user; the day's focus; decisions and chapters."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 import pytest
+from api.common.utils import utc_now
 from api.tests.fixtures.mcp import ConnectFixture, mcp_call, mcp_call_error
 from httpx import AsyncClient
 
@@ -136,7 +137,7 @@ class TestChanges:
 
 
 class TestFocus:
-  TODAY = date.today().isoformat()
+  TODAY = utc_now().date().isoformat()
 
   async def shown(self, client: AsyncClient) -> dict[str, Any] | None:
     return (await client.get("/v1/focus", params={"day": self.TODAY})).json()["focus"]
@@ -214,7 +215,7 @@ class TestChapters:
 
   @pytest.mark.asyncio
   async def test_the_latest_one_is_in_the_profile(self, connect: ConnectFixture) -> None:
-    today = date.today()
+    today = utc_now().date()
     spans = [(today - timedelta(days=20), "Older"), (today - timedelta(days=9), "Latest")]
     week = [{"title": t, "kind": "chapter", "happened_on": d.isoformat(), "ended_on": (d + timedelta(days=6)).isoformat()} for d, t in spans]
     await mcp_call(connect, "save_events", {"events": week})
@@ -224,7 +225,7 @@ class TestChapters:
 class TestDecisions:
   @pytest.mark.asyncio
   async def test_come_up_when_it_is_time_to_look_back_until_told_how_it_went(self, connect: ConnectFixture) -> None:
-    today = date.today()
+    today = utc_now().date()
     decision = {"title": "Took the offer", "category": "decision", "happened_on": "2026-05-01", "detail": "Expect more time"}
     await mcp_call(
       connect,

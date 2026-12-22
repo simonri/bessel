@@ -13,6 +13,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { apiDate, localIsoDay } from "@/lib/local-day";
 import { resetUserStorageForTests } from "@/lib/user-storage";
 
 const actions = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn() }));
@@ -301,6 +302,7 @@ describe("CaptureBlock", () => {
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(saved.mock.calls[0][0].body).toMatchObject({
       title: "Met an old friend",
+      happened_on: apiDate(localIsoDay(new Date())),
       sensitivity: "private",
     });
   });

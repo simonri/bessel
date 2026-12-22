@@ -146,6 +146,9 @@ class TestWhatsApp:
     await send(other_client, other_ingest_headers, message("1", "Theirs"))
     assert await texts(connect) == ["Mine"]
     assert (await mcp_call(connect, "search_whatsapp", {"query": "theirs"}))["messages"] == []
+    assert [c["messages"] for c in (await mcp_call(connect, "list_whatsapp_chats"))["chats"]] == [1]
+    await send(other_client, other_ingest_headers, message("1", None))
+    assert await texts(connect) == ["Mine"]
     assert (await other_client.delete("/v1/whatsapp/messages")).status_code == 204
     assert await texts(connect) == ["Mine"]
     assert (await other_client.get("/v1/whatsapp")).json()["messages"] == 0

@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from api.avanza import parsing, service
 from api.avanza.repository import AvanzaConnectionRepository, SecurityCatalogRepository
+from api.common.utils import utc_now
 from api.models.avanza import AvanzaAccount, AvanzaConnection, HoldingSnapshot
 from api.models.bank_account import BankAccount
 from api.models.import_batch import ImportBatch
@@ -521,7 +522,7 @@ class TestInvestmentAccountsInStats:
   @pytest.mark.asyncio
   async def test_investment_accounts_dont_count_as_income_or_spending(self, client: AsyncClient, save_fixture: SaveFixture, user: User) -> None:
     checking, isk = await _bank_account(save_fixture, user.id, "Checking", "checking"), await _bank_account(save_fixture, user.id)
-    day = date.today().replace(day=1)
+    day = utc_now().date().replace(day=1)
     for bank_account, amount, direction in (
       (checking, 1000, TransactionDirection.debit),
       (isk, 50000, TransactionDirection.debit),

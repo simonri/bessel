@@ -4,6 +4,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
+from api.common.utils import utc_now
 from api.goals.schemas import GoalSchema
 from api.goals.scoring import Met, ScoreData, score
 from api.models.goal import GoalComparison, GoalMetric, GoalPeriod, GoalSensitivity
@@ -120,8 +121,8 @@ class TestGoalEndpoints:
     gym = (await client.post("/v1/goals", json={"title": "Gym", "metric": "gym_sessions", "target": 3})).json()
     assert (manual["position"], gym["position"]) == (0, 1)
 
-    assert (await client.post(f"/v1/goals/{manual['id']}/checkins", json={"day": str(date.today())})).status_code == 204
-    assert (await client.post(f"/v1/goals/{gym['id']}/checkins", json={"day": str(date.today())})).status_code == 400
+    assert (await client.post(f"/v1/goals/{manual['id']}/checkins", json={"day": str(utc_now().date())})).status_code == 204
+    assert (await client.post(f"/v1/goals/{gym['id']}/checkins", json={"day": str(utc_now().date())})).status_code == 400
 
     board = (await client.get("/v1/goals/scoreboard")).json()
     by_title = {s["goal"]["title"]: s for s in board["goals"]}
@@ -142,7 +143,7 @@ class TestGoalEndpoints:
     created = await client.post("/v1/goals", json={"title": "Weight", "metric": "body_weight", "target": 77, "comparison": "at_most", "period": "none"})
     assert created.status_code == 201
 
-    recent, old = date.today() - timedelta(days=2), date.today() - timedelta(days=40)
+    recent, old = utc_now().date() - timedelta(days=2), utc_now().date() - timedelta(days=40)
     await client.post("/v1/goals", json={"title": "Fat", "metric": "body_fat", "target": 15, "comparison": "at_most", "period": "none"})
     days = [{"date": str(old), "body_mass_kg": 76.0, "body_fat_pct": 14.0}, {"date": str(recent), "steps": 5000, "body_mass_kg": 78.4}]
     await client.post("/v1/healthkit/daily-metrics/sync", json={"days": days})

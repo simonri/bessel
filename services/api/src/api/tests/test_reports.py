@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime
 from uuid import uuid4
 
 import pytest
+from api.common.utils import utc_now
 from api.models.bank_account import BankAccount
 from api.models.category import Category
 from api.models.transaction import Transaction, TransactionDirection
@@ -9,7 +10,7 @@ from api.models.user import User
 from api.tests.fixtures.database import SaveFixture
 from httpx import AsyncClient
 
-DAY = date.today().replace(day=1)
+DAY = utc_now().date().replace(day=1)
 
 
 async def _account(save_fixture: SaveFixture, user: User, subtype: str = "checking", *, business: bool = False) -> BankAccount:

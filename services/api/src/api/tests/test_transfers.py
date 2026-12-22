@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
+from api.common.utils import utc_now
 from api.models.bank_account import BankAccount
 from api.models.category import Category
 from api.models.transaction import Transaction, TransactionDirection
@@ -15,7 +16,7 @@ from api.transactions.transfers import match_transfers
 from httpx import AsyncClient
 from sqlalchemy import select
 
-DAY = date.today().replace(day=1) + timedelta(days=5)
+DAY = utc_now().date().replace(day=1) + timedelta(days=5)
 _counter = iter(range(10_000))
 
 
@@ -76,6 +77,12 @@ class TestPairing:
     assert await _flow(client) == (0, 4500)
     listed = (await client.get("/v1/transactions", params={"limit": 50})).json()["items"]
     assert len({t["transfer_id"] for t in listed if t["amount"] == 200000}) == 1
+
+  @pytest.mark.asyncio
+  async def test_money_never_moves_between_two_users(self, session: AsyncSession, save_fixture: SaveFixture, user: User, other_user: User) -> None:
+    await _import(session, await _account(save_fixture, other_user, "Theirs"), 200000, TransactionDirection.debit)
+    await _import(session, await _account(save_fixture, user, "Mine"), 200000, TransactionDirection.credit)
+    assert (await session.execute(select(Transaction.id).where(Transaction.transfer_id.is_not(None)))).all() == []
 
   @pytest.mark.asyncio
   async def test_only_clear_single_matches_across_accounts_are_paired(self, session: AsyncSession, save_fixture: SaveFixture, user: User) -> None:

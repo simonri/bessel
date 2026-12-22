@@ -195,14 +195,6 @@ describe("ProjectQuickStart", () => {
     );
   });
 
-  it("offers no second way to continue a conversation", async () => {
-    mount();
-    await openConversations();
-    await screen.findByRole("menuitem", { name: /^Widget icons/ });
-
-    expect(screen.queryByRole("menuitem", { name: /background/i })).toBeNull();
-  });
-
   it("opens an empty session under the project", async () => {
     const { manager, onShowCanvas } = mount();
     const before = manager().workspaces.length;

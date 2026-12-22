@@ -317,6 +317,17 @@ class TestConnect:
     assert [(c["id"], c["bank_name"], len(c["accounts"])) for c in listed] == [(str(skandia.id), "Skandia", 1), (response.json()["id"], "Klarna", 1)]
 
   @pytest.mark.asyncio
+  async def test_connecting_a_bank_leaves_another_users_connection_to_it_alone(
+    self, client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, configured: None, bank: FakeEnableBanking, user: User, other_user: User
+  ) -> None:
+    theirs = await _connection(save_fixture, other_user.id)
+    bank.approvals["code-1"] = (VALID_UNTIL, [account("uid-2", "hash-2")])
+    response = await client.post("/v1/bank-connections/callback", json={"code": "code-1", "state": _state(user.id)})
+    assert response.status_code == 201
+    assert response.json()["id"] != str(theirs.id)
+    assert bank.deleted_sessions == []
+
+  @pytest.mark.asyncio
   async def test_the_holders_name_is_never_the_account_name(self, client: AsyncClient, configured: None, bank: FakeEnableBanking, user: User) -> None:
     bank.approvals["code-1"] = (VALID_UNTIL, [account("uid-1", "hash-1", name=None)])
 

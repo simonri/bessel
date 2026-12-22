@@ -20,6 +20,7 @@ import pytest_asyncio
 from api.app import app
 from api.assistant_notes.repository import AssistantNoteRepository
 from api.common.encryption import encrypt
+from api.common.utils import utc_now
 from api.models.bank_account import BankAccount
 from api.models.bank_connection import BankConnection, BankConnectionAccount
 from api.models.calendar import Calendar
@@ -482,7 +483,12 @@ class TestContacts:
     calendar = Calendar(account_id=account.id, external_id="a-cal", name="A", color="#000000")
     await save_fixture(calendar)
     event = CalendarEvent(
-      calendar_id=calendar.id, external_id="e1", title="A's friend lunch", all_day=True, start_date=date.today() - timedelta(days=1), end_date=date.today()
+      calendar_id=calendar.id,
+      external_id="e1",
+      title="A's friend lunch",
+      all_day=True,
+      start_date=utc_now().date() - timedelta(days=1),
+      end_date=utc_now().date(),
     )
     await save_fixture(event)
     assert (await other_client.get("/v1/contacts/follow-ups")).json() == []
@@ -568,7 +574,7 @@ class TestRecurring:
     account = BankAccount(name="A's", currency="SEK", base_balance=0, subtype="checking", user_id=user.id)
     await save_fixture(account)
     for months in range(1, 5):
-      day = date.today() - relativedelta(months=months)
+      day = utc_now().date() - relativedelta(months=months)
       await save_fixture(
         Transaction(
           amount=11_900,

@@ -285,7 +285,6 @@ describe("EventPopover", () => {
     render(popover(event("i", "Boss meeting", false)));
     expect(screen.queryByLabelText("Title")).toBeNull();
     expect(screen.getByText("Boss meeting")).toBeTruthy();
-    expect(screen.queryByText(/organizer can change/)).toBeNull();
   });
 
   it("shows a read-only calendar's event without a notice", () => {

@@ -4,6 +4,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
+from api.common.utils import utc_now
 from api.healthkit import scores
 from httpx import AsyncClient
 from pytest_mock import MockerFixture
@@ -238,7 +239,7 @@ class TestSummary:
 
   @pytest.mark.asyncio
   async def test_future_days_are_rejected(self, client: AsyncClient) -> None:
-    resp = await client.get("/v1/healthkit/summary", params={"date": (date.today() + timedelta(days=2)).isoformat(), "tz_name": "Europe/Stockholm"})
+    resp = await client.get("/v1/healthkit/summary", params={"date": (utc_now().date() + timedelta(days=2)).isoformat(), "tz_name": "Europe/Stockholm"})
     assert resp.status_code == 422
 
   @pytest.mark.asyncio
