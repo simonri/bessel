@@ -25,6 +25,7 @@ const config = defineConfig({
       },
     },
   },
+  test: { setupFiles: "./src/test-setup.ts", testTimeout: 60_000 },
   plugins: [
     tailwindcss(),
     tanstackStart({

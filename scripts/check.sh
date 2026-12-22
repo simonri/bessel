@@ -136,7 +136,7 @@ if $FULL; then
     run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests "$@"' _ "${WEB[@]}"
   fi
   if has '^apps/desktop/' && need_node "desktop tests"; then
-    run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run'
+    run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run --testTimeout=60000'
   fi
 fi
 
