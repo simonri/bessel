@@ -48,7 +48,7 @@ import {
 import { KLARNA_PARTITION, signInToKlarna } from "./klarna.js";
 import { registerPortsHandlers } from "./ports.js";
 import { registerRemoteControlHandlers } from "./remote-control.js";
-import { insideRepo } from "./repo-paths.js";
+import { discardFiles, insideRepo } from "./repo-paths.js";
 import { isRealEncryptionAvailable } from "./secure-storage.js";
 import { registerServiceInstallerHandlers } from "./service-installer.js";
 import {
@@ -1520,26 +1520,8 @@ app.whenReady().then(() => {
 
   ipcHandle(
     "git:discard",
-    async (
-      _,
-      repoPath: string,
-      trackedFiles: string[],
-      untrackedFiles: string[],
-    ) => {
-      if (trackedFiles.length > 0) {
-        await gitRun(["restore", "--", ...trackedFiles], repoPath);
-      }
-      for (const file of untrackedFiles) {
-        const target =
-          typeof file === "string" ? insideRepo(repoPath, file) : null;
-        if (!target) {
-          throw new Error(
-            `Refusing to delete path outside repository: ${file}`,
-          );
-        }
-        fs.rmSync(target, { recursive: true, force: true });
-      }
-    },
+    (_, repoPath: string, trackedFiles: string[], untrackedFiles: string[]) =>
+      discardFiles(repoPath, trackedFiles, untrackedFiles, gitRun),
   );
 
   ipcHandle("git:commit", (_, repoPath: string, message: string) =>

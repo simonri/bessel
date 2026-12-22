@@ -25,3 +25,23 @@ export function insideRepo(repoPath: string, file: string): string | null {
     return target;
   }
 }
+
+/** Throws away changes: tracked files go back to how they were, untracked ones are deleted. */
+export async function discardFiles(
+  repoPath: string,
+  trackedFiles: string[],
+  untrackedFiles: string[],
+  git: (args: string[], cwd: string) => Promise<unknown>,
+): Promise<void> {
+  // Checked before anything is touched, so a refusal leaves every file as it was.
+  const targets = untrackedFiles.map((file) => {
+    const target = typeof file === "string" ? insideRepo(repoPath, file) : null;
+    if (!target)
+      throw new Error(`Refusing to delete path outside repository: ${file}`);
+    return target;
+  });
+  if (trackedFiles.length > 0)
+    await git(["restore", "--", ...trackedFiles], repoPath);
+  for (const target of targets)
+    fs.rmSync(target, { recursive: true, force: true });
+}
