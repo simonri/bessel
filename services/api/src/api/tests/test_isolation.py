@@ -59,6 +59,13 @@ AUDITED: set[str] = {
   "GET /v1/memory/facts",
   "PATCH /v1/memory/facts/{fact_id}",
   "DELETE /v1/memory/facts/{fact_id}",
+  "GET /v1/memory/events",
+  "POST /v1/memory/events",
+  "DELETE /v1/memory/events/{event_id}",
+  "GET /v1/memory/people",
+  "GET /v1/memory/people/{person_id}",
+  "PATCH /v1/memory/people/{person_id}",
+  "DELETE /v1/memory/people/{person_id}",
   "GET /v1/agent-usage/status",
   "POST /v1/agent-usage/sync",
   # Avanza's are in test_avanza.py::TestIsolation.
@@ -621,6 +628,35 @@ class TestMemoryFacts:
     assert (await other_client.patch(f"/v1/memory/facts/{fact.id}", json={"statement": "39"})).status_code == 404
     assert (await other_client.delete(f"/v1/memory/facts/{fact.id}")).status_code == 404
     assert [f["statement"] for f in (await client.get("/v1/memory/facts")).json()["facts"]] == ["44"]
+
+  @pytest.mark.asyncio
+  async def test_other_user_cannot_read_or_change_the_timeline_or_people(self, client: AsyncClient, other_client: AsyncClient) -> None:
+    saved = await client.post("/v1/memory/events", json={"title": "Dinner", "happened_on": "2026-05-03", "people": ["Anna"]})
+    assert saved.status_code == 200, saved.text
+    event = saved.json()
+    [person] = (await client.get("/v1/memory/people")).json()["people"]
+    person_path = f"/v1/memory/people/{person['id']}"
+
+    assert (await other_client.get("/v1/memory/events")).json() == {"events": [], "total": 0}
+    overwrite = {"title": "pwned", "happened_on": "2026-05-03", "event_id": event["id"]}
+    assert (await other_client.post("/v1/memory/events", json=overwrite)).status_code == 404
+    assert (await other_client.delete(f"/v1/memory/events/{event['id']}")).status_code == 404
+    assert (await other_client.get("/v1/memory/people")).json() == {"people": []}
+    assert (await other_client.get(person_path)).status_code == 404
+    assert (await other_client.patch(person_path, json={"name": "pwned"})).status_code == 404
+    assert (await other_client.delete(person_path)).status_code == 404
+
+    assert [e["title"] for e in (await client.get("/v1/memory/events")).json()["events"]] == ["Dinner"]
+    dossier = (await client.get(person_path)).json()
+    assert (dossier["person"]["name"], [e["title"] for e in dossier["timeline"]]) == ("Anna", ["Dinner"])
+
+    assert (await client.patch(person_path, json={"relation": "Cousin"})).json()["relation"] == "Cousin"
+    assert (await client.delete(person_path)).status_code == 204
+    assert (await client.get("/v1/memory/people")).json() == {"people": []}
+    # The event itself stays, and no longer names anyone.
+    assert [(e["title"], e["people"]) for e in (await client.get("/v1/memory/events")).json()["events"]] == [("Dinner", [])]
+    assert (await client.delete(f"/v1/memory/events/{event['id']}")).status_code == 204
+    assert (await client.get("/v1/memory/events")).json()["total"] == 0
 
 
 class TestNotifications:
