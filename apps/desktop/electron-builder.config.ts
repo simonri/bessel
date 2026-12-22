@@ -28,6 +28,19 @@ const config: Configuration = {
       from: "../../services/monitor",
       to: "monitor",
     },
+    // Built with Go before packaging: `make build` in services/whatsapp.
+    {
+      from: "../../services/whatsapp/build/whatsapp-reader",
+      to: "whatsapp/whatsapp-reader",
+    },
+    {
+      from: "../../services/whatsapp/bessel-whatsapp.service",
+      to: "whatsapp/bessel-whatsapp.service",
+    },
+    {
+      from: "../../services/whatsapp/README.md",
+      to: "whatsapp/README.md",
+    },
   ],
   publish: {
     provider: "github",

@@ -463,4 +463,49 @@ describe("IntegrationsPage", () => {
     expect(await screen.findByText(/was last heard 4 days ago/)).toBeTruthy();
     expect(screen.queryByText(/^Reading/)).toBeNull();
   });
+
+  describe("WhatsApp on this computer", () => {
+    const reader = {
+      status: vi.fn(),
+      link: vi.fn(),
+      cancel: vi.fn(),
+      start: vi.fn(),
+      unlink: vi.fn(),
+      onStep: () => () => {},
+    };
+    const on = (linked: boolean, active: boolean) => {
+      reader.status.mockResolvedValue({ linked, active, step: null });
+      window.electron = {
+        platform: "linux",
+        whatsapp: reader,
+      } as unknown as typeof window.electron;
+    };
+    beforeEach(() => reader.start.mockReset().mockResolvedValue(undefined));
+    afterEach(() => {
+      window.electron = undefined;
+    });
+
+    it("is linked from here, and only where there is a reader", async () => {
+      mount("add");
+      expect(
+        within(rowOf("WhatsApp")).getByText(/in the desktop app/),
+      ).toBeTruthy();
+      cleanup();
+
+      on(false, false);
+      mount("add");
+      fireEvent.click(
+        within(rowOf("WhatsApp")).getByRole("button", { name: "Link" }),
+      );
+      expect(await screen.findByText("Link WhatsApp")).toBeTruthy();
+    });
+
+    it("says when it's linked but not reading, and starts it", async () => {
+      on(true, false);
+      mount();
+      await screen.findByText("Linked, but not reading");
+      choose("WhatsApp", "Start reading");
+      await waitFor(() => expect(reader.start).toHaveBeenCalledTimes(1));
+    });
+  });
 });

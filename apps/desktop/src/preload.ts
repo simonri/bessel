@@ -202,6 +202,16 @@ const bridge = {
     setEnabled: (enabled: boolean) =>
       ipcRenderer.invoke("monitor:setEnabled", enabled),
   },
+  whatsapp: {
+    status: () => ipcRenderer.invoke("whatsapp:status"),
+    link: (ingestToken: string) =>
+      ipcRenderer.invoke("whatsapp:link", ingestToken),
+    cancel: () => ipcRenderer.invoke("whatsapp:cancel"),
+    start: () => ipcRenderer.invoke("whatsapp:start"),
+    unlink: () => ipcRenderer.invoke("whatsapp:unlink"),
+    onStep: (callback: (step: unknown) => void) =>
+      subscribe<[unknown]>("whatsapp:step", callback),
+  },
   remoteControl: {
     status: (folder: string) =>
       ipcRenderer.invoke("remoteControl:status", folder),

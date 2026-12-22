@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -15,7 +16,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/mdp/qrterminal/v3"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waCompanionReg"
 	"go.mau.fi/whatsmeow/store"
@@ -32,13 +32,15 @@ const linkLost = 3
 
 const usage = `Usage:
   whatsapp-reader link     link to WhatsApp with a QR code
+  whatsapp-reader link --json   the same for a program: one JSON object a line
+  whatsapp-reader status   whether it is linked, as JSON
   whatsapp-reader run      read, and pass on to Bessel, until stopped
   whatsapp-reader unlink   remove the link and everything stored here`
 
 var errLinkLost = errors.New("the link to WhatsApp has ended")
 
 func main() {
-	if len(os.Args) != 2 {
+	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
@@ -49,7 +51,13 @@ func main() {
 	var err error
 	switch os.Args[1] {
 	case "link":
-		err = link(ctx)
+		if len(os.Args) > 2 && os.Args[2] == "--json" {
+			err = link(ctx, asJSON{json.NewEncoder(os.Stdout)})
+		} else {
+			err = link(ctx, asText{})
+		}
+	case "status":
+		err = status(ctx)
 	case "run":
 		err = run(ctx)
 	case "unlink":
@@ -147,14 +155,13 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox) <-chan e
 	return lost
 }
 
-func link(ctx context.Context) error {
+func link(ctx context.Context, tell progress) error {
 	client, box, err := open(ctx)
 	if err != nil {
 		return err
 	}
 	if client.Store.ID != nil {
-		fmt.Println("Already linked.")
-		return nil
+		return errors.New("already linked: unlink first to link again")
 	}
 	lost := listen(ctx, client, box)
 	codes, err := client.GetQRChannel(ctx)
@@ -169,8 +176,9 @@ func link(ctx context.Context) error {
 	for code := range codes {
 		switch code.Event {
 		case "code":
-			fmt.Println("\nOn your phone: WhatsApp > Linked devices > Link a device")
-			qrterminal.GenerateHalfBlock(code.Code, qrterminal.L, os.Stdout)
+			if err := tell.code(code.Code); err != nil {
+				return err
+			}
 		case "success":
 			linked = true
 		default:
@@ -180,13 +188,13 @@ func link(ctx context.Context) error {
 	if !linked {
 		return errors.New("not linked")
 	}
-	fmt.Println("Linked. Getting the earlier messages from your phone; keep WhatsApp open there.")
+	tell.history(0)
 	// History comes in parts. Done when nothing new has come for a while.
 	last, quiet := -1, 0
 	for quiet < 12 {
 		select {
 		case <-ctx.Done():
-			return nil
+			return ctx.Err()
 		case err := <-lost:
 			return err
 		case <-time.After(10 * time.Second):
@@ -199,11 +207,19 @@ func link(ctx context.Context) error {
 			quiet++
 		} else {
 			last, quiet = waiting, 0
-			fmt.Printf("%d messages\n", waiting)
+			tell.history(waiting)
 		}
 	}
-	fmt.Println("Done. Start the reader with: systemctl --user enable --now bessel-whatsapp")
+	tell.done()
 	return nil
+}
+
+func status(ctx context.Context) error {
+	client, _, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(os.Stdout).Encode(map[string]bool{"linked": client.Store.ID != nil})
 }
 
 func run(ctx context.Context) error {
@@ -243,11 +259,14 @@ func unlink(ctx context.Context) error {
 		if err := client.Connect(); err != nil {
 			return err
 		}
-		if !client.WaitForConnection(20 * time.Second) {
-			return errors.New("couldn't reach WhatsApp; remove the device on your phone instead")
+		// Without an id left, WhatsApp had already removed the link.
+		if !client.WaitForConnection(20*time.Second) && client.Store.ID != nil {
+			return errors.New("couldn't reach WhatsApp to remove the link; try again when you're online")
 		}
-		if err := client.Logout(ctx); err != nil {
-			return err
+		if client.Store.ID != nil {
+			if err := client.Logout(ctx); err != nil {
+				return err
+			}
 		}
 	}
 	dir, err := dataDir()

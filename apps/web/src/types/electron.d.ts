@@ -90,6 +90,14 @@ export interface AvanzaSnapshot {
 }
 
 declare global {
+  /** apps/desktop/src/whatsapp-core.ts */
+  type WhatsAppLinkStep =
+    | { step: "starting" }
+    | { step: "code"; png: string }
+    | { step: "history"; messages: number }
+    | { step: "done" }
+    | { step: "failed"; error: string };
+
   interface Window {
     electron?: {
       platform: NodeJS.Platform;
@@ -247,6 +255,22 @@ declare global {
         start: () => Promise<void>;
         stop: () => Promise<void>;
         setEnabled: (enabled: boolean) => Promise<void>;
+      };
+      /** The WhatsApp reader on this computer: apps/desktop/src/whatsapp.ts. Missing in older apps. */
+      whatsapp?: {
+        status: () => Promise<{
+          linked: boolean;
+          active: boolean;
+          step: WhatsAppLinkStep | null;
+        }>;
+        /** Starts linking, anew when it is linked already. How it goes arrives through onStep. */
+        link: (ingestToken: string) => Promise<void>;
+        cancel: () => Promise<void>;
+        start: () => Promise<void>;
+        unlink: () => Promise<void>;
+        onStep: (
+          callback: (step: WhatsAppLinkStep | null) => void,
+        ) => () => void;
       };
       /** A Claude Remote Control server per code folder, so the phone can start sessions here. */
       remoteControl: {

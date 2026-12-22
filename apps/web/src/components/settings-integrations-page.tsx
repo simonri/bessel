@@ -66,10 +66,15 @@ import {
   SoftButton,
   TextInput,
 } from "@/components/ui-kit";
+import {
+  WhatsAppLinkDialog,
+  whatsAppReader,
+} from "@/components/whatsapp-link-dialog";
 import { useSettings } from "@/hooks/use-settings";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { parseAddress } from "@/lib/hyperliquid";
+import { revokeIngestTokens } from "@/lib/ingest-token";
 import { cn } from "@/lib/utils";
 
 export type IntegrationsTab = "connected" | "add";
@@ -128,7 +133,8 @@ function syncStatus(lastSyncedAt: Date | null, syncError: string | null) {
 /** The reader runs on the user's computer, so a night of silence is nothing; days of it is. */
 const READER_SILENT_MS = 3 * 24 * 60 * 60 * 1000;
 
-function readerStatus(lastHeardAt: Date) {
+function readerStatus(lastHeardAt: Date | null) {
+  if (!lastHeardAt) return <Waiting>Not reading</Waiting>;
   const ago = formatDistanceToNow(lastHeardAt, { addSuffix: true });
   return Date.now() - lastHeardAt.getTime() > READER_SILENT_MS ? (
     <Problem>{`The reader on your computer was last heard ${ago}`}</Problem>
@@ -312,7 +318,17 @@ export function IntegrationsPage({
   const { data: timeline } = useQuery(
     getLocationHistorySummaryOptions({ client }),
   );
-  const { data: whatsapp } = useQuery(getWhatsappStatusOptions({ client }));
+  const reader = whatsAppReader();
+  const { data: whatsapp } = useQuery({
+    ...getWhatsappStatusOptions({ client }),
+    refetchInterval: reader ? 15_000 : false,
+  });
+  const { data: local } = useQuery({
+    queryKey: ["whatsapp-reader"],
+    queryFn: () => reader?.status() ?? null,
+    enabled: reader !== undefined,
+    refetchInterval: 5_000,
+  });
   const queryClient = useQueryClient();
   const deleteMessages = useMutation({
     ...deleteWhatsappMessagesMutation({ client }),
@@ -323,6 +339,22 @@ export function IntegrationsPage({
     onError: () => toast.error("Couldn't delete the messages"),
   });
   const [deletingMessages, setDeletingMessages] = useState(false);
+  const [linkingWhatsApp, setLinkingWhatsApp] = useState(false);
+  const localWhatsApp = (action: () => Promise<void>) => async () => {
+    try {
+      await action();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "That didn't work");
+    }
+    await queryClient.invalidateQueries({ queryKey: ["whatsapp-reader"] });
+    await queryClient.invalidateQueries({
+      queryKey: getWhatsappStatusQueryKey({ client }),
+    });
+  };
+  const hasWhatsApp =
+    local?.linked === true ||
+    (whatsapp !== undefined &&
+      (whatsapp.last_heard_at !== null || whatsapp.messages > 0));
   const { data: activity } = useQuery({
     ...listActivitySourcesOptions({ client }),
     enabled: isDesktop,
@@ -483,7 +515,7 @@ export function IntegrationsPage({
           },
         ]
       : []),
-    ...(whatsapp?.last_heard_at
+    ...(hasWhatsApp
       ? [
           {
             key: "whatsapp",
@@ -495,16 +527,45 @@ export function IntegrationsPage({
               />
             ),
             name: "WhatsApp",
-            detail: `${whatsapp.messages} messages, encrypted`,
+            detail: `${(whatsapp?.messages ?? 0).toLocaleString("en")} messages, encrypted`,
             brings: "Messages, for Claude to read",
-            status: readerStatus(whatsapp.last_heard_at),
+            status:
+              local?.linked && !local.active ? (
+                <Problem>Linked, but not reading</Problem>
+              ) : (
+                readerStatus(whatsapp?.last_heard_at ?? null)
+              ),
             menu: (
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => setDeletingMessages(true)}
-              >
-                Delete the messages
-              </DropdownMenuItem>
+              <>
+                {reader && local?.linked && !local.active && (
+                  <DropdownMenuItem onSelect={localWhatsApp(reader.start)}>
+                    Start reading
+                  </DropdownMenuItem>
+                )}
+                {reader && (
+                  <DropdownMenuItem onSelect={() => setLinkingWhatsApp(true)}>
+                    {local?.linked
+                      ? "Link again for older messages"
+                      : "Link this computer"}
+                  </DropdownMenuItem>
+                )}
+                {reader && local?.linked && (
+                  <DropdownMenuItem
+                    onSelect={localWhatsApp(async () => {
+                      await reader.unlink();
+                      await revokeIngestTokens("whatsapp");
+                    })}
+                  >
+                    Unlink, keep the messages
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setDeletingMessages(true)}
+                >
+                  Delete the messages
+                </DropdownMenuItem>
+              </>
             ),
           },
         ]
@@ -629,6 +690,30 @@ export function IntegrationsPage({
       brings: "Sleep, workouts and activity",
       status: <Waiting>Turned on in the iPhone app</Waiting>,
     },
+    ...(hasWhatsApp
+      ? []
+      : [
+          {
+            key: "add-whatsapp",
+            icon: (
+              <IntegrationIcon
+                kind="icon"
+                icon={<MessageSquare />}
+                tint="bg-emerald-500/15 text-emerald-300"
+              />
+            ),
+            name: "WhatsApp",
+            brings: "Messages, for Claude to read",
+            ...(reader
+              ? {
+                  status: null,
+                  add: { label: "Link", run: () => setLinkingWhatsApp(true) },
+                }
+              : {
+                  status: <Waiting>Linked in the desktop app on Linux</Waiting>,
+                }),
+          },
+        ]),
     ...(lastImport
       ? []
       : [
@@ -841,6 +926,10 @@ export function IntegrationsPage({
           if (disconnecting) actions.disconnectAccount(disconnecting.id);
           setDisconnecting(null);
         }}
+      />
+      <WhatsAppLinkDialog
+        open={linkingWhatsApp}
+        onOpenChange={setLinkingWhatsApp}
       />
       <ConfirmDeleteDialog
         open={deletingMessages}

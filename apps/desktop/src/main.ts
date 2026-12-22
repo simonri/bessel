@@ -73,6 +73,7 @@ import {
   registerVaultProtocol,
   settleVaultWrites,
 } from "./vault.js";
+import { registerWhatsAppHandlers } from "./whatsapp.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -1620,6 +1621,7 @@ app.whenReady().then(() => {
   });
 
   registerServiceInstallerHandlers();
+  registerWhatsAppHandlers();
   registerRemoteControlHandlers();
   registerClaudeSessionHandlers({
     log: appendLog,

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -145,5 +147,26 @@ func TestOutboxKeepsMessagesUntilBesselHasThem(t *testing.T) {
 	}
 	if n, _ := box.count(); n != 0 {
 		t.Errorf("%d left after it was passed on", n)
+	}
+}
+
+func TestProgressAsJSONIsALineEach(t *testing.T) {
+	var out bytes.Buffer
+	tell := asJSON{json.NewEncoder(&out)}
+	if err := tell.code("a code"); err != nil {
+		t.Fatal(err)
+	}
+	tell.history(12)
+	tell.done()
+	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
+	if len(lines) != 3 || lines[1] != `{"messages":12,"step":"history"}` || lines[2] != `{"step":"done"}` {
+		t.Fatalf("got %q", lines)
+	}
+	var code struct{ PNG []byte }
+	if err := json.Unmarshal([]byte(lines[0]), &code); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := png.Decode(bytes.NewReader(code.PNG)); err != nil {
+		t.Errorf("the code isn't a picture: %v", err)
 	}
 }

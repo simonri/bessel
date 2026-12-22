@@ -18,9 +18,14 @@ const execFileAsync = promisify(execFile);
 // running, so a unit can never reference resourcesPath directly. Both install
 // paths converge on copying the payload to this stable, non-versioned
 // location first, and the checked-in unit files' ExecStart= lines point here.
-const SYSTEMD_USER_DIR = path.join(os.homedir(), ".config", "systemd", "user");
+export const SYSTEMD_USER_DIR = path.join(
+  os.homedir(),
+  ".config",
+  "systemd",
+  "user",
+);
 const PAYLOAD_ROOT = path.join(os.homedir(), ".local", "share", "bessel");
-const DEFAULT_API_BASE_URL = "https://api.getbessel.com";
+export const DEFAULT_API_BASE_URL = "https://api.getbessel.com";
 // The API used to be reachable only over Tailscale. Env files written back
 // then still point there, so installs repoint them at the public host.
 const RETIRED_API_BASE_URLS = new Set(["https://vps.tailca3fd9.ts.net"]);
@@ -66,7 +71,9 @@ function readMonitorIdleStatus(): {
   }
 }
 
-async function queryUnitStatus(unitName: string): Promise<UnitStatusResult> {
+export async function queryUnitStatus(
+  unitName: string,
+): Promise<UnitStatusResult> {
   const unitFile = path.join(SYSTEMD_USER_DIR, unitName);
   if (!fs.existsSync(unitFile)) {
     return {
@@ -104,7 +111,7 @@ function assertUvAvailable(): void {
   );
 }
 
-function resolvePayloadSrcDir(
+export function resolvePayloadSrcDir(
   resourceName: string,
   devRelativeDir: string,
 ): string {
@@ -166,7 +173,7 @@ function hasIngestToken(envPath: string, key: string): boolean {
   return INGEST_TOKEN_PATTERN.test(parseEnvFile(envPath)[key] ?? "");
 }
 
-function assertIngestToken(token: unknown): asserts token is string {
+export function assertIngestToken(token: unknown): asserts token is string {
   if (typeof token !== "string" || !INGEST_TOKEN_PATTERN.test(token)) {
     throw new Error("Invalid ingest token");
   }
@@ -174,7 +181,10 @@ function assertIngestToken(token: unknown): asserts token is string {
 
 // Sets keys in a KEY=value env file, keeping every other line, and keeps the
 // file owner-only since it holds a credential.
-function upsertEnvVars(filePath: string, vars: Record<string, string>): void {
+export function upsertEnvVars(
+  filePath: string,
+  vars: Record<string, string>,
+): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const lines = fs.existsSync(filePath)
     ? fs.readFileSync(filePath, "utf8").split("\n")

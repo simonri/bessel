@@ -127,9 +127,15 @@ class TestWhatsApp:
   @pytest.mark.asyncio
   async def test_the_status_tells_when_the_reader_was_last_heard(self, client: AsyncClient, session: AsyncSession) -> None:
     assert (await client.get("/v1/whatsapp")).json() == {"last_heard_at": None, "messages": 0}
-    token = (await client.post("/v1/ingest-tokens", json={"name": "whatsapp"})).json()["token"]
-    await send(client, {"X-Api-Key": token})
-    await session.flush()
+
+    async def signs_in_as(name: str) -> None:
+      token = (await client.post("/v1/ingest-tokens", json={"name": name})).json()["token"]
+      await send(client, {"X-Api-Key": token})
+      await session.flush()
+
+    await signs_in_as("monitor@laptop")
+    assert (await client.get("/v1/whatsapp")).json()["last_heard_at"] is None
+    await signs_in_as("whatsapp@laptop")
     assert (await client.get("/v1/whatsapp")).json()["last_heard_at"] is not None
 
   @pytest.mark.asyncio

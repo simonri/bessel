@@ -33,6 +33,19 @@ jobs:
 
       - uses: ./.github/actions/setup-pnpm
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: services/whatsapp/go.mod
+          cache-dependency-path: services/whatsapp/go.sum
+
+      - name: Build the WhatsApp reader
+        working-directory: services/whatsapp
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go vet ./... && go test ./...
+          go build -trimpath -o build/whatsapp-reader .
+
       - name: Compile
         run: pnpm run compile
         env:
@@ -47,6 +60,9 @@ jobs:
 
       - name: Check node-pty in the packaged app
         run: ELECTRON_RUN_AS_NODE=1 release/linux-unpacked/bessel scripts/smoke-pty.cjs release/linux-unpacked/resources
+
+      - name: Check the WhatsApp reader in the packaged app
+        run: test "$(XDG_DATA_HOME="$RUNNER_TEMP/whatsapp" release/linux-unpacked/resources/whatsapp/whatsapp-reader status)" = '{"linked":false}'
 
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')

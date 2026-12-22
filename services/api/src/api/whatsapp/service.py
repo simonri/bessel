@@ -8,7 +8,7 @@ from api.postgres import AsyncSession
 from api.whatsapp.repository import WhatsAppRepository
 from api.whatsapp.schemas import IncomingMessage, WhatsAppChat, WhatsAppHit, WhatsAppStatus, WhatsAppText
 
-# The name of the token the reader signs in with, by which its last sign of life is known.
+# What the reader's token is called, alone or as "whatsapp@<computer>". Its last sign of life is known by it.
 READER = "whatsapp"
 
 SEARCHED_AT_A_TIME = 1000
@@ -37,7 +37,7 @@ class WhatsAppService:
   async def status(self, session: AsyncSession, user_id: UUID) -> WhatsAppStatus:
     tokens = await IngestTokenRepository.from_session(session).list_active_for_user(user_id)
     return WhatsAppStatus(
-      last_heard_at=next((t.last_used_at for t in tokens if t.name == READER), None),
+      last_heard_at=max((t.last_used_at for t in tokens if t.last_used_at and t.name.split("@")[0] == READER), default=None),
       messages=await WhatsAppRepository.from_session(session).count(user_id),
     )
 
