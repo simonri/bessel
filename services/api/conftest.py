@@ -6,6 +6,7 @@ which makes one slot: test runs then take turns. Start Redis with more (the comp
 for 128) and up to 8 run side by side.
 """
 
+import base64
 import fcntl
 import os
 import sys
@@ -57,6 +58,9 @@ def _take_slot() -> int:
       waiting = True
     time.sleep(1)
 
+
+# A key of the tests' own, so they don't pass on a computer whose .env has one and fail where there is none.
+os.environ["BESSEL_CREDENTIALS_ENCRYPTION_KEY"] = base64.urlsafe_b64encode(b"a key for the tests, nothing else"[:32]).decode()
 
 # xdist workers inherit the slot their controller took.
 if "PYTEST_XDIST_WORKER" not in os.environ and SLOT_ENV not in os.environ:

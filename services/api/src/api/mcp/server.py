@@ -1,9 +1,11 @@
+from functools import cache
 from typing import Any
 from urllib.parse import urlsplit
 
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.caching import CacheHint
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.tools import Tool
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import Icon
 from mcp.types import Tool as MCPTool
@@ -86,6 +88,12 @@ class BesselMCPServer(MCPServer):
     ]
 
 
+@cache
+def _tools() -> tuple[Tool, ...]:
+  """Built once: working out the schemas of every tool takes most of a second, and they never change."""
+  return tuple(Tool.from_function(tool.fn, title=tool.title, annotations=tool.annotations) for tool in TOOLS)
+
+
 def build_server() -> MCPServer:
   if settings.ENV == Environment.production and not settings.MCP_RESOURCE_URL.startswith("https://"):
     raise ValueError("MCP_RESOURCE_URL must be the public https:// URL of /mcp in production")
@@ -98,6 +106,7 @@ def build_server() -> MCPServer:
     website_url=settings.FRONTEND_BASE_URL,
     # A full square: clients round it themselves, and transparent corners show as a light edge.
     icons=[Icon(src=settings.generate_frontend_url("icon.png"), mime_type="image/png", sizes=["512x512"])],
+    tools=list(_tools()),
     token_verifier=Auth0TokenVerifier(),
     auth=AuthSettings(
       issuer_url=AnyHttpUrl(f"https://{settings.AUTH0_DOMAIN}/"),
@@ -105,8 +114,6 @@ def build_server() -> MCPServer:
       validate_token_resource=True,
     ),
   )
-  for tool in TOOLS:
-    server.add_tool(tool.fn, title=tool.title, annotations=tool.annotations)
   for prompt in PROMPTS:
     server.prompt(name=prompt.name, title=prompt.title, description=prompt.description)(prompt.fn)
   return server

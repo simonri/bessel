@@ -1,6 +1,11 @@
 name: Setup pnpm
 description: Set up pnpm, Node.js 22, and install dependencies with a frozen lockfile.
 
+inputs:
+  filter:
+    description: "Install only these packages, as pnpm's --filter flags. Everything when empty."
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -10,5 +15,5 @@ runs:
         node-version: 22
         cache: pnpm
 
-    - run: pnpm install --frozen-lockfile
+    - run: pnpm install --frozen-lockfile ${{ inputs.filter }}
       shell: bash

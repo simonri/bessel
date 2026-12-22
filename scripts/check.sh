@@ -31,13 +31,33 @@ mapfile -t CHANGED < <(
 failed=()
 skipped=()
 
+# Checks run side by side, and what they said is shown one check at a time.
+LOGS="$(mktemp -d)"
+trap 'rm -rf "$LOGS"' EXIT
+trap 'kill "${pids[@]}" 2> /dev/null; exit 130' INT TERM
+names=()
+pids=()
+
 run() {
-  local name="$1"
+  local log="$LOGS/${#pids[@]}"
+  names+=("$1")
   shift
-  echo "── $name"
-  if ! "$@"; then
-    failed+=("$name")
-  fi
+  { SECONDS=0; "$@"; echo "$? $SECONDS" > "$log.result"; } > "$log" 2>&1 &
+  pids+=($!)
+}
+
+finish() {
+  local i code seconds
+  for i in "${!pids[@]}"; do
+    wait "${pids[$i]}"
+    code=1 seconds="?"
+    [ -f "$LOGS/$i.result" ] && read -r code seconds < "$LOGS/$i.result"
+    echo "── ${names[$i]} ($seconds s)"
+    cat "$LOGS/$i"
+    [ "$code" -eq 0 ] || failed+=("${names[$i]}")
+  done
+  names=()
+  pids=()
 }
 
 has() {
@@ -118,9 +138,16 @@ if $FULL; then
   if has '^apps/desktop/' && need_node "desktop tests"; then
     run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run'
   fi
+fi
+
+finish
+
+# After the rest: it writes the client anew, which the web checks read.
+if $FULL; then
   if has '^(services/api/src|scripts/generate_)' && need_node "generated clients"; then
     run "generated clients" scripts/check_clients.sh
   fi
+  finish
 fi
 
 echo
