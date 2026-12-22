@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   sources: [] as string[],
   sessions: [] as unknown[],
   open: vi.fn(),
+  months: [] as object[],
 }));
 
 vi.mock("@/lib/environment", () => ({ isDesktop: true }));
@@ -49,16 +50,22 @@ vi.mock("@bessel/client", async (importOriginal) => {
         { owner: "personal", currency: "EUR", net: 700 },
       ],
     })),
-    getTransactionSummaryOptions: query("summary", () => ({
-      currencies: [
-        {
-          currency: "SEK",
-          income: 30_000,
-          spending: 12_000,
-          average_spending: 20_000,
-        },
-      ],
-    })),
+    getTransactionSummaryOptions: (options: { query: object }) => ({
+      queryKey: ["summary", options.query],
+      queryFn: async () => {
+        api.months.push(options.query);
+        return {
+          currencies: [
+            {
+              currency: "SEK",
+              income: 30_000,
+              spending: 12_000,
+              average_spending: 20_000,
+            },
+          ],
+        };
+      },
+    }),
     listRecurringPaymentsOptions: query("recurring", () => ({
       series: [],
       upcoming: api.upcoming,
@@ -99,6 +106,7 @@ beforeEach(() => {
   api.sources = [];
   api.sessions = [];
   api.open.mockReset();
+  api.months = [];
 });
 afterEach(cleanup);
 
@@ -113,6 +121,12 @@ describe("MoneyBlock", () => {
     expect(text("Money")).toContain("120 kr");
     expect(text("Money")).toContain("Net worth1 500 kr");
     expect(screen.queryByRole("list", { name: "Not up to date" })).toBeNull();
+  });
+
+  it("asks for the month it names", async () => {
+    mount(<MoneyBlock now={new Date(2027, 0, 1, 0, 30)} />);
+    expect(await screen.findByText("Spent in January")).toBeTruthy();
+    expect(api.months).toEqual([{ year: 2027, month: 1 }]);
   });
 
   it("names accounts that stopped updating, and what to do", async () => {

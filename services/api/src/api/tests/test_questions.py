@@ -64,6 +64,23 @@ class TestQuestions:
     assert {q["text"]: bool(q["skipped_at"]) for q in (await mcp_call(connect, "get_answers"))["questions"]} == {PLACE["text"]: True, "And worst?": False}
 
   @pytest.mark.asyncio
+  async def test_several_answers_are_kept_in_the_order_they_were_offered(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await ask(connect, {**PLACE, "options": ["Home", "A café", "Home", "The office"], "multiple": True})
+    [question] = await waiting(client)
+    assert question["options"] == ["Home", "A café", "The office"]
+
+    assert await answer(client, question, chosen=["The office", "Home"]) == 204
+
+    [read] = (await mcp_call(connect, "get_answers"))["questions"]
+    assert read["chosen"] == ["Home", "The office"]
+
+  @pytest.mark.asyncio
+  async def test_twice_in_one_go_is_asked_once(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    result = await ask(connect, PLACE, {**PLACE, "text": f"{PLACE['text']} "})
+    assert (len(result["asked"]), len(result["already_asked"])) == (1, 1)
+    assert len(await waiting(client)) == 1
+
+  @pytest.mark.asyncio
   async def test_never_piles_up(self, connect: ConnectFixture, client: AsyncClient) -> None:
     await ask(connect, *({"text": f"Question {n}"} for n in range(10)))
     assert "already waiting" in await mcp_call_error(connect, "ask_questions", {"questions": [{"text": "One more"}]})

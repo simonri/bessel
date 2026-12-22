@@ -19,6 +19,7 @@ import pytest
 import pytest_asyncio
 from api.app import app
 from api.assistant_notes.repository import AssistantNoteRepository
+from api.avanza.repository import ImportedTradeRepository
 from api.common.encryption import encrypt
 from api.common.utils import utc_now
 from api.models.bank_account import BankAccount
@@ -900,6 +901,34 @@ class TestBankingAndTransactions:
 
 
 class TestTrades:
+  @pytest.mark.asyncio
+  async def test_a_trade_the_broker_took_back_goes_for_that_user_alone(
+    self, session: AsyncSession, save_fixture: SaveFixture, user: User, other_user: User
+  ) -> None:
+    security = Security(name="Isolation Corp", asset_type=AssetType.stock, currency="SEK")
+    await save_fixture(security)
+    for owner, external_id in ((user, "t1"), (user, "t2"), (other_user, "t1")):
+      account = BankAccount(name="Broker", currency="SEK", base_balance=0, subtype="isk", user_id=owner.id)
+      await save_fixture(account)
+      await save_fixture(
+        Trade(
+          security_id=security.id,
+          bank_account_id=account.id,
+          trade_type=TradeType.buy,
+          trade_date=date(2024, 1, 15),
+          quantity=1_000_000,
+          price_per_unit=10_000,
+          currency="SEK",
+          user_id=owner.id,
+          external_id=external_id,
+        )
+      )
+
+    await ImportedTradeRepository.from_session(session).delete_external(user.id, ["t1"])
+
+    left = (await session.execute(select(Trade.user_id, Trade.external_id))).all()
+    assert {tuple(row) for row in left} == {(user.id, "t2"), (other_user.id, "t1")}
+
   @pytest.mark.asyncio
   async def test_other_user_cannot_see_trades_or_holdings(self, client: AsyncClient, other_client: AsyncClient, save_fixture: SaveFixture, user: User) -> None:
     account = BankAccount(name="A broker", currency="SEK", base_balance=0, subtype="isk", user_id=user.id)

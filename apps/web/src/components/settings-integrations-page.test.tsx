@@ -43,6 +43,7 @@ const state = vi.hoisted(() => ({
     messages: 0,
   },
   deleteMessages: vi.fn(),
+  revokeTokens: vi.fn(),
 }));
 
 vi.mock("@bessel/client", async (importOriginal) => ({
@@ -86,6 +87,10 @@ vi.mock("@/components/contacts/use-contacts", () => ({
     sources: state.sources,
     allowEditing: state.allowEditing,
   }),
+}));
+vi.mock("@/lib/ingest-token", () => ({
+  mintIngestToken: vi.fn(),
+  revokeIngestTokens: state.revokeTokens,
 }));
 vi.mock("@/hooks/use-settings", () => ({
   useSettings: () => ({ settings: state.settings, update: state.update }),
@@ -506,6 +511,34 @@ describe("IntegrationsPage", () => {
       await screen.findByText("Linked, but not reading");
       choose("WhatsApp", "Start reading");
       await waitFor(() => expect(reader.start).toHaveBeenCalledTimes(1));
+    });
+
+    it("unlinks before its token is taken away, and keeps the messages", async () => {
+      const order: string[] = [];
+      reader.unlink.mockImplementation(async () => order.push("unlink"));
+      state.revokeTokens.mockImplementation(async (daemon: string) =>
+        order.push(`revoke ${daemon}`),
+      );
+      state.deleteMessages.mockClear();
+      on(true, true);
+      mount();
+      await waitFor(() => expect(reader.status).toHaveBeenCalled());
+      await screen.findByText("WhatsApp");
+      choose("WhatsApp", "Unlink, keep the messages");
+      await waitFor(() => expect(order).toEqual(["unlink", "revoke whatsapp"]));
+      expect(state.deleteMessages).not.toHaveBeenCalled();
+    });
+
+    it("keeps the token when it couldn't be unlinked, as it goes on reading", async () => {
+      reader.unlink.mockReset().mockRejectedValue(new Error("offline"));
+      state.revokeTokens.mockReset();
+      on(true, true);
+      mount();
+      await screen.findByText("WhatsApp");
+      choose("WhatsApp", "Unlink, keep the messages");
+      await waitFor(() => expect(reader.unlink).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(state.revokeTokens).not.toHaveBeenCalled();
     });
   });
 });

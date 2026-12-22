@@ -383,5 +383,6 @@ def test_prompts_name_only_tools_that_exist() -> None:
 
   names = {tool.fn.__name__ for tool in TOOLS}
   for prompt in PROMPTS:
-    called = set(re.findall(r"\b((?:get|find|search|add|update|complete|check|list)_[a-z_]+)\b", prompt.fn()))
+    called = set(re.findall(r"\b[a-z]+(?:_[a-z]+)+\b", prompt.fn()))
+    assert called, prompt.name
     assert called <= names, (prompt.name, called - names)

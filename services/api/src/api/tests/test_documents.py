@@ -222,6 +222,18 @@ class TestTransactionDocuments:
     assert kept_again.status_code == 201
 
   @pytest.mark.asyncio
+  async def test_another_users_files_take_no_room(
+    self, client: AsyncClient, save_fixture: SaveFixture, account: BankAccount, other_user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    pdf = a_pdf(1)
+    monkeypatch.setattr(document_service_module, "MAX_DOCUMENT_STORAGE_PER_USER_BYTES", len(pdf))
+    await save_fixture(
+      Document(user_id=other_user.id, filename="theirs.pdf", content_type="application/pdf", size_bytes=len(pdf), sha256="0" * 64, page_count=1)
+    )
+
+    await _upload(client, (await _transaction(save_fixture, account)).id, pdf)
+
+  @pytest.mark.asyncio
   async def test_a_long_pdf_keeps_its_page_count_with_previews_of_the_first_twenty(
     self, client: AsyncClient, save_fixture: SaveFixture, account: BankAccount
   ) -> None:
