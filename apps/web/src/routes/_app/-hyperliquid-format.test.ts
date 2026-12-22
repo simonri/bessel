@@ -96,7 +96,7 @@ describe("hyperliquid formatting", () => {
 
   it("sums up the range in one friendly line", () => {
     expect(pnlHeadline(1714.54, "month")).toBe(
-      "You're up $1,714.54 over the last 30 days ✨",
+      "You're up $1,714.54 over the last 30 days",
     );
     expect(pnlHeadline(-40, "day")).toBe("You're down $40.00 in the last 24h");
     expect(pnlHeadline(0, "week")).toBe("Flat over the last 7 days");

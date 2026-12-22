@@ -26,12 +26,11 @@ import {
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { MapSelection } from "@/components/location-day-map";
+import { DayNav } from "@/components/timeline/day-nav";
 import {
   EmptyState,
   PageHeader,
-  PeriodNav,
   SoftButton,
-  StatTile,
   TextInput,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
@@ -286,16 +285,24 @@ function TimelineDay({
       {importInput}
       <PageHeader
         title={formatDay(day)}
-        summary={`${daySentence(stats)}${
-          lastImport
-            ? ` Imported ${formatDistanceToNow(lastImport.created_at, { addSuffix: true })}, covering ${formatDay(days[0], "medium")} to ${formatDay(latest ?? day, "medium")}.`
-            : ""
-        }`}
+        summary={[
+          daySentence(stats),
+          offset !== null &&
+            offset !== viewerOffset &&
+            `Times in ${utcOffsetLabel(offset)}.`,
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
-        {importButton}
-        {latest && day !== latest && (
-          <SoftButton onClick={() => onPick(latest)}>Latest</SoftButton>
-        )}
+        <span
+          title={
+            lastImport
+              ? `Imported ${formatDistanceToNow(lastImport.created_at, { addSuffix: true })}, covering ${formatDay(days[0], "medium")} to ${formatDay(latest ?? day, "medium")}`
+              : undefined
+          }
+        >
+          {importButton}
+        </span>
         <TextInput
           size="sm"
           type="date"
@@ -306,32 +313,15 @@ function TimelineDay({
           onChange={(e) => e.target.value && onPick(e.target.value)}
           className="w-auto"
         />
-        <PeriodNav
-          label={formatDay(day)}
+        <DayNav
+          latestLabel="Latest"
+          onLatest={latest && day !== latest ? () => onPick(latest) : undefined}
           onPrev={() => prev && onPick(prev)}
           onNext={() => next && onPick(next)}
           prevDisabled={!prev}
           nextDisabled={!next}
         />
       </PageHeader>
-
-      <div className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
-        <StatTile label="Places" value={stats.places} />
-        <StatTile label="Trips" value={stats.trips} />
-        <StatTile
-          label="Distance"
-          value={stats.distance ? formatDistance(stats.distance) : "—"}
-        />
-        <StatTile
-          label="Moving"
-          value={stats.moving ? formatDuration(stats.moving) : "—"}
-          hint={
-            offset !== null && offset !== viewerOffset
-              ? `Times in ${utcOffsetLabel(offset)}`
-              : undefined
-          }
-        />
-      </div>
 
       <div className="grid min-h-0 flex-1 gap-3 @3xl:grid-cols-[minmax(18rem,24rem)_1fr]">
         <div

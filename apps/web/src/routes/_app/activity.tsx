@@ -3,8 +3,6 @@ import {
   getDailyActivityOptions,
   getIntradayActivityOptions,
   listActivitySourcesOptions,
-  listTasksOptions,
-  TaskStatus,
 } from "@bessel/client";
 import {
   Select,
@@ -17,11 +15,8 @@ import { Skeleton } from "@bessel/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format, isSameDay, parseISO, subDays } from "date-fns";
-import { ActivityCards } from "@/components/activity/activity-cards";
 import {
   activitySentence,
-  comparedToUsual,
-  longestSession,
   prettyAppName,
   screenLane,
   sessionsFromBuckets,
@@ -108,19 +103,6 @@ function ActivityPage() {
     placeholderData: keepPreviousData,
   });
 
-  const { data: completedTasksData } = useQuery({
-    ...listTasksOptions({
-      client,
-      query: {
-        status: [TaskStatus.DONE],
-        completed_after: startTs,
-        completed_before: endTs,
-        limit: 1,
-      },
-    }),
-    placeholderData: keepPreviousData,
-  });
-
   const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const [yearRangeStart, yearRangeEnd] = yearGridRange(today);
@@ -148,24 +130,19 @@ function ActivityPage() {
     startTs,
   );
   const topApp = daySummary?.apps[0]
-    ? {
-        name: mapName(daySummary.apps[0].app_class),
-        percentage: daySummary.apps[0].percentage,
-      }
+    ? mapName(daySummary.apps[0].app_class)
     : null;
   const sentence = activitySentence({
     totalSecs,
     usual,
-    topApp: topApp?.name ?? null,
+    topApp,
     isToday: isCurrentDay,
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
-        title={
-          isCurrentDay ? "Your screen time" : `How ${format(date, "EEEE")} went`
-        }
+        title={isCurrentDay ? "Today" : format(date, "EEEE d MMMM")}
         summary={
           sources.length === 0 && sourcesData
             ? "See where your hours go, one day at a time."
@@ -197,11 +174,10 @@ function ActivityPage() {
               </Select>
             )}
             <DayNav
-              label={isCurrentDay ? "Today" : format(date, "EEE d MMM")}
               onPrev={() => setDate(subDays(date, 1))}
               onNext={() => setDate(addDays(date, 1))}
               nextDisabled={isCurrentDay}
-              onToday={isCurrentDay ? undefined : () => setDate(today)}
+              onLatest={isCurrentDay ? undefined : () => setDate(today)}
             />
           </div>
         )}
@@ -217,7 +193,7 @@ function ActivityPage() {
           className={`${SURFACE} flex flex-col items-center gap-1.5 px-6 py-14 text-center`}
         >
           <p className="text-13 font-medium text-white/85">
-            Your screen time lives here 💻
+            No screen time yet
           </p>
           <p className="max-w-sm text-12 leading-relaxed text-white/50">
             Turn on the activity monitor in the Bessel desktop app, and Bessel
@@ -229,14 +205,6 @@ function ActivityPage() {
         </div>
       ) : (
         <>
-          <ActivityCards
-            totalSecs={totalSecs}
-            compared={comparedToUsual(totalSecs, usual)}
-            longest={longestSession(sessions)}
-            topApp={topApp}
-            tasksDone={completedTasksData?.pagination.total_count ?? null}
-          />
-
           <section className={`${SURFACE} p-4`}>
             {sessions.length > 0 ? (
               <DayRibbon
@@ -248,9 +216,7 @@ function ActivityPage() {
               />
             ) : (
               <p className="py-6 text-center text-12 text-white/45">
-                {isCurrentDay
-                  ? "Nothing on the clock yet today 🌿"
-                  : "A screen-free day 🌿"}
+                {isCurrentDay ? "Nothing yet today" : "No screen time this day"}
               </p>
             )}
           </section>

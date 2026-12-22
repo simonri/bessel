@@ -16,7 +16,7 @@ import { addDays, format, isSameDay, isSameMonth } from "date-fns";
 import { Check, ChevronLeft, ChevronRight, Moon, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { IconButton, PeriodNav, SoftButton } from "@/components/ui-kit";
+import { IconButton, SoftButton } from "@/components/ui-kit";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
 import { dayStartingAt } from "@/routes/_app/-activity-utils";
@@ -178,16 +178,18 @@ export function TimePage() {
 }
 
 function Header({
+  title,
   summary,
   children,
 }: {
+  title: React.ReactNode;
   summary: string;
   children: React.ReactNode;
 }) {
   return (
     <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pt-3 pb-2">
       <div className="min-w-0">
-        <h2 className="type-title text-white/90">Time</h2>
+        <h2 className="type-title text-white/90">{title}</h2>
         <p className="mt-0.5 text-13 text-white/50">{summary}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
@@ -447,18 +449,14 @@ function CalendarTime({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Header summary={summary}>
-        {switcher}
-        <ProjectsPopover projects={projects} writes={writes} />
-      </Header>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-2">
-        <div className="mr-auto flex items-baseline gap-2">
-          <span className="text-13 font-medium text-white/80">
-            {headerMonth(days, today)}
-          </span>
-          <WorkDayHint timeZone={timeZone} />
-        </div>
+      <Header
+        title={
+          <>
+            {headerMonth(days, today)} <WorkDayHint timeZone={timeZone} />
+          </>
+        }
+        summary={summary}
+      >
         {hasSleep && (
           <SoftButton
             aria-pressed={showSleep}
@@ -510,19 +508,21 @@ function CalendarTime({
             <ChevronRight />
           </IconButton>
         </div>
-      </div>
+        {switcher}
+        <ProjectsPopover projects={projects} writes={writes} />
+      </Header>
 
       {totals.length > 0 && (
         <ul
           aria-label="Hours per project"
-          className="flex shrink-0 flex-wrap gap-1.5 px-4 pb-2"
+          className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 px-4 pb-2"
         >
           {totals.map(({ projectId, seconds }) => {
             const project = projectById.get(projectId);
             return (
               <li
                 key={projectId}
-                className="flex h-6 items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 text-12 text-white/70"
+                className="flex items-center gap-1.5 text-12 text-white/70"
               >
                 <span
                   aria-hidden
@@ -626,14 +626,23 @@ function MonthsTime({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Header summary={summary}>
+      <Header title={year} summary={summary}>
+        <div className="flex">
+          <IconButton
+            title="Previous year"
+            onClick={() => onYearChange(year - 1)}
+          >
+            <ChevronLeft />
+          </IconButton>
+          <IconButton
+            title="Next year"
+            onClick={() => onYearChange(year + 1)}
+            disabled={year >= now.getFullYear()}
+          >
+            <ChevronRight />
+          </IconButton>
+        </div>
         {switcher}
-        <PeriodNav
-          label={year}
-          onPrev={() => onYearChange(year - 1)}
-          onNext={() => onYearChange(year + 1)}
-          nextDisabled={year >= now.getFullYear()}
-        />
         <ProjectsPopover projects={projects} writes={writes} />
       </Header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">

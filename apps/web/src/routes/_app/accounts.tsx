@@ -202,7 +202,7 @@ function AccountsPage({
     history?.series.find((s) => s.currency === currency)?.points ?? [];
 
   return (
-    <div className="@container flex flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Accounts"
         summary={

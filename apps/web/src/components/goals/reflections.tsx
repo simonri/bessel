@@ -129,23 +129,24 @@ export function ReflectionsSection() {
       <SectionLabel action={<QuestionsSetting />}>
         Questions during the day
       </SectionLabel>
-      <div className={cn(CARD, "flex flex-col gap-4")}>
-        {data.length === 0 && (
-          <p className="text-12 text-white/45">
-            Bessel asks at random moments, with what you were doing just before,
-            to catch the autopilot. Turn it on with how many a day.
-          </p>
-        )}
-        {open.map((r) => (
-          <OpenQuestion key={r.id} reflection={r} />
-        ))}
-        {answered.map((r) => (
-          <div key={r.id} className="flex flex-col gap-0.5">
-            <p className="text-12 text-white/50">{r.question}</p>
-            <p className="text-13 text-white/80">{r.answer}</p>
-          </div>
-        ))}
-      </div>
+      {data.length === 0 ? (
+        <p className="text-12 text-white/45">
+          Bessel asks at random moments what you're doing, to catch the
+          autopilot. Pick how many a day.
+        </p>
+      ) : (
+        <div className={cn(CARD, "flex flex-col gap-4")}>
+          {open.map((r) => (
+            <OpenQuestion key={r.id} reflection={r} />
+          ))}
+          {answered.map((r) => (
+            <div key={r.id} className="flex flex-col gap-0.5">
+              <p className="text-12 text-white/50">{r.question}</p>
+              <p className="text-13 text-white/80">{r.answer}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

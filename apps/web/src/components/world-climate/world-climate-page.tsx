@@ -1,4 +1,9 @@
-import { Search } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@bessel/ui/components/collapsible";
+import { ChevronRight, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader, SectionLabel } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
@@ -22,10 +27,6 @@ import { type MapMode, WorldMap } from "./world-map";
 import { type CityScore, scoreCity, scoreGradient } from "./world-score";
 
 const climates = countryClimates(data.points as ClimatePoint[]);
-// Uninhabited spots (a reef, a glacier) only have a centre point; the headline
-// compares places people live.
-const inhabited = climates.filter((c) => c.places.some((p) => p.name));
-
 function MonthPicker({
   month,
   onChange,
@@ -274,9 +275,6 @@ export function WorldClimatePage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const ranked = [...inhabited].sort((a, b) => b.temps[month] - a.temps[month]);
-  const warmest = ranked[0];
-  const coldest = ranked[ranked.length - 1];
   const best = points
     .filter((p) => p.name)
     .sort(
@@ -290,23 +288,10 @@ export function WorldClimatePage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="World"
-        summary={`${MONTHS[month]} on average - warmest ${warmest.country} (${formatTemp(warmest.temps[month])}), coldest ${coldest.country} (${formatTemp(coldest.temps[month])})`}
+        summary={`Best for you in ${MONTHS[month]}: ${best.map((p) => `${p.name} ${scores.byPlace.get(placeKey(p))}`).join(", ")}`}
       />
 
       <MonthPicker month={month} onChange={setMonth} />
-
-      <p className="-mt-2 text-13 text-white/60">
-        Best for you in {MONTHS[month]}:{" "}
-        {best.map((p, i) => (
-          <span key={placeKey(p)}>
-            {i > 0 && ", "}
-            <span className="text-white/85">{p.name}</span>{" "}
-            <span className="tabular-nums text-white/45">
-              {scores.byPlace.get(placeKey(p))}
-            </span>
-          </span>
-        ))}
-      </p>
 
       <section className="flex flex-col gap-3">
         <div className="flex justify-end">
@@ -330,12 +315,6 @@ export function WorldClimatePage() {
           scores={scores}
         />
         <Legend mode={mapMode} />
-        <p className="text-11 text-white/35">
-          Air: 25-year monthly averages (2001-2025) from NASA POWER, at each
-          country's capital and, for big countries, its major cities. Sea: the
-          nearest ocean's surface temperature (NOAA, 1991-2020 averages). Use ←
-          → to change month.
-        </p>
       </section>
 
       <section>
@@ -379,49 +358,64 @@ export function WorldClimatePage() {
             query={query}
           />
         )}
-        <p className="mt-2 text-11 text-white/35">
-          Salary: the country's median monthly pay after tax, in USD, from
-          WhereNext's national surveys, or ≈ estimated from ILO median gross
-          earnings. Tap water: CDC traveller advice for the country. HDI: UNDP
-          Human Development Index 2023 (health, education and income). Malaria:
-          WHO's estimated cases per 1,000 people a year (2024), for the whole
-          country - cities are often far below it. Advisory: the US State
-          Department travel advisory for the whole country, October 2026 (the US
-          and its territories count as level 1; regional warnings, like some
-          Mexican states, aren't shown). Homicides: per 100,000 people a year
-          (UNODC, latest year). Visa: what a Swedish passport needs (Passport
-          Index dataset, with China's 2025 waiver and the UK's ETA added). Taxi
-          app: whether Uber, Grab, Bolt or another ride-hailing app gets you a
-          car there, from the operators' own city lists (October 2026). Airbnb:
-          whether it operates there and city rules on short stays (October
-          2026). Rent: a month in the median entire Airbnb home that takes only
-          stays of 28+ nights (Inside Airbnb, September 2026), or ≈ estimated
-          from the country's price level (World Bank). Internet: average fixed
-          broadband within 10 km (Speedtest by Ookla, Q3 2026, CC BY-NC-SA).
-          Storms: share of years 1991-2025 with a tropical storm within 150 km
-          in that month (NOAA IBTrACS). Rain, humidity and cloud: NASA POWER
-          monthly averages. Population: metro area (Natural Earth); density: the
-          city proper (Wikidata), approximate.
-        </p>
-        <p className="mt-1 text-11 text-white/35">
-          Score (0-100, for the chosen month): weather 40 (60% warmth with 28-38
-          °C best, 30% rain with 30 mm or less best, 10% sun with 40% cloud or
-          less best), sea 20 (26 °C+ within 10 km is best, down to 30% with no
-          beaches within 15 km), tropics 10 (within 23.5° of the equator, fading
-          out by 30°), cheapness 10 (by rent, $1,500 or less is best and $3,000+
-          nothing, else by pay), Airbnb 5 (allowed, half if restricted), scene
-          10 (cafés and coworking within 5 km, from OpenStreetMap) and tourism 5
-          (what tourists spend in the country a year, $100 million to $30
-          billion, World Bank 2014-2019), minus 3, 12 or 30 for low, moderate or
-          high malaria risk, up to 20 for an HDI below 0.7 (all 20 at 0.45), and
-          for safety 3, 20 or 50 for advisory level 2, 3 or 4 plus up to 15 for
-          homicides (from 2 per 100,000, all 15 at 40). Up to 15 off for
-          internet under 50 Mbit/s down or 12.5 up, and up to 20 for storm
-          season (a storm in half the years), and 12 where no app gets you a
-          taxi (5 where it's limited). Visa-free entry for a Swedish passport
-          adds 5.
-        </p>
       </section>
+
+      <Collapsible>
+        <CollapsibleTrigger className="group flex items-center gap-1 text-12 text-white/45 transition-colors duration-150 hover:text-white/75">
+          <ChevronRight className="size-3 transition-transform duration-150 group-data-[state=open]:rotate-90" />
+          Where the numbers come from, and how the score works
+        </CollapsibleTrigger>
+        <CollapsibleContent className="flex max-w-4xl flex-col gap-3 pt-3">
+          <p className="text-12 text-white/45">
+            Air: 25-year monthly averages (2001-2025) from NASA POWER, at each
+            country's capital and, for big countries, its major cities. Sea: the
+            nearest ocean's surface temperature (NOAA, 1991-2020 averages).
+          </p>
+          <p className="text-12 text-white/45">
+            Salary: the country's median monthly pay after tax, in USD, from
+            WhereNext's national surveys, or ≈ estimated from ILO median gross
+            earnings. Tap water: CDC traveller advice for the country. HDI: UNDP
+            Human Development Index 2023 (health, education and income).
+            Malaria: WHO's estimated cases per 1,000 people a year (2024), for
+            the whole country - cities are often far below it. Advisory: the US
+            State Department travel advisory for the whole country, October 2026
+            (the US and its territories count as level 1; regional warnings,
+            like some Mexican states, aren't shown). Homicides: per 100,000
+            people a year (UNODC, latest year). Visa: what a Swedish passport
+            needs (Passport Index dataset, with China's 2025 waiver and the UK's
+            ETA added). Taxi app: whether Uber, Grab, Bolt or another
+            ride-hailing app gets you a car there, from the operators' own city
+            lists (October 2026). Airbnb: whether it operates there and city
+            rules on short stays (October 2026). Rent: a month in the median
+            entire Airbnb home that takes only stays of 28+ nights (Inside
+            Airbnb, September 2026), or ≈ estimated from the country's price
+            level (World Bank). Internet: average fixed broadband within 10 km
+            (Speedtest by Ookla, Q3 2026, CC BY-NC-SA). Storms: share of years
+            1991-2025 with a tropical storm within 150 km in that month (NOAA
+            IBTrACS). Rain, humidity and cloud: NASA POWER monthly averages.
+            Population: metro area (Natural Earth); density: the city proper
+            (Wikidata), approximate.
+          </p>
+          <p className="text-12 text-white/45">
+            Score (0-100, for the chosen month): weather 40 (60% warmth with
+            28-38 °C best, 30% rain with 30 mm or less best, 10% sun with 40%
+            cloud or less best), sea 20 (26 °C+ within 10 km is best, down to
+            30% with no beaches within 15 km), tropics 10 (within 23.5° of the
+            equator, fading out by 30°), cheapness 10 (by rent, $1,500 or less
+            is best and $3,000+ nothing, else by pay), Airbnb 5 (allowed, half
+            if restricted), scene 10 (cafés and coworking within 5 km, from
+            OpenStreetMap) and tourism 5 (what tourists spend in the country a
+            year, $100 million to $30 billion, World Bank 2014-2019), minus 3,
+            12 or 30 for low, moderate or high malaria risk, up to 20 for an HDI
+            below 0.7 (all 20 at 0.45), and for safety 3, 20 or 50 for advisory
+            level 2, 3 or 4 plus up to 15 for homicides (from 2 per 100,000, all
+            15 at 40). Up to 15 off for internet under 50 Mbit/s down or 12.5
+            up, and up to 20 for storm season (a storm in half the years), and
+            12 where no app gets you a taxi (5 where it's limited). Visa-free
+            entry for a Swedish passport adds 5.
+          </p>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }

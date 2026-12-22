@@ -11,7 +11,9 @@ when a page goes its own way.
 1. **Clarity.** Text is legible at every size, and nothing is there that doesn't carry meaning.
 2. **Quiet.** Surfaces stay in the background. Colour, weight and motion are rare, so they mean something when they show up.
 3. **Say what happens.** The user always knows what the app did, is doing or is about to do. No silent changes or fallbacks.
-4. **One of each.** If a button, field or message looks almost like an existing one, use the existing one. If it can't do the job, extend it for everyone.
+4. **Say it once.** A number, a name or a status is in one place on a page. If a sentence says it, no box repeats it.
+5. **Show it when it's needed.** What you use daily is in view; what you use now and then sits one click away in a menu, a "More filters" or a fold.
+6. **One of each.** If a button, field or message looks almost like an existing one, use the existing one. If it can't do the job, extend it for everyone.
 
 ## Which piece to use
 
@@ -99,6 +101,7 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 - "-" between parts, never a middle dot or an em dash.
 - Say what happened and what to do: "Couldn't create folder", not "Error".
 - Buttons say what they do: "Discard", not "OK".
+- No emoji in the app's own words.
 
 ## Dates, times and money
 
@@ -112,7 +115,13 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 - Centre every item in a row vertically, also when the name takes two lines.
 - Let space do the grouping before adding a border, and a border before adding a box.
 - Cramped means more space, not more chrome.
-- A page has no title bar of its own: the sidebar marks where you are.
+- A page has no title bar of its own: the sidebar marks where you are. A page about a day or a month is titled with that day or month, and nothing else on it repeats the date.
+- `PageHeader`'s line says something the page doesn't show at a glance. Leave it out rather than describe the page.
+- Pages you read share one width, `mx-auto w-full max-w-6xl`, so nothing jumps between them. Lists with a detail pane, maps, calendars and boards use the full area.
+- Pages that belong together share a sidebar row (`PAGE_GROUPS`), open only while you're in it.
+- Figures go in a line or a small table, not one box each, and without a decorative icon.
+- Details at the end of a row are plain text. A pill or a coloured band is for a status that needs you.
+- A status that's fine isn't mentioned.
 - A widget's title bar holds its name, the "More" menu, full screen and close. Anything else goes in the menu, with words.
 - The top bar is for what you check or use daily. The rest belongs in the account menu or settings.
 - A view that can fail sits in a `WidgetErrorBoundary`, so the rest keeps running.

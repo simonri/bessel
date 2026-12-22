@@ -114,7 +114,7 @@ export function PageHeader({
   className,
 }: {
   title: ReactNode;
-  /** One plain sentence; reserves its line while loading. */
+  /** One sentence that says something the page doesn't; null reserves its line while loading. */
   summary?: ReactNode;
   /** Controls, right-aligned. */
   children?: ReactNode;
@@ -129,7 +129,9 @@ export function PageHeader({
     >
       <div className="min-w-0">
         <h2 className="type-title text-white/90">{title}</h2>
-        <p className="mt-0.5 text-13 text-white/50">{summary || "\u00a0"}</p>
+        {summary !== undefined && (
+          <p className="mt-0.5 text-13 text-white/50">{summary || "\u00a0"}</p>
+        )}
       </div>
       {/* Controls up to 32px tall, centred on the title's 28px line. */}
       {children && (
@@ -138,35 +140,6 @@ export function PageHeader({
         </div>
       )}
     </header>
-  );
-}
-
-/** Compact header row at the top of a page body: context on the left, controls on the right. */
-export function PageToolbar({
-  description,
-  children,
-  className,
-}: {
-  description?: ReactNode;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
-        className,
-      )}
-    >
-      {description ? (
-        <p className="min-w-0 text-12 text-white/50">{description}</p>
-      ) : (
-        <span />
-      )}
-      {children && (
-        <div className="flex flex-wrap items-center gap-2">{children}</div>
-      )}
-    </div>
   );
 }
 
@@ -492,36 +465,6 @@ export function PeriodNav({
       >
         <ChevronRight />
       </IconButton>
-    </div>
-  );
-}
-
-export function StatTile({
-  label,
-  value,
-  hint,
-  className,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  hint?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "@container min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3",
-        className,
-      )}
-    >
-      <p className="truncate type-caption text-white/50">{label}</p>
-      {/* A number is never cut off: narrow tiles step the size down instead. */}
-      <p className="mt-1 type-metric whitespace-nowrap text-white/90 @max-[11rem]:text-15">
-        {value}
-      </p>
-      {hint && (
-        <p className="mt-0.5 line-clamp-2 type-caption text-white/40">{hint}</p>
-      )}
     </div>
   );
 }

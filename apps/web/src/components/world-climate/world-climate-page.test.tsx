@@ -40,7 +40,7 @@ describe("WorldClimatePage", { timeout: 20_000 }, () => {
       screen.getByRole("button", { name: "July" }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect(sweden().getAttribute("fill")).not.toBe(january);
-    expect(screen.getByText(/^July on average/)).toBeTruthy();
+    expect(screen.getByText(/^Best for you in July: /)).toBeTruthy();
   });
 
   it("steps through months with the arrow keys, wrapping around the year", () => {

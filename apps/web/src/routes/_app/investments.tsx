@@ -20,11 +20,11 @@ const TRIGGER_CLASS =
 
 function Investments() {
   return (
-    <Tabs defaultValue="overview" className="@container flex flex-col gap-4">
-      <PageHeader
-        title="Investments"
-        summary="How your investments are doing, what you hold, and what you bought and sold"
-      >
+    <Tabs
+      defaultValue="overview"
+      className="@container mx-auto flex w-full max-w-6xl flex-col gap-4"
+    >
+      <PageHeader title="Investments">
         <HideAmountsButton />
       </PageHeader>
       <TabsList className="h-8 rounded-lg border border-white/[0.07] bg-white/[0.04] p-0.5 group-data-[orientation=horizontal]/tabs:h-8">

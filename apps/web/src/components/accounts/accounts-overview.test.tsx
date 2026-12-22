@@ -151,7 +151,7 @@ describe("AccountList", () => {
     ).toContain("Needs you");
     expect(
       screen.getByRole("button", { name: /Lönekonto/ }).textContent,
-    ).toContain("Up to date");
+    ).not.toContain("Needs you");
   });
 });
 
@@ -181,10 +181,10 @@ describe("NeedsAttention", () => {
     expect(screen.queryByText("Lönekonto")).toBeNull();
   });
 
-  it("says all is well when nothing needs fixing", () => {
-    render(<NeedsAttention accounts={[account({})]} />);
+  it("takes no room when nothing needs fixing", () => {
+    const { container } = render(<NeedsAttention accounts={[account({})]} />);
 
-    expect(screen.getByText("All up to date")).toBeTruthy();
+    expect(container.innerHTML).toBe("");
   });
 });
 

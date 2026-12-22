@@ -1,5 +1,5 @@
 import type { AccountOverview, OverviewTotal } from "@bessel/client";
-import { CheckCircle2, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAccountActions } from "@/components/accounts/account-actions";
 import { BankLogo } from "@/components/bank-logo";
@@ -167,17 +167,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
       : [],
   );
   if (problems.length === 0) {
-    return (
-      <Panel className="flex items-center gap-3 divide-y-0 p-5">
-        <CheckCircle2 className="size-5 shrink-0 text-success/90" aria-hidden />
-        <div>
-          <p className="text-13 font-medium text-white/85">All up to date</p>
-          <p className="type-caption text-white/45">
-            Every account is importing as it should.
-          </p>
-        </div>
-      </Panel>
-    );
+    return null;
   }
   return (
     <Panel className="divide-y-0 p-5">
@@ -284,27 +274,10 @@ function AccountRow({
           {account.name}
         </p>
         <p className="flex items-center gap-1.5 truncate type-caption text-white/45">
-          <span className="hidden truncate @md:inline">
-            {accountTypeLabel(account)}
-          </span>
-          <span aria-hidden className="hidden @md:inline">
-            -
-          </span>
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1",
-              needsYou && "text-warning/85",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "size-1.5 rounded-full",
-                needsYou ? "bg-warning" : "bg-success/80",
-              )}
-            />
-            {needsYou ? "Needs you" : "Up to date"}
-          </span>
+          <span className="truncate">{accountTypeLabel(account)}</span>
+          {needsYou && (
+            <span className="shrink-0 text-warning/85">- Needs you</span>
+          )}
         </p>
       </div>
       <div className="shrink-0 text-right">

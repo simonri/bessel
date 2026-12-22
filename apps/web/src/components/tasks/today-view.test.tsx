@@ -45,7 +45,7 @@ describe("TodayView", () => {
         onCompleteTask={vi.fn()}
       />,
     );
-    expect(screen.getByText("All clear ✨")).toBeTruthy();
+    expect(screen.getByText("All clear")).toBeTruthy();
   });
 });
 
@@ -94,7 +94,7 @@ describe("TodayView routines", () => {
       />,
     );
 
-    expect(screen.getByText("All clear ✨")).toBeTruthy();
+    expect(screen.getByText("All clear")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /Routines coming up/ }),
     ).toBeTruthy();

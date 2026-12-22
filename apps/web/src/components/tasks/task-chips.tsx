@@ -1,39 +1,38 @@
-import { Calendar, Flag, Repeat } from "lucide-react";
+import { Flag, Repeat } from "lucide-react";
 import { type DueTone, describeDue, PRIORITY_CONFIG } from "@/lib/task-format";
 import { cn } from "@/lib/utils";
-import { projectChipStyle } from "./project-colors";
+import { projectDotColor } from "./project-colors";
 
-const CHIP =
-  "inline-flex h-5 items-center gap-1 rounded-full px-2 text-11 font-medium";
+const META = "inline-flex items-center gap-1.5 whitespace-nowrap text-12";
 
 const DUE_TONE: Record<DueTone, string> = {
-  overdue: "bg-white/[0.08] text-white/75",
-  today: "bg-primary-500/15 text-primary-300",
-  upcoming: "bg-white/[0.06] text-white/55",
+  overdue: "text-white/75",
+  today: "text-primary-300",
+  upcoming: "text-white/45",
 };
 
-export function DuePill({ due }: { due: Date | string | null | undefined }) {
+export function DueLabel({ due }: { due: Date | string | null | undefined }) {
   const info = describeDue(due);
   if (!info) return null;
-  return (
-    <span className={cn(CHIP, DUE_TONE[info.tone])}>
-      <Calendar className="size-3" />
-      {info.label}
-    </span>
-  );
+  return <span className={cn(META, DUE_TONE[info.tone])}>{info.label}</span>;
 }
 
-export function ProjectChip({ name }: { name: string }) {
+export function ProjectLabel({ name }: { name: string }) {
   return (
-    <span className={CHIP} style={projectChipStyle(name)}>
+    <span className={cn(META, "text-white/45")}>
+      <span
+        aria-hidden
+        className="size-1.5 rounded-full"
+        style={{ backgroundColor: projectDotColor(name) }}
+      />
       {name}
     </span>
   );
 }
 
-export function RecurrenceChip({ label }: { label: string }) {
+export function RecurrenceLabel({ label }: { label: string }) {
   return (
-    <span className={cn(CHIP, "bg-white/[0.06] text-white/55")}>
+    <span className={cn(META, "text-white/45")}>
       <Repeat className="size-3" />
       {label}
     </span>

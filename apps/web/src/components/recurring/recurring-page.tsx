@@ -45,7 +45,6 @@ import {
   Panel,
   placeholderKeys,
   SectionLabel,
-  StatTile,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { fromApiDate, useLocalDay } from "@/lib/local-day";
@@ -122,34 +121,41 @@ function LateBadge() {
   );
 }
 
-/** Each currency's month on its own, your money first and the company's after. */
+/** What a month costs and brings in: your money first, then the company's, a line per currency. */
 function Totals({ totals }: { totals: RecurringTotal[] }) {
   if (totals.length === 0) return null;
+  const rows = orderedTotals(totals);
   return (
-    <div className="flex flex-col gap-2">
-      {orderedTotals(totals).map((total) => {
-        const owner = total.is_business ? "Company " : "";
-        const tiles = [
-          { label: `${owner}out a month`, value: total.money_out },
-          { label: "On subscriptions", value: total.subscriptions },
-          { label: `${owner}in a month`, value: total.money_in },
-        ].filter((tile, i) => i === 0 || tile.value > 0);
+    <Panel>
+      {rows.map((total) => {
+        const owner = total.is_business ? "Company" : "You";
+        const figures = [
+          { label: "Out a month", value: total.money_out },
+          { label: "of which subscriptions", value: total.subscriptions },
+          { label: "In a month", value: total.money_in },
+        ].filter((figure, i) => i === 0 || figure.value > 0);
         return (
           <div
             key={`${total.currency}-${total.is_business}`}
-            className="grid grid-cols-3 gap-2"
+            className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3"
           >
-            {tiles.map((tile) => (
-              <StatTile
-                key={tile.label}
-                label={tile.label.charAt(0).toUpperCase() + tile.label.slice(1)}
-                value={<Amount value={tile.value} currency={total.currency} />}
-              />
+            {rows.length > 1 && (
+              <span className="w-16 text-13 text-white/60">{owner}</span>
+            )}
+            {figures.map((figure) => (
+              <span key={figure.label} className="text-12 text-white/45">
+                {figure.label}{" "}
+                <Amount
+                  value={figure.value}
+                  currency={total.currency}
+                  className="ml-1 text-15 font-medium text-white/90"
+                />
+              </span>
             ))}
           </div>
         );
       })}
-    </div>
+    </Panel>
   );
 }
 
@@ -516,10 +522,10 @@ export function RecurringPage() {
   const sections = data ? seriesSections(data.series) : null;
   const empty = data && data.series.length === 0;
   return (
-    <div className="@container mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title="Recurring"
-        summary={sections ? sectionsSummary(sections) : undefined}
+        summary={sections ? sectionsSummary(sections) : null}
       >
         <HideAmountsButton />
       </PageHeader>

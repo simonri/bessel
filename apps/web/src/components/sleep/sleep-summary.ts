@@ -13,11 +13,11 @@ export function localNightBounds(d: Date): [number, number] {
 
 /** A warm one-liner for how long a night was. */
 export function nightMood(asleepSecs: number): string {
-  if (asleepSecs >= 7.5 * HOUR) return "a cosy night ✨";
+  if (asleepSecs >= 7.5 * HOUR) return "a cosy night";
   if (asleepSecs >= 6.5 * HOUR) return "a solid night";
   if (asleepSecs >= 5 * HOUR)
     return "a bit short - be gentle with yourself today";
-  return "a short night - maybe an early one tonight? 🌙";
+  return "a short night - maybe an early one tonight?";
 }
 
 /**

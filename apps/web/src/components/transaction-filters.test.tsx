@@ -23,12 +23,15 @@ function mount(filters: TransactionFilters, tags: string[], count?: number) {
 
 afterEach(cleanup);
 
-describe("the review filter", () => {
-  it("says how many wait, and turns on and off", () => {
+const openMore = () =>
+  fireEvent.click(screen.getByRole("button", { name: /More filters/ }));
+
+describe("more filters", () => {
+  it("says how many wait for review, and turns it on and off", () => {
     const change = mount({ direction: "debit" }, [], 7);
-    const chip = screen.getByRole("button", { name: /To review/ });
-    expect(chip.textContent).toBe("To review7");
-    fireEvent.click(chip);
+    openMore();
+    expect(screen.getByText("7")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: /To review/ }));
     expect(change).toHaveBeenLastCalledWith({
       direction: "debit",
       to_review: true,
@@ -36,21 +39,30 @@ describe("the review filter", () => {
 
     cleanup();
     const off = mount({ to_review: true }, [], 7);
-    fireEvent.click(screen.getByRole("button", { name: /To review/ }));
+    openMore();
+    fireEvent.click(screen.getByRole("checkbox", { name: /To review/ }));
     expect(off).toHaveBeenLastCalledWith({ to_review: undefined });
   });
-});
 
-describe("the tag filter", () => {
-  it("is there only once the user has tags", () => {
+  it("shows on the button how many are on, so none hides rows unseen", () => {
+    mount({ is_business: true, transfers: "hide", tag: ["Lisbon"] }, []);
+    expect(
+      screen.getByRole("button", { name: /More filters/ }).textContent,
+    ).toBe("More filters3");
+  });
+
+  it("offers tags only once the user has some", () => {
     mount({}, []);
-    expect(screen.queryByRole("button", { name: "Tag" })).toBeNull();
+    openMore();
+    expect(screen.queryByText("Tags")).toBeNull();
   });
 
   it("adds a picked tag to those chosen, and clears them", () => {
     const change = mount({ tag: ["Lisbon"] }, ["Lisbon", "Work"]);
-    fireEvent.click(screen.getByRole("button", { name: /Lisbon/ }));
-    fireEvent.click(screen.getByRole("checkbox", { checked: false }));
+    openMore();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Work" }));
     expect(change).toHaveBeenLastCalledWith({ tag: ["Lisbon", "Work"] });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lisbon" }));
+    expect(change).toHaveBeenLastCalledWith({ tag: undefined });
   });
 });

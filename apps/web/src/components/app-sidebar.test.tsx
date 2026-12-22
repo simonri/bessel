@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsProvider } from "@/hooks/use-settings";
 import { AppSidebar, loadSidebarWidth } from "./app-sidebar";
+import type { PageKey } from "./pages";
 
 const env = vi.hoisted(() => ({ desktop: false }));
 vi.mock("@/lib/environment", () => ({
@@ -68,25 +69,56 @@ describe("loadSidebarWidth", () => {
 });
 
 describe("AppSidebar", () => {
-  function renderSidebar() {
+  function renderSidebar(activePage: PageKey = "today") {
+    const onSelectPage = vi.fn();
     render(
       <SettingsProvider>
         <AppSidebar
-          activePage="today"
-          onSelectPage={() => {}}
+          activePage={activePage}
+          onSelectPage={onSelectPage}
           onNewSession={() => {}}
         />
       </SettingsProvider>,
     );
+    return onSelectPage;
   }
 
   it("leaves out pages that shouldn't show", () => {
-    renderSidebar();
+    renderSidebar("timeline");
     const pages = screen.getByRole("navigation", { name: "Pages" });
 
     expect(pages.textContent).toContain("Screen time");
     expect(pages.textContent).toContain("Today");
     expect(pages.textContent).not.toContain("Sleep");
+  });
+
+  it("unfolds a group only while you're in it", () => {
+    renderSidebar();
+    const money = screen.getByRole("button", { name: "Money" });
+    expect(money.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Transactions" })).toBeNull();
+
+    cleanup();
+    renderSidebar("transactions");
+    expect(
+      screen
+        .getByRole("button", { name: "Transactions" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(screen.getByRole("button", { name: "Recurring" })).toBeTruthy();
+  });
+
+  it("goes back to the page last open in a group", () => {
+    const first = renderSidebar();
+    fireEvent.click(screen.getByRole("button", { name: "Money" }));
+    expect(first).toHaveBeenCalledWith("accounts");
+
+    cleanup();
+    renderSidebar("transactions");
+    cleanup();
+    const again = renderSidebar();
+    fireEvent.click(screen.getByRole("button", { name: "Money" }));
+    expect(again).toHaveBeenCalledWith("transactions");
   });
 
   it("lists code folders", () => {

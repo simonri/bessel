@@ -1,6 +1,5 @@
 import {
   getDailySleepOptions,
-  getHealthSummaryOptions,
   getSleepSummaryOptions,
   getTimelineOptions,
 } from "@bessel/client";
@@ -9,11 +8,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, format, isSameDay, subDays } from "date-fns";
 import { useMemo, useState } from "react";
-import { DayRings } from "@/components/health/day-rings";
 import { NightChart } from "@/components/sleep/night-chart";
+import { NightTimes } from "@/components/sleep/night-times";
 import { NoSleepYet } from "@/components/sleep/no-sleep-yet";
 import { RhythmChart } from "@/components/sleep/rhythm-chart";
-import { SleepCards } from "@/components/sleep/sleep-cards";
 import {
   consistencyLabel,
   localNightBounds,
@@ -25,7 +23,6 @@ import { DayNav } from "@/components/timeline/day-nav";
 import { PageHeader, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { fmtDur } from "./-activity-utils";
-import { dayParam } from "./-google-timeline-utils";
 import { STAGE_META, STAGE_ORDER } from "./-sleep-utils";
 import { YearGrid, yearGridRange } from "./-year-grid";
 
@@ -59,16 +56,6 @@ function SleepPage() {
     ...getTimelineOptions({
       client,
       query: { start_ts: startTs, end_ts: endTs },
-    }),
-    placeholderData: keepPreviousData,
-  });
-
-  // The night picked is the one that ended on `date`, which is also the day
-  // the summary scores.
-  const { data: daySummary } = useQuery({
-    ...getHealthSummaryOptions({
-      client,
-      query: { date: dayParam(dateKey), tz_name: tzName },
     }),
     placeholderData: keepPreviousData,
   });
@@ -117,9 +104,6 @@ function SleepPage() {
       ? { key: key as string, secs: s.secs, percentage: s.percentage }
       : null;
   }).filter((s): s is NonNullable<typeof s> => s !== null);
-  const stageSecs = (key: string) =>
-    stages.find((s) => s.key === key)?.secs ?? 0;
-
   const night = summary && summary.total_asleep_secs > 0 ? summary : null;
   const sleepSegments = (
     nightTimeline?.lanes.find((l) => l.key === "sleep")?.segments ?? []
@@ -130,35 +114,21 @@ function SleepPage() {
     : "No sleep recorded for this night.";
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title={isCurrentDay ? "Last night" : format(date, "EEEE d MMMM")}
         summary={sentence}
       >
         <DayNav
-          label={isCurrentDay ? "Last night" : format(date, "EEE d MMM")}
           onPrev={() => setDate((d) => subDays(d, 1))}
           onNext={() => setDate((d) => addDays(d, 1))}
           nextDisabled={isCurrentDay}
-          onToday={isCurrentDay ? undefined : () => setDate(today)}
+          latestLabel="Last night"
+          onLatest={isCurrentDay ? undefined : () => setDate(today)}
         />
       </PageHeader>
 
-      {daySummary && <DayRings summary={daySummary} />}
-
-      <SleepCards
-        asleepSecs={night?.total_asleep_secs ?? null}
-        usualAsleepSecs={usual.avgAsleepSecs}
-        onset={thisNight?.sleep_onset ?? null}
-        wake={thisNight?.wake_time ?? null}
-        usualBedtime={usual.avgBedtime}
-        usualWake={usual.avgWake}
-        deepSecs={stageSecs("asleepDeep")}
-        remSecs={stageSecs("asleepREM")}
-      />
-
-      <section>
-        <SectionLabel>The night</SectionLabel>
+      <section aria-label="The night">
         {isLoading && !summary ? (
           <div className={`${CARD} space-y-2.5`}>
             {SKELETON_ROWS.map((row) => (
@@ -169,6 +139,14 @@ function SleepPage() {
           <NoSleepYet className={CARD} />
         ) : (
           <div className={`${CARD} @container flex flex-col gap-5`}>
+            <NightTimes
+              asleepSecs={night.total_asleep_secs}
+              usualAsleepSecs={usual.avgAsleepSecs}
+              onset={thisNight?.sleep_onset ?? null}
+              wake={thisNight?.wake_time ?? null}
+              usualBedtime={usual.avgBedtime}
+              usualWake={usual.avgWake}
+            />
             <NightChart segments={sleepSegments} />
             <StageBreakdown stages={stages} />
           </div>

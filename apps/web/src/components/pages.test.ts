@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  groupSubpages,
-  movePage,
+  moveEntry,
+  navEntries,
   orderPrimaryPages,
   type PageKey,
   PRIMARY_PAGES,
@@ -18,7 +18,7 @@ describe("orderPrimaryPages", () => {
   });
 
   it("drops pages that are no longer in the sidebar", () => {
-    const order = ["removed", ...PRIMARY_PAGES, "sessions"];
+    const order = ["removed", ...PRIMARY_PAGES];
     expect(orderPrimaryPages(order)).toEqual(PRIMARY_PAGES);
   });
 
@@ -32,48 +32,63 @@ describe("orderPrimaryPages", () => {
   });
 });
 
-describe("movePage", () => {
-  it("moves the page onto the other one", () => {
-    const moved = movePage([], "today", "travel");
-    expect(moved.slice(0, 3)).toEqual(["canvas", "travel", "today"]);
+describe("navEntries", () => {
+  const rows = (pages: PageKey[]) =>
+    navEntries(pages).map(({ id, group, pages }) => [id, group?.title, pages]);
+
+  it("gathers a group where its first page is, in the group's own order", () => {
+    expect(
+      rows(["today", "recurring", "tasks", "transactions", "accounts"]),
+    ).toEqual([
+      ["today", undefined, ["today"]],
+      ["money", "Money", ["accounts", "transactions", "recurring"]],
+      ["tasks", undefined, ["tasks"]],
+    ]);
   });
 
-  it("saves every page, so ones hidden from the sidebar keep their place", () => {
-    const order = [...PRIMARY_PAGES].reverse();
-    const moved = movePage(order, "recipes", "investments");
-    const expected: PageKey[] = order.filter((key) => key !== "recipes");
-    expected.splice(order.indexOf("investments"), 0, "recipes");
-    expect(moved).toEqual(expected);
+  it("shows a page left alone in its group as itself", () => {
+    expect(rows(["today", "climate"])).toEqual([
+      ["today", undefined, ["today"]],
+      ["places", undefined, ["climate"]],
+    ]);
+  });
+
+  it("leaves no page out", () => {
+    expect(
+      navEntries(PRIMARY_PAGES)
+        .flatMap((entry) => entry.pages)
+        .sort(),
+    ).toEqual([...PRIMARY_PAGES].sort());
   });
 });
 
-describe("groupSubpages", () => {
-  it("puts Screen time and Location history under Timeline, wherever they were", () => {
-    const pages: PageKey[] = [
-      "today",
-      "activity",
-      "timeline",
-      "tasks",
-      "googleTimeline",
-    ];
+describe("moveEntry", () => {
+  const ids = (order: string[]) =>
+    navEntries(orderPrimaryPages(order)).map((entry) => entry.id);
 
-    expect(groupSubpages(pages)).toEqual([
-      { page: "today", subpages: [] },
-      { page: "timeline", subpages: ["activity", "googleTimeline"] },
-      { page: "tasks", subpages: [] },
+  it("moves a page onto another", () => {
+    const [first, second, third] = ids([]);
+    expect(ids(moveEntry([], first, third)).slice(0, 3)).toEqual([
+      second,
+      third,
+      first,
     ]);
   });
 
-  it("leaves out a subpage that's hidden", () => {
-    expect(groupSubpages(["timeline", "googleTimeline"])).toEqual([
-      { page: "timeline", subpages: ["googleTimeline"] },
-    ]);
+  it("moves a whole group, also past where its pages were saved apart", () => {
+    const others = PRIMARY_PAGES.filter((p) => p !== "recurring");
+    const scattered = ["recurring", ...others];
+    expect(ids(scattered)[0]).toBe("money");
+
+    const moved = moveEntry(scattered, "money", "tasks");
+
+    const at = ids(moved);
+    expect(at.indexOf("money")).toBe(at.indexOf("tasks") + 1);
   });
 
-  it("shows a subpage on its own when its parent is hidden", () => {
-    expect(groupSubpages(["today", "activity"])).toEqual([
-      { page: "today", subpages: [] },
-      { page: "activity", subpages: [] },
-    ]);
+  it("saves every page, so ones hidden from the sidebar keep their place", () => {
+    expect([...moveEntry([], "life", "today")].sort()).toEqual(
+      [...PRIMARY_PAGES].sort(),
+    );
   });
 });

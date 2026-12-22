@@ -8,10 +8,10 @@ import {
 import { cn } from "@/lib/utils";
 import { CompleteCheck } from "./complete-check";
 import {
-  DuePill,
+  DueLabel,
   PriorityFlag,
-  ProjectChip,
-  RecurrenceChip,
+  ProjectLabel,
+  RecurrenceLabel,
 } from "./task-chips";
 import { SelectBox, useTaskSelection } from "./task-selection";
 import { useDelayedComplete } from "./use-delayed-complete";
@@ -22,11 +22,11 @@ export function TaskMeta({ task }: { task: TaskSchema }) {
     task.due_date || recurrence || task.project || (task.priority ?? 0) >= 3;
   if (!hasMeta) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
       <PriorityFlag priority={task.priority ?? 0} />
-      <DuePill due={task.due_date} />
-      {recurrence && <RecurrenceChip label={recurrence} />}
-      {task.project && <ProjectChip name={task.project} />}
+      {recurrence && <RecurrenceLabel label={recurrence} />}
+      {task.project && <ProjectLabel name={task.project} />}
+      <DueLabel due={task.due_date} />
     </div>
   );
 }
@@ -82,13 +82,13 @@ export function TaskRow({
           : undefined
       }
       className={cn(
-        "group flex cursor-pointer items-start gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.05] focus-visible:bg-white/[0.06]",
+        "group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.05] focus-visible:bg-white/[0.06]",
         phase === "leaving" && "pointer-events-none -translate-x-1 opacity-0",
         picked && "bg-primary-500/[0.08] hover:bg-primary-500/[0.12]",
       )}
     >
       {selecting ? (
-        <SelectBox checked={picked} className="mt-px" />
+        <SelectBox checked={picked} />
       ) : done && onReopen ? (
         <button
           type="button"
@@ -98,7 +98,7 @@ export function TaskRow({
             e.stopPropagation();
             onReopen();
           }}
-          className="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-white/45 transition-colors hover:bg-white/15 hover:text-white/80"
+          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-white/45 transition-colors hover:bg-white/15 hover:text-white/80"
         >
           <RotateCcw className="size-3" />
         </button>
@@ -107,13 +107,13 @@ export function TaskRow({
           checked={checked}
           onToggle={complete}
           label={`Complete ${task.title}`}
-          className="mt-px"
         />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      {/* On one line, with the details at the end; below the title when there isn't room. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5">
         <span
           className={cn(
-            "text-13 leading-snug transition-colors duration-300",
+            "min-w-0 flex-[1_1_14rem] text-13 leading-snug transition-colors duration-300",
             checked
               ? "text-white/40 line-through decoration-white/30"
               : "text-white/85",

@@ -412,7 +412,11 @@ export function ContactsPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
           <IconButton
-            title="Sync now"
+            title={
+              lastSynced
+                ? `Sync now - last synced ${formatDistanceToNow(lastSynced, { addSuffix: true })}`
+                : "Sync now"
+            }
             aria-label="Sync now"
             onClick={syncNow}
             disabled={syncing}
@@ -433,14 +437,11 @@ export function ContactsPage() {
             </PrimaryButton>
           )}
         </div>
-        <p className="shrink-0 px-3.5 pb-2 text-11 text-white/35">
-          {error ??
-            (lastSynced
-              ? `${contacts.length} contacts - synced ${formatDistanceToNow(lastSynced, { addSuffix: true })}`
-              : sources.length
-                ? "Fetching your contacts…"
-                : "")}
-        </p>
+        {(error || (sources.length > 0 && !lastSynced)) && (
+          <p className="shrink-0 px-3.5 pb-2 text-11 text-white/45">
+            {error ?? "Fetching your contacts…"}
+          </p>
+        )}
 
         {knownTags.length > 0 && (
           <fieldset

@@ -42,7 +42,6 @@ import {
   ArrowLeftRight,
   CheckCheck,
   ChevronDown,
-  ListFilter,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -59,7 +58,7 @@ import {
 import { MonthSummary } from "@/components/transactions/month-summary";
 import {
   exportFileName,
-  TransactionExportMenu,
+  TransactionsMenu,
 } from "@/components/transactions/transaction-export";
 import {
   type TransactionHandlers,
@@ -717,7 +716,7 @@ function Transactions() {
     return <CategorizationPage onBack={() => setManagingRules(false)} />;
 
   return (
-    <div className="@container flex flex-col gap-4">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-4">
       <PageHeader
         title={
           searching
@@ -747,13 +746,10 @@ function Transactions() {
           />
         )}
         <HideAmountsButton />
-        <SoftButton onClick={() => setManagingRules(true)}>
-          <ListFilter />
-          Rules
-        </SoftButton>
-        <TransactionExportMenu
+        <TransactionsMenu
           query={filterQuery}
           fileName={exportFileName(filters, firstDayStr)}
+          onManageRules={() => setManagingRules(true)}
         />
         <ImportDialog />
       </PageHeader>

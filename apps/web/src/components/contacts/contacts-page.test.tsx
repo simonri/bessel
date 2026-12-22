@@ -346,7 +346,9 @@ describe("ContactsPage", () => {
     expect(screen.getByText("073-123 45 67")).toBeTruthy();
     expect(screen.getByText("A")).toBeTruthy();
     expect(screen.getByText("B")).toBeTruthy();
-    expect(screen.getByText(/2 contacts - synced/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sync now" }).title).toMatch(
+      /^Sync now - last synced .+ ago$/,
+    );
     expect(api.sync).toHaveBeenCalledTimes(1);
   });
 

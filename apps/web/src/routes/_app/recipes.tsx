@@ -38,7 +38,6 @@ import {
   emptyRecipeBody,
   RecipeEditor,
 } from "@/components/recipes/recipe-editor";
-import { RecipeGallery } from "@/components/recipes/recipe-gallery";
 import {
   IMPORT_FALLBACK_ERROR,
   RecipeImportDialog,
@@ -51,6 +50,7 @@ import {
   sortRecipes,
 } from "@/components/recipes/recipe-meta";
 import { RecipeReader } from "@/components/recipes/recipe-reader";
+import { RecipeStart } from "@/components/recipes/recipe-start";
 import {
   RECIPE_TYPE_META,
   RECIPE_TYPES,
@@ -553,11 +553,9 @@ function Recipes() {
 
       <section className="flex min-w-0 flex-1 flex-col">
         {!selected || !draft ? (
-          <RecipeGallery
+          <RecipeStart
             recipes={filtered}
             totalCount={recipes.length}
-            filtered={filtered.length !== recipes.length}
-            today={today}
             onOpen={openRecipe}
             onCreate={createRecipe}
             onImport={() => setImportOpen(true)}

@@ -113,7 +113,7 @@ function GoalCard({ score }: { score: GoalScore }) {
   const step = stepLine(score);
 
   return (
-    <div className={cn(CARD, "flex flex-col gap-3")}>
+    <div className={cn(CARD, "group flex flex-col gap-3")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 truncate text-14 font-medium text-white/90">
@@ -128,6 +128,7 @@ function GoalCard({ score }: { score: GoalScore }) {
         </div>
         <IconButton
           destructive
+          className="pointer-fine:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
           aria-label={`Remove ${goal.title}`}
           onClick={() => setConfirming(true)}
         >
@@ -344,7 +345,7 @@ export function GoalsPage() {
   ).length;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
       <PageHeader
         title="Goals"
         summary={
@@ -353,8 +354,8 @@ export function GoalsPage() {
               ? `${behind} of ${goals.length} not met so far this period`
               : "Every goal met so far this period"
             : isLoading
-              ? undefined
-              : "What you're working toward, measured from your own data"
+              ? null
+              : undefined
         }
       >
         <PrimaryButton size="sm" onClick={() => setAdding(true)}>

@@ -177,28 +177,6 @@ export function dayMoments(
   return moments.sort((a, b) => a.ts - b.ts);
 }
 
-/** Sleep that ended during the day: when you went to bed and woke up. */
-export function nightOf(lane: RibbonLane | undefined): {
-  bedTs: number;
-  wakeTs: number;
-} | null {
-  if (!lane || lane.blocks.length === 0) return null;
-  const longest = [...lane.blocks].sort(
-    (a, b) => b.endTs - b.startTs - (a.endTs - a.startTs),
-  )[0];
-  return { bedTs: longest.startTs, wakeTs: longest.endTs };
-}
-
-export function longestBlockSecs(lane: RibbonLane | undefined): number {
-  if (!lane) return 0;
-  return lane.blocks.reduce((m, b) => Math.max(m, b.endTs - b.startTs), 0);
-}
-
-export function uniquePlaces(lane: RibbonLane | undefined): string[] {
-  if (!lane) return [];
-  return [...new Set(lane.blocks.map((b) => b.name))];
-}
-
 /** "You slept 6h 30m, spent 5h 40m at the computer and visited 3 places." */
 export function daySentence(
   lanes: readonly RibbonLane[],

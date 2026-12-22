@@ -188,7 +188,7 @@ function HyperliquidAccount({ master }: { master: string }) {
 
       {failed && (
         <div className="flex flex-col items-center gap-1 rounded-2xl bg-white/[0.03] px-4 py-10 text-center ring-1 ring-white/[0.06]">
-          <p className="text-13 font-medium text-white/80">Hang tight 🌧</p>
+          <p className="text-13 font-medium text-white/80">Hang tight</p>
           <p className="max-w-sm text-12 leading-relaxed text-white/45">
             Hyperliquid didn't answer just now. Bessel keeps trying in the
             background, so this page fills in again on its own.

@@ -14,12 +14,9 @@ export function LifePage() {
   return (
     <Tabs
       defaultValue="timeline"
-      className="@container mx-auto flex w-full max-w-4xl flex-col gap-5"
+      className="@container mx-auto flex w-full max-w-6xl flex-col gap-5"
     >
-      <PageHeader
-        title="Life"
-        summary="What Claude knows: what happened and when, the people in your life, and you"
-      />
+      <PageHeader title="Life" />
       <TabsList>
         <TabsTrigger value="timeline">Timeline</TabsTrigger>
         <TabsTrigger value="people">People</TabsTrigger>

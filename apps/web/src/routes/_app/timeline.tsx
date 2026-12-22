@@ -25,7 +25,6 @@ import {
   placesLane,
 } from "@/components/timeline/day-summary";
 import { MomentsList } from "@/components/timeline/moments-list";
-import { SummaryCards } from "@/components/timeline/summary-cards";
 import { PageHeader, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import {
@@ -110,18 +109,14 @@ function TimelinePage() {
   }, [timeline, locationDay, nextLocationDay, startTs, endTs]);
 
   const nowTs = Math.floor(Date.now() / 1000);
-  const elapsedSecs = Math.max(0, Math.min(nowTs, endTs) - startTs);
-  const freeSecs = timeline
-    ? Math.max(0, elapsedSecs - timeline.tracked_secs)
-    : null;
   const moments = dayMoments(lanes, startTs, endTs, fmtDur);
   const sentence = daySentence(lanes, fmtDur);
   const isEmpty = lanes.every((l) => l.blocks.length === 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
-        title={isToday ? "Your day so far" : `How ${format(date, "EEEE")} went`}
+        title={isToday ? "Today" : format(date, "EEEE d MMMM")}
         summary={
           timeline
             ? (sentence ?? "Nothing recorded for this day yet.")
@@ -150,20 +145,13 @@ function TimelinePage() {
             </Select>
           )}
           <DayNav
-            label={isToday ? "Today" : format(date, "EEE d MMM")}
             onPrev={() => setDate(subDays(date, 1))}
             onNext={() => setDate(addDays(date, 1))}
             nextDisabled={isToday}
-            onToday={isToday ? undefined : () => setDate(today)}
+            onLatest={isToday ? undefined : () => setDate(today)}
           />
         </div>
       </PageHeader>
-
-      <SummaryCards
-        lanes={lanes}
-        freeSecs={isEmpty ? null : freeSecs}
-        isToday={isToday}
-      />
 
       <section className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
         {isLoading && !timeline ? (
@@ -177,7 +165,7 @@ function TimelinePage() {
           </div>
         ) : isEmpty ? (
           <div className="flex flex-col items-center gap-1 py-8 text-center">
-            <p className="text-13 font-medium text-white/80">A quiet day 🌙</p>
+            <p className="text-13 font-medium text-white/80">A quiet day</p>
             <p className="max-w-sm text-12 leading-relaxed text-white/45">
               Nothing was recorded here. Sleep comes from Apple Health, screen
               time from the activity monitor and places from your Google

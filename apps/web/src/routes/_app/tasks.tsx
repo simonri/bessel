@@ -37,13 +37,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Folder,
-  ListChecks,
-  Send,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ListChecks, Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -65,7 +59,6 @@ import { isDesktop } from "@/lib/environment";
 import { buildTaskPrompt, isRepeatingTask } from "@/lib/task-format";
 import { cn } from "@/lib/utils";
 import { BoardColumn } from "./-board-column";
-import { ProjectFilterButton } from "./-project-filter-button";
 import { DragCard } from "./-task-card";
 import { useProjectFilter } from "./-use-project-filter";
 
@@ -170,27 +163,6 @@ function Tasks() {
       setProjectFilter(null);
     }
   }, [projectFilter, projectsData, setProjectFilter]);
-
-  // Collapse the project pills into a dropdown once the widget is too narrow to
-  // fit them. The pills are always measured off-screen (invisible + absolute, so
-  // they don't affect layout) even while collapsed, so re-expanding the widget is
-  // detected too.
-  const projectFilterAreaRef = useRef<HTMLDivElement>(null);
-  const projectPillsMeasureRef = useRef<HTMLDivElement>(null);
-  const [projectFilterCollapsed, setProjectFilterCollapsed] = useState(false);
-
-  useEffect(() => {
-    const area = projectFilterAreaRef.current;
-    const measure = projectPillsMeasureRef.current;
-    if (!area || !measure) return;
-    const checkOverflow = () =>
-      setProjectFilterCollapsed(measure.scrollWidth > area.clientWidth);
-    const observer = new ResizeObserver(checkOverflow);
-    observer.observe(area);
-    observer.observe(measure);
-    checkOverflow();
-    return () => observer.disconnect();
-  }, [projects.length]);
 
   const { data, isLoading } = useQuery({
     ...listTasksOptions({
@@ -602,85 +574,33 @@ function Tasks() {
                 </button>
               ))}
             </div>
+            <span className="flex-1" />
             {projects.length > 0 && (
-              <div
-                ref={projectFilterAreaRef}
-                className="relative flex flex-1 min-w-0 items-center justify-end overflow-hidden pb-px"
+              <Select
+                value={projectFilter ?? ALL_PROJECTS_VALUE}
+                onValueChange={(value) => {
+                  setProjectFilter(value === ALL_PROJECTS_VALUE ? null : value);
+                  setPage(1);
+                }}
               >
-                <div
-                  ref={projectPillsMeasureRef}
-                  className="pointer-events-none invisible absolute right-0 flex items-center gap-1"
-                  aria-hidden="true"
+                <SelectTrigger
+                  size="xs"
+                  aria-label="Project"
+                  className="w-auto min-w-0 max-w-44 gap-1 border-0 bg-transparent font-medium text-white/60 shadow-none transition-colors hover:bg-white/[0.06] hover:text-white/80 dark:bg-transparent dark:hover:bg-white/[0.06]"
                 >
-                  <ProjectFilterButton
-                    active={projectFilter === null}
-                    onClick={() => {}}
-                  >
-                    All
-                  </ProjectFilterButton>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value={ALL_PROJECTS_VALUE}>
+                    All projects
+                  </SelectItem>
                   {projects.map((p) => (
-                    <ProjectFilterButton
-                      key={p.id}
-                      active={false}
-                      onClick={() => {}}
-                    >
+                    <SelectItem key={p.id} value={p.name}>
                       {p.name}
-                    </ProjectFilterButton>
+                    </SelectItem>
                   ))}
-                </div>
-                {projectFilterCollapsed ? (
-                  <Select
-                    value={projectFilter ?? ALL_PROJECTS_VALUE}
-                    onValueChange={(value) => {
-                      setProjectFilter(
-                        value === ALL_PROJECTS_VALUE ? null : value,
-                      );
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger
-                      size="xs"
-                      className="w-auto max-w-32 shrink-0 gap-1 border-0 bg-transparent font-medium text-white/60 shadow-none transition-colors hover:bg-white/[0.06] hover:text-white/80 dark:bg-transparent dark:hover:bg-white/[0.06]"
-                    >
-                      <Folder className="size-3" />
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={ALL_PROJECTS_VALUE}>All</SelectItem>
-                      {projects.map((p) => (
-                        <SelectItem key={p.id} value={p.name}>
-                          {p.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <ProjectFilterButton
-                      active={projectFilter === null}
-                      onClick={() => {
-                        setProjectFilter(null);
-                        setPage(1);
-                      }}
-                    >
-                      All
-                    </ProjectFilterButton>
-                    {projects.map((p) => (
-                      <ProjectFilterButton
-                        key={p.id}
-                        project={p.name}
-                        active={projectFilter === p.name}
-                        onClick={() => {
-                          setProjectFilter(p.name);
-                          setPage(1);
-                        }}
-                      >
-                        {p.name}
-                      </ProjectFilterButton>
-                    ))}
-                  </div>
-                )}
-              </div>
+                </SelectContent>
+              </Select>
             )}
             {canSelect && (
               <button

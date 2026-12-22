@@ -4,7 +4,6 @@ import {
   activityLane,
   dayMoments,
   daySentence,
-  nightOf,
   placesLane,
 } from "./day-summary";
 
@@ -160,15 +159,4 @@ describe("workouts", () => {
     ]);
     expect(daySentence(lanes, dur)).toBe("You worked out for 40m.");
   });
-});
-
-it("nightOf picks the longest sleep", () => {
-  const sleep = activityLane(
-    lane("sleep", [
-      [at(0), at(7)],
-      [at(15), at(15, 30)],
-    ]),
-  );
-  expect(nightOf(sleep)).toEqual({ bedTs: at(0), wakeTs: at(7) });
-  expect(nightOf(undefined)).toBeNull();
 });

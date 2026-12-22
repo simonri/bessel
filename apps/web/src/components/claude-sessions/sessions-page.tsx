@@ -257,7 +257,7 @@ export function SessionsPage() {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       {!available && (
         <Notice tone="warning" icon={<AlertTriangle />}>
           Couldn't run the claude CLI. Is Claude Code installed and on PATH?

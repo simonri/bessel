@@ -7,9 +7,15 @@ import {
 } from "@bessel/client";
 import { Textarea } from "@bessel/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { OptionSelect, PrimaryButton, SectionLabel } from "@/components/ui-kit";
+import {
+  OptionSelect,
+  PrimaryButton,
+  QuietButton,
+  SectionLabel,
+  SoftButton,
+} from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
@@ -124,24 +130,24 @@ function TypicalDayCard() {
   );
 }
 
-function PlanEditor() {
+function PlanEditor({
+  plan,
+  onDone,
+}: {
+  plan: GoalPlanSchemaInput;
+  onDone: () => void;
+}) {
   const queryClient = useQueryClient();
-  const { data } = useQuery(getGoalPlanOptions({ client }));
-  const [draft, setDraft] = useState<GoalPlanSchemaInput>({});
-  useEffect(() => {
-    if (data) setDraft(data);
-  }, [data]);
+  const [draft, setDraft] = useState<GoalPlanSchemaInput>(plan);
   const save = useMutation({
     ...saveGoalPlanMutation({ client }),
     onSuccess: (saved) => {
       queryClient.setQueryData(getGoalPlanQueryKey({ client }), saved);
       toast.success("Plan saved");
+      onDone();
     },
     onError: () => toast.error("Couldn't save the plan"),
   });
-  const changed = PLAN_FIELDS.some(
-    ({ key }) => (draft[key] ?? "") !== (data?.[key] ?? ""),
-  );
 
   return (
     <form
@@ -151,10 +157,6 @@ function PlanEditor() {
         save.mutate({ body: draft });
       }}
     >
-      <p className="text-12 text-white/45">
-        Your own words. Assistants read it to hold your days against it; they
-        never write it for you.
-      </p>
       {PLAN_FIELDS.map(({ key, label, prompt }) => (
         <label key={key} className="flex flex-col gap-1 text-12 text-white/55">
           {label}
@@ -168,24 +170,57 @@ function PlanEditor() {
           />
         </label>
       ))}
-      <PrimaryButton
-        type="submit"
-        size="sm"
-        className="self-end"
-        disabled={!changed || save.isPending}
-      >
-        Save plan
-      </PrimaryButton>
+      <div className="flex justify-end gap-2">
+        <QuietButton onClick={onDone}>Cancel</QuietButton>
+        <PrimaryButton type="submit" size="sm" disabled={save.isPending}>
+          Save plan
+        </PrimaryButton>
+      </div>
     </form>
   );
 }
 
+/** The plan to read, and the form only while it's being changed. */
 export function GoalPlanSection() {
+  const { data: plan } = useQuery(getGoalPlanOptions({ client }));
+  const [editing, setEditing] = useState(false);
+  const written = PLAN_FIELDS.filter(({ key }) =>
+    String(plan?.[key] ?? "").trim(),
+  );
   return (
     <section className="flex flex-col gap-2">
-      <SectionLabel>Plan</SectionLabel>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_20rem]">
-        <PlanEditor />
+      <SectionLabel
+        action={
+          plan &&
+          !editing && (
+            <SoftButton onClick={() => setEditing(true)}>
+              {written.length ? "Edit" : "Write your plan"}
+            </SoftButton>
+          )
+        }
+      >
+        Plan
+      </SectionLabel>
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1fr_20rem]">
+        {editing && plan ? (
+          <PlanEditor plan={plan} onDone={() => setEditing(false)} />
+        ) : written.length ? (
+          <dl className={cn(CARD, "flex flex-col gap-4")}>
+            {written.map(({ key, label }) => (
+              <div key={key}>
+                <dt className="text-12 text-white/45">{label}</dt>
+                <dd className="mt-0.5 max-w-prose whitespace-pre-wrap text-13 text-white/85">
+                  {plan?.[key]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-13 text-white/45">
+            What you want and refuse, in your own words. Claude reads it to hold
+            your days against it, and never writes it for you.
+          </p>
+        )}
         <TypicalDayCard />
       </div>
     </section>

@@ -32,10 +32,10 @@ describe("sleep summary", () => {
   });
 
   it("describes a night warmly, by how long it was", () => {
-    const cosy = "a cosy night ✨";
+    const cosy = "a cosy night";
     const solid = "a solid night";
     const bitShort = "a bit short - be gentle with yourself today";
-    const short = "a short night - maybe an early one tonight? 🌙";
+    const short = "a short night - maybe an early one tonight?";
     const hours = (h: number) => h * 3600;
 
     expect(nightMood(hours(7.5))).toBe(cosy);

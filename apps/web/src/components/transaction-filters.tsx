@@ -11,17 +11,9 @@ import {
 } from "@bessel/ui/components/popover";
 import { cn } from "@bessel/ui/lib/utils";
 // Note: date range filter removed — month navigation in transactions.tsx handles date scoping
-import {
-  ArrowLeftRight,
-  Briefcase,
-  CheckCheck,
-  ChevronDown,
-  Paperclip,
-  Search,
-  X,
-} from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { TextInput } from "@/components/ui-kit";
+import { OptionSelect, TextInput } from "@/components/ui-kit";
 import { apiDate } from "@/lib/local-day";
 
 export interface TransactionFilters {
@@ -276,100 +268,6 @@ function CategoryDropdown({
   );
 }
 
-// ─── Tag multi-select ────────────────────────────────────────────────────────
-
-function TagDropdown({
-  tags,
-  selected,
-  onToggle,
-  onClear,
-}: {
-  tags: string[];
-  selected: string[];
-  onToggle: (tag: string) => void;
-  onClear: () => void;
-}) {
-  if (tags.length === 0 && selected.length === 0) return null;
-  const label =
-    selected.length === 0
-      ? "Tag"
-      : selected.length === 1
-        ? selected[0]
-        : `${selected.length} tags`;
-  const options = [...selected.filter((t) => !tags.includes(t)), ...tags];
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            CHIP_CLASS,
-            selected.length > 0 ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS,
-          )}
-        >
-          <span className="max-w-32 truncate">{label}</span>
-          {selected.length > 0 ? (
-            <span
-              onClick={(e) => {
-                e.stopPropagation();
-                onClear();
-              }}
-              className="-mr-1 rounded p-0.5 text-white/45 transition-colors duration-150 hover:bg-white/10 hover:text-white/90"
-            >
-              <X className="size-3" />
-            </span>
-          ) : (
-            <ChevronDown className="size-3" />
-          )}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="max-h-72 w-56 overflow-y-auto p-1.5"
-      >
-        {options.map((tag) => (
-          <label key={tag} className={OPTION_CLASS}>
-            <Checkbox
-              checked={selected.includes(tag)}
-              onCheckedChange={() => onToggle(tag)}
-            />
-            <span className="truncate">{tag}</span>
-          </label>
-        ))}
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-// ─── Review toggle ───────────────────────────────────────────────────────────
-
-function ReviewToggle({
-  value,
-  count,
-  onChange,
-}: {
-  value: boolean | undefined;
-  count: number | undefined;
-  onChange: (v: boolean | undefined) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(value ? undefined : true)}
-      title="New imports you haven't looked over yet"
-      className={cn(
-        CHIP_CLASS,
-        "px-2.5",
-        value ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS,
-      )}
-    >
-      <CheckCheck className={cn("size-3.5", value && "text-primary-300")} />
-      To review
-      {!!count && <span className="tabular-nums text-white/45">{count}</span>}
-    </button>
-  );
-}
-
 // ─── Direction toggle ────────────────────────────────────────────────────────
 
 function DirectionToggle({
@@ -406,91 +304,130 @@ function DirectionToggle({
   );
 }
 
-// ─── Business toggle ─────────────────────────────────────────────────────────
+// ─── Everything narrower ─────────────────────────────────────────────────────
 
-function BusinessToggle({
-  value,
+const TRANSFER_OPTIONS: {
+  label: string;
+  value: "shown" | "hide" | "only";
+}[] = [
+  { label: "Shown", value: "shown" },
+  { label: "Hidden", value: "hide" },
+  { label: "Only these", value: "only" },
+];
+
+function MoreFilters({
+  filters,
+  tags,
+  toReviewCount,
   onChange,
 }: {
-  value: boolean | undefined;
-  onChange: (v: boolean | undefined) => void;
+  filters: TransactionFilters;
+  tags: string[];
+  toReviewCount?: number;
+  onChange: (change: Partial<TransactionFilters>) => void;
 }) {
+  const picked = filters.tag ?? [];
+  const active = [
+    filters.to_review,
+    filters.is_business,
+    filters.missing_documents,
+    filters.transfers,
+    picked.length > 0,
+  ].filter(Boolean).length;
+  const toggles = [
+    {
+      label: "To review",
+      detail: toReviewCount || null,
+      checked: filters.to_review,
+      set: (on: true | undefined) => onChange({ to_review: on }),
+    },
+    {
+      label: "Company only",
+      detail: null,
+      checked: filters.is_business,
+      set: (on: true | undefined) => onChange({ is_business: on }),
+    },
+    {
+      label: "No receipt yet",
+      detail: null,
+      checked: filters.missing_documents,
+      set: (on: true | undefined) => onChange({ missing_documents: on }),
+    },
+  ];
+  // A picked tag stays listed even if nothing carries it any more.
+  const tagOptions = [...picked.filter((t) => !tags.includes(t)), ...tags];
   return (
-    <button
-      type="button"
-      onClick={() => onChange(value === true ? undefined : true)}
-      title="Only your company's expenses"
-      className={cn(
-        CHIP_CLASS,
-        "px-2.5",
-        value === true ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS,
-      )}
-    >
-      <Briefcase
-        className={cn("size-3.5", value === true && "text-primary-300")}
-      />
-      Company
-    </button>
-  );
-}
-
-function MissingDocumentsToggle({
-  value,
-  onChange,
-}: {
-  value: boolean | undefined;
-  onChange: (v: boolean | undefined) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(value ? undefined : true)}
-      title="Purchases with no invoice or receipt yet"
-      className={cn(
-        CHIP_CLASS,
-        "px-2.5",
-        value ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS,
-      )}
-    >
-      <Paperclip className={cn("size-3.5", value && "text-primary-300")} />
-      No receipt
-    </button>
-  );
-}
-
-// ─── Transfers toggle ────────────────────────────────────────────────────────
-
-const TRANSFER_STEPS: Record<string, TransactionFilters["transfers"]> = {
-  shown: "hide",
-  hide: "only",
-  only: undefined,
-};
-
-function TransfersToggle({
-  value,
-  onChange,
-}: {
-  value: TransactionFilters["transfers"];
-  onChange: (v: TransactionFilters["transfers"]) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(TRANSFER_STEPS[value ?? "shown"])}
-      title="Moves between your own accounts"
-      className={cn(
-        CHIP_CLASS,
-        "px-2.5",
-        value ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS,
-      )}
-    >
-      <ArrowLeftRight className={cn("size-3.5", value && "text-primary-300")} />
-      {value === "hide"
-        ? "Transfers hidden"
-        : value === "only"
-          ? "Only transfers"
-          : "Transfers"}
-    </button>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className={cn(
+            CHIP_CLASS,
+            active > 0 ? CHIP_ACTIVE_CLASS : CHIP_IDLE_CLASS,
+          )}
+        >
+          More filters
+          {active > 0 ? (
+            <span className="tabular-nums text-primary-300">{active}</span>
+          ) : (
+            <ChevronDown className="size-3" />
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="max-h-96 w-64 overflow-y-auto p-1.5"
+      >
+        {toggles.map(({ label, detail, checked, set }) => (
+          <label key={label} className={OPTION_CLASS}>
+            <Checkbox
+              checked={checked === true}
+              onCheckedChange={(on) => set(on === true ? true : undefined)}
+            />
+            <span className="flex-1">{label}</span>
+            {detail && (
+              <span className="text-12 tabular-nums text-white/45">
+                {detail}
+              </span>
+            )}
+          </label>
+        ))}
+        <div className="flex items-center gap-2.5 px-2 py-1.5 text-13 text-white/80">
+          <span className="flex-1">Own transfers</span>
+          <OptionSelect
+            aria-label="Own transfers"
+            size="sm"
+            className="w-auto"
+            value={filters.transfers ?? "shown"}
+            onChange={(value) =>
+              onChange({ transfers: value === "shown" ? undefined : value })
+            }
+            options={TRANSFER_OPTIONS}
+          />
+        </div>
+        {tagOptions.length > 0 && (
+          <fieldset>
+            <legend className="px-2 pt-2.5 pb-1 type-section text-white/40">
+              Tags
+            </legend>
+            {tagOptions.map((tag) => (
+              <label key={tag} className={OPTION_CLASS}>
+                <Checkbox
+                  checked={picked.includes(tag)}
+                  onCheckedChange={() => {
+                    const next = picked.includes(tag)
+                      ? picked.filter((t) => t !== tag)
+                      : [...picked, tag];
+                    onChange({ tag: next.length ? next : undefined });
+                  }}
+                />
+                <span className="truncate">{tag}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -545,7 +482,7 @@ export function TransactionFiltersBar({
   const active = hasActiveFilters(filters);
 
   const toggleArrayFilter = (
-    key: "bank_account_id" | "category_id" | "tag",
+    key: "bank_account_id" | "category_id",
     id: string,
   ) => {
     const current = filters[key] ?? [];
@@ -605,39 +542,16 @@ export function TransactionFiltersBar({
           }
         />
 
-        <ReviewToggle
-          value={filters.to_review}
-          count={toReviewCount}
-          onChange={(v) => onFiltersChange({ ...filters, to_review: v })}
-        />
-
-        <TagDropdown
-          tags={tags}
-          selected={filters.tag ?? []}
-          onToggle={(tag) => toggleArrayFilter("tag", tag)}
-          onClear={() => onFiltersChange({ ...filters, tag: undefined })}
-        />
-
         <DirectionToggle
           value={filters.direction}
           onChange={(d) => onFiltersChange({ ...filters, direction: d })}
         />
 
-        <BusinessToggle
-          value={filters.is_business}
-          onChange={(v) => onFiltersChange({ ...filters, is_business: v })}
-        />
-
-        <MissingDocumentsToggle
-          value={filters.missing_documents}
-          onChange={(v) =>
-            onFiltersChange({ ...filters, missing_documents: v })
-          }
-        />
-
-        <TransfersToggle
-          value={filters.transfers}
-          onChange={(v) => onFiltersChange({ ...filters, transfers: v })}
+        <MoreFilters
+          filters={filters}
+          tags={tags}
+          toReviewCount={toReviewCount}
+          onChange={(change) => onFiltersChange({ ...filters, ...change })}
         />
 
         {active && (

@@ -1,10 +1,4 @@
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@bessel/ui/components/dropdown-menu";
-import {
   closestCenter,
   DndContext,
   type DragEndEvent,
@@ -19,21 +13,15 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRight, MoreHorizontal } from "lucide-react";
-import {
-  Fragment,
-  memo,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { ChevronRight } from "lucide-react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ProjectSessions } from "@/components/canvas/project-sessions";
 import {
-  groupSubpages,
-  MORE_PAGES,
-  movePage,
+  moveEntry,
+  type NavEntry,
+  navEntries,
   orderPrimaryPages,
+  PAGE_GROUPS,
   PAGE_REGISTRY,
   type PageKey,
 } from "@/components/pages";
@@ -144,137 +132,89 @@ function SidebarResizeHandle({
   );
 }
 
-function PageIcon({ page, isActive }: { page: PageKey; isActive: boolean }) {
-  const Icon = PAGE_REGISTRY[page].icon;
-  return (
-    <Icon
-      className={cn(
-        "size-3.5 shrink-0",
-        isActive ? "text-white/70" : "text-white/35",
-      )}
-    />
-  );
-}
-
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-// Draggable to reorder. dnd-kit swallows the click that ends a drag, so a
-// drop doesn't also navigate to the dragged page.
-function SortablePageItem({
-  page,
-  isActive,
-  onSelectPage,
-}: {
-  page: PageKey;
-  isActive: boolean;
-  onSelectPage: (page: PageKey) => void;
-}) {
-  const { listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: page });
-  return (
-    <button
-      ref={setNodeRef}
-      type="button"
-      onClick={() => onSelectPage(page)}
-      aria-current={isActive ? "page" : undefined}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(
-        NAV_ITEM,
-        isActive ? NAV_ACTIVE : NAV_IDLE,
-        isDragging && "relative z-10 bg-white/10 text-white/85 shadow-lg",
-      )}
-      // Pointer-only reordering: dnd-kit's ARIA attributes would turn the
-      // button into a "sortable" and steal Enter/Space from navigation.
-      {...listeners}
-    >
-      <PageIcon page={page} isActive={isActive} />
-      <span className="truncate">{PAGE_REGISTRY[page].title}</span>
-    </button>
-  );
+/** The page last open in each group, so its row takes you back there. */
+const LAST_IN_GROUP_KEY = "bessel:lastInGroup";
+
+function readLastInGroup(): Record<string, string> {
+  try {
+    return JSON.parse(userStorage.getItem(LAST_IN_GROUP_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
 }
 
-// Under its parent and moved with it: not draggable on its own.
-function SubpageItem({
-  page,
-  isActive,
-  onSelectPage,
-}: {
-  page: PageKey;
-  isActive: boolean;
-  onSelectPage: (page: PageKey) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onSelectPage(page)}
-      aria-current={isActive ? "page" : undefined}
-      className={cn(NAV_ITEM, "pl-7", isActive ? NAV_ACTIVE : NAV_IDLE)}
-    >
-      <PageIcon page={page} isActive={isActive} />
-      <span className="truncate">{PAGE_REGISTRY[page].title}</span>
-    </button>
-  );
-}
-
-// Secondary pages behind one item. While one of them is open the item takes
-// on that page's icon and title, so the sidebar always shows where you are.
-function MorePagesMenu({
+// Draggable to reorder, a group with everything in it. dnd-kit swallows the
+// click that ends a drag, so a drop doesn't also navigate.
+function NavRow({
+  entry,
   activePage,
   onSelectPage,
 }: {
+  entry: NavEntry;
   activePage: PageKey | null;
   onSelectPage: (page: PageKey) => void;
 }) {
-  const current = MORE_PAGES.find((key) => key === activePage);
+  const { listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: entry.id });
+  const { group, pages } = entry;
+  const { title, icon: Icon } = group ?? PAGE_REGISTRY[pages[0]];
+  const within = activePage !== null && pages.includes(activePage);
+  const open = () => {
+    const last = group && readLastInGroup()[group.key];
+    onSelectPage(pages.find((page) => page === last) ?? pages[0]);
+  };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          aria-current={current ? "page" : undefined}
-          className={cn(NAV_ITEM, current ? NAV_ACTIVE : NAV_IDLE)}
-        >
-          {current ? (
-            <PageIcon page={current} isActive />
-          ) : (
-            <MoreHorizontal className="size-3.5 shrink-0 text-white/35" />
-          )}
-          <span className="min-w-0 flex-1 truncate">
-            {current ? PAGE_REGISTRY[current].title : "More"}
-          </span>
-          <ChevronRight className="size-3 shrink-0 text-white/30" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side="right"
-        align="start"
-        sideOffset={8}
-        className="min-w-40 text-white/80"
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("flex flex-col gap-0.5", isDragging && "relative z-10")}
+    >
+      <button
+        type="button"
+        onClick={within ? undefined : open}
+        aria-current={within && !group ? "page" : undefined}
+        aria-expanded={group ? within : undefined}
+        className={cn(
+          NAV_ITEM,
+          within && !group ? NAV_ACTIVE : within ? "text-white/85" : NAV_IDLE,
+          isDragging && "bg-white/10 text-white/85 shadow-lg",
+        )}
+        // Pointer-only reordering: dnd-kit's ARIA attributes would turn the
+        // button into a "sortable" and steal Enter/Space from navigation.
+        {...listeners}
       >
-        {MORE_PAGES.map((key) => {
-          const { title, icon: Icon } = PAGE_REGISTRY[key];
-          const isActive = key === activePage;
-          return (
-            <DropdownMenuItem
-              key={key}
-              onSelect={() => onSelectPage(key)}
-              className={cn(
-                "focus:bg-white/10 focus:text-white/90",
-                isActive ? "text-white/90" : "text-white/70",
-              )}
-            >
-              <Icon
-                className={cn(
-                  "size-3.5",
-                  isActive ? "text-white/80" : "text-white/40",
-                )}
-              />
-              {title}
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <Icon
+          className={cn(
+            "size-3.5 shrink-0",
+            within ? "text-white/70" : "text-white/35",
+          )}
+        />
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        {group && !within && (
+          <ChevronRight className="size-3 shrink-0 text-white/25" />
+        )}
+      </button>
+      {group &&
+        within &&
+        !isDragging &&
+        pages.map((page) => (
+          <button
+            key={page}
+            type="button"
+            onClick={() => onSelectPage(page)}
+            aria-current={page === activePage ? "page" : undefined}
+            className={cn(
+              NAV_ITEM,
+              "pl-7.5",
+              page === activePage ? NAV_ACTIVE : NAV_IDLE,
+            )}
+          >
+            <span className="truncate">{PAGE_REGISTRY[page].title}</span>
+          </button>
+        ))}
+    </div>
   );
 }
 
@@ -296,9 +236,19 @@ export const AppSidebar = memo(function AppSidebar({
   const openCanvas = useCallback(() => onSelectPage("canvas"), [onSelectPage]);
   const { settings, update } = useSettings();
   const { isVisible } = usePageVisibility();
-  const groups = groupSubpages(
+  const entries = navEntries(
     orderPrimaryPages(settings.navOrder).filter(isVisible),
   );
+  useEffect(() => {
+    const group = PAGE_GROUPS.find(
+      (g) => activePage !== null && g.pages.includes(activePage),
+    );
+    if (!group || !activePage) return;
+    userStorage.setItem(
+      LAST_IN_GROUP_KEY,
+      JSON.stringify({ ...readLastInGroup(), [group.key]: activePage }),
+    );
+  }, [activePage]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
@@ -306,10 +256,10 @@ export const AppSidebar = memo(function AppSidebar({
   const reorder = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     update({
-      navOrder: movePage(
+      navOrder: moveEntry(
         settings.navOrder,
-        active.id as PageKey,
-        over.id as PageKey,
+        String(active.id),
+        String(over.id),
       ),
     });
   };
@@ -348,34 +298,19 @@ export const AppSidebar = memo(function AppSidebar({
               onDragEnd={reorder}
             >
               <SortableContext
-                items={groups.map((g) => g.page)}
+                items={entries.map((entry) => entry.id)}
                 strategy={verticalListSortingStrategy}
               >
-                {groups.map(({ page, subpages }) => (
-                  <Fragment key={page}>
-                    <SortablePageItem
-                      page={page}
-                      isActive={page === activePage}
-                      onSelectPage={onSelectPage}
-                    />
-                    {subpages.map((sub) => (
-                      <SubpageItem
-                        key={sub}
-                        page={sub}
-                        isActive={sub === activePage}
-                        onSelectPage={onSelectPage}
-                      />
-                    ))}
-                  </Fragment>
+                {entries.map((entry) => (
+                  <NavRow
+                    key={entry.id}
+                    entry={entry}
+                    activePage={activePage}
+                    onSelectPage={onSelectPage}
+                  />
                 ))}
               </SortableContext>
             </DndContext>
-            {MORE_PAGES.length > 0 && (
-              <MorePagesMenu
-                activePage={activePage}
-                onSelectPage={onSelectPage}
-              />
-            )}
           </div>
         </nav>
 

@@ -195,7 +195,7 @@ export function pnlHeadline(pnl: number | null, range: Range): string {
   if (pnl === null) return "Catching up with Hyperliquid…";
   if (Math.abs(pnl) < 0.005) return `Flat ${when}`;
   return pnl > 0
-    ? `You're up ${formatUsd(pnl)} ${when} ✨`
+    ? `You're up ${formatUsd(pnl)} ${when}`
     : `You're down ${formatUsd(-pnl)} ${when}`;
 }
 

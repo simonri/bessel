@@ -1,5 +1,14 @@
 import { arrayMove } from "@dnd-kit/sortable";
-import { BookHeart, Bot, CheckSquare, LayoutGrid, Sun } from "lucide-react";
+import {
+  BookHeart,
+  Bot,
+  CalendarClock,
+  CheckSquare,
+  LayoutGrid,
+  Map as MapIcon,
+  Sun,
+  Wallet,
+} from "lucide-react";
 import { lazy } from "react";
 import { MODULE_REGISTRY } from "@/components/canvas/module-registry";
 import type { ModuleKey } from "@/components/canvas/window-manager";
@@ -113,25 +122,25 @@ export const OPEN_PAGE_EVENT = "bessel:open-page";
 export const PRIMARY_PAGES: PageKey[] = [
   "today",
   "canvas",
-  "travel",
   "calendar",
-  "contacts",
   "tasks",
+  "contacts",
   "goals",
   "life",
-  "time",
-  "timeline",
-  "googleTimeline",
-  "activity",
+  "accounts",
   "transactions",
   "recurring",
-  "accounts",
   "investments",
   "hyperliquid",
+  "timeline",
+  "time",
+  "activity",
+  "googleTimeline",
   "sleep",
-  "recipes",
+  "travel",
   "climate",
-  ...(isDesktop ? (["obsidian"] as PageKey[]) : []),
+  "recipes",
+  ...(isDesktop ? (["obsidian", "sessions"] as PageKey[]) : []),
 ];
 
 const OPTIONAL_PAGE_KEYS = [
@@ -157,40 +166,74 @@ export function isOptionalPage(page: PageKey): page is OptionalPage {
   return (OPTIONAL_PAGES as readonly PageKey[]).includes(page);
 }
 
-/** Tucked behind the sidebar's "More" menu. */
-export const MORE_PAGES: PageKey[] = [
-  ...(isDesktop ? (["sessions"] as PageKey[]) : []),
+const ALL_PAGES = new Set<string>(PRIMARY_PAGES);
+
+export interface PageGroup {
+  key: string;
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  pages: readonly PageKey[];
+}
+
+/** Pages that belong together share one sidebar row, which unfolds while you're in it. */
+export const PAGE_GROUPS: readonly PageGroup[] = [
+  {
+    key: "money",
+    title: "Money",
+    icon: Wallet,
+    pages: [
+      "accounts",
+      "transactions",
+      "recurring",
+      "investments",
+      "hyperliquid",
+    ],
+  },
+  {
+    key: "activity",
+    title: "Activity",
+    icon: CalendarClock,
+    pages: ["timeline", "time", "activity", "googleTimeline", "sleep"],
+  },
+  {
+    key: "places",
+    title: "Places",
+    icon: MapIcon,
+    pages: ["travel", "climate"],
+  },
 ];
 
-const ALL_PAGES = new Set<string>([...PRIMARY_PAGES, ...MORE_PAGES]);
+/** One sidebar row: a page, or a group with the pages it holds. */
+export interface NavEntry {
+  id: string;
+  group: PageGroup | null;
+  pages: PageKey[];
+}
+
+/** Rows in order. A group sits where its first page is; one page alone needs no group. */
+export function navEntries(pages: readonly PageKey[]): NavEntry[] {
+  const shown = new Set(pages);
+  const placed = new Set<string>();
+  return pages.flatMap((page) => {
+    const group = PAGE_GROUPS.find((g) => g.pages.includes(page));
+    if (!group) return [{ id: page, group: null, pages: [page] }];
+    if (placed.has(group.key)) return [];
+    placed.add(group.key);
+    const inGroup = group.pages.filter((p) => shown.has(p));
+    return [
+      {
+        id: group.key,
+        group: inGroup.length > 1 ? group : null,
+        pages: inGroup,
+      },
+    ];
+  });
+}
 
 /**
  * PRIMARY_PAGES in the user's saved order. Pages the order doesn't mention
  * (added since it was saved, or desktop-only) keep their default slot.
  */
-/** Pages the sidebar shows indented under the page they belong to. */
-export const SUBPAGES: Partial<Record<PageKey, readonly PageKey[]>> = {
-  timeline: ["activity", "googleTimeline"],
-  transactions: ["recurring"],
-};
-
-/**
- * Sidebar entries in order, each with the subpages it carries. A subpage that
- * isn't shown stays out; one whose parent isn't shown stands on its own.
- */
-export function groupSubpages(
-  pages: readonly PageKey[],
-): { page: PageKey; subpages: PageKey[] }[] {
-  const shown = new Set(pages);
-  const carried = new Set(pages.flatMap((page) => SUBPAGES[page] ?? []));
-  return pages
-    .filter((page) => !carried.has(page))
-    .map((page) => ({
-      page,
-      subpages: (SUBPAGES[page] ?? []).filter((sub) => shown.has(sub)),
-    }));
-}
-
 export function orderPrimaryPages(order: readonly string[]): PageKey[] {
   const rank = new Map(
     order
@@ -207,16 +250,17 @@ export function orderPrimaryPages(order: readonly string[]): PageKey[] {
 }
 
 /**
- * The saved order after dragging `page` onto `over`. Moves within every
- * primary page, hidden ones included, so a page hidden now keeps its place.
+ * The saved order after dragging the row `id` onto `over`. Moves within every
+ * page, hidden ones included, so a page hidden now keeps its place.
  */
-export function movePage(
+export function moveEntry(
   order: readonly string[],
-  page: PageKey,
-  over: PageKey,
+  id: string,
+  over: string,
 ): PageKey[] {
-  const pages = orderPrimaryPages(order);
-  return arrayMove(pages, pages.indexOf(page), pages.indexOf(over));
+  const entries = navEntries(orderPrimaryPages(order));
+  const at = (key: string) => entries.findIndex((entry) => entry.id === key);
+  return arrayMove(entries, at(id), at(over)).flatMap((entry) => entry.pages);
 }
 
 export function isPageKey(value: unknown): value is PageKey {

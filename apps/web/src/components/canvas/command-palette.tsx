@@ -20,12 +20,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  MORE_PAGES,
-  PAGE_REGISTRY,
-  type PageKey,
-  PRIMARY_PAGES,
-} from "@/components/pages";
+import { PAGE_REGISTRY, type PageKey, PRIMARY_PAGES } from "@/components/pages";
 import { dueDay } from "@/components/tasks/task-properties";
 import { useProjects } from "@/hooks/use-projects";
 import { useSettings } from "@/hooks/use-settings";
@@ -84,7 +79,7 @@ function useItems(onClose: () => void, onNavigate: (page: PageKey) => void) {
     );
     const items: PaletteItem[] = [];
 
-    for (const key of [...PRIMARY_PAGES, ...MORE_PAGES]) {
+    for (const key of PRIMARY_PAGES) {
       const page = PAGE_REGISTRY[key];
       items.push({
         id: `page-${key}`,

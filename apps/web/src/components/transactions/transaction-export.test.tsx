@@ -22,7 +22,7 @@ vi.mock("@bessel/client", async (importOriginal) => ({
   exportTransactionsWithReceipts: api.zip,
 }));
 
-const { TransactionExportMenu, exportFileName } = await import(
+const { TransactionsMenu, exportFileName } = await import(
   "./transaction-export"
 );
 
@@ -69,7 +69,7 @@ describe("exportFileName", () => {
   });
 });
 
-describe("TransactionExportMenu", () => {
+describe("TransactionsMenu", () => {
   const saved: { href: string; download: string }[] = [];
 
   beforeEach(() => {
@@ -92,11 +92,13 @@ describe("TransactionExportMenu", () => {
 
   const query = transactionFilterQuery({ is_business: true }, october);
 
+  const onManageRules = vi.fn();
   const pick = async (name: RegExp) => {
     render(
-      <TransactionExportMenu
+      <TransactionsMenu
         query={query}
         fileName="company-transactions-2026-10"
+        onManageRules={onManageRules}
       />,
     );
     fireEvent.pointerDown(screen.getByRole("button", { name: /Export/ }), {
@@ -109,7 +111,7 @@ describe("TransactionExportMenu", () => {
   it("downloads the CSV of what's listed through the signed-in client", async () => {
     api.csv.mockResolvedValue({ data: new Blob(["﻿Date"]) });
 
-    await pick(/Spreadsheet/);
+    await pick(/spreadsheet/);
 
     await waitFor(() =>
       expect(saved).toEqual([
@@ -123,10 +125,16 @@ describe("TransactionExportMenu", () => {
     expect(api.zip).not.toHaveBeenCalled();
   });
 
+  it("opens the rules", async () => {
+    await pick(/Rules/);
+    expect(onManageRules).toHaveBeenCalledOnce();
+    expect(api.csv).not.toHaveBeenCalled();
+  });
+
   it("downloads the zip with receipts when asked for it", async () => {
     api.zip.mockResolvedValue({ data: new Blob(["PK"]) });
 
-    await pick(/With receipts/);
+    await pick(/with receipts/);
 
     await waitFor(() =>
       expect(saved).toEqual([
@@ -145,7 +153,7 @@ describe("TransactionExportMenu", () => {
   it("says so when the export fails, and saves nothing", async () => {
     api.csv.mockResolvedValue({ data: undefined, error: { detail: "No" } });
 
-    await pick(/Spreadsheet/);
+    await pick(/spreadsheet/);
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(

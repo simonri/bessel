@@ -1,57 +1,36 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { QuietButton } from "@/components/ui-kit";
-import { cn } from "@/lib/utils";
+import { IconButton, SoftButton } from "@/components/ui-kit";
 
-const ARROW =
-  "flex size-7 items-center justify-center rounded-full text-white/50 transition-[background-color,color,transform] duration-150 hover:bg-white/[0.08] hover:text-white/90 active:scale-90 disabled:pointer-events-none disabled:opacity-30";
-
-/** ‹ Today › as one soft pill; "Back to today" appears when you've wandered. */
+/** Steps between days; the page's title says which one it is. */
 export function DayNav({
-  label,
   onPrev,
   onNext,
+  prevDisabled,
   nextDisabled,
-  onToday,
+  onLatest,
+  latestLabel = "Today",
 }: {
-  label: string;
   onPrev: () => void;
   onNext: () => void;
+  prevDisabled?: boolean;
   nextDisabled: boolean;
-  onToday?: () => void;
+  /** Absent when the latest day is the one shown. */
+  onLatest?: () => void;
+  latestLabel?: string;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      {onToday && (
-        <QuietButton size="default" onClick={onToday}>
-          Back to today
-        </QuietButton>
+    <div className="flex items-center gap-1">
+      {onLatest && (
+        <SoftButton onClick={onLatest} className="mr-1">
+          {latestLabel}
+        </SoftButton>
       )}
-      <div className="flex h-8 items-center gap-1 rounded-full bg-white/[0.04] px-0.5 ring-1 ring-white/[0.06]">
-        <button
-          type="button"
-          aria-label="Previous day"
-          onClick={onPrev}
-          className={ARROW}
-        >
-          <ChevronLeft className="size-4" />
-        </button>
-        <span
-          className={cn(
-            "min-w-28 text-center text-12 font-medium tabular-nums text-white/85",
-          )}
-        >
-          {label}
-        </span>
-        <button
-          type="button"
-          aria-label="Next day"
-          onClick={onNext}
-          disabled={nextDisabled}
-          className={ARROW}
-        >
-          <ChevronRight className="size-4" />
-        </button>
-      </div>
+      <IconButton title="Previous day" onClick={onPrev} disabled={prevDisabled}>
+        <ChevronLeft />
+      </IconButton>
+      <IconButton title="Next day" onClick={onNext} disabled={nextDisabled}>
+        <ChevronRight />
+      </IconButton>
     </div>
   );
 }
