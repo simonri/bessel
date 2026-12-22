@@ -8,7 +8,7 @@ from api.models.base import RecordModel
 
 
 class WhatsAppMessage(RecordModel):
-  """A message the reader on the user's computer passed on. Removed for good two weeks after it came in."""
+  """A message the reader on the user's computer passed on. Kept until the user deletes it."""
 
   __tablename__ = "whatsapp_messages"
 

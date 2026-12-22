@@ -495,7 +495,7 @@ export function IntegrationsPage({
               />
             ),
             name: "WhatsApp",
-            detail: `${whatsapp.messages} messages, each kept ${whatsapp.kept_for_days} days`,
+            detail: `${whatsapp.messages} messages, encrypted`,
             brings: "Messages, for Claude to read",
             status: readerStatus(whatsapp.last_heard_at),
             menu: (

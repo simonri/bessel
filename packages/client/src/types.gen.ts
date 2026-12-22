@@ -10254,13 +10254,9 @@ export type WhatsAppStatus = {
   /**
    * Messages
    *
-   * How many messages are kept right now.
+   * How many messages are kept.
    */
   messages: number;
-  /**
-   * Kept For Days
-   */
-  kept_for_days: number;
 };
 
 /**

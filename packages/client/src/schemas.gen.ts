@@ -16814,15 +16814,11 @@ export const WhatsAppStatusSchema = {
     messages: {
       type: "integer",
       title: "Messages",
-      description: "How many messages are kept right now.",
-    },
-    kept_for_days: {
-      type: "integer",
-      title: "Kept For Days",
+      description: "How many messages are kept.",
     },
   },
   type: "object",
-  required: ["last_heard_at", "messages", "kept_for_days"],
+  required: ["last_heard_at", "messages"],
   title: "WhatsAppStatus",
 } as const;
 

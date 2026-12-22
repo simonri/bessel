@@ -3,12 +3,12 @@ from typing import Any
 
 import pytest
 from api.common.utils import utc_now
+from api.models.user import User
 from api.models.whatsapp_message import WhatsAppMessage
 from api.postgres import AsyncSession
 from api.tests.fixtures.mcp import ConnectFixture, mcp_call
-from api.whatsapp.repository import WhatsAppRepository
-from api.whatsapp.service import KEPT_FOR
 from httpx import AsyncClient
+from pytest_mock import MockerFixture
 from sqlalchemy import select, update
 
 
@@ -60,28 +60,73 @@ class TestWhatsApp:
     assert "secret" not in (await session.execute(select(WhatsAppMessage.encrypted_text))).scalar_one()
 
   @pytest.mark.asyncio
-  async def test_messages_go_two_weeks_after_they_came_in(
-    self, connect: ConnectFixture, client: AsyncClient, session: AsyncSession, ingest_headers: dict[str, str]
-  ) -> None:
-    await send(client, ingest_headers, message("old", "Old"), message("new", "New"))
-    came_in = utc_now() - KEPT_FOR - timedelta(minutes=1)
-    await session.execute(update(WhatsAppMessage).where(WhatsAppMessage.message_id == "old").values(created_at=came_in))
-    await send(client, ingest_headers, message("old", "Old, edited"))
-    assert await texts(connect) == ["New"]
-    assert await WhatsAppRepository.from_session(session).remove_older_than(utc_now() - KEPT_FOR) == 1
-    assert (await client.get("/v1/whatsapp")).json()["messages"] == 1
+  async def test_a_long_chat_starts_at_its_end_and_goes_back(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    await send(client, ingest_headers, *(message(str(n), str(n), sent_at=f"2026-12-01T10:{n // 60:02}:{n % 60:02}Z") for n in range(201)))
+    latest = await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"})
+    assert ([m["text"] for m in latest["messages"]], latest["next_offset"]) == ([str(n) for n in range(1, 201)], 200)
+    earlier = await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna", "offset": 200})
+    assert ([m["text"] for m in earlier["messages"]], earlier["next_offset"]) == (["0"], None)
 
   @pytest.mark.asyncio
-  async def test_a_long_chat_comes_in_parts(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
-    await send(client, ingest_headers, *(message(str(n), str(n), sent_at=f"2026-12-01T10:{n // 60:02}:{n % 60:02}Z") for n in range(201)))
-    first = await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"})
-    assert (len(first["messages"]), first["next_offset"]) == (200, 200)
-    rest = await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna", "offset": 200})
-    assert ([m["text"] for m in rest["messages"]], rest["next_offset"]) == (["200"], None)
+  async def test_days_are_the_users_own(
+    self, connect: ConnectFixture, client: AsyncClient, user: User, session: AsyncSession, ingest_headers: dict[str, str]
+  ) -> None:
+    user.timezone = "Europe/Stockholm"
+    await session.flush()
+    # 23:30 UTC is already the next day in Stockholm.
+    await send(client, ingest_headers, message("1", "Late", sent_at="2026-12-01T23:30:00Z"), message("2", "Before", sent_at="2026-12-01T22:30:00Z"))
+    assert await texts(connect, start="2026-12-02", end="2026-12-02") == ["Late"]
+    assert await texts(connect, end="2026-12-01") == ["Before"]
+    hits = await mcp_call(connect, "search_whatsapp", {"query": "late", "start": "2026-12-02"})
+    assert [m["text"] for m in hits["messages"]] == ["Late"]
+    assert (await mcp_call(connect, "search_whatsapp", {"query": "late", "end": "2026-12-01"}))["messages"] == []
+
+  @pytest.mark.asyncio
+  async def test_what_came_in_lately_can_be_asked_for(
+    self, connect: ConnectFixture, client: AsyncClient, session: AsyncSession, ingest_headers: dict[str, str]
+  ) -> None:
+    await send(client, ingest_headers, message("old", "Old"), message("new", "New"), message("c", "Hi", chat_id="club", chat_name="Club"))
+    await session.execute(update(WhatsAppMessage).where(WhatsAppMessage.message_id.in_(["old", "c"])).values(created_at=utc_now() - timedelta(days=400)))
+    assert await texts(connect, arrived_days=1) == ["New"]
+    assert [c["name"] for c in (await mcp_call(connect, "list_whatsapp_chats", {"arrived_days": 1}))["chats"]] == ["Anna"]
+    assert sorted(await texts(connect)) == ["New", "Old"]
+
+  @pytest.mark.asyncio
+  async def test_a_chat_is_found_by_its_latest_name(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    await send(
+      client,
+      ingest_headers,
+      message("1", "Hi", chat_name="Zed the number"),
+      message("2", "Hi", sent_at="2026-12-02T10:00:00Z"),
+      message("3", "Hi", chat_id="club", chat_name="Club"),
+    )
+    assert [c["name"] for c in (await mcp_call(connect, "list_whatsapp_chats", {"name": "ann"}))["chats"]] == ["Anna"]
+    assert (await mcp_call(connect, "list_whatsapp_chats", {"name": "zed"}))["chats"] == []
+
+  @pytest.mark.asyncio
+  async def test_search_finds_every_word_latest_first(
+    self, connect: ConnectFixture, client: AsyncClient, mocker: MockerFixture, ingest_headers: dict[str, str]
+  ) -> None:
+    mocker.patch("api.whatsapp.service.SEARCHED_AT_A_TIME", 2)
+    await send(
+      client,
+      ingest_headers,
+      message("1", "Boka RESAN till Åre", sent_at="2026-12-01T10:00:00Z"),
+      message("2", "Åre är fint", sent_at="2026-12-01T10:01:00Z"),
+      message("3", "resan till åre är bokad", chat_id="club", chat_name="Club", sender=None, sent_at="2026-12-01T10:02:00Z"),
+    )
+
+    async def search(**arguments: Any) -> tuple[list[tuple[str, str | None]], bool]:
+      found = await mcp_call(connect, "search_whatsapp", {"query": "åre resan"} | arguments)
+      return [(m["chat"], m["sender"]) for m in found["messages"]], found["more"]
+
+    assert await search() == ([("Club", None), ("Anna", "Anna")], False)
+    assert await search(limit=1) == ([("Club", None)], True)
+    assert await search(chat_id="anna") == ([("Anna", "Anna")], False)
 
   @pytest.mark.asyncio
   async def test_the_status_tells_when_the_reader_was_last_heard(self, client: AsyncClient, session: AsyncSession) -> None:
-    assert (await client.get("/v1/whatsapp")).json() == {"last_heard_at": None, "messages": 0, "kept_for_days": 14}
+    assert (await client.get("/v1/whatsapp")).json() == {"last_heard_at": None, "messages": 0}
     token = (await client.post("/v1/ingest-tokens", json={"name": "whatsapp"})).json()["token"]
     await send(client, {"X-Api-Key": token})
     await session.flush()
@@ -94,6 +139,7 @@ class TestWhatsApp:
     await send(client, ingest_headers, message("1", "Mine"))
     await send(other_client, other_ingest_headers, message("1", "Theirs"))
     assert await texts(connect) == ["Mine"]
+    assert (await mcp_call(connect, "search_whatsapp", {"query": "theirs"}))["messages"] == []
     assert (await other_client.delete("/v1/whatsapp/messages")).status_code == 204
     assert await texts(connect) == ["Mine"]
     assert (await other_client.get("/v1/whatsapp")).json()["messages"] == 0

@@ -25,8 +25,7 @@ class IncomingMessages(Schema):
 
 class WhatsAppStatus(Schema):
   last_heard_at: datetime | None = Field(description="When the reader on the user's computer last reported in. None when there is none.")
-  messages: int = Field(description="How many messages are kept right now.")
-  kept_for_days: int
+  messages: int = Field(description="How many messages are kept.")
 
 
 class WhatsAppChat(Schema):
@@ -36,6 +35,14 @@ class WhatsAppChat(Schema):
   messages: int
   first_at: datetime
   last_at: datetime
+
+
+class WhatsAppHit(Schema):
+  chat_id: str
+  chat: str
+  at: datetime
+  sender: str | None = Field(description="None when the user wrote it.")
+  text: str
 
 
 class WhatsAppText(Schema):

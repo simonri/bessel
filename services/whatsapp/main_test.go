@@ -111,6 +111,10 @@ func TestOutboxKeepsMessagesUntilBesselHasThem(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	box.named = func(_ context.Context, m message) message {
+		m.ChatName = "Anna, by now"
+		return m
+	}
 	status := http.StatusInternalServerError
 	var received int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -120,6 +124,9 @@ func TestOutboxKeepsMessagesUntilBesselHasThem(t *testing.T) {
 			t.Errorf("bad request: %v %s", err, r.URL.Path)
 		}
 		received = len(body.Messages)
+		if received > 0 && body.Messages[0].ChatName != "Anna, by now" {
+			t.Errorf("left with an old name: %s", body.Messages[0].ChatName)
+		}
 		w.WriteHeader(status)
 	}))
 	defer server.Close()

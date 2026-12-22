@@ -17,6 +17,7 @@ import (
 
 	"github.com/mdp/qrterminal/v3"
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waCompanionReg"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types/events"
@@ -89,6 +90,11 @@ func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
 		return nil, nil, err
 	}
 	store.DeviceProps.Os = proto.String("Bessel (reads only)")
+	// Asks the phone for everything it has when linking. Only computers are given it, which this is.
+	store.DeviceProps.PlatformType = waCompanionReg.DeviceProps_DESKTOP.Enum()
+	store.DeviceProps.RequireFullSync = proto.Bool(true)
+	store.DeviceProps.HistorySyncConfig.FullSyncDaysLimit = proto.Uint32(3650)
+	store.DeviceProps.HistorySyncConfig.FullSyncSizeMbLimit = proto.Uint32(10240)
 	device, err := db.GetFirstDevice(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -113,6 +119,7 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox) <-chan e
 		}
 	}
 	names := &names{client: client, groups: map[string]string{}}
+	box.named = names.named
 	keep := func(evt *events.Message) {
 		if m, ok := names.message(ctx, evt); ok {
 			if err := box.add(m); err != nil {
@@ -176,7 +183,7 @@ func link(ctx context.Context) error {
 	fmt.Println("Linked. Getting the earlier messages from your phone; keep WhatsApp open there.")
 	// History comes in parts. Done when nothing new has come for a while.
 	last, quiet := -1, 0
-	for quiet < 6 {
+	for quiet < 12 {
 		select {
 		case <-ctx.Done():
 			return nil

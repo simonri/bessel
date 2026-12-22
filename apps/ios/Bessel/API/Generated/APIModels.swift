@@ -3034,7 +3034,6 @@ enum API {
     struct WhatsAppStatus: Codable, Hashable {
         var lastHeardAt: Date?
         var messages: Int
-        var keptForDays: Int
     }
 
     struct YearAmount: Codable, Hashable {
@@ -14153,27 +14152,23 @@ extension API.WhatsAppStatus {
     private enum DecodingKeys: String, CodingKey {
         case lastHeardAt
         case messages
-        case keptForDays
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
         self.lastHeardAt = try container.decodeIfPresent(Date.self, forKey: .lastHeardAt)
         self.messages = try container.decode(Int.self, forKey: .messages)
-        self.keptForDays = try container.decode(Int.self, forKey: .keptForDays)
     }
 
     private enum EncodingKeys: String, CodingKey {
         case lastHeardAt = "last_heard_at"
         case messages
-        case keptForDays = "kept_for_days"
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encodeIfPresent(self.lastHeardAt.map(API.Instant.init), forKey: .lastHeardAt)
         try container.encode(self.messages, forKey: .messages)
-        try container.encode(self.keptForDays, forKey: .keptForDays)
     }
 }
 

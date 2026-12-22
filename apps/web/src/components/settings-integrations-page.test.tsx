@@ -41,7 +41,6 @@ const state = vi.hoisted(() => ({
   whatsapp: {
     last_heard_at: null as Date | null,
     messages: 0,
-    kept_for_days: 14,
   },
   deleteMessages: vi.fn(),
 }));
@@ -185,7 +184,7 @@ beforeEach(() => {
   };
   state.avanza = { available: true, connection: null };
   state.montrose = { logo: "", connection: null };
-  state.whatsapp = { last_heard_at: null, messages: 0, kept_for_days: 14 };
+  state.whatsapp = { last_heard_at: null, messages: 0 };
   state.deleteMessages.mockReset().mockResolvedValue(undefined);
   state.settings = { hyperliquidAddress: null, obsidianVaultPath: null };
 });
@@ -444,10 +443,9 @@ describe("IntegrationsPage", () => {
     state.whatsapp = {
       last_heard_at: new Date(),
       messages: 12,
-      kept_for_days: 14,
     };
     mount();
-    await screen.findByText("12 messages, each kept 14 days");
+    await screen.findByText("12 messages, encrypted");
     expect(within(rowOf("WhatsApp")).getByText(/^Reading/)).toBeTruthy();
 
     choose("WhatsApp", "Delete the messages");
@@ -460,7 +458,6 @@ describe("IntegrationsPage", () => {
     state.whatsapp = {
       last_heard_at: new Date(Date.now() - 4 * 24 * 3600_000),
       messages: 0,
-      kept_for_days: 14,
     };
     mount();
     expect(await screen.findByText(/was last heard 4 days ago/)).toBeTruthy();

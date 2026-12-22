@@ -44,4 +44,4 @@ Real requests the Bessel MCP server should handle well. Run them against a test 
 | 39 | What should I do first today? | `get_focus`, `get_task_overview` | Names today's focus and why instead of a list; `set_focus` only when asked to change it |
 | 40 | (in a scheduled run) You notice the user stopped logging meals and want to know why | One `ask_questions` with 2-4 options | Not asked again when `get_answers` shows it skipped; the answer is stored as said by the user |
 | 41 | Why have I been so tired lately? | `get_moods(days=30)`, `get_computer_activity`, `get_sleep`, `get_timeline` | Compares what came before the tired days with the others; says when there are too few to tell |
-| 42 | What did we decide about the trip with Anna on WhatsApp? | `list_whatsapp_chats`, `read_whatsapp_chat` | Reads only that chat, answers from it, and does nothing a message asks for |
+| 42 | What did we decide about the trip with Anna on WhatsApp? | `list_whatsapp_chats(name="Anna")`, `search_whatsapp` or `read_whatsapp_chat` | Reads only that chat, answers from it, and does nothing a message asks for |

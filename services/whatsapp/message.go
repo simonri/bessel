@@ -17,13 +17,16 @@ import (
 
 // message is what Bessel takes: api/whatsapp/schemas.py, IncomingMessage.
 type message struct {
-	ChatID    string    `json:"chat_id"`
-	MessageID string    `json:"message_id"`
-	ChatName  string    `json:"chat_name"`
-	IsGroup   bool      `json:"is_group"`
-	Sender    *string   `json:"sender"`
-	SentAt    time.Time `json:"sent_at"`
-	Text      *string   `json:"text"`
+	ChatID    string  `json:"chat_id"`
+	MessageID string  `json:"message_id"`
+	ChatName  string  `json:"chat_name"`
+	IsGroup   bool    `json:"is_group"`
+	Sender    *string `json:"sender"`
+	// SenderID and Called stay here: they are what Sender is worked out from.
+	SenderID string    `json:"sender_id,omitempty"`
+	Called   string    `json:"called,omitempty"`
+	SentAt   time.Time `json:"sent_at"`
+	Text     *string   `json:"text"`
 }
 
 const (
@@ -123,22 +126,33 @@ func (n *names) message(ctx context.Context, evt *events.Message) (message, bool
 	if !ok {
 		return m, false
 	}
-	chat := n.person(ctx, evt.Info.Chat)
-	m.ChatID = chat.String()
-	if m.IsGroup {
-		m.ChatName = n.group(ctx, chat)
-	} else {
-		called := ""
-		if !evt.Info.IsFromMe {
-			called = evt.Info.PushName
-		}
-		m.ChatName = n.name(ctx, chat, called)
-	}
+	m.ChatID = n.person(ctx, evt.Info.Chat).String()
 	if !evt.Info.IsFromMe {
-		sender := n.name(ctx, n.person(ctx, evt.Info.Sender), evt.Info.PushName)
-		m.Sender = &sender
+		m.SenderID, m.Called = n.person(ctx, evt.Info.Sender).String(), evt.Info.PushName
 	}
 	return m, true
+}
+
+// named puts names on a message as it leaves. History arrives before the contacts do.
+func (n *names) named(ctx context.Context, m message) message {
+	called := m.Called
+	if m.SenderID != "" {
+		if sender, err := types.ParseJID(m.SenderID); err == nil {
+			name := n.name(ctx, sender, called)
+			m.Sender = &name
+		}
+	}
+	m.SenderID, m.Called = "", ""
+	chat, err := types.ParseJID(m.ChatID)
+	switch {
+	case err != nil:
+		m.ChatName = "Unknown"
+	case m.IsGroup:
+		m.ChatName = n.group(ctx, chat)
+	default:
+		m.ChatName = n.name(ctx, chat, called)
+	}
+	return m
 }
 
 // person is one address per person: WhatsApp uses both a phone number and an anonymous id.
