@@ -17,6 +17,7 @@ from api.mcp.tools import (
   mail,
   memory,
   money,
+  moods,
   notes,
   patterns,
   questions,
@@ -46,4 +47,5 @@ TOOLS: list[ToolSpec] = [
   *notes.TOOLS,
   *focus.TOOLS,
   *questions.TOOLS,
+  *moods.TOOLS,
 ]

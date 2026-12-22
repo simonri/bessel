@@ -73,6 +73,7 @@ import type {
   ListMemoryChangesResponse,
   ListMemoryEventsResponse,
   ListMemoryFactsResponse,
+  ListMoodsResponse,
   ListNotificationsResponse,
   ListOpenQuestionsResponse,
   ListPlacesResponse,
@@ -90,6 +91,7 @@ import type {
   ListTransactionsResponse,
   LogContactInteractionResponse,
   LogRecipeCookedResponse,
+  MarkMoodResponse,
   MarkNotificationReadResponse,
   PreviewCategoryRuleResponse,
   PutGymTopSetResponse,
@@ -98,6 +100,7 @@ import type {
   ReopenTaskResponse,
   RespondToCalendarEventResponse,
   SaveMemoryEventResponse,
+  SayWhyResponse,
   SearchEverythingResponse,
   SetProjectLocationResponse,
   UndoCompleteTaskResponse,
@@ -206,6 +209,39 @@ export const listOpenQuestionsResponseTransformer = async (
   data: any,
 ): Promise<ListOpenQuestionsResponse> => {
   data = questionsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const moodSchemaSchemaResponseTransformer = (data: any) => {
+  data.at = new Date(data.at);
+  return data;
+};
+
+const moodsResponseSchemaResponseTransformer = (data: any) => {
+  data.moods = data.moods.map((item: any) =>
+    moodSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listMoodsResponseTransformer = async (
+  data: any,
+): Promise<ListMoodsResponse> => {
+  data = moodsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const markMoodResponseTransformer = async (
+  data: any,
+): Promise<MarkMoodResponse> => {
+  data = moodSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+export const sayWhyResponseTransformer = async (
+  data: any,
+): Promise<SayWhyResponse> => {
+  data = moodSchemaSchemaResponseTransformer(data);
   return data;
 };
 

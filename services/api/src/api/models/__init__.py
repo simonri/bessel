@@ -43,6 +43,7 @@ from .memory_event import MemoryEvent
 from .memory_fact import MemoryFact
 from .memory_person import MemoryPerson
 from .montrose import MontroseAccount, MontroseConnection
+from .mood import Mood, MoodMark
 from .notification import Notification
 from .place import Place
 from .project import Project
@@ -121,6 +122,8 @@ __all__ = [
   "MontroseAccount",
   "MontroseConnection",
   "Model",
+  "Mood",
+  "MoodMark",
   "Notification",
   "Place",
   "Project",

@@ -957,6 +957,197 @@
         }
       }
     },
+    "/v1/moods": {
+      "get": {
+        "tags": [
+          "moods"
+        ],
+        "summary": "List Moods",
+        "operationId": "list_moods",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2160,
+              "minimum": 1,
+              "default": 24,
+              "title": "Hours"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "moods"
+        ],
+        "summary": "Mark Mood",
+        "operationId": "mark_mood",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMood"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moods/{mood_id}": {
+      "patch": {
+        "tags": [
+          "moods"
+        ],
+        "summary": "Say Why",
+        "operationId": "say_why",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mood_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mood Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "moods"
+        ],
+        "summary": "Take Back Mood",
+        "operationId": "take_back_mood",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "mood_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Mood Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/memory/facts": {
       "get": {
         "tags": [
@@ -21904,6 +22095,84 @@
         ],
         "title": "MontroseStatusResponse"
       },
+      "Mood": {
+        "type": "string",
+        "enum": [
+          "tired",
+          "stressed",
+          "low",
+          "energetic"
+        ],
+        "title": "Mood"
+      },
+      "MoodSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mood": {
+            "$ref": "#/components/schemas/Mood"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mood",
+          "why",
+          "at"
+        ],
+        "title": "MoodSchema"
+      },
+      "MoodUpdate": {
+        "properties": {
+          "why": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "why"
+        ],
+        "title": "MoodUpdate"
+      },
+      "MoodsResponse": {
+        "properties": {
+          "moods": {
+            "items": {
+              "$ref": "#/components/schemas/MoodSchema"
+            },
+            "type": "array",
+            "title": "Moods",
+            "description": "Latest first. Times without a mark were like most: nothing was missed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "moods"
+        ],
+        "title": "MoodsResponse"
+      },
       "MoveDaySummary": {
         "properties": {
           "score": {
@@ -22302,6 +22571,18 @@
           "title"
         ],
         "title": "NewEvent"
+      },
+      "NewMood": {
+        "properties": {
+          "mood": {
+            "$ref": "#/components/schemas/Mood"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mood"
+        ],
+        "title": "NewMood"
       },
       "NotificationCreate": {
         "properties": {

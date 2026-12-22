@@ -148,6 +148,7 @@ import {
   listMemoryEvents,
   listMemoryFacts,
   listMemoryPeople,
+  listMoods,
   listNotifications,
   listOpenQuestions,
   listPlaces,
@@ -167,6 +168,7 @@ import {
   logContactInteraction,
   logRecipeCooked,
   markAllNotificationsRead,
+  markMood,
   markNotificationRead,
   nameTransactions,
   type Options,
@@ -183,6 +185,7 @@ import {
   revokeIngestToken,
   saveGoalPlan,
   saveMemoryEvent,
+  sayWhy,
   searchEverything,
   searchGooglePlaces,
   setProjectLocation,
@@ -199,6 +202,7 @@ import {
   syncHealthkitWorkouts,
   syncMontrose,
   tagTransactions,
+  takeBackMood,
   undoCompleteTask,
   undoMemoryChange,
   undoReset,
@@ -608,6 +612,9 @@ import type {
   ListMemoryFactsResponse,
   ListMemoryPeopleData,
   ListMemoryPeopleResponse,
+  ListMoodsData,
+  ListMoodsError,
+  ListMoodsResponse,
   ListNotificationsData,
   ListNotificationsResponse,
   ListOpenQuestionsData,
@@ -661,6 +668,9 @@ import type {
   LogRecipeCookedResponse,
   MarkAllNotificationsReadData,
   MarkAllNotificationsReadResponse,
+  MarkMoodData,
+  MarkMoodError,
+  MarkMoodResponse,
   MarkNotificationReadData,
   MarkNotificationReadError,
   MarkNotificationReadResponse,
@@ -706,6 +716,9 @@ import type {
   SaveMemoryEventData,
   SaveMemoryEventError,
   SaveMemoryEventResponse,
+  SayWhyData,
+  SayWhyError,
+  SayWhyResponse,
   SearchEverythingData,
   SearchEverythingError,
   SearchEverythingResponse,
@@ -748,6 +761,9 @@ import type {
   TagTransactionsData,
   TagTransactionsError,
   TagTransactionsResponse,
+  TakeBackMoodData,
+  TakeBackMoodError,
+  TakeBackMoodResponse,
   UndoCompleteTaskData,
   UndoCompleteTaskError,
   UndoCompleteTaskResponse,
@@ -1394,6 +1410,108 @@ export const skipQuestionMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await skipQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listMoodsQueryKey = (options?: Options<ListMoodsData>) =>
+  createQueryKey("listMoods", options);
+
+/**
+ * List Moods
+ */
+export const listMoodsOptions = (options?: Options<ListMoodsData>) =>
+  queryOptions<
+    ListMoodsResponse,
+    ListMoodsError,
+    ListMoodsResponse,
+    ReturnType<typeof listMoodsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMoods({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMoodsQueryKey(options),
+  });
+
+/**
+ * Mark Mood
+ */
+export const markMoodMutation = (
+  options?: Partial<Options<MarkMoodData>>,
+): UseMutationOptions<
+  MarkMoodResponse,
+  MarkMoodError,
+  Options<MarkMoodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    MarkMoodResponse,
+    MarkMoodError,
+    Options<MarkMoodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markMood({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take Back Mood
+ */
+export const takeBackMoodMutation = (
+  options?: Partial<Options<TakeBackMoodData>>,
+): UseMutationOptions<
+  TakeBackMoodResponse,
+  TakeBackMoodError,
+  Options<TakeBackMoodData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TakeBackMoodResponse,
+    TakeBackMoodError,
+    Options<TakeBackMoodData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await takeBackMood({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Say Why
+ */
+export const sayWhyMutation = (
+  options?: Partial<Options<SayWhyData>>,
+): UseMutationOptions<SayWhyResponse, SayWhyError, Options<SayWhyData>> => {
+  const mutationOptions: UseMutationOptions<
+    SayWhyResponse,
+    SayWhyError,
+    Options<SayWhyData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sayWhy({
         ...options,
         ...fnOptions,
         throwOnError: true,

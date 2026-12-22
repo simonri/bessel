@@ -25,6 +25,7 @@ from api.location_history.endpoints import router as location_history_router
 from api.mcp.endpoints import router as mcp_router
 from api.memory.endpoints import router as memory_router
 from api.montrose.endpoints import router as montrose_router
+from api.moods.endpoints import router as moods_router
 from api.notifications.endpoints import router as notifications_router
 from api.open_banking.endpoints import router as open_banking_router
 from api.places.endpoints import router as places_router
@@ -48,6 +49,7 @@ router.include_router(addresses_router)
 router.include_router(assistant_notes_router)
 router.include_router(focus_router)
 router.include_router(questions_router)
+router.include_router(moods_router)
 router.include_router(memory_router)
 router.include_router(bank_accounts_router)
 router.include_router(avanza_router)

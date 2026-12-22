@@ -51,6 +51,7 @@ vi.mock("@bessel/client", async (importOriginal) => ({
       ["getAccountsOverviewOptions", { accounts: [], totals: [] }],
       ["getContactRemindersOptions", { dates: [] }],
       ["getDailyFocusOptions", { focus: null }],
+      ["listMoodsOptions", { moods: [] }],
     ].map(([name, data]) => [
       name,
       () => ({ queryKey: [name], queryFn: async () => data }),

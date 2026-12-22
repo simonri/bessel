@@ -1829,6 +1829,31 @@ enum API {
         var connection: MontroseConnectionSchema?
     }
 
+    enum Mood: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case tired
+        case stressed
+        case low
+        case energetic
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [Mood] = [.tired, .stressed, .low, .energetic]
+    }
+
+    struct MoodSchema: Codable, Hashable {
+        var id: UUID
+        var mood: Mood
+        var why: String?
+        var at: Date
+    }
+
+    struct MoodUpdate: Encodable, Hashable {
+        var why: String
+    }
+
+    struct MoodsResponse: Codable, Hashable {
+        @Lossy var moods: [MoodSchema]
+    }
+
     struct MoveDaySummary: Codable, Hashable {
         var score: Int?
         var label: String
@@ -1889,6 +1914,10 @@ enum API {
         var sensitivity: MemorySensitivity = .normal
         @Lossy var evidence: [EvidenceInput] = []
         var eventId: UUID?
+    }
+
+    struct NewMood: Codable, Hashable {
+        var mood: Mood
     }
 
     struct NotificationCreate: Codable, Hashable {
@@ -9746,6 +9775,69 @@ extension API.MontroseStatusResponse {
     }
 }
 
+extension API.MoodSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case mood
+        case why
+        case at
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.mood = try container.decode(API.Mood.self, forKey: .mood)
+        self.why = try container.decodeIfPresent(String.self, forKey: .why)
+        self.at = try container.decode(Date.self, forKey: .at)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case mood
+        case why
+        case at
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.mood, forKey: .mood)
+        try container.encodeIfPresent(self.why, forKey: .why)
+        try container.encode(API.Instant(self.at), forKey: .at)
+    }
+}
+
+extension API.MoodUpdate {
+    private enum EncodingKeys: String, CodingKey {
+        case why
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.why, forKey: .why)
+    }
+}
+
+extension API.MoodsResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case moods
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._moods = try container.decode(Lossy<API.MoodSchema>.self, forKey: .moods)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case moods
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.moods, forKey: .moods)
+    }
+}
+
 extension API.MoveDaySummary {
     private enum DecodingKeys: String, CodingKey {
         case score
@@ -10023,6 +10115,26 @@ extension API.NewEvent {
         try container.encode(self.sensitivity, forKey: .sensitivity)
         try container.encode(self.evidence, forKey: .evidence)
         try container.encodeIfPresent(self.eventId, forKey: .eventId)
+    }
+}
+
+extension API.NewMood {
+    private enum DecodingKeys: String, CodingKey {
+        case mood
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.mood = try container.decode(API.Mood.self, forKey: .mood)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case mood
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.mood, forKey: .mood)
     }
 }
 

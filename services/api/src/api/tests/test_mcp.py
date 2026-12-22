@@ -344,6 +344,7 @@ ISOLATION_TESTED = {
   "get_timeline",
   "save_events",
   "review_memory",
+  "get_moods",
   "get_answers",
   "ask_questions",
   "get_focus",

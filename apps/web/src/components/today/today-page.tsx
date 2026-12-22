@@ -25,6 +25,7 @@ import { CaptureBlock } from "./capture-block";
 import { FocusCard } from "./focus-card";
 import { AddTaskButton, GetStartedCard, useGetStarted } from "./get-started";
 import { MemoryBlock } from "./memory-block";
+import { MoodBlock, useMood } from "./mood-block";
 import { QuestionsBlock } from "./questions-block";
 import { MoneyBlock, SessionsBlock } from "./side-blocks";
 import { todayTasks } from "./today-summary";
@@ -117,6 +118,10 @@ export function TasksPart({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const skipped = useSkipped(format(now, "yyyy-MM-dd"));
   const onboarding = useGetStarted().shown;
+  const mood = useMood(now);
+  const [showRest, setShowRest] = useState(false);
+  // On a heavy day one thing is enough, and the rest is out of sight until asked for.
+  const goEasy = mood !== null && mood.mood !== "energetic" && !showRest;
   const { chosen, done, finish } = useChosenFocus(format(now, "yyyy-MM-dd"));
   if (!tasks) return null;
   const today = todayTasks(tasks, now, skipped.ids);
@@ -167,43 +172,56 @@ export function TasksPart({
           }
         />
       )}
-      <Block
-        title={byClaude || focus ? "Then" : "Tasks"}
-        page="tasks"
-        action={tasks.length > 0 ? <NewTaskButton /> : undefined}
-      >
-        {tasks.length === 0 ? (
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-13 text-white/45">No open tasks.</p>
-            {!onboarding && <AddTaskButton>Add a task</AddTaskButton>}
-          </div>
-        ) : rest.length === 0 ? (
-          <p className="text-13 text-white/45">
-            {byClaude || focus
-              ? "Nothing else is due. A good day to do something you like."
-              : "Nothing due today. Pick something from your tasks when you're ready."}
+      {goEasy && (byClaude || focus) ? (
+        <div className="flex items-center justify-between gap-3 px-1">
+          <p className="text-13 text-white/60">
+            That one is enough today, or nothing at all.
           </p>
-        ) : (
-          <div className="-mx-2.5 flex flex-col">
-            {rest.slice(0, REST_SHOWN).map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                onSelect={() => setSelectedId(task.id)}
-                onComplete={() => actions.complete(task)}
-              />
-            ))}
-            {more > 0 && (
-              <QuietButton
-                className="self-start"
-                onClick={() => openPage("tasks")}
-              >
-                {more} more
-              </QuietButton>
-            )}
-          </div>
-        )}
-      </Block>
+          {rest.length > 0 && (
+            <QuietButton onClick={() => setShowRest(true)}>
+              Show the other {rest.length}
+            </QuietButton>
+          )}
+        </div>
+      ) : (
+        <Block
+          title={byClaude || focus ? "Then" : "Tasks"}
+          page="tasks"
+          action={tasks.length > 0 ? <NewTaskButton /> : undefined}
+        >
+          {tasks.length === 0 ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-13 text-white/45">No open tasks.</p>
+              {!onboarding && <AddTaskButton>Add a task</AddTaskButton>}
+            </div>
+          ) : rest.length === 0 ? (
+            <p className="text-13 text-white/45">
+              {byClaude || focus
+                ? "Nothing else is due. A good day to do something you like."
+                : "Nothing due today. Pick something from your tasks when you're ready."}
+            </p>
+          ) : (
+            <div className="-mx-2.5 flex flex-col">
+              {rest.slice(0, REST_SHOWN).map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  onSelect={() => setSelectedId(task.id)}
+                  onComplete={() => actions.complete(task)}
+                />
+              ))}
+              {more > 0 && (
+                <QuietButton
+                  className="self-start"
+                  onClick={() => openPage("tasks")}
+                >
+                  {more} more
+                </QuietButton>
+              )}
+            </div>
+          )}
+        </Block>
+      )}
       <TaskDetailDialogController
         taskId={selectedId}
         onOpenChange={(open) => !open && setSelectedId(null)}
@@ -229,6 +247,7 @@ export function TodayPage() {
           <AgendaBlock now={now} tasks={tasks ?? []} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
+          <MoodBlock now={now} />
           <QuestionsBlock />
           <SessionsBlock />
           <MoneyBlock now={now} />

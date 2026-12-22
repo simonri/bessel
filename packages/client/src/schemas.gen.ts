@@ -9919,6 +9919,75 @@ export const MontroseStatusResponseSchema = {
   title: "MontroseStatusResponse",
 } as const;
 
+export const MoodSchema = {
+  type: "string",
+  enum: ["tired", "stressed", "low", "energetic"],
+  title: "Mood",
+} as const;
+
+export const MoodSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    mood: {
+      $ref: "#/components/schemas/Mood",
+    },
+    why: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Why",
+    },
+    at: {
+      type: "string",
+      format: "date-time",
+      title: "At",
+    },
+  },
+  type: "object",
+  required: ["id", "mood", "why", "at"],
+  title: "MoodSchema",
+} as const;
+
+export const MoodUpdateSchema = {
+  properties: {
+    why: {
+      type: "string",
+      maxLength: 300,
+      minLength: 1,
+      title: "Why",
+    },
+  },
+  type: "object",
+  required: ["why"],
+  title: "MoodUpdate",
+} as const;
+
+export const MoodsResponseSchema = {
+  properties: {
+    moods: {
+      items: {
+        $ref: "#/components/schemas/MoodSchema",
+      },
+      type: "array",
+      title: "Moods",
+      description:
+        "Latest first. Times without a mark were like most: nothing was missed.",
+    },
+  },
+  type: "object",
+  required: ["moods"],
+  title: "MoodsResponse",
+} as const;
+
 export const MoveDaySummarySchema = {
   properties: {
     score: {
@@ -10316,6 +10385,17 @@ export const NewEventSchema = {
   type: "object",
   required: ["happened_on", "title"],
   title: "NewEvent",
+} as const;
+
+export const NewMoodSchema = {
+  properties: {
+    mood: {
+      $ref: "#/components/schemas/Mood",
+    },
+  },
+  type: "object",
+  required: ["mood"],
+  title: "NewMood",
 } as const;
 
 export const NotificationCreateSchema = {

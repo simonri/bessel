@@ -6147,6 +6147,62 @@ export type MontroseStatusResponse = {
 };
 
 /**
+ * Mood
+ */
+export const Mood = {
+  TIRED: "tired",
+  STRESSED: "stressed",
+  LOW: "low",
+  ENERGETIC: "energetic",
+} as const;
+
+/**
+ * Mood
+ */
+export type Mood = (typeof Mood)[keyof typeof Mood];
+
+/**
+ * MoodSchema
+ */
+export type MoodSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  mood: Mood;
+  /**
+   * Why
+   */
+  why: string | null;
+  /**
+   * At
+   */
+  at: Date;
+};
+
+/**
+ * MoodUpdate
+ */
+export type MoodUpdate = {
+  /**
+   * Why
+   */
+  why: string;
+};
+
+/**
+ * MoodsResponse
+ */
+export type MoodsResponse = {
+  /**
+   * Moods
+   *
+   * Latest first. Times without a mark were like most: nothing was missed.
+   */
+  moods: Array<MoodSchema>;
+};
+
+/**
  * MoveDaySummary
  */
 export type MoveDaySummary = {
@@ -6382,6 +6438,13 @@ export type NewEvent = {
    * Set to correct an event already stored: everything here replaces it.
    */
   event_id?: string | null;
+};
+
+/**
+ * NewMood
+ */
+export type NewMood = {
+  mood: Mood;
 };
 
 /**
@@ -11211,6 +11274,122 @@ export type SkipQuestionResponses = {
 
 export type SkipQuestionResponse =
   SkipQuestionResponses[keyof SkipQuestionResponses];
+
+export type ListMoodsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Hours
+     */
+    hours?: number;
+  };
+  url: "/v1/moods";
+};
+
+export type ListMoodsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListMoodsError = ListMoodsErrors[keyof ListMoodsErrors];
+
+export type ListMoodsResponses = {
+  /**
+   * Successful Response
+   */
+  200: MoodsResponse;
+};
+
+export type ListMoodsResponse = ListMoodsResponses[keyof ListMoodsResponses];
+
+export type MarkMoodData = {
+  body: NewMood;
+  path?: never;
+  query?: never;
+  url: "/v1/moods";
+};
+
+export type MarkMoodErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MarkMoodError = MarkMoodErrors[keyof MarkMoodErrors];
+
+export type MarkMoodResponses = {
+  /**
+   * Successful Response
+   */
+  200: MoodSchema;
+};
+
+export type MarkMoodResponse = MarkMoodResponses[keyof MarkMoodResponses];
+
+export type TakeBackMoodData = {
+  body?: never;
+  path: {
+    /**
+     * Mood Id
+     */
+    mood_id: string;
+  };
+  query?: never;
+  url: "/v1/moods/{mood_id}";
+};
+
+export type TakeBackMoodErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TakeBackMoodError = TakeBackMoodErrors[keyof TakeBackMoodErrors];
+
+export type TakeBackMoodResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type TakeBackMoodResponse =
+  TakeBackMoodResponses[keyof TakeBackMoodResponses];
+
+export type SayWhyData = {
+  body: MoodUpdate;
+  path: {
+    /**
+     * Mood Id
+     */
+    mood_id: string;
+  };
+  query?: never;
+  url: "/v1/moods/{mood_id}";
+};
+
+export type SayWhyErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SayWhyError = SayWhyErrors[keyof SayWhyErrors];
+
+export type SayWhyResponses = {
+  /**
+   * Successful Response
+   */
+  200: MoodSchema;
+};
+
+export type SayWhyResponse = SayWhyResponses[keyof SayWhyResponses];
 
 export type ListMemoryFactsData = {
   body?: never;

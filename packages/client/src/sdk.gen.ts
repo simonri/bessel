@@ -82,6 +82,7 @@ import {
   listMemoryChangesResponseTransformer,
   listMemoryEventsResponseTransformer,
   listMemoryFactsResponseTransformer,
+  listMoodsResponseTransformer,
   listNotificationsResponseTransformer,
   listOpenQuestionsResponseTransformer,
   listPlacesResponseTransformer,
@@ -99,6 +100,7 @@ import {
   listTransactionsResponseTransformer,
   logContactInteractionResponseTransformer,
   logRecipeCookedResponseTransformer,
+  markMoodResponseTransformer,
   markNotificationReadResponseTransformer,
   previewCategoryRuleResponseTransformer,
   putGymTopSetResponseTransformer,
@@ -107,6 +109,7 @@ import {
   reopenTaskResponseTransformer,
   respondToCalendarEventResponseTransformer,
   saveMemoryEventResponseTransformer,
+  sayWhyResponseTransformer,
   searchEverythingResponseTransformer,
   setProjectLocationResponseTransformer,
   undoCompleteTaskResponseTransformer,
@@ -515,6 +518,9 @@ import type {
   ListMemoryFactsResponses,
   ListMemoryPeopleData,
   ListMemoryPeopleResponses,
+  ListMoodsData,
+  ListMoodsErrors,
+  ListMoodsResponses,
   ListNotificationsData,
   ListNotificationsResponses,
   ListOpenQuestionsData,
@@ -568,6 +574,9 @@ import type {
   LogRecipeCookedResponses,
   MarkAllNotificationsReadData,
   MarkAllNotificationsReadResponses,
+  MarkMoodData,
+  MarkMoodErrors,
+  MarkMoodResponses,
   MarkNotificationReadData,
   MarkNotificationReadErrors,
   MarkNotificationReadResponses,
@@ -613,6 +622,9 @@ import type {
   SaveMemoryEventData,
   SaveMemoryEventErrors,
   SaveMemoryEventResponses,
+  SayWhyData,
+  SayWhyErrors,
+  SayWhyResponses,
   SearchEverythingData,
   SearchEverythingErrors,
   SearchEverythingResponses,
@@ -659,6 +671,9 @@ import type {
   TagTransactionsData,
   TagTransactionsErrors,
   TagTransactionsResponses,
+  TakeBackMoodData,
+  TakeBackMoodErrors,
+  TakeBackMoodResponses,
   UndoCompleteTaskData,
   UndoCompleteTaskErrors,
   UndoCompleteTaskResponses,
@@ -1126,6 +1141,79 @@ export const skipQuestion = <ThrowOnError extends boolean = false>(
     url: "/v1/questions/{question_id}/skip",
     ...options,
   });
+
+/**
+ * List Moods
+ */
+export const listMoods = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMoodsData, ThrowOnError>,
+): RequestResult<ListMoodsResponses, ListMoodsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListMoodsResponses,
+    ListMoodsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listMoodsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/moods",
+    ...options,
+  });
+
+/**
+ * Mark Mood
+ */
+export const markMood = <ThrowOnError extends boolean = false>(
+  options: Options<MarkMoodData, ThrowOnError>,
+): RequestResult<MarkMoodResponses, MarkMoodErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MarkMoodResponses,
+    MarkMoodErrors,
+    ThrowOnError
+  >({
+    responseTransformer: markMoodResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/moods",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Take Back Mood
+ */
+export const takeBackMood = <ThrowOnError extends boolean = false>(
+  options: Options<TakeBackMoodData, ThrowOnError>,
+): RequestResult<TakeBackMoodResponses, TakeBackMoodErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    TakeBackMoodResponses,
+    TakeBackMoodErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/moods/{mood_id}",
+    ...options,
+  });
+
+/**
+ * Say Why
+ */
+export const sayWhy = <ThrowOnError extends boolean = false>(
+  options: Options<SayWhyData, ThrowOnError>,
+): RequestResult<SayWhyResponses, SayWhyErrors, ThrowOnError> =>
+  (options.client ?? client).patch<SayWhyResponses, SayWhyErrors, ThrowOnError>(
+    {
+      responseTransformer: sayWhyResponseTransformer,
+      security: [{ scheme: "bearer", type: "http" }],
+      url: "/v1/moods/{mood_id}",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    },
+  );
 
 /**
  * List Memory Facts

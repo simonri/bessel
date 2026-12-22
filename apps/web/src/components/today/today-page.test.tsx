@@ -13,6 +13,10 @@ import { resetUserStorageForTests } from "@/lib/user-storage";
 
 const actions = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn() }));
 const saved = vi.hoisted(() => vi.fn());
+const moods = vi.hoisted(() => ({
+  list: [] as { id: string; mood: string; why: string | null; at: Date }[],
+  why: vi.fn(),
+}));
 const daily = vi.hoisted(() => ({ focus: null as unknown, update: vi.fn() }));
 vi.mock("@/hooks/use-task-status-actions", () => ({
   useTaskStatusActions: () => actions,
@@ -25,6 +29,22 @@ vi.mock("./get-started", () => ({
 vi.mock("@bessel/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bessel/client")>()),
   saveMemoryEventMutation: () => ({ mutationFn: saved }),
+  listMoodsQueryKey: () => ["moods"],
+  listMoodsOptions: () => ({
+    queryKey: ["moods"],
+    queryFn: async () => ({ moods: moods.list }),
+  }),
+  markMoodMutation: () => ({
+    mutationFn: async ({ body }: { body: { mood: string } }) => {
+      moods.list = [{ id: "m1", mood: body.mood, why: null, at: NOW }];
+    },
+  }),
+  sayWhyMutation: () => ({ mutationFn: moods.why }),
+  takeBackMoodMutation: () => ({
+    mutationFn: async () => {
+      moods.list = [];
+    },
+  }),
   getDailyFocusQueryKey: () => ["focus"],
   getDailyFocusOptions: () => ({
     queryKey: ["focus"],
@@ -35,6 +55,7 @@ vi.mock("@bessel/client", async (importOriginal) => ({
 
 const { TasksPart } = await import("./today-page");
 const { CaptureBlock } = await import("./capture-block");
+const { MoodBlock } = await import("./mood-block");
 
 const NOW = new Date(2026, 9, 8, 14);
 const task = (id: string, extra: Partial<TaskSchema> = {}) =>
@@ -62,6 +83,8 @@ beforeEach(() => {
   actions.complete.mockReset();
   saved.mockReset().mockResolvedValue({});
   daily.focus = null;
+  moods.list = [];
+  moods.why.mockReset().mockResolvedValue({});
   daily.update.mockReset();
 });
 afterEach(cleanup);
@@ -165,6 +188,60 @@ describe("what Claude chose for the day", () => {
     fireEvent.click(screen.getByRole("button", { name: "Something else" }));
     expect(focus().textContent).toContain("First");
     expect(screen.queryByText("Pay the invoice")).toBeNull();
+  });
+});
+
+describe("a day that isn't as usual", () => {
+  const tasks = [task("First", { priority: 4 }), task("Second")];
+  const mountBoth = (now = NOW) =>
+    mount(
+      <>
+        <TasksPart now={now} tasks={tasks} />
+        <MoodBlock now={now} />
+      </>,
+    );
+  const click = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+
+  it("leaves one thing when tired, and the rest on request", async () => {
+    mountBoth();
+    await screen.findByText("Not quite as usual?");
+    expect(screen.getByText("Second")).toBeTruthy();
+    click("Tired");
+    await screen.findByText(/That one is enough today/);
+    expect(focus().textContent).toContain("First");
+    expect(screen.queryByText("Second")).toBeNull();
+    click("Show the other 1");
+    expect(screen.getByText("Second")).toBeTruthy();
+  });
+
+  it("takes why with a click, and can be taken back", async () => {
+    mountBoth();
+    await screen.findByText("Not quite as usual?");
+    click("Tired");
+    fireEvent.click(await screen.findByRole("button", { name: "Slept badly" }));
+    await waitFor(() =>
+      expect(moods.why.mock.calls[0][0]).toMatchObject({
+        path: { mood_id: "m1" },
+        body: { why: "Slept badly" },
+      }),
+    );
+    click("Undo");
+    await screen.findByText("Not quite as usual?");
+    expect(screen.getByText("Second")).toBeTruthy();
+  });
+
+  it("is as usual again when energetic or hours later", async () => {
+    moods.list = [{ id: "m1", mood: "energetic", why: null, at: NOW }];
+    const first = mountBoth();
+    await screen.findByText("Energetic");
+    expect(screen.getByText("Second")).toBeTruthy();
+    first.unmount();
+
+    moods.list = [{ id: "m1", mood: "tired", why: null, at: NOW }];
+    mountBoth(new Date(NOW.getTime() + 7 * 3600_000));
+    await screen.findByText("Not quite as usual?");
+    expect(screen.getByText("Second")).toBeTruthy();
   });
 });
 
