@@ -5300,6 +5300,78 @@ export const EnergyDaySummarySchema = {
   title: "EnergyDaySummary",
 } as const;
 
+export const EventBriefSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    kind: {
+      $ref: "#/components/schemas/MemoryEventKind",
+    },
+    happened_on: {
+      type: "string",
+      format: "date",
+      title: "Happened On",
+    },
+    ended_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Ended On",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+    detail: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Detail",
+    },
+    importance: {
+      type: "integer",
+      title: "Importance",
+    },
+    sensitivity: {
+      $ref: "#/components/schemas/MemorySensitivity",
+    },
+    people: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "People",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "kind",
+    "happened_on",
+    "ended_on",
+    "title",
+    "detail",
+    "importance",
+    "sensitivity",
+    "people",
+  ],
+  title: "EventBrief",
+} as const;
+
 export const EventCreateSchema = {
   properties: {
     title: {
@@ -5723,7 +5795,7 @@ export const EventWriteResponseSchema = {
   title: "EventWriteResponse",
 } as const;
 
-export const EvidenceSchema = {
+export const Evidence_InputSchema = {
   properties: {
     source: {
       type: "string",
@@ -5771,9 +5843,75 @@ export const EvidenceSchema = {
       title: "Note",
       description: "What it showed, in a few words.",
     },
+    against: {
+      type: "boolean",
+      title: "Against",
+      description: "True when it speaks against the fact.",
+      default: false,
+    },
   },
   type: "object",
-  required: ["source", "ref", "day", "note"],
+  required: ["source"],
+  title: "Evidence",
+} as const;
+
+export const Evidence_OutputSchema = {
+  properties: {
+    source: {
+      type: "string",
+      maxLength: 50,
+      title: "Source",
+      description:
+        "Where it came from, e.g. 'user', 'sleep', 'calendar', 'tasks', 'gmail'.",
+    },
+    ref: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Ref",
+      description: "What to look it up by: a date, an id or a link.",
+    },
+    day: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Day",
+      description: "The day it was seen or said.",
+    },
+    note: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 300,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Note",
+      description: "What it showed, in a few words.",
+    },
+    against: {
+      type: "boolean",
+      title: "Against",
+      description: "True when it speaks against the fact.",
+      default: false,
+    },
+  },
+  type: "object",
+  required: ["source", "ref", "day", "note", "against"],
   title: "Evidence",
 } as const;
 
@@ -8957,6 +9095,31 @@ export const MeetingBriefPersonSchema = {
   title: "MeetingBriefPerson",
 } as const;
 
+export const MemoryEventKindSchema = {
+  type: "string",
+  enum: ["event", "day"],
+  title: "MemoryEventKind",
+} as const;
+
+export const MemoryEventsResponseSchema = {
+  properties: {
+    events: {
+      items: {
+        $ref: "#/components/schemas/EventBrief",
+      },
+      type: "array",
+      title: "Events",
+    },
+    total: {
+      type: "integer",
+      title: "Total",
+    },
+  },
+  type: "object",
+  required: ["events", "total"],
+  title: "MemoryEventsResponse",
+} as const;
+
 export const MemoryFactSchemaSchema = {
   properties: {
     id: {
@@ -8991,7 +9154,7 @@ export const MemoryFactSchemaSchema = {
     },
     evidence: {
       items: {
-        $ref: "#/components/schemas/Evidence",
+        $ref: "#/components/schemas/Evidence-Output",
       },
       type: "array",
       title: "Evidence",
@@ -9050,6 +9213,14 @@ export const MemoryFactSchemaSchema = {
       ],
       title: "Confirmed At",
     },
+    people: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "People",
+      description: "Who it is about, besides the user.",
+    },
     created_at: {
       type: "string",
       format: "date-time",
@@ -9077,6 +9248,7 @@ export const MemoryFactSchemaSchema = {
     "superseded_by_id",
     "confirm_count",
     "confirmed_at",
+    "people",
     "created_at",
     "updated_at",
   ],
@@ -9703,6 +9875,107 @@ export const NetWorthSeriesSchema = {
   title: "NetWorthSeries",
 } as const;
 
+export const NewEventSchema = {
+  properties: {
+    happened_on: {
+      type: "string",
+      format: "date",
+      title: "Happened On",
+      description: "The day it happened or will happen, or began.",
+    },
+    ended_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Ended On",
+      description: "The last day, for something longer such as a trip.",
+    },
+    title: {
+      type: "string",
+      maxLength: 300,
+      minLength: 1,
+      title: "Title",
+      description: "What happened, in a few words: 'Flew home from Vietnam'.",
+    },
+    detail: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 4000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Detail",
+      description: "What is worth knowing about it later.",
+    },
+    kind: {
+      $ref: "#/components/schemas/MemoryEventKind",
+      description:
+        "event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.",
+      default: "event",
+    },
+    people: {
+      items: {
+        type: "string",
+        maxLength: 200,
+        minLength: 1,
+        pattern: "\\w",
+      },
+      type: "array",
+      maxItems: 20,
+      title: "People",
+      description:
+        "Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name.",
+    },
+    importance: {
+      type: "integer",
+      maximum: 5,
+      minimum: 1,
+      title: "Importance",
+      description:
+        "5 a turning point in life, 4 worth remembering in years, 3 this month, 1-2 everyday.",
+      default: 3,
+    },
+    sensitivity: {
+      $ref: "#/components/schemas/MemorySensitivity",
+      default: "normal",
+    },
+    evidence: {
+      items: {
+        $ref: "#/components/schemas/Evidence-Input",
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Evidence",
+    },
+    event_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Event Id",
+      description:
+        "Set to correct an event already stored: everything here replaces it.",
+    },
+  },
+  type: "object",
+  required: ["happened_on", "title"],
+  title: "NewEvent",
+} as const;
+
 export const NotificationCreateSchema = {
   properties: {
     title: {
@@ -9902,6 +10175,21 @@ export const PaginationSchema = {
   type: "object",
   required: ["total_count", "max_page"],
   title: "Pagination",
+} as const;
+
+export const PeopleResponseSchema = {
+  properties: {
+    people: {
+      items: {
+        $ref: "#/components/schemas/PersonBrief",
+      },
+      type: "array",
+      title: "People",
+    },
+  },
+  type: "object",
+  required: ["people"],
+  title: "PeopleResponse",
 } as const;
 
 export const PeriodResultSchema = {
@@ -10128,6 +10416,405 @@ export const PeriodReturnsSchema = {
     "money_weighted_unavailable",
   ],
   title: "PeriodReturns",
+} as const;
+
+export const PersonBriefSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    aliases: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Aliases",
+    },
+    relation: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Relation",
+      description: "Who they are to the user.",
+    },
+  },
+  type: "object",
+  required: ["id", "name", "aliases", "relation"],
+  title: "PersonBrief",
+} as const;
+
+export const PersonCardSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    nickname: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Nickname",
+    },
+    organization: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Organization",
+    },
+    job_title: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Job Title",
+    },
+    phones: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Phones",
+    },
+    emails: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Emails",
+    },
+    addresses: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Addresses",
+    },
+    birthday: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Birthday",
+      description: "YYYY-MM-DD, or --MM-DD without a year.",
+    },
+    notes: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Notes",
+    },
+    tags: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Tags",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "name",
+    "nickname",
+    "organization",
+    "job_title",
+    "phones",
+    "emails",
+    "addresses",
+    "birthday",
+    "notes",
+    "tags",
+  ],
+  title: "PersonCard",
+  description: "What the address book has on someone.",
+} as const;
+
+export const PersonDossierSchema = {
+  properties: {
+    known: {
+      type: "boolean",
+      title: "Known",
+      description:
+        "False when nothing at all is known under this name: say so, and ask rather than guess.",
+    },
+    person: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/PersonBrief",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description:
+        "Empty for someone only in the address book or the calendar.",
+    },
+    others: {
+      items: {
+        $ref: "#/components/schemas/PersonBrief",
+      },
+      type: "array",
+      title: "Others",
+      description:
+        "Others the name could mean. When `person` is empty and there are several, ask which one.",
+    },
+    facts: {
+      items: {
+        $ref: "#/components/schemas/PersonFact",
+      },
+      type: "array",
+      title: "Facts",
+    },
+    timeline: {
+      items: {
+        $ref: "#/components/schemas/EventBrief",
+      },
+      type: "array",
+      title: "Timeline",
+      description: "What happened with them, newest first.",
+    },
+    contact: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/PersonCard",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    other_contacts: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Other Contacts",
+      description: "More people in the address book by this name.",
+    },
+    moments: {
+      items: {
+        $ref: "#/components/schemas/PersonMoment",
+      },
+      type: "array",
+      title: "Moments",
+      description:
+        "Calendar events with them, past and coming, and what was logged after meeting them, newest first.",
+    },
+  },
+  type: "object",
+  required: [
+    "known",
+    "person",
+    "others",
+    "facts",
+    "timeline",
+    "contact",
+    "other_contacts",
+    "moments",
+  ],
+  title: "PersonDossier",
+} as const;
+
+export const PersonFactSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    area: {
+      type: "string",
+      title: "Area",
+    },
+    attribute: {
+      type: "string",
+      title: "Attribute",
+    },
+    statement: {
+      type: "string",
+      title: "Statement",
+    },
+    kind: {
+      $ref: "#/components/schemas/MemoryKind",
+    },
+    status: {
+      $ref: "#/components/schemas/MemoryStatus",
+    },
+    importance: {
+      type: "integer",
+      title: "Importance",
+    },
+    sensitivity: {
+      $ref: "#/components/schemas/MemorySensitivity",
+    },
+    confirmed_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Confirmed On",
+    },
+    mentioned: {
+      type: "boolean",
+      title: "Mentioned",
+      description:
+        "True when it only mentions the name, so it may be about someone else.",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "area",
+    "attribute",
+    "statement",
+    "kind",
+    "status",
+    "importance",
+    "sensitivity",
+    "confirmed_on",
+    "mentioned",
+  ],
+  title: "PersonFact",
+} as const;
+
+export const PersonMomentSchema = {
+  properties: {
+    on: {
+      type: "string",
+      format: "date",
+      title: "On",
+    },
+    source: {
+      type: "string",
+      enum: ["calendar", "log"],
+      title: "Source",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+    note: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Note",
+    },
+  },
+  type: "object",
+  required: ["on", "source", "title", "note"],
+  title: "PersonMoment",
+} as const;
+
+export const PersonUpdateSchema = {
+  properties: {
+    name: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+          minLength: 1,
+          pattern: "\\w",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Name",
+    },
+    aliases: {
+      anyOf: [
+        {
+          items: {
+            type: "string",
+            maxLength: 200,
+            minLength: 1,
+            pattern: "\\w",
+          },
+          type: "array",
+          maxItems: 20,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Aliases",
+    },
+    relation: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 300,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Relation",
+    },
+    contact_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Contact Id",
+    },
+  },
+  type: "object",
+  title: "PersonUpdate",
 } as const;
 
 export const PlaceCreateSchema = {

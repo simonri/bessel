@@ -71,7 +71,9 @@ import {
   downloadDocument,
   exportTransactions,
   exportTransactionsWithReceipts,
+  forgetMemoryEvent,
   forgetMemoryFact,
+  forgetMemoryPerson,
   getAccountsOverview,
   getActivitySummary,
   getAddress,
@@ -96,6 +98,7 @@ import {
   getMcpConnector,
   getMe,
   getMeetingBrief,
+  getMemoryPerson,
   getMonthlyFlow,
   getMontrose,
   getNetWorthHistory,
@@ -139,7 +142,9 @@ import {
   listHealthkitSleep,
   listHealthkitWorkouts,
   listIngestTokens,
+  listMemoryEvents,
   listMemoryFacts,
+  listMemoryPeople,
   listNotifications,
   listPlaces,
   listProjects,
@@ -173,6 +178,7 @@ import {
   reviewTransactions,
   revokeIngestToken,
   saveGoalPlan,
+  saveMemoryEvent,
   searchEverything,
   searchGooglePlaces,
   setProjectLocation,
@@ -203,6 +209,7 @@ import {
   updateDevice,
   updateGoal,
   updateMe,
+  updateMemoryPerson,
   updatePlace,
   updateProject,
   updateRecipe,
@@ -393,9 +400,15 @@ import type {
   ExportTransactionsWithReceiptsData,
   ExportTransactionsWithReceiptsError,
   ExportTransactionsWithReceiptsResponse,
+  ForgetMemoryEventData,
+  ForgetMemoryEventError,
+  ForgetMemoryEventResponse,
   ForgetMemoryFactData,
   ForgetMemoryFactError,
   ForgetMemoryFactResponse,
+  ForgetMemoryPersonData,
+  ForgetMemoryPersonError,
+  ForgetMemoryPersonResponse,
   GetAccountsOverviewData,
   GetAccountsOverviewResponse,
   GetActivitySummaryData,
@@ -456,6 +469,9 @@ import type {
   GetMeetingBriefData,
   GetMeetingBriefError,
   GetMeetingBriefResponse,
+  GetMemoryPersonData,
+  GetMemoryPersonError,
+  GetMemoryPersonResponse,
   GetMeResponse,
   GetMonthlyFlowData,
   GetMonthlyFlowError,
@@ -569,8 +585,13 @@ import type {
   ListHealthkitWorkoutsResponse,
   ListIngestTokensData,
   ListIngestTokensResponse,
+  ListMemoryEventsData,
+  ListMemoryEventsError,
+  ListMemoryEventsResponse,
   ListMemoryFactsData,
   ListMemoryFactsResponse,
+  ListMemoryPeopleData,
+  ListMemoryPeopleResponse,
   ListNotificationsData,
   ListNotificationsResponse,
   ListPlacesData,
@@ -664,6 +685,9 @@ import type {
   SaveGoalPlanData,
   SaveGoalPlanError,
   SaveGoalPlanResponse,
+  SaveMemoryEventData,
+  SaveMemoryEventError,
+  SaveMemoryEventResponse,
   SearchEverythingData,
   SearchEverythingError,
   SearchEverythingResponse,
@@ -747,6 +771,9 @@ import type {
   UpdateGoalResponse,
   UpdateMeData,
   UpdateMeError,
+  UpdateMemoryPersonData,
+  UpdateMemoryPersonError,
+  UpdateMemoryPersonResponse,
   UpdateMeResponse,
   UpdatePlaceData,
   UpdatePlaceError,
@@ -1298,26 +1325,26 @@ export const correctMemoryFactMutation = (
   return mutationOptions;
 };
 
-export const listBankAccountsQueryKey = (
-  options?: Options<ListBankAccountsData>,
-) => createQueryKey("listBankAccounts", options);
+export const listMemoryEventsQueryKey = (
+  options?: Options<ListMemoryEventsData>,
+) => createQueryKey("listMemoryEvents", options);
 
 /**
- * List Bank Accounts
+ * List Memory Events
  *
- * List all bank accounts.
+ * What happened in the user's life and what is coming, newest first.
  */
-export const listBankAccountsOptions = (
-  options?: Options<ListBankAccountsData>,
+export const listMemoryEventsOptions = (
+  options?: Options<ListMemoryEventsData>,
 ) =>
   queryOptions<
-    ListBankAccountsResponse,
-    ListBankAccountsError,
-    ListBankAccountsResponse,
-    ReturnType<typeof listBankAccountsQueryKey>
+    ListMemoryEventsResponse,
+    ListMemoryEventsError,
+    ListMemoryEventsResponse,
+    ReturnType<typeof listMemoryEventsQueryKey>
   >({
     queryFn: async ({ queryKey, signal }) => {
-      const { data } = await listBankAccounts({
+      const { data } = await listMemoryEvents({
         ...options,
         ...queryKey[0],
         signal,
@@ -1325,7 +1352,7 @@ export const listBankAccountsOptions = (
       });
       return data;
     },
-    queryKey: listBankAccountsQueryKey(options),
+    queryKey: listMemoryEventsQueryKey(options),
   });
 
 const createInfiniteParams = <
@@ -1361,6 +1388,260 @@ const createInfiniteParams = <
   }
   return params as unknown as typeof page;
 };
+
+export const listMemoryEventsInfiniteQueryKey = (
+  options?: Options<ListMemoryEventsData>,
+): QueryKey<Options<ListMemoryEventsData>> =>
+  createQueryKey("listMemoryEvents", options, true);
+
+/**
+ * List Memory Events
+ *
+ * What happened in the user's life and what is coming, newest first.
+ */
+export const listMemoryEventsInfiniteOptions = (
+  options?: Options<ListMemoryEventsData>,
+) => {
+  const opts = infiniteQueryOptions<
+    ListMemoryEventsResponse,
+    ListMemoryEventsError,
+    InfiniteData<ListMemoryEventsResponse>,
+    QueryKey<Options<ListMemoryEventsData>>,
+    | number
+    | Pick<
+        QueryKey<Options<ListMemoryEventsData>>[0],
+        "body" | "headers" | "path" | "query"
+      >
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListMemoryEventsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  offset: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listMemoryEvents({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listMemoryEventsInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, "initialData">;
+};
+
+/**
+ * Save Memory Event
+ *
+ * Add something to the timeline, or correct it with `event_id`.
+ */
+export const saveMemoryEventMutation = (
+  options?: Partial<Options<SaveMemoryEventData>>,
+): UseMutationOptions<
+  SaveMemoryEventResponse,
+  SaveMemoryEventError,
+  Options<SaveMemoryEventData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SaveMemoryEventResponse,
+    SaveMemoryEventError,
+    Options<SaveMemoryEventData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await saveMemoryEvent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Forget Memory Event
+ */
+export const forgetMemoryEventMutation = (
+  options?: Partial<Options<ForgetMemoryEventData>>,
+): UseMutationOptions<
+  ForgetMemoryEventResponse,
+  ForgetMemoryEventError,
+  Options<ForgetMemoryEventData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ForgetMemoryEventResponse,
+    ForgetMemoryEventError,
+    Options<ForgetMemoryEventData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await forgetMemoryEvent({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listMemoryPeopleQueryKey = (
+  options?: Options<ListMemoryPeopleData>,
+) => createQueryKey("listMemoryPeople", options);
+
+/**
+ * List Memory People
+ *
+ * The people in the user's life that assistants know about, by name.
+ */
+export const listMemoryPeopleOptions = (
+  options?: Options<ListMemoryPeopleData>,
+) =>
+  queryOptions<
+    ListMemoryPeopleResponse,
+    DefaultError,
+    ListMemoryPeopleResponse,
+    ReturnType<typeof listMemoryPeopleQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMemoryPeople({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMemoryPeopleQueryKey(options),
+  });
+
+/**
+ * Forget Memory Person
+ *
+ * Remove someone from the list. Facts and events that name them stay until they are forgotten themselves.
+ */
+export const forgetMemoryPersonMutation = (
+  options?: Partial<Options<ForgetMemoryPersonData>>,
+): UseMutationOptions<
+  ForgetMemoryPersonResponse,
+  ForgetMemoryPersonError,
+  Options<ForgetMemoryPersonData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ForgetMemoryPersonResponse,
+    ForgetMemoryPersonError,
+    Options<ForgetMemoryPersonData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await forgetMemoryPerson({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMemoryPersonQueryKey = (
+  options: Options<GetMemoryPersonData>,
+) => createQueryKey("getMemoryPerson", options);
+
+/**
+ * Get Memory Person
+ *
+ * Everything known about someone, as an assistant gets it.
+ */
+export const getMemoryPersonOptions = (options: Options<GetMemoryPersonData>) =>
+  queryOptions<
+    GetMemoryPersonResponse,
+    GetMemoryPersonError,
+    GetMemoryPersonResponse,
+    ReturnType<typeof getMemoryPersonQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMemoryPerson({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMemoryPersonQueryKey(options),
+  });
+
+/**
+ * Update Memory Person
+ */
+export const updateMemoryPersonMutation = (
+  options?: Partial<Options<UpdateMemoryPersonData>>,
+): UseMutationOptions<
+  UpdateMemoryPersonResponse,
+  UpdateMemoryPersonError,
+  Options<UpdateMemoryPersonData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateMemoryPersonResponse,
+    UpdateMemoryPersonError,
+    Options<UpdateMemoryPersonData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMemoryPerson({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listBankAccountsQueryKey = (
+  options?: Options<ListBankAccountsData>,
+) => createQueryKey("listBankAccounts", options);
+
+/**
+ * List Bank Accounts
+ *
+ * List all bank accounts.
+ */
+export const listBankAccountsOptions = (
+  options?: Options<ListBankAccountsData>,
+) =>
+  queryOptions<
+    ListBankAccountsResponse,
+    ListBankAccountsError,
+    ListBankAccountsResponse,
+    ReturnType<typeof listBankAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listBankAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listBankAccountsQueryKey(options),
+  });
 
 export const listBankAccountsInfiniteQueryKey = (
   options?: Options<ListBankAccountsData>,

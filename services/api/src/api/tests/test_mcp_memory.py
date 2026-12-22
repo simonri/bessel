@@ -79,7 +79,7 @@ class TestRemember:
     stored = result["fact"]
     assert (stored["area"], stored["attribute"], stored["statement"]) == ("kropp/kläder", "skostorlek", "44 (EU)")
     assert (stored["kind"], stored["status"], stored["confirm_count"]) == ("stated", "confirmed", 1)
-    assert stored["evidence"] == [{"source": "user", "ref": None, "day": "2026-10-28", "note": None}]
+    assert stored["evidence"] == [{"source": "user", "ref": None, "day": "2026-10-28", "note": None, "against": False}]
     assert stored["valid_to"] is None
     assert stored["valid_from"] is not None
 
@@ -152,7 +152,7 @@ class TestRemember:
 
     [result] = await remember(connect, guess("kronotyp", "Kvällsmänniska", [rent, theirs["fact"]["id"]], area="rytm"))
 
-    assert result["fact"]["evidence"] == [{"source": "memory", "ref": rent, "day": None, "note": None}]
+    assert result["fact"]["evidence"] == [{"source": "memory", "ref": rent, "day": None, "note": None, "against": False}]
 
   @pytest.mark.asyncio
   async def test_the_user_saying_it_confirms_a_hypothesis(self, connect: ConnectFixture) -> None:
@@ -245,7 +245,16 @@ class TestProfile:
   async def test_nothing_known_yet(self, connect: ConnectFixture) -> None:
     profile = await mcp_call(connect, "get_profile")
 
-    assert profile == {"profile": [], "areas": [], "recently_changed": [], "withheld": [], "total_facts": 0, "truncated": False}
+    assert profile == {
+      "profile": [],
+      "areas": [],
+      "recently_changed": [],
+      "timeline": [],
+      "people": [],
+      "withheld": [],
+      "total_facts": 0,
+      "truncated": False,
+    }
 
   @pytest.mark.asyncio
   async def test_holds_what_matters_most_by_area_and_counts_the_rest(self, connect: ConnectFixture) -> None:
@@ -321,6 +330,14 @@ class TestProfile:
 
     assert [(a["area"], [f["attribute"] for f in a["facts"]]) for a in profile["profile"]] == [("b", ["viktigast"])]
     assert profile["truncated"] is True
+
+  @pytest.mark.asyncio
+  async def test_what_changed_has_a_size_budget_of_its_own(self, connect: ConnectFixture, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "RECENT_MAX_CHARS", 25)
+    await remember(connect, fact("viktigt", "Tjugo tecken långt...", importance=3))
+    await remember(connect, fact("oviktigt", "Tjugo tecken långt...", importance=1), fact("kort", "Kort", importance=1))
+
+    assert [f["attribute"] for f in (await mcp_call(connect, "get_profile"))["recently_changed"]] == ["viktigt", "kort"]
 
   @pytest.mark.asyncio
   async def test_leaves_out_what_ended_or_was_rejected(self, connect: ConnectFixture) -> None:
@@ -412,13 +429,46 @@ class TestRevise:
     assert [f["id"] for f in await search(connect, area="kropp")] == [keep["fact"]["id"]]
 
   @pytest.mark.asyncio
-  async def test_confirming_promotes_a_hypothesis_and_adds_evidence(self, connect: ConnectFixture) -> None:
-    [conclusion] = await remember(connect, guess("kronotyp", "Kvällsmänniska", [await known(connect)], area="rytm"))
+  async def test_a_conclusion_needs_more_than_one_observation_or_the_user(self, connect: ConnectFixture) -> None:
+    rest = await known(connect)
+    [seen, said] = await remember(connect, guess("kronotyp", "Kvällsmänniska", [rest], area="rytm"), guess("kaffe", "Dricker för sent", [rest], area="sömn"))
 
-    [result] = await revise(connect, {"fact_id": conclusion["fact"]["id"], "action": "confirm", "evidence": [{"source": "sleep", "ref": "90 nätter"}]})
+    [once] = await revise(connect, {"fact_id": seen["fact"]["id"], "action": "confirm", "evidence": [{"source": "sleep", "ref": "vecka 1"}]})
+    [twice] = await revise(connect, {"fact_id": seen["fact"]["id"], "action": "confirm", "evidence": [{"source": "sleep", "ref": "vecka 2"}]})
+    [user_said] = await revise(connect, {"fact_id": said["fact"]["id"], "action": "confirm", "evidence": [{"source": "user"}]})
 
-    assert (result["fact"]["status"], result["fact"]["confirm_count"]) == ("confirmed", 2)
-    assert result["fact"]["evidence"][-1]["ref"] == "90 nätter"
+    assert (once["fact"]["status"], once["fact"]["confirm_count"]) == ("hypothesis", 2)
+    assert (twice["fact"]["status"], twice["fact"]["confirm_count"]) == ("confirmed", 3)
+    assert twice["fact"]["evidence"][-1]["ref"] == "vecka 2"
+    assert user_said["fact"]["status"] == "confirmed"
+
+  @pytest.mark.asyncio
+  async def test_what_speaks_against_a_conclusion_never_confirms_it(self, connect: ConnectFixture) -> None:
+    conclusion = guess("kronotyp", "Kvällsmänniska", [await known(connect)], area="rytm")
+    for _ in range(3):
+      [added] = await remember(connect, conclusion)
+    fact_id = added["fact"]["id"]
+    assert added["fact"]["status"] == "confirmed"
+
+    [as_support, empty] = await revise(
+      connect,
+      {"fact_id": fact_id, "action": "confirm", "evidence": [{"source": "sleep", "against": True}]},
+      {"fact_id": fact_id, "action": "doubt"},
+    )
+    assert "use doubt" in as_support["error"]
+    assert "needs evidence" in empty["error"]
+
+    [first] = await revise(connect, {"fact_id": fact_id, "action": "doubt", "evidence": [{"source": "sleep", "ref": "vecka 1"}]})
+    [second] = await revise(connect, {"fact_id": fact_id, "action": "doubt", "evidence": [{"source": "sleep", "ref": "vecka 2"}]})
+
+    assert (first["fact"]["status"], first["fact"]["confirm_count"]) == ("confirmed", 3)
+    assert (second["fact"]["status"], second["fact"]["evidence"][-1]["against"]) == ("hypothesis", True)
+
+  @pytest.mark.asyncio
+  async def test_doubt_does_not_overrule_the_user(self, connect: ConnectFixture) -> None:
+    [said] = await remember(connect, fact("skostorlek", "44"))
+    [result] = await revise(connect, {"fact_id": said["fact"]["id"], "action": "doubt", "evidence": [{"source": "gmail", "ref": "order 45"}]})
+    assert result["fact"]["status"] == "confirmed"
 
   @pytest.mark.asyncio
   async def test_a_bad_change_fails_alone(self, connect: ConnectFixture) -> None:

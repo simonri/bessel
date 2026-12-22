@@ -1,0 +1,45 @@
+from datetime import date
+from enum import StrEnum
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import REAL, Date, Enum, ForeignKey, Index, SmallInteger, String, Text, Uuid, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from api.models.base import RecordModel
+from api.models.memory_fact import MemorySensitivity
+from api.models.memory_person import MemoryPerson, memory_event_people
+
+
+class MemoryEventKind(StrEnum):
+  event = "event"
+  day = "day"
+
+
+class MemoryEvent(RecordModel):
+  """Something that happened in the user's life, or will, on a day. Facts say what is true; events say what happened."""
+
+  __tablename__ = "memory_events"
+
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+  # `day` is the diary entry for a whole day, one per day.
+  kind: Mapped[MemoryEventKind] = mapped_column(Enum(MemoryEventKind, name="memory_event_kind"), nullable=False)
+  happened_on: Mapped[date] = mapped_column(Date, nullable=False)
+  ended_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+  title: Mapped[str] = mapped_column(String(300), nullable=False)
+  detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+  importance: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3, server_default=text("3"))
+  sensitivity: Mapped[MemorySensitivity] = mapped_column(
+    Enum(MemorySensitivity, name="memory_sensitivity", create_type=False), nullable=False, default=MemorySensitivity.normal, server_default="normal"
+  )
+  evidence: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+  embedding: Mapped[list[float] | None] = mapped_column(ARRAY(REAL), nullable=True)
+  embedding_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+  people: Mapped[list[MemoryPerson]] = relationship(secondary=memory_event_people, lazy="selectin", order_by=MemoryPerson.name)
+
+  __table_args__ = (
+    Index("ix_memory_events_user_id_happened_on", "user_id", "happened_on"),
+    Index("ix_memory_events_one_diary_entry_a_day", "user_id", "happened_on", unique=True, postgresql_where=text("kind = 'day' AND deleted_at IS NULL")),
+  )

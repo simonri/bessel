@@ -1,5 +1,5 @@
 import { arrayMove } from "@dnd-kit/sortable";
-import { Bot, CheckSquare, LayoutGrid, Sun } from "lucide-react";
+import { BookHeart, Bot, CheckSquare, LayoutGrid, Sun } from "lucide-react";
 import { lazy } from "react";
 import { MODULE_REGISTRY } from "@/components/canvas/module-registry";
 import type { ModuleKey } from "@/components/canvas/window-manager";
@@ -23,6 +23,7 @@ export type PageKey =
   | "activity"
   | "sleep"
   | "goals"
+  | "life"
   | "recipes"
   | "contacts"
   | "transactions"
@@ -78,6 +79,15 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   activity: fromModule("activity"),
   sleep: fromModule("sleep"),
   goals: fromModule("goals"),
+  life: {
+    title: "Life",
+    icon: BookHeart,
+    component: lazy(() =>
+      import("@/components/life/life-page").then((m) => ({
+        default: m.LifePage,
+      })),
+    ),
+  },
   recipes: fromModule("recipes"),
   contacts: fromModule("contacts"),
   transactions: fromModule("transactions"),
@@ -108,6 +118,7 @@ export const PRIMARY_PAGES: PageKey[] = [
   "contacts",
   "tasks",
   "goals",
+  "life",
   "time",
   "timeline",
   "googleTimeline",

@@ -46,6 +46,7 @@ import {
   getLocationHistoryDayResponseTransformer,
   getLocationHistorySummaryResponseTransformer,
   getMeetingBriefResponseTransformer,
+  getMemoryPersonResponseTransformer,
   getMontroseResponseTransformer,
   getNetWorthHistoryResponseTransformer,
   getPlaceResponseTransformer,
@@ -77,6 +78,7 @@ import {
   listHealthkitSleepResponseTransformer,
   listHealthkitWorkoutsResponseTransformer,
   listIngestTokensResponseTransformer,
+  listMemoryEventsResponseTransformer,
   listMemoryFactsResponseTransformer,
   listNotificationsResponseTransformer,
   listPlacesResponseTransformer,
@@ -101,6 +103,7 @@ import {
   renameTransactionResponseTransformer,
   reopenTaskResponseTransformer,
   respondToCalendarEventResponseTransformer,
+  saveMemoryEventResponseTransformer,
   searchEverythingResponseTransformer,
   setProjectLocationResponseTransformer,
   undoCompleteTaskResponseTransformer,
@@ -305,9 +308,15 @@ import type {
   ExportTransactionsWithReceiptsData,
   ExportTransactionsWithReceiptsErrors,
   ExportTransactionsWithReceiptsResponses,
+  ForgetMemoryEventData,
+  ForgetMemoryEventErrors,
+  ForgetMemoryEventResponses,
   ForgetMemoryFactData,
   ForgetMemoryFactErrors,
   ForgetMemoryFactResponses,
+  ForgetMemoryPersonData,
+  ForgetMemoryPersonErrors,
+  ForgetMemoryPersonResponses,
   GetAccountsOverviewData,
   GetAccountsOverviewResponses,
   GetActivitySummaryData,
@@ -368,6 +377,9 @@ import type {
   GetMeetingBriefData,
   GetMeetingBriefErrors,
   GetMeetingBriefResponses,
+  GetMemoryPersonData,
+  GetMemoryPersonErrors,
+  GetMemoryPersonResponses,
   GetMeResponses,
   GetMonthlyFlowData,
   GetMonthlyFlowErrors,
@@ -483,8 +495,13 @@ import type {
   ListHealthkitWorkoutsResponses,
   ListIngestTokensData,
   ListIngestTokensResponses,
+  ListMemoryEventsData,
+  ListMemoryEventsErrors,
+  ListMemoryEventsResponses,
   ListMemoryFactsData,
   ListMemoryFactsResponses,
+  ListMemoryPeopleData,
+  ListMemoryPeopleResponses,
   ListNotificationsData,
   ListNotificationsResponses,
   ListPlacesData,
@@ -578,6 +595,9 @@ import type {
   SaveGoalPlanData,
   SaveGoalPlanErrors,
   SaveGoalPlanResponses,
+  SaveMemoryEventData,
+  SaveMemoryEventErrors,
+  SaveMemoryEventResponses,
   SearchEverythingData,
   SearchEverythingErrors,
   SearchEverythingResponses,
@@ -665,6 +685,9 @@ import type {
   UpdateGoalResponses,
   UpdateMeData,
   UpdateMeErrors,
+  UpdateMemoryPersonData,
+  UpdateMemoryPersonErrors,
+  UpdateMemoryPersonResponses,
   UpdateMeResponses,
   UpdatePlaceData,
   UpdatePlaceErrors,
@@ -1040,6 +1063,163 @@ export const correctMemoryFact = <ThrowOnError extends boolean = false>(
     responseTransformer: correctMemoryFactResponseTransformer,
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/memory/facts/{fact_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List Memory Events
+ *
+ * What happened in the user's life and what is coming, newest first.
+ */
+export const listMemoryEvents = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMemoryEventsData, ThrowOnError>,
+): RequestResult<
+  ListMemoryEventsResponses,
+  ListMemoryEventsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListMemoryEventsResponses,
+    ListMemoryEventsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listMemoryEventsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/events",
+    ...options,
+  });
+
+/**
+ * Save Memory Event
+ *
+ * Add something to the timeline, or correct it with `event_id`.
+ */
+export const saveMemoryEvent = <ThrowOnError extends boolean = false>(
+  options: Options<SaveMemoryEventData, ThrowOnError>,
+): RequestResult<
+  SaveMemoryEventResponses,
+  SaveMemoryEventErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SaveMemoryEventResponses,
+    SaveMemoryEventErrors,
+    ThrowOnError
+  >({
+    responseTransformer: saveMemoryEventResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/events",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Forget Memory Event
+ */
+export const forgetMemoryEvent = <ThrowOnError extends boolean = false>(
+  options: Options<ForgetMemoryEventData, ThrowOnError>,
+): RequestResult<
+  ForgetMemoryEventResponses,
+  ForgetMemoryEventErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    ForgetMemoryEventResponses,
+    ForgetMemoryEventErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/events/{event_id}",
+    ...options,
+  });
+
+/**
+ * List Memory People
+ *
+ * The people in the user's life that assistants know about, by name.
+ */
+export const listMemoryPeople = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMemoryPeopleData, ThrowOnError>,
+): RequestResult<ListMemoryPeopleResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListMemoryPeopleResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/people",
+    ...options,
+  });
+
+/**
+ * Forget Memory Person
+ *
+ * Remove someone from the list. Facts and events that name them stay until they are forgotten themselves.
+ */
+export const forgetMemoryPerson = <ThrowOnError extends boolean = false>(
+  options: Options<ForgetMemoryPersonData, ThrowOnError>,
+): RequestResult<
+  ForgetMemoryPersonResponses,
+  ForgetMemoryPersonErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    ForgetMemoryPersonResponses,
+    ForgetMemoryPersonErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/people/{person_id}",
+    ...options,
+  });
+
+/**
+ * Get Memory Person
+ *
+ * Everything known about someone, as an assistant gets it.
+ */
+export const getMemoryPerson = <ThrowOnError extends boolean = false>(
+  options: Options<GetMemoryPersonData, ThrowOnError>,
+): RequestResult<
+  GetMemoryPersonResponses,
+  GetMemoryPersonErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetMemoryPersonResponses,
+    GetMemoryPersonErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getMemoryPersonResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/people/{person_id}",
+    ...options,
+  });
+
+/**
+ * Update Memory Person
+ */
+export const updateMemoryPerson = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMemoryPersonData, ThrowOnError>,
+): RequestResult<
+  UpdateMemoryPersonResponses,
+  UpdateMemoryPersonErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateMemoryPersonResponses,
+    UpdateMemoryPersonErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/memory/people/{person_id}",
     ...options,
     headers: {
       "Content-Type": "application/json",

@@ -19,8 +19,10 @@ INSTRUCTIONS = """\
 The user's Bessel life dashboard, and what assistants have learned about them. Call \
 get_profile first in every conversation: it says who the user is, so never ask for or guess \
 what it already holds, and search_memory before asking them anything about themselves. When \
-you learn something about the user, of any kind, store it with remember; keep it true with \
-revise_memory, merging rather than adding beside what is known.
+the user names a person, call get_person before answering. Memory has three parts: what is \
+true about the user (remember, kept true with revise_memory by merging rather than adding), \
+what happened and when (save_events, get_timeline), and the people in their life. Store what \
+you learn of any kind in the part it belongs to, and name the people it is about.
 
 Data: tasks, calendar, contacts, money and investments, recipes, sleep, workouts, lifts from \
 the gym log, daily steps and heart rate, computer activity, the weather anywhere (from Yr), \

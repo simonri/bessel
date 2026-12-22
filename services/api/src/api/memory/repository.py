@@ -3,11 +3,13 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, and_, func, literal_column, or_, select, update
+from sqlalchemy import ColumnElement, Select, and_, delete, func, insert, literal_column, or_, select, update
 from sqlalchemy.orm.attributes import set_committed_value
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin, RepositoryUserMixin
+from api.models.memory_event import MemoryEvent, MemoryEventKind
 from api.models.memory_fact import MemoryFact, MemoryStatus
+from api.models.memory_person import MemoryPerson, memory_event_people, memory_fact_people
 
 
 def _escape_like(text: str) -> str:
@@ -103,16 +105,22 @@ class MemoryFactRepository(
     return filters
 
   async def search(
-    self, user_id: UUID, *, area: str | None, status: MemoryStatus | None, as_of: date | None, include_past: bool, limit: int
+    self, user_id: UUID, *, area: str | None, status: MemoryStatus | None, as_of: date | None, include_past: bool, limit: int, offset: int = 0
   ) -> Sequence[MemoryFact]:
     """Facts matching the filters, the most important and most recently changed first."""
     statement = (
       self._owned(user_id)
       .where(*self._filters(area=area, status=status, as_of=as_of, include_past=include_past))
-      .order_by(MemoryFact.importance.desc(), func.coalesce(MemoryFact.modified_at, MemoryFact.created_at).desc())
+      .order_by(MemoryFact.importance.desc(), func.coalesce(MemoryFact.modified_at, MemoryFact.created_at).desc(), MemoryFact.id)
       .limit(limit)
+      .offset(offset)
     )
     return await self.get_all(statement)
+
+  async def count(self, user_id: UUID, *, area: str | None, status: MemoryStatus | None, as_of: date | None, include_past: bool) -> int:
+    statement = select(func.count()).select_from(MemoryFact).where(MemoryFact.user_id == user_id, MemoryFact.deleted_at.is_(None))
+    filters = self._filters(area=area, status=status, as_of=as_of, include_past=include_past)
+    return (await self.session.execute(statement.where(*filters))).scalar_one()
 
   async def store_embedding(self, fact: MemoryFact, embedding: Sequence[float], key: str) -> None:
     """Saves a derived vector without counting as a change to the fact."""
@@ -134,3 +142,50 @@ class MemoryFactRepository(
     )
     rows = (await self.session.execute(statement)).all()
     return [(row[0], tuple(bool(mentioned) for mentioned in row[1:])) for row in rows]
+
+
+class MemoryPersonRepository(RepositoryBase[MemoryPerson], RepositoryIDMixin[MemoryPerson, UUID], RepositoryUserMixin[MemoryPerson]):
+  model = MemoryPerson
+
+  async def list_all(self, user_id: UUID) -> Sequence[MemoryPerson]:
+    return await self.list_for_user(user_id, order_by=func.lower(MemoryPerson.name))
+
+  async def move_links(self, person: MemoryPerson, into: MemoryPerson) -> None:
+    """Everything about `person` becomes about `into`."""
+    for table, column in ((memory_fact_people, "fact_id"), (memory_event_people, "event_id")):
+      already = select(table.c[column]).where(table.c.person_id == into.id)
+      moved = select(table.c[column], literal_column(f"'{into.id}'::uuid")).where(table.c.person_id == person.id, table.c[column].not_in(already))
+      await self.session.execute(insert(table).from_select([column, "person_id"], moved))
+    await self.drop_links(person)
+
+  async def drop_links(self, person: MemoryPerson) -> None:
+    for table in (memory_fact_people, memory_event_people):
+      await self.session.execute(delete(table).where(table.c.person_id == person.id))
+    # What is already loaded still lists them.
+    for loaded in self.session.identity_map.values():
+      if isinstance(loaded, MemoryFact | MemoryEvent):
+        self.session.expire(loaded, ["people"])
+
+
+class MemoryEventRepository(RepositoryBase[MemoryEvent], RepositoryIDMixin[MemoryEvent, UUID], RepositoryUserMixin[MemoryEvent]):
+  model = MemoryEvent
+
+  async def list_between(self, user_id: UUID, *, start: date | None = None, end: date | None = None) -> Sequence[MemoryEvent]:
+    """Events overlapping [start, end], newest first; on the same day the more important first."""
+    statement = self.get_base_statement().where(MemoryEvent.user_id == user_id, MemoryEvent.deleted_at.is_(None))
+    if start is not None:
+      statement = statement.where(func.coalesce(MemoryEvent.ended_on, MemoryEvent.happened_on) >= start)
+    if end is not None:
+      statement = statement.where(MemoryEvent.happened_on <= end)
+    return await self.get_all(statement.order_by(MemoryEvent.happened_on.desc(), MemoryEvent.importance.desc(), MemoryEvent.id))
+
+  async def diary_entry(self, user_id: UUID, day: date) -> MemoryEvent | None:
+    return await self.get_one_or_none(
+      self.get_base_statement().where(
+        MemoryEvent.user_id == user_id, MemoryEvent.kind == MemoryEventKind.day, MemoryEvent.happened_on == day, MemoryEvent.deleted_at.is_(None)
+      )
+    )
+
+  async def count(self, user_id: UUID) -> int:
+    statement = select(func.count()).select_from(MemoryEvent).where(MemoryEvent.user_id == user_id, MemoryEvent.deleted_at.is_(None))
+    return (await self.session.execute(statement)).scalar_one()

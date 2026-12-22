@@ -171,6 +171,8 @@ class TestTools:
       "save_note",
       "remember",
       "revise_memory",
+      "save_events",
+      "save_person",
       "draft_email",
       "draft_reply",
       "update_goals",
@@ -195,6 +197,8 @@ class TestTools:
       "start_task",
       "update_recipe",
       "revise_memory",
+      "save_events",
+      "save_person",
       "save_note",
       "update_goals",
     }
@@ -214,6 +218,7 @@ class TestTools:
       "get_calendar_events",
       "find_free_time",
       "get_meeting_brief",
+      "get_person",
       "get_month_summary",
       "search_transactions",
       "get_recurring_payments",
@@ -266,8 +271,8 @@ class TestTools:
       tools = (await client.list_tools()).tools
     seen_by_model = sum(len(t.description or "") + len(json.dumps(t.input_schema)) for t in tools)
     whole = sum(len(t.model_dump_json(exclude_none=True, by_alias=True)) for t in tools)
-    assert seen_by_model <= 66_000, seen_by_model
-    assert whole <= 171_000, whole
+    assert seen_by_model <= 75_000, seen_by_model
+    assert whole <= 195_000, whole
 
   @pytest.mark.asyncio
   async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
@@ -343,6 +348,11 @@ ISOLATION_TESTED = {
   "search_memory",
   "remember",
   "revise_memory",
+  "get_person",
+  "save_person",
+  "get_timeline",
+  "save_events",
+  "review_memory",
   "get_computer_activity",
   "get_patterns",
   "get_places",

@@ -8,9 +8,8 @@ deleted from here; changed facts close and keep their history.
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, timedelta
-from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -20,14 +19,21 @@ from api.common.utils import utc_now
 from api.exceptions import ResourceNotFound, ValidationError
 from api.memory import ranking
 from api.memory.embeddings import Embedder, embedding_key, get_embedder
-from api.memory.repository import MemoryFactRepository
+from api.memory.events import memory_event_service
+from api.memory.evidence import against, merged_evidence, user_said_so
+from api.memory.people import brief as person_brief
+from api.memory.people import memory_people_service, shown_people
+from api.memory.repository import MemoryEventRepository, MemoryFactRepository, MemoryPersonRepository
+from api.memory.review import review
 from api.memory.schemas import (
   AreaCount,
+  EventBrief,
   Evidence,
   FactChange,
   MemoryFactSchema,
   MemoryFactUpdate,
   MemoryProfile,
+  MemoryReview,
   NewFact,
   ProfileArea,
   ProfileFact,
@@ -35,7 +41,9 @@ from api.memory.schemas import (
   ReviseResult,
   SensitivityCount,
 )
+from api.models.memory_event import MemoryEventKind
 from api.models.memory_fact import MemoryFact, MemoryKind, MemorySensitivity, MemoryStatus
+from api.models.memory_person import MemoryPerson
 from api.models.user import User
 from api.postgres import AsyncSession
 
@@ -46,7 +54,14 @@ PROFILE_MIN_IMPORTANCE = 4
 PROFILE_MAX_CHARS = 8000
 RECENT_DAYS = 7
 RECENT_MAX = 30
-MAX_EVIDENCE = 20
+# What changed and what happened are there to keep up, so each gets less room than who the user is.
+RECENT_MAX_CHARS = 2000
+TIMELINE_BACK = timedelta(days=14)
+TIMELINE_AHEAD = timedelta(days=60)
+TIMELINE_MAX = 25
+TIMELINE_MAX_CHARS = 2000
+TIMELINE_MIN_IMPORTANCE = 3
+PEOPLE_MAX = 80
 SIMILAR_MAX = 5
 MIN_WORD_LENGTH = 4
 INFERRED_CONFIRMATIONS = 3
@@ -104,15 +119,6 @@ def _importance(importance: int, evidence: Sequence[Evidence]) -> int:
   return min(importance, EXTERNAL_MAX_IMPORTANCE) if _external_only(evidence) else importance
 
 
-def _merged_evidence(existing: Sequence[dict[str, Any]], added: Sequence[Evidence]) -> list[dict[str, Any]]:
-  merged = list(existing)
-  for item in added:
-    entry = item.model_dump(mode="json", exclude_none=True)
-    if entry not in merged:
-      merged.append(entry)
-  return merged[-MAX_EVIDENCE:]
-
-
 def to_schema(fact: MemoryFact) -> MemoryFactSchema:
   return MemoryFactSchema(
     id=fact.id,
@@ -129,21 +135,56 @@ def to_schema(fact: MemoryFact) -> MemoryFactSchema:
     superseded_by_id=fact.superseded_by_id,
     confirm_count=fact.confirm_count,
     confirmed_at=fact.confirmed_at,
+    people=[person.name for person in fact.people],
     created_at=fact.created_at,
     updated_at=fact.modified_at or fact.created_at,
   )
 
 
 def _brief(fact: MemoryFact) -> ProfileFact:
-  return ProfileFact(id=fact.id, attribute=fact.attribute, statement=fact.statement, status=fact.status)
+  return ProfileFact(
+    id=fact.id,
+    attribute=fact.attribute,
+    statement=fact.statement,
+    status=fact.status,
+    confirmed_on=fact.confirmed_at.date() if fact.confirmed_at else None,
+  )
+
+
+def _same_statement(existing: Sequence[MemoryFact], item: NewFact) -> MemoryFact | None:
+  return next((fact for fact in existing if _normalize(fact.statement) == _normalize(item.statement)), None)
+
+
+def _together(people: Sequence[MemoryPerson], more: Sequence[MemoryPerson]) -> list[MemoryPerson]:
+  return list({person.id: person for person in [*people, *more]}.values())
 
 
 def _confirm(fact: MemoryFact, evidence: Sequence[Evidence], *, promote: bool) -> None:
-  fact.evidence = _merged_evidence(fact.evidence, evidence)
+  fact.evidence = merged_evidence(fact.evidence, evidence)
   fact.confirm_count += 1
   fact.confirmed_at = utc_now()
   if promote and fact.status == MemoryStatus.hypothesis:
     fact.status = MemoryStatus.confirmed
+
+
+def _supported(fact: MemoryFact) -> bool:
+  """Whether a conclusion has earned being called a fact: the user said so, or it was seen three times and clearly more
+  often than not."""
+  if user_said_so(fact.evidence):
+    return True
+  return fact.confirm_count >= INFERRED_CONFIRMATIONS and fact.confirm_count >= INFERRED_CONFIRMATIONS * against(fact.evidence)
+
+
+def _within[Item](items: Sequence[Item], size: Callable[[Item], int], *, chars: int, count: int) -> list[Item]:
+  """The first items that fit in both limits; one too long is skipped rather than ending the list."""
+  kept, used = [], 0
+  for item in items:
+    if len(kept) == count:
+      break
+    if used + size(item) <= chars:
+      kept.append(item)
+      used += size(item)
+  return kept
 
 
 class MemoryService:
@@ -173,17 +214,44 @@ class MemoryService:
     since = today - timedelta(days=RECENT_DAYS)
     recent = sorted(
       (fact for fact in facts if fact.sensitivity in shown and (fact.modified_at or fact.created_at).astimezone(tz).date() >= since),
-      key=lambda fact: fact.modified_at or fact.created_at,
+      key=lambda fact: (fact.importance, fact.modified_at or fact.created_at),
       reverse=True,
     )
+    recent = _within(recent, lambda fact: len(fact.statement), chars=RECENT_MAX_CHARS, count=RECENT_MAX)
+    timeline = await self._recent_events(session, user, today=today, sensitive=sensitive)
+    people = shown_people(await MemoryPersonRepository.from_session(session).list_all(user.id), facts, shown)
     return MemoryProfile(
       profile=[ProfileArea(area=area, facts=items) for area, items in sorted(by_area.items())],
       areas=[AreaCount(area=area, facts=count) for area, count in sorted(counts.items())],
-      recently_changed=[_brief(fact) for fact in recent[:RECENT_MAX]],
+      recently_changed=[_brief(fact) for fact in recent],
+      timeline=timeline,
+      people=[person_brief(person) for person in people[:PEOPLE_MAX]],
       withheld=[SensitivityCount(sensitivity=kind, facts=count) for kind, count in sorted(withheld.items())],
       total_facts=len(facts),
       truncated=truncated,
     )
+
+  async def _recent_events(self, session: AsyncSession, user: User, *, today: date, sensitive: Sequence[MemorySensitivity]) -> list[EventBrief]:
+    """What matters of the last two weeks and the coming two months, and how the latest day went."""
+    window = {"start": today - TIMELINE_BACK, "end": today + TIMELINE_AHEAD, "sensitive": sensitive}
+    events, _ = await memory_event_service.timeline(session, user, **window, diary=False, min_importance=TIMELINE_MIN_IMPORTANCE, limit=TIMELINE_MAX)
+    everything, _ = await memory_event_service.timeline(session, user, **window, limit=1000)
+    latest_day = [event for event in everything if event.kind == MemoryEventKind.day and event.happened_on <= today][:1]
+    ranked = sorted(events, key=lambda event: (-event.importance, abs((event.happened_on - today).days)))
+    kept = _within([*latest_day, *ranked], lambda event: len(event.title) + len(event.detail or ""), chars=TIMELINE_MAX_CHARS, count=TIMELINE_MAX)
+    return sorted(kept, key=lambda event: event.happened_on, reverse=True)
+
+  async def review(self, session: AsyncSession, user: User) -> MemoryReview:
+    repository = MemoryFactRepository.from_session(session)
+    facts = await repository.list_current(user.id)
+    people = await MemoryPersonRepository.from_session(session).list_all(user.id)
+    embedder = get_embedder()
+    vectors = await self._vectors(repository, facts, embedder) if embedder is not None else {}
+    events = await MemoryEventRepository.from_session(session).count(user.id)
+    return review(facts, people, vectors, events=events, now=utc_now(), brief=_brief)
+
+  async def count(self, session: AsyncSession, user: User, *, area: str | None, status: MemoryStatus | None, as_of: date | None, include_past: bool) -> int:
+    return await MemoryFactRepository.from_session(session).count(user.id, area=area, status=status, as_of=as_of, include_past=include_past)
 
   async def search(
     self,
@@ -196,11 +264,12 @@ class MemoryService:
     as_of: date | None,
     include_past: bool,
     limit: int,
+    offset: int = 0,
   ) -> list[MemoryFactSchema]:
     repository = MemoryFactRepository.from_session(session)
     filters = {"area": area, "status": status, "as_of": as_of, "include_past": include_past}
     if not query:
-      return [to_schema(fact) for fact in await repository.search(user.id, **filters, limit=limit)]
+      return [to_schema(fact) for fact in await repository.search(user.id, **filters, limit=limit, offset=offset)]
     words = _query_words(query)
     candidates = await repository.list_with_mentions(user.id, words, **filters)
     by_words, loose = ranking.by_words(candidates)
@@ -214,7 +283,7 @@ class MemoryService:
       except Exception:
         log.exception("Memory search by meaning failed; searching by words only")
     found = ranking.fuse(by_words, loose, ranking.by_meaning(facts, similarity), similarity)
-    return [to_schema(fact) for fact in found[:limit]]
+    return [to_schema(fact) for fact in found[offset : offset + limit]]
 
   async def embed_current_facts(self, session: AsyncSession) -> None:
     """Computes the meaning of every user's current facts that lack an up-to-date one."""
@@ -255,6 +324,7 @@ class MemoryService:
 
   async def remember(self, session: AsyncSession, user: User, items: Sequence[NewFact], *, today: date) -> list[RememberResult]:
     repository = MemoryFactRepository.from_session(session)
+    await memory_people_service.check(session, user, [name for item in items for name in item.people])
     results: list[RememberResult] = []
     for item in items:
       checked = await repository.list_current_by_ids(user.id, item.based_on)
@@ -262,11 +332,15 @@ class MemoryService:
         results.append(RememberResult(outcome="unchecked", fact=None))
         continue
       existing = await repository.get_current_for_attribute(user.id, item.attribute, area=item.area)
-      same = next((fact for fact in existing if _normalize(fact.statement) == _normalize(item.statement)), None)
+      people = await memory_people_service.named(session, user, item.people) if not existing or _same_statement(existing, item) else []
+      same = _same_statement(existing, item)
       if same is not None:
         # A conclusion seen a third time, on its own evidence, stops being a guess.
         own = not _external_only(same.evidence) or (bool(item.evidence) and not _external_only(item.evidence))
-        _confirm(same, item.evidence, promote=own and (item.kind != MemoryKind.inferred or same.confirm_count + 1 >= INFERRED_CONFIRMATIONS))
+        _confirm(same, item.evidence, promote=own and item.kind != MemoryKind.inferred)
+        if own and item.kind == MemoryKind.inferred and _supported(same):
+          same.status = MemoryStatus.confirmed
+        same.people = _together(same.people, people)
         await session.flush()
         results.append(RememberResult(outcome="known", fact=to_schema(same)))
         continue
@@ -285,10 +359,11 @@ class MemoryService:
         status=MemoryStatus.hypothesis if item.status == MemoryStatus.hypothesis else _default_status(item.kind, item.evidence),
         importance=min(item.importance, EXTERNAL_MAX_IMPORTANCE) if _external_only(item.evidence) else item.importance,
         sensitivity=item.sensitivity,
-        evidence=_merged_evidence([], [*item.evidence, *(Evidence(source="memory", ref=str(other.id)) for other in checked)]),
+        evidence=merged_evidence([], [*item.evidence, *(Evidence(source="memory", ref=str(other.id)) for other in checked)]),
         valid_from=item.valid_from or today,
         confirmed_at=utc_now(),
         confirm_count=1,
+        people=people,
       )
       await repository.create(fact, flush=True)
       # The same attribute in another area first: the likeliest duplicate. Then facts close in meaning, which may say
@@ -330,10 +405,27 @@ class MemoryService:
     fact = await self._current_fact(repository, user, change.fact_id)
     ended_on = change.ended_on or today
 
+    if change.action == "confirm" and any(item.against for item in change.evidence):
+      raise ValidationError("That evidence speaks against the fact; use doubt")
+
+    if change.action == "doubt":
+      if not change.evidence:
+        raise ValidationError("doubt needs evidence: what speaks against the fact")
+      fact.evidence = merged_evidence(fact.evidence, [item.model_copy(update={"against": True}) for item in change.evidence])
+      # What the user said stays theirs until they change it; only a conclusion falls.
+      if fact.kind == MemoryKind.inferred and not _supported(fact):
+        fact.status = MemoryStatus.hypothesis
+      fact.set_modified_at()
+      await session.flush()
+      return fact
+
     if change.action == "confirm":
       # Confirming what only others wrote with more of the same, or with nothing, doesn't make it the user's.
       external = _external_only(fact.evidence)
-      _confirm(fact, change.evidence, promote=not external or (bool(change.evidence) and not _external_only(change.evidence)))
+      own = not external or (bool(change.evidence) and not _external_only(change.evidence))
+      _confirm(fact, change.evidence, promote=own and fact.kind != MemoryKind.inferred)
+      if own and fact.kind == MemoryKind.inferred and _supported(fact):
+        fact.status = MemoryStatus.confirmed
       await session.flush()
       return fact
 
@@ -343,7 +435,9 @@ class MemoryService:
         value = getattr(change, field)
         if value is not None:
           setattr(fact, field, value.strip() if isinstance(value, str) else value)
-      fact.evidence = _merged_evidence(fact.evidence, change.evidence)
+      if change.people is not None:
+        fact.people = await memory_people_service.named(session, user, change.people)
+      fact.evidence = merged_evidence(fact.evidence, change.evidence)
       _hold_external(fact)
       fact.set_modified_at()
       await session.flush()
@@ -353,6 +447,7 @@ class MemoryService:
       if change.statement is None:
         raise ValidationError("supersede needs the new statement")
       await self._ensure_free(repository, user, fact, change.area, change.attribute)
+      people = list(fact.people) if change.people is None else await memory_people_service.named(session, user, change.people)
       fact.valid_to = ended_on
       await session.flush()
       kind = change.kind or fact.kind
@@ -365,10 +460,11 @@ class MemoryService:
         status=_default_status(kind, change.evidence),
         importance=_importance(change.importance or fact.importance, change.evidence),
         sensitivity=change.sensitivity or fact.sensitivity,
-        evidence=_merged_evidence([], change.evidence),
+        evidence=merged_evidence([], change.evidence),
         valid_from=ended_on,
         confirmed_at=utc_now(),
         confirm_count=1,
+        people=people,
       )
       _hold_external(replacement)
       await repository.create(replacement, flush=True)
@@ -382,9 +478,10 @@ class MemoryService:
       target = await self._current_fact(repository, user, change.into_id)
       fact.valid_to = today
       fact.superseded_by_id = target.id
-      target.evidence = _merged_evidence(target.evidence, [*map(Evidence.model_validate, fact.evidence), *change.evidence])
+      target.evidence = merged_evidence(target.evidence, [*map(Evidence.model_validate, fact.evidence), *change.evidence])
       target.confirm_count += fact.confirm_count
       target.importance = max(target.importance, fact.importance)
+      target.people = _together(target.people, fact.people)
       if change.statement is not None:
         target.statement = change.statement.strip()
       _hold_external(target)
@@ -394,7 +491,7 @@ class MemoryService:
 
     if change.action == "reject":
       fact.status = MemoryStatus.rejected
-    fact.evidence = _merged_evidence(fact.evidence, change.evidence)
+    fact.evidence = merged_evidence(fact.evidence, change.evidence)
     fact.valid_to = ended_on
     await session.flush()
     return fact

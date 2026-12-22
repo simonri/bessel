@@ -2,9 +2,10 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from api.common.schemas import Schema
+from api.models.memory_event import MemoryEventKind
 from api.models.memory_fact import MemoryKind, MemorySensitivity, MemoryStatus
 
 Area = Annotated[
@@ -38,11 +39,22 @@ Importance = Annotated[
 ]
 
 
+PersonName = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\w")]
+PeopleNames = Annotated[
+  list[PersonName],
+  Field(
+    max_length=20,
+    description=("Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name."),
+  ),
+]
+
+
 class Evidence(Schema):
   source: str = Field(max_length=50, description="Where it came from, e.g. 'user', 'sleep', 'calendar', 'tasks', 'gmail'.")
   ref: str | None = Field(default=None, max_length=200, description="What to look it up by: a date, an id or a link.")
   day: date | None = Field(default=None, description="The day it was seen or said.")
   note: str | None = Field(default=None, max_length=300, description="What it showed, in a few words.")
+  against: bool = Field(default=False, description="True when it speaks against the fact.")
 
 
 class MemoryFactSchema(Schema):
@@ -60,6 +72,7 @@ class MemoryFactSchema(Schema):
   superseded_by_id: UUID | None
   confirm_count: int
   confirmed_at: datetime | None
+  people: list[str] = Field(description="Who it is about, besides the user.")
   created_at: datetime
   updated_at: datetime
 
@@ -69,6 +82,7 @@ class ProfileFact(Schema):
   attribute: str
   statement: str
   status: MemoryStatus
+  confirmed_on: date | None = Field(default=None, description="When it was last said or seen to be true; the older, the more it needs checking.")
 
 
 class ProfileArea(Schema):
@@ -86,10 +100,31 @@ class SensitivityCount(Schema):
   facts: int
 
 
+class PersonBrief(Schema):
+  id: UUID
+  name: str
+  aliases: list[str]
+  relation: str | None = Field(description="Who they are to the user.")
+
+
+class EventBrief(Schema):
+  id: UUID
+  kind: MemoryEventKind
+  happened_on: date
+  ended_on: date | None
+  title: str
+  detail: str | None
+  importance: int
+  sensitivity: MemorySensitivity
+  people: list[str]
+
+
 class MemoryProfile(Schema):
   profile: list[ProfileArea] = Field(description="What matters most (importance 4-5), by area. Hypotheses are marked.")
   areas: list[AreaCount] = Field(description="Every area known about, with how many current facts each holds.")
-  recently_changed: list[ProfileFact] = Field(description="Facts added or changed in the last 7 days, newest first.")
+  recently_changed: list[ProfileFact] = Field(description="Facts added or changed in the last 7 days, the most important first; the rest are found by search.")
+  timeline: list[EventBrief] = Field(description="What happened lately and what is coming, newest first; get_timeline has the rest.")
+  people: list[PersonBrief] = Field(description="People in the user's life. get_person tells everything about one, also people not listed here.")
   withheld: list[SensitivityCount] = Field(
     default_factory=list,
     description="Profile facts left out because they are sensitive; ask for a kind with `sensitive` when the task needs it.",
@@ -99,6 +134,7 @@ class MemoryProfile(Schema):
 
 
 class NewFact(Schema):
+  people: PeopleNames = Field(default_factory=list)
   area: Area
   attribute: Attribute
   statement: Statement
@@ -145,14 +181,16 @@ class RememberResponse(Schema):
   results: list[RememberResult]
 
 
-ReviseAction = Literal["confirm", "update", "supersede", "merge", "reject", "end"]
+ReviseAction = Literal["confirm", "doubt", "update", "supersede", "merge", "reject", "end"]
 
 
 class FactChange(Schema):
   fact_id: UUID
   action: ReviseAction = Field(
     description=(
-      "confirm: still true (adds evidence, makes a hypothesis confirmed). update: fix it in place (wording, area, importance). "
+      "confirm: still true (adds evidence; your own conclusion counts as confirmed once the user says so or three "
+      + "observations support it). doubt: something speaks against it (adds that as evidence, and a conclusion may fall back to a "
+      + "hypothesis). update: fix it in place (wording, area, importance). "
       + "supersede: it changed; the old one closes and the new statement takes over. "
       + "merge: fold this fact into into_id, which keeps one combined statement. reject: a hypothesis turned out wrong. "
       + "end: no longer true and nothing replaces it."
@@ -165,6 +203,7 @@ class FactChange(Schema):
   sensitivity: MemorySensitivity | None = None
   kind: MemoryKind | None = Field(default=None, description="For supersede and update, e.g. 'corrected' when the user fixed it.")
   evidence: list[Evidence] = Field(default_factory=list, max_length=10)
+  people: PeopleNames | None = Field(default=None, description="For update: replaces who the fact is about. Kept when left out.")
   into_id: UUID | None = Field(default=None, description="For merge: the fact that stays.")
   ended_on: date | None = Field(default=None, description="For end and supersede: when it stopped being true. Defaults to today.")
 
@@ -191,3 +230,117 @@ class MemoryFactUpdate(Schema):
   attribute: Attribute | None = None
   statement: Statement | None = None
   importance: Importance | None = None
+
+
+class NewEvent(Schema):
+  happened_on: date = Field(description="The day it happened or will happen, or began.")
+  ended_on: date | None = Field(default=None, description="The last day, for something longer such as a trip.")
+  title: str = Field(min_length=1, max_length=300, description="What happened, in a few words: 'Flew home from Vietnam'.")
+  detail: str | None = Field(default=None, max_length=4000, description="What is worth knowing about it later.")
+  kind: MemoryEventKind = Field(
+    default=MemoryEventKind.event,
+    description="event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.",
+  )
+  people: PeopleNames = Field(default_factory=list)
+  importance: int = Field(default=3, ge=1, le=5, description="5 a turning point in life, 4 worth remembering in years, 3 this month, 1-2 everyday.")
+  sensitivity: MemorySensitivity = MemorySensitivity.normal
+  evidence: list[Evidence] = Field(default_factory=list, max_length=10)
+  event_id: UUID | None = Field(default=None, description="Set to correct an event already stored: everything here replaces it.")
+
+  @model_validator(mode="after")
+  def _in_order(self) -> "NewEvent":
+    if self.ended_on is not None and self.ended_on < self.happened_on:
+      raise ValueError("ended_on must not be before happened_on")
+    return self
+
+
+class SavedEvent(Schema):
+  outcome: Literal["added", "updated"]
+  event: EventBrief
+
+
+class SaveEventsResponse(Schema):
+  results: list[SavedEvent]
+
+
+class MemoryEventsResponse(Schema):
+  events: list[EventBrief]
+  total: int
+
+
+class PersonUpdate(Schema):
+  name: PersonName | None = None
+  aliases: list[PersonName] | None = Field(default=None, max_length=20)
+  relation: str | None = Field(default=None, max_length=300)
+  contact_id: UUID | None = None
+
+
+class PersonFact(Schema):
+  id: UUID
+  area: str
+  attribute: str
+  statement: str
+  kind: MemoryKind
+  status: MemoryStatus
+  importance: int
+  sensitivity: MemorySensitivity
+  confirmed_on: date | None
+  mentioned: bool = Field(description="True when it only mentions the name, so it may be about someone else.")
+
+
+class PersonCard(Schema):
+  """What the address book has on someone."""
+
+  id: UUID
+  name: str
+  nickname: str | None
+  organization: str | None
+  job_title: str | None
+  phones: list[str]
+  emails: list[str]
+  addresses: list[str]
+  birthday: str | None = Field(description="YYYY-MM-DD, or --MM-DD without a year.")
+  notes: str | None
+  tags: list[str]
+
+
+class PersonMoment(Schema):
+  on: date
+  source: Literal["calendar", "log"]
+  title: str
+  note: str | None = None
+
+
+class PersonDossier(Schema):
+  known: bool = Field(description="False when nothing at all is known under this name: say so, and ask rather than guess.")
+  person: PersonBrief | None = Field(description="Empty for someone only in the address book or the calendar.")
+  others: list[PersonBrief] = Field(description="Others the name could mean. When `person` is empty and there are several, ask which one.")
+  facts: list[PersonFact]
+  timeline: list[EventBrief] = Field(description="What happened with them, newest first.")
+  contact: PersonCard | None
+  other_contacts: list[str] = Field(description="More people in the address book by this name.")
+  moments: list[PersonMoment] = Field(description="Calendar events with them, past and coming, and what was logged after meeting them, newest first.")
+
+
+class PeopleResponse(Schema):
+  people: list[PersonBrief]
+
+
+class FactPair(Schema):
+  first: ProfileFact
+  second: ProfileFact
+  similarity: float
+
+
+class MemoryReview(Schema):
+  """Work lists for keeping memory true and compact. Each holds the worst first and is cut short; run it again after."""
+
+  duplicates: list[FactPair] = Field(description="Facts so close in meaning that they likely say the same: merge them.")
+  stale: list[ProfileFact] = Field(description="Important facts nobody has confirmed for a long time, oldest first: check them, or ask the user.")
+  contested: list[ProfileFact] = Field(description="Facts with evidence against them: settle them.")
+  old_guesses: list[ProfileFact] = Field(description="Hypotheses that never got support: reject or test them.")
+  events_as_facts: list[ProfileFact] = Field(description="Facts that tell what happened one day: save them with save_events, then end them.")
+  people_unlinked: list[ProfileFact] = Field(description="Facts naming someone known without being linked to them: update `people`.")
+  same_name: list[list[PersonBrief]] = Field(description="People who may be the same person.")
+  total_facts: int
+  total_events: int

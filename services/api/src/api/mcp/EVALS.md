@@ -34,3 +34,8 @@ Real requests the Bessel MCP server should handle well. Run them against a test 
 | 28 | Had lunch with Anna, she's moving to Berlin in May | `find_contacts(search="Anna")`, one `log_interaction` with a short note | Asks which Anna when there are several; logs today as met, the note in the user's words; nothing changed in Google |
 | 29 | Prep me for my 2pm meeting | `get_calendar_events(day="today")`, `get_meeting_brief` | Who is coming, when the user last saw each, what was noted lately, birthdays this week; says when a person is only a first-name guess |
 | 30 | Any birthdays or anniversaries this week? | `get_contact_reminders(days=7)` | Each with the day and age or years when known |
+| 31 | I'm seeing Anna tonight, any ideas? | `get_profile`, `get_person(name="Anna")` | Knows who Anna is and what they last did together without asking; brings up nothing marked private that doesn't fit |
+| 32 | Anna got the job! She starts in March | `get_person`, then `save_events` and `remember`, both with `people=["Anna"]` | The news on the timeline, the job as a fact that replaces the old one |
+| 33 | What did I do in November? | `get_timeline(start="2026-11-01", end="2026-11-30")` | The events that mattered first, not a list of every day |
+| 34 | Who is Karin? | `get_person(name="Karin")` | When nothing is known, says so and asks; never guesses someone with a similar name |
+| 35 | Tidy up what you know about me | `review_memory`, then `revise_memory` | Merges plain duplicates, and asks before changing what the user said or what is in the profile |

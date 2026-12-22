@@ -5,9 +5,10 @@ from uuid import UUID
 
 from sqlalchemy import REAL, TIMESTAMP, Date, Enum, ForeignKey, Index, Integer, SmallInteger, String, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.models.base import RecordModel
+from api.models.memory_person import MemoryPerson, memory_fact_people
 
 
 class MemoryKind(StrEnum):
@@ -50,7 +51,7 @@ class MemoryFact(RecordModel):
   sensitivity: Mapped[MemorySensitivity] = mapped_column(
     Enum(MemorySensitivity, name="memory_sensitivity"), nullable=False, default=MemorySensitivity.normal, server_default="normal"
   )
-  # [{"source": "sleep", "ref": "2026-10-27", "note": "..."}], newest last.
+  # [{"source": "sleep", "ref": "2026-10-27", "note": "..."}], newest last; `"against": true` on what speaks against it.
   evidence: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
   valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
   valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -60,6 +61,9 @@ class MemoryFact(RecordModel):
   # What the fact means, for search by meaning; recomputed when the text or the model changes (see embedding_key).
   embedding: Mapped[list[float] | None] = mapped_column(ARRAY(REAL), nullable=True)
   embedding_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+  # Who the fact is about, besides the user.
+  people: Mapped[list[MemoryPerson]] = relationship(secondary=memory_fact_people, lazy="selectin", order_by=MemoryPerson.name)
 
   __table_args__ = (
     Index(

@@ -37,6 +37,7 @@ import type {
   GetLocationHistoryDayResponse,
   GetLocationHistorySummaryResponse,
   GetMeetingBriefResponse,
+  GetMemoryPersonResponse,
   GetMontroseResponse,
   GetNetWorthHistoryResponse,
   GetPlaceResponse,
@@ -68,6 +69,7 @@ import type {
   ListHealthkitSleepResponse,
   ListHealthkitWorkoutsResponse,
   ListIngestTokensResponse,
+  ListMemoryEventsResponse,
   ListMemoryFactsResponse,
   ListNotificationsResponse,
   ListPlacesResponse,
@@ -92,6 +94,7 @@ import type {
   RenameTransactionResponse,
   ReopenTaskResponse,
   RespondToCalendarEventResponse,
+  SaveMemoryEventResponse,
   SearchEverythingResponse,
   SetProjectLocationResponse,
   UndoCompleteTaskResponse,
@@ -157,7 +160,7 @@ export const listAssistantNotesResponseTransformer = async (
   return data;
 };
 
-const evidenceSchemaResponseTransformer = (data: any) => {
+const evidenceOutputSchemaResponseTransformer = (data: any) => {
   if (data.day) {
     data.day = new Date(data.day);
   }
@@ -166,7 +169,7 @@ const evidenceSchemaResponseTransformer = (data: any) => {
 
 const memoryFactSchemaSchemaResponseTransformer = (data: any) => {
   data.evidence = data.evidence.map((item: any) =>
-    evidenceSchemaResponseTransformer(item),
+    evidenceOutputSchemaResponseTransformer(item),
   );
   if (data.valid_from) {
     data.valid_from = new Date(data.valid_from);
@@ -200,6 +203,67 @@ export const correctMemoryFactResponseTransformer = async (
   data: any,
 ): Promise<CorrectMemoryFactResponse> => {
   data = memoryFactSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+const eventBriefSchemaResponseTransformer = (data: any) => {
+  data.happened_on = new Date(data.happened_on);
+  if (data.ended_on) {
+    data.ended_on = new Date(data.ended_on);
+  }
+  return data;
+};
+
+const memoryEventsResponseSchemaResponseTransformer = (data: any) => {
+  data.events = data.events.map((item: any) =>
+    eventBriefSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listMemoryEventsResponseTransformer = async (
+  data: any,
+): Promise<ListMemoryEventsResponse> => {
+  data = memoryEventsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const saveMemoryEventResponseTransformer = async (
+  data: any,
+): Promise<SaveMemoryEventResponse> => {
+  data = eventBriefSchemaResponseTransformer(data);
+  return data;
+};
+
+const personFactSchemaResponseTransformer = (data: any) => {
+  if (data.confirmed_on) {
+    data.confirmed_on = new Date(data.confirmed_on);
+  }
+  return data;
+};
+
+const personMomentSchemaResponseTransformer = (data: any) => {
+  data.on = new Date(data.on);
+  return data;
+};
+
+const personDossierSchemaResponseTransformer = (data: any) => {
+  data.facts = data.facts.map((item: any) =>
+    personFactSchemaResponseTransformer(item),
+  );
+  data.timeline = data.timeline.map((item: any) =>
+    eventBriefSchemaResponseTransformer(item),
+  );
+  data.moments = data.moments.map((item: any) =>
+    personMomentSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const getMemoryPersonResponseTransformer = async (
+  data: any,
+): Promise<GetMemoryPersonResponse> => {
+  data = personDossierSchemaResponseTransformer(data);
   return data;
 };
 

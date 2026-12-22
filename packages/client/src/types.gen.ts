@@ -3309,6 +3309,42 @@ export type EnergyDaySummary = {
 };
 
 /**
+ * EventBrief
+ */
+export type EventBrief = {
+  /**
+   * Id
+   */
+  id: string;
+  kind: MemoryEventKind;
+  /**
+   * Happened On
+   */
+  happened_on: Date;
+  /**
+   * Ended On
+   */
+  ended_on: Date | null;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Detail
+   */
+  detail: string | null;
+  /**
+   * Importance
+   */
+  importance: number;
+  sensitivity: MemorySensitivity;
+  /**
+   * People
+   */
+  people: Array<string>;
+};
+
+/**
  * EventCreate
  */
 export type EventCreate = {
@@ -3536,7 +3572,43 @@ export type EventWriteResponse = {
 /**
  * Evidence
  */
-export type Evidence = {
+export type EvidenceInput = {
+  /**
+   * Source
+   *
+   * Where it came from, e.g. 'user', 'sleep', 'calendar', 'tasks', 'gmail'.
+   */
+  source: string;
+  /**
+   * Ref
+   *
+   * What to look it up by: a date, an id or a link.
+   */
+  ref?: string | null;
+  /**
+   * Day
+   *
+   * The day it was seen or said.
+   */
+  day?: Date | null;
+  /**
+   * Note
+   *
+   * What it showed, in a few words.
+   */
+  note?: string | null;
+  /**
+   * Against
+   *
+   * True when it speaks against the fact.
+   */
+  against?: boolean;
+};
+
+/**
+ * Evidence
+ */
+export type EvidenceOutput = {
   /**
    * Source
    *
@@ -3561,6 +3633,12 @@ export type Evidence = {
    * What it showed, in a few words.
    */
   note: string | null;
+  /**
+   * Against
+   *
+   * True when it speaks against the fact.
+   */
+  against: boolean;
 };
 
 /**
@@ -5522,6 +5600,31 @@ export type MeetingBriefPerson = {
 };
 
 /**
+ * MemoryEventKind
+ */
+export const MemoryEventKind = { EVENT: "event", DAY: "day" } as const;
+
+/**
+ * MemoryEventKind
+ */
+export type MemoryEventKind =
+  (typeof MemoryEventKind)[keyof typeof MemoryEventKind];
+
+/**
+ * MemoryEventsResponse
+ */
+export type MemoryEventsResponse = {
+  /**
+   * Events
+   */
+  events: Array<EventBrief>;
+  /**
+   * Total
+   */
+  total: number;
+};
+
+/**
  * MemoryFactSchema
  */
 export type MemoryFactSchema = {
@@ -5551,7 +5654,7 @@ export type MemoryFactSchema = {
   /**
    * Evidence
    */
-  evidence: Array<Evidence>;
+  evidence: Array<EvidenceOutput>;
   /**
    * Valid From
    */
@@ -5574,6 +5677,12 @@ export type MemoryFactSchema = {
    * Confirmed At
    */
   confirmed_at: Date | null;
+  /**
+   * People
+   *
+   * Who it is about, besides the user.
+   */
+  people: Array<string>;
   /**
    * Created At
    */
@@ -6000,6 +6109,63 @@ export type NetWorthSeries = {
 };
 
 /**
+ * NewEvent
+ */
+export type NewEvent = {
+  /**
+   * Happened On
+   *
+   * The day it happened or will happen, or began.
+   */
+  happened_on: Date;
+  /**
+   * Ended On
+   *
+   * The last day, for something longer such as a trip.
+   */
+  ended_on?: Date | null;
+  /**
+   * Title
+   *
+   * What happened, in a few words: 'Flew home from Vietnam'.
+   */
+  title: string;
+  /**
+   * Detail
+   *
+   * What is worth knowing about it later.
+   */
+  detail?: string | null;
+  /**
+   * event: one thing that happened. day: the diary entry summing up a whole day, one per day; saving it again replaces it.
+   */
+  kind?: MemoryEventKind;
+  /**
+   * People
+   *
+   * Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name.
+   */
+  people?: Array<string>;
+  /**
+   * Importance
+   *
+   * 5 a turning point in life, 4 worth remembering in years, 3 this month, 1-2 everyday.
+   */
+  importance?: number;
+  sensitivity?: MemorySensitivity;
+  /**
+   * Evidence
+   */
+  evidence?: Array<EvidenceInput>;
+  /**
+   * Event Id
+   *
+   * Set to correct an event already stored: everything here replaces it.
+   */
+  event_id?: string | null;
+};
+
+/**
  * NotificationCreate
  */
 export type NotificationCreate = {
@@ -6140,6 +6306,16 @@ export type Pagination = {
 };
 
 /**
+ * PeopleResponse
+ */
+export type PeopleResponse = {
+  /**
+   * People
+   */
+  people: Array<PersonBrief>;
+};
+
+/**
  * PeriodResult
  */
 export type PeriodResult = {
@@ -6253,6 +6429,212 @@ export type PeriodReturns = {
    * Why there's no money-weighted return.
    */
   money_weighted_unavailable: string | null;
+};
+
+/**
+ * PersonBrief
+ */
+export type PersonBrief = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Aliases
+   */
+  aliases: Array<string>;
+  /**
+   * Relation
+   *
+   * Who they are to the user.
+   */
+  relation: string | null;
+};
+
+/**
+ * PersonCard
+ *
+ * What the address book has on someone.
+ */
+export type PersonCard = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Nickname
+   */
+  nickname: string | null;
+  /**
+   * Organization
+   */
+  organization: string | null;
+  /**
+   * Job Title
+   */
+  job_title: string | null;
+  /**
+   * Phones
+   */
+  phones: Array<string>;
+  /**
+   * Emails
+   */
+  emails: Array<string>;
+  /**
+   * Addresses
+   */
+  addresses: Array<string>;
+  /**
+   * Birthday
+   *
+   * YYYY-MM-DD, or --MM-DD without a year.
+   */
+  birthday: string | null;
+  /**
+   * Notes
+   */
+  notes: string | null;
+  /**
+   * Tags
+   */
+  tags: Array<string>;
+};
+
+/**
+ * PersonDossier
+ */
+export type PersonDossier = {
+  /**
+   * Known
+   *
+   * False when nothing at all is known under this name: say so, and ask rather than guess.
+   */
+  known: boolean;
+  /**
+   * Empty for someone only in the address book or the calendar.
+   */
+  person: PersonBrief | null;
+  /**
+   * Others
+   *
+   * Others the name could mean. When `person` is empty and there are several, ask which one.
+   */
+  others: Array<PersonBrief>;
+  /**
+   * Facts
+   */
+  facts: Array<PersonFact>;
+  /**
+   * Timeline
+   *
+   * What happened with them, newest first.
+   */
+  timeline: Array<EventBrief>;
+  contact: PersonCard | null;
+  /**
+   * Other Contacts
+   *
+   * More people in the address book by this name.
+   */
+  other_contacts: Array<string>;
+  /**
+   * Moments
+   *
+   * Calendar events with them, past and coming, and what was logged after meeting them, newest first.
+   */
+  moments: Array<PersonMoment>;
+};
+
+/**
+ * PersonFact
+ */
+export type PersonFact = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Area
+   */
+  area: string;
+  /**
+   * Attribute
+   */
+  attribute: string;
+  /**
+   * Statement
+   */
+  statement: string;
+  kind: MemoryKind;
+  status: MemoryStatus;
+  /**
+   * Importance
+   */
+  importance: number;
+  sensitivity: MemorySensitivity;
+  /**
+   * Confirmed On
+   */
+  confirmed_on: Date | null;
+  /**
+   * Mentioned
+   *
+   * True when it only mentions the name, so it may be about someone else.
+   */
+  mentioned: boolean;
+};
+
+/**
+ * PersonMoment
+ */
+export type PersonMoment = {
+  /**
+   * On
+   */
+  on: Date;
+  /**
+   * Source
+   */
+  source: "calendar" | "log";
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Note
+   */
+  note: string | null;
+};
+
+/**
+ * PersonUpdate
+ */
+export type PersonUpdate = {
+  /**
+   * Name
+   */
+  name?: string | null;
+  /**
+   * Aliases
+   */
+  aliases?: Array<string> | null;
+  /**
+   * Relation
+   */
+  relation?: string | null;
+  /**
+   * Contact Id
+   */
+  contact_id?: string | null;
 };
 
 /**
@@ -10375,6 +10757,222 @@ export type CorrectMemoryFactResponses = {
 
 export type CorrectMemoryFactResponse =
   CorrectMemoryFactResponses[keyof CorrectMemoryFactResponses];
+
+export type ListMemoryEventsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Query
+     */
+    query?: string | null;
+    /**
+     * Diary
+     */
+    diary?: boolean;
+    /**
+     * Limit
+     */
+    limit?: number;
+    /**
+     * Offset
+     */
+    offset?: number;
+  };
+  url: "/v1/memory/events";
+};
+
+export type ListMemoryEventsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListMemoryEventsError =
+  ListMemoryEventsErrors[keyof ListMemoryEventsErrors];
+
+export type ListMemoryEventsResponses = {
+  /**
+   * Successful Response
+   */
+  200: MemoryEventsResponse;
+};
+
+export type ListMemoryEventsResponse =
+  ListMemoryEventsResponses[keyof ListMemoryEventsResponses];
+
+export type SaveMemoryEventData = {
+  body: NewEvent;
+  path?: never;
+  query?: never;
+  url: "/v1/memory/events";
+};
+
+export type SaveMemoryEventErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SaveMemoryEventError =
+  SaveMemoryEventErrors[keyof SaveMemoryEventErrors];
+
+export type SaveMemoryEventResponses = {
+  /**
+   * Successful Response
+   */
+  200: EventBrief;
+};
+
+export type SaveMemoryEventResponse =
+  SaveMemoryEventResponses[keyof SaveMemoryEventResponses];
+
+export type ForgetMemoryEventData = {
+  body?: never;
+  path: {
+    /**
+     * Event Id
+     */
+    event_id: string;
+  };
+  query?: never;
+  url: "/v1/memory/events/{event_id}";
+};
+
+export type ForgetMemoryEventErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ForgetMemoryEventError =
+  ForgetMemoryEventErrors[keyof ForgetMemoryEventErrors];
+
+export type ForgetMemoryEventResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type ForgetMemoryEventResponse =
+  ForgetMemoryEventResponses[keyof ForgetMemoryEventResponses];
+
+export type ListMemoryPeopleData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/memory/people";
+};
+
+export type ListMemoryPeopleResponses = {
+  /**
+   * Successful Response
+   */
+  200: PeopleResponse;
+};
+
+export type ListMemoryPeopleResponse =
+  ListMemoryPeopleResponses[keyof ListMemoryPeopleResponses];
+
+export type ForgetMemoryPersonData = {
+  body?: never;
+  path: {
+    /**
+     * Person Id
+     */
+    person_id: string;
+  };
+  query?: never;
+  url: "/v1/memory/people/{person_id}";
+};
+
+export type ForgetMemoryPersonErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ForgetMemoryPersonError =
+  ForgetMemoryPersonErrors[keyof ForgetMemoryPersonErrors];
+
+export type ForgetMemoryPersonResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type ForgetMemoryPersonResponse =
+  ForgetMemoryPersonResponses[keyof ForgetMemoryPersonResponses];
+
+export type GetMemoryPersonData = {
+  body?: never;
+  path: {
+    /**
+     * Person Id
+     */
+    person_id: string;
+  };
+  query?: never;
+  url: "/v1/memory/people/{person_id}";
+};
+
+export type GetMemoryPersonErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMemoryPersonError =
+  GetMemoryPersonErrors[keyof GetMemoryPersonErrors];
+
+export type GetMemoryPersonResponses = {
+  /**
+   * Successful Response
+   */
+  200: PersonDossier;
+};
+
+export type GetMemoryPersonResponse =
+  GetMemoryPersonResponses[keyof GetMemoryPersonResponses];
+
+export type UpdateMemoryPersonData = {
+  body: PersonUpdate;
+  path: {
+    /**
+     * Person Id
+     */
+    person_id: string;
+  };
+  query?: never;
+  url: "/v1/memory/people/{person_id}";
+};
+
+export type UpdateMemoryPersonErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMemoryPersonError =
+  UpdateMemoryPersonErrors[keyof UpdateMemoryPersonErrors];
+
+export type UpdateMemoryPersonResponses = {
+  /**
+   * Successful Response
+   */
+  200: PersonBrief;
+};
+
+export type UpdateMemoryPersonResponse =
+  UpdateMemoryPersonResponses[keyof UpdateMemoryPersonResponses];
 
 export type ListBankAccountsData = {
   body?: never;
