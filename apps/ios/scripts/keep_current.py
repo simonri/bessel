@@ -201,8 +201,9 @@ def install() -> None:
   BASE.mkdir(parents=True, exist_ok=True)
   if not SOURCE.exists():
     run("git", "clone", "--quiet", "--filter=blob:none", "--branch", "master", REPO, SOURCE)
-  for path in configs:
-    shutil.copy2(path, APP / "Config" / path.name)
+  if here != APP.resolve():
+    for path in configs:
+      shutil.copy2(path, APP / "Config" / path.name)
   AGENT.parent.mkdir(parents=True, exist_ok=True)
   agent = {
     "Label": LABEL,
