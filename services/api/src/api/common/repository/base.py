@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from typing import Any, Protocol, Self, cast
 from uuid import UUID
@@ -9,6 +9,8 @@ from sqlalchemy import ColumnExpressionArgument, CursorResult, Executable, Selec
 from sqlalchemy.orm import Mapped
 from sqlalchemy.orm.attributes import flag_modified
 from sqlalchemy.sql.base import ExecutableOption
+
+INSERT_BATCH = 1000
 
 type Options = Sequence[ExecutableOption]
 
@@ -60,6 +62,10 @@ class RepositoryBase[M]:
   async def get_all(self, statement: Select[M]) -> Sequence[M]:
     result = await self.session.execute(statement)
     return result.scalars().unique().all()
+
+  async def insert_in_batches(self, values: Sequence[dict[str, Any]], statement: Callable[[Sequence[dict[str, Any]]], Executable]) -> int:
+    """Runs `statement` for a thousand rows at a time and returns how many were inserted: Postgres takes 32,767 values at once."""
+    return sum([await self.execute_for_rowcount(statement(values[i : i + INSERT_BATCH])) for i in range(0, len(values), INSERT_BATCH)])
 
   async def execute_for_rowcount(self, statement: Executable) -> int:
     result = cast(CursorResult[Any], await self.session.execute(statement))

@@ -16,15 +16,20 @@ import (
 	"testing"
 	"time"
 
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waAdv"
 	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/proto/waHistorySync"
+	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
+	waLog "go.mau.fi/whatsmeow/util/log"
 	"google.golang.org/protobuf/proto"
 )
 
 // Everything the reader may ask of WhatsApp. Nothing that sends or changes belongs here.
-var reads = []string{"AddEventHandler", "Connect", "Disconnect", "GetGroupInfo", "GetQRChannel", "IsConnected", "Logout", "ParseWebMessage", "WaitForConnection"}
+var reads = []string{"AddEventHandler", "Connect", "Disconnect", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
 
 func TestOnlyReads(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
@@ -168,5 +173,48 @@ func TestProgressAsJSONIsALineEach(t *testing.T) {
 	}
 	if _, err := png.Decode(bytes.NewReader(code.PNG)); err != nil {
 		t.Errorf("the code isn't a picture: %v", err)
+	}
+}
+
+// newNames has a linked client that isn't connected.
+func newNames(t *testing.T) *names {
+	db, err := sqlstore.New(context.Background(), "sqlite", "file:"+filepath.Join(t.TempDir(), "s.db")+"?_pragma=foreign_keys(1)", waLog.Noop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	device := db.NewDevice()
+	me := types.NewADJID("46711111111", 0, 2)
+	device.ID = &me
+	device.Account = &waAdv.ADVSignedDeviceIdentity{Details: []byte{1}, AccountSignatureKey: make([]byte, 32), AccountSignature: make([]byte, 64), DeviceSignature: make([]byte, 64)}
+	if err := db.PutDevice(context.Background(), device); err != nil {
+		t.Fatal(err)
+	}
+	return &names{client: whatsmeow.NewClient(device, waLog.Noop), groups: map[string]string{}}
+}
+
+// The program that links knows the group's name; the one that passes messages on starts without it.
+func TestAGroupKeepsTheNameItHadInTheHistory(t *testing.T) {
+	ctx, group := context.Background(), types.NewJID("123", types.GroupServer)
+	linking := newNames(t)
+	linking.learn([]*waHistorySync.Conversation{{ID: proto.String(group.String()), Name: proto.String("Family")}})
+	m, _ := linking.message(ctx, event(group, text("Hi")))
+	reading := newNames(t)
+	if got := reading.named(ctx, m).ChatName; got != "Family" {
+		t.Errorf("called %q", got)
+	}
+	if name, remembered := reading.groups[group.String()]; remembered {
+		t.Errorf("a failed lookup is kept as %q", name)
+	}
+}
+
+func TestOnePersonIsOneChatOnceTheirNumberIsKnown(t *testing.T) {
+	ctx, n := context.Background(), newNames(t)
+	anonymous := types.NewJID("999", types.HiddenUserServer)
+	before, _ := n.message(ctx, event(anonymous, text("one")))
+	if err := n.client.Store.LIDs.PutLIDMapping(ctx, anonymous, anna); err != nil {
+		t.Fatal(err)
+	}
+	if got := n.named(ctx, before).ChatID; got != anna.String() {
+		t.Errorf("sent as %s", got)
 	}
 }

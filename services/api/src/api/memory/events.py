@@ -7,6 +7,7 @@ from uuid import UUID
 import structlog
 
 from api.exceptions import ValidationError
+from api.memory.changes import MemoryChangeRepository
 from api.memory.evidence import merged_evidence
 from api.memory.names import name_words
 from api.memory.people import event_brief, matching, memory_people_service
@@ -38,15 +39,27 @@ class MemoryEventService:
       if event is None:
         event = MemoryEvent(user_id=user.id, evidence=[], people=[])
         session.add(event)
-      event.kind = item.kind
-      event.about, event.about_id = about, about.id if about else None
-      event.category, event.precision, event.approximate = item.category, item.precision, item.approximate
-      event.happened_on, event.ended_on = item.happened_on, item.ended_on
-      event.title, event.detail = item.title.strip(), (item.detail or "").strip() or None
-      event.importance, event.sensitivity = item.importance, item.sensitivity
-      event.review_on, event.outcome = item.review_on, (item.outcome or "").strip() or None
+      # The same event told again adds to what is known; only naming it, or a day or chapter, replaces the whole.
+      again = outcome == "updated" and item.event_id is None and item.kind == MemoryEventKind.event
+      values = {
+        "about": about,
+        "about_id": about.id if about else None,
+        "category": item.category,
+        "precision": item.precision,
+        "approximate": item.approximate,
+        "ended_on": item.ended_on,
+        "detail": (item.detail or "").strip() or None,
+        "importance": item.importance,
+        "sensitivity": item.sensitivity,
+        "review_on": item.review_on,
+        "outcome": (item.outcome or "").strip() or None,
+        "people": people,
+      }
+      for field, value in values.items():
+        if not again or field in item.model_fields_set:
+          setattr(event, field, value)
+      event.kind, event.happened_on, event.title = item.kind, item.happened_on, item.title.strip()
       event.evidence = merged_evidence(event.evidence, item.evidence)
-      event.people = people
       await session.flush()
       results.append(SavedEvent(outcome=outcome, event=event_brief(event)))
     return results
@@ -120,6 +133,7 @@ class MemoryEventService:
   async def forget(self, session: AsyncSession, user: User, event_id: UUID) -> None:
     event = await MemoryEventRepository.from_session(session).get_owned_or_404(event_id, user.id, not_found_message="Event not found")
     event.set_deleted_at()
+    await MemoryChangeRepository.from_session(session).erase(user.id, [event.id])
     await session.flush()
 
 

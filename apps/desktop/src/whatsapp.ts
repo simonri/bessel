@@ -145,10 +145,11 @@ async function updateReader() {
   const { reader } = bundled();
   if (!fs.existsSync(reader)) return;
   if (fs.readFileSync(reader).equals(fs.readFileSync(READER))) return;
-  const { active } = await queryUnitStatus(UNIT);
+  // Enabled rather than running: a reader WhatsApp turned away as too old has stopped, and this is what revives it.
+  const { enabled } = await queryUnitStatus(UNIT);
   installFiles();
   await systemctl("daemon-reload");
-  if (active) await systemctl("restart", SERVICE);
+  if (enabled) await systemctl("restart", SERVICE);
 }
 
 export function registerWhatsAppHandlers(): void {

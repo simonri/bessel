@@ -357,6 +357,17 @@ class TestRepeatingFollowing:
     assert list(google.events[CAL]) == ["series"]
 
 
+class TestAcrossTheClockChange:
+  @pytest.mark.asyncio
+  async def test_a_counted_series_is_split_where_the_user_clicked(self, google: FakeGoogleCalendar, editor: GoogleEventEditor) -> None:
+    # As Google sends it: the offset of the first occurrence, and the zone. Winter time starts on 25 October.
+    start, end = ({"dateTime": f"2026-10-05T{hour}:00:00+02:00", "timeZone": TZ} for hour in ("09", "10"))
+    google.add(CAL, {"id": "series", "summary": "Planning", "start": start, "end": end, "recurrence": ["RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=10"]})
+    new = await editor.update(occurrence(2, month=11), changes(title="New"), EditScope.following)
+    assert "COUNT=4" in google.get(CAL, "series")["recurrence"][0]
+    assert "COUNT=6" in google.get(CAL, new)["recurrence"][0]
+
+
 class TestDelete:
   @pytest.mark.asyncio
   async def test_single_event(self, google: FakeGoogleCalendar, editor: GoogleEventEditor) -> None:

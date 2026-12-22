@@ -70,6 +70,12 @@ class TestQuestions:
     assert len(await waiting(client)) == 10
 
   @pytest.mark.asyncio
+  async def test_more_than_fit_are_all_refused(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await ask(connect, *({"text": f"Question {n}"} for n in range(8)))
+    await mcp_call_error(connect, "ask_questions", {"questions": [{"text": f"Another {n}"} for n in range(3)]})
+    assert len(await waiting(client)) == 8
+
+  @pytest.mark.asyncio
   async def test_are_ones_own(self, connect: ConnectFixture, client: AsyncClient, other_client: AsyncClient) -> None:
     await ask(connect, PLACE)
     [question] = await waiting(client)

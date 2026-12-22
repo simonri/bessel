@@ -639,8 +639,9 @@ class TransactionRepository(RepositoryBase[Transaction], RepositoryIDMixin[Trans
       )
 
   async def insert_ignoring_duplicates(self, values: list[dict[str, Any]]) -> int:
-    stmt = pg_insert(Transaction).values(values).on_conflict_do_nothing(index_elements=["user_id", "dedup_hash"])
-    return await self.execute_for_rowcount(stmt)
+    return await self.insert_in_batches(
+      values, lambda rows: pg_insert(Transaction).values(rows).on_conflict_do_nothing(index_elements=["user_id", "dedup_hash"])
+    )
 
   async def count_same_description_with_other_category(
     self,

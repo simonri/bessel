@@ -16,6 +16,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { refreshTransactions } from "@/components/transactions/refresh";
 import { Notice, SoftButton, TextInput } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
@@ -42,12 +43,7 @@ function useRefresh() {
           : old,
       );
     }
-    void queryClient.invalidateQueries({ queryKey });
-    void queryClient.invalidateQueries({
-      predicate: (query) =>
-        (query.queryKey[0] as { _id?: string } | undefined)?._id ===
-        "getTransactionSummary",
-    });
+    refreshTransactions(queryClient);
   };
 }
 

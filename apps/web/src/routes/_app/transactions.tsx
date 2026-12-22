@@ -56,6 +56,7 @@ import {
   transactionFilterQuery,
 } from "@/components/transaction-filters";
 import { MonthSummary } from "@/components/transactions/month-summary";
+import { refreshTransactions } from "@/components/transactions/refresh";
 import {
   exportFileName,
   TransactionsMenu,
@@ -284,9 +285,9 @@ function Transactions() {
   const bankAccountsKey = listBankAccountsQueryKey({ client });
 
   const settle = () =>
-    settleWhenIdle(queryClient, transactionWrites.mutationKey, () => {
-      void queryClient.invalidateQueries({ queryKey });
-    });
+    settleWhenIdle(queryClient, transactionWrites.mutationKey, () =>
+      refreshTransactions(queryClient),
+    );
   const snapshot = async () => {
     await queryClient.cancelQueries({ queryKey });
     return queryClient.getQueriesData({ queryKey });

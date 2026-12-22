@@ -1,5 +1,5 @@
 import type { TaskSchema } from "@bessel/client";
-import { format, isPast, isToday, isTomorrow, isYesterday } from "date-fns";
+import { format } from "date-fns";
 import {
   CalendarClock,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Eye,
   XCircle,
 } from "lucide-react";
+import { fromApiDate } from "@/lib/local-day";
 
 export const STATUS_CONFIG: Record<
   string,
@@ -71,25 +72,6 @@ function ordinalSuffix(n: number): string {
   return "th";
 }
 
-export function formatDueDate(value: Date | string | null | undefined): string {
-  if (!value) return "";
-  const d = value instanceof Date ? value : new Date(value);
-  if (isToday(d)) return "Today";
-  if (isTomorrow(d)) return "Tomorrow";
-  if (isYesterday(d)) return "Yesterday";
-  return format(d, "d MMM");
-}
-
-export function getDueDateColor(
-  value: Date | string | null | undefined,
-): string {
-  if (!value) return "";
-  const d = value instanceof Date ? value : new Date(value);
-  if (isPast(d) && !isToday(d)) return "text-red-400";
-  if (isToday(d)) return "text-primary-400";
-  return "text-white/40";
-}
-
 export type DueTone = "overdue" | "today" | "upcoming";
 
 const DAY_MS = 86_400_000;
@@ -98,9 +80,9 @@ function startOfLocalDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
-/** Due dates are date-only; read a "YYYY-MM-DD" string as a local day. */
+/** Due dates are date-only, as the API's dates or "YYYY-MM-DD"; read as a local day. */
 export function parseDueDate(value: Date | string): Date {
-  if (value instanceof Date) return value;
+  if (value instanceof Date) return fromApiDate(value);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return m
     ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))

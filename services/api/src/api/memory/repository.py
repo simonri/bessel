@@ -151,6 +151,18 @@ class MemoryPersonRepository(RepositoryBase[MemoryPerson], RepositoryIDMixin[Mem
   async def list_all(self, user_id: UUID) -> Sequence[MemoryPerson]:
     return await self.list_for_user(user_id, order_by=func.lower(MemoryPerson.name))
 
+  async def is_named(self, person: MemoryPerson) -> bool:
+    """Whether a fact or an event that is still there names them, or is about their life."""
+    facts = select(MemoryFact.id).join(memory_fact_people, memory_fact_people.c.fact_id == MemoryFact.id)
+    events = select(MemoryEvent.id).outerjoin(memory_event_people, memory_event_people.c.event_id == MemoryEvent.id)
+    for statement in (
+      facts.where(memory_fact_people.c.person_id == person.id, MemoryFact.deleted_at.is_(None)),
+      events.where(or_(memory_event_people.c.person_id == person.id, MemoryEvent.about_id == person.id), MemoryEvent.deleted_at.is_(None)),
+    ):
+      if (await self.session.execute(statement.limit(1))).first() is not None:
+        return True
+    return False
+
   async def move_links(self, person: MemoryPerson, into: MemoryPerson) -> None:
     """Everything about `person` becomes about `into`."""
     await self.session.execute(update(MemoryEvent).where(MemoryEvent.about_id == person.id).values(about_id=into.id))
@@ -183,8 +195,10 @@ class MemoryEventRepository(RepositoryBase[MemoryEvent], RepositoryIDMixin[Memor
       statement = statement.where(MemoryEvent.happened_on <= end)
     return await self.get_all(statement.order_by(MemoryEvent.happened_on.desc(), MemoryEvent.importance.desc(), MemoryEvent.id))
 
-  async def forget_life_of(self, person: MemoryPerson) -> None:
-    await self.session.execute(update(MemoryEvent).where(MemoryEvent.about_id == person.id, MemoryEvent.deleted_at.is_(None)).values(deleted_at=utc_now()))
+  async def forget_life_of(self, person: MemoryPerson) -> Sequence[UUID]:
+    """Returns the ids of the events that went."""
+    statement = update(MemoryEvent).where(MemoryEvent.about_id == person.id, MemoryEvent.deleted_at.is_(None)).values(deleted_at=utc_now())
+    return (await self.session.execute(statement.returning(MemoryEvent.id))).scalars().all()
 
   async def diary_entry(self, user_id: UUID, day: date) -> MemoryEvent | None:
     return await self.get_one_or_none(

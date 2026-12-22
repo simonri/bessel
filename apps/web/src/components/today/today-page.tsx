@@ -40,6 +40,12 @@ function useMinuteClock(): Date {
   return now;
 }
 
+/** Today stays open for hours while Claude and the phone change things behind it. */
+const KEEP_FRESH = {
+  refetchInterval: 5 * 60_000,
+  refetchOnWindowFocus: "always",
+} as const;
+
 const SKIPPED_KEY = "bessel:todaySkipped";
 
 /** Tasks put off with "Something else", forgotten the next day. */
@@ -62,8 +68,8 @@ function useSkipped(day: string) {
 }
 
 function useOpenTasks(): TaskSchema[] | undefined {
-  const { data } = useQuery(
-    listTasksOptions({
+  const { data } = useQuery({
+    ...listTasksOptions({
       client,
       query: {
         page: 1,
@@ -72,7 +78,8 @@ function useOpenTasks(): TaskSchema[] | undefined {
         sorting: ["position" as "-created_at"],
       },
     }),
-  );
+    ...KEEP_FRESH,
+  });
   return data?.items;
 }
 
@@ -80,7 +87,10 @@ function useOpenTasks(): TaskSchema[] | undefined {
 function useChosenFocus(day: string) {
   const queryClient = useQueryClient();
   const options = { client, query: { day: apiDate(day) } };
-  const { data } = useQuery(getDailyFocusOptions(options));
+  const { data } = useQuery({
+    ...getDailyFocusOptions(options),
+    ...KEEP_FRESH,
+  });
   const update = useMutation({
     ...updateDailyFocusMutation({ client }),
     onSuccess: (focus) =>
@@ -136,8 +146,8 @@ export function TasksPart({
   ].filter((task) => task.id !== focus?.id);
   const more = rest.length - REST_SHOWN;
 
-  const skip = (id: string) => {
-    const ids = [...skipped.ids, id];
+  const skip = (...put: string[]) => {
+    const ids = [...skipped.ids, ...put];
     // Once round and nothing left: start over from the top.
     const { focus: next } = todayTasks(tasks, now, ids);
     skipped.save(next && ids.includes(next.id) ? [] : ids);
@@ -160,12 +170,14 @@ export function TasksPart({
           onOpen={focus ? () => setSelectedId(focus.id) : undefined}
           onStart={focus ? () => actions.start(focus) : undefined}
           onComplete={() => {
+            // Claude's pick is done when its task is, and open again when that is undone.
             if (focus) actions.complete(focus);
-            if (byClaude) finish(byClaude.id);
+            else if (byClaude) finish(byClaude.id);
           }}
           onSkip={
             byClaude
-              ? () => skip(byClaude.id)
+              ? () =>
+                  skip(byClaude.id, ...(focus && hasOther ? [focus.id] : []))
               : focus && hasOther
                 ? () => skip(focus.id)
                 : undefined

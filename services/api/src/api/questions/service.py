@@ -48,13 +48,17 @@ class QuestionService:
     repository = QuestionRepository.from_session(session)
     asked = {_same(question.text) for question in await repository.since(user.id, utc_now() - ASKED_AGAIN_AFTER)}
     waiting = len(await repository.open(user.id))
-    added, left_out = [], []
+    new, left_out = [], []
     for item in items:
       if _same(item.text) in asked:
         left_out.append(item.text)
         continue
-      if waiting >= OPEN_MAX:
-        raise ValidationError(f"{OPEN_MAX} questions are already waiting for an answer; ask more once some are answered")
+      asked.add(_same(item.text))
+      new.append(item)
+    if new and waiting + len(new) > OPEN_MAX:
+      raise ValidationError(f"{waiting} questions are already waiting for an answer and {OPEN_MAX} is the most, so none of these were asked")
+    added = []
+    for item in new:
       question = Question(
         user_id=user.id,
         kind=item.kind,
@@ -65,8 +69,6 @@ class QuestionService:
       )
       session.add(question)
       await session.flush()
-      asked.add(_same(item.text))
-      waiting += 1
       added.append(shown(question))
     return added, left_out
 

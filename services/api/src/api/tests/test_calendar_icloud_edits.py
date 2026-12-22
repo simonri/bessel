@@ -96,6 +96,11 @@ def series_target(day: int, *, month: int = 10, etag: str | None = None) -> Targ
 
 
 class TestDocumentEdits:
+  def test_an_occurrence_changed_in_other_ways_moves_with_its_series(self) -> None:
+    renamed = edit_occurrence(SERIES, "standup", at(12, 9), at(12, 9), at(12, 9, 30), changes(title="Retro"), NOW)
+    moved = edit_series(renamed, "standup", at(5, 9), changes(timing=timing(at(5, 13), at(5, 13, 30))), NOW, TZ)
+    assert ("10-12 13:00", "Retro") in [local(event) for event in occurrences(moved)]
+
   def test_build_event(self) -> None:
     data = build_event("new-uid", changes(title="Dentist", timing=timing(at(7, 17), at(7, 18)), location="Kungsgatan 1"), NOW)
     assert "BEGIN:VTIMEZONE" in data

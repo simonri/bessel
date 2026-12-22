@@ -253,3 +253,96 @@ class TestChangesAreOnesOwn:
     assert (await other_client.get("/v1/memory/changes")).json() == {"changes": []}
     assert (await other_client.post(f"/v1/memory/changes/{change['id']}/undo")).status_code == 404
     assert await facts(client) == {"coffee": "Drinks two cups"}
+
+
+async def people(client: AsyncClient) -> dict[str, dict[str, Any]]:
+  return {person["name"]: person for person in (await client.get("/v1/memory/people")).json()["people"]}
+
+
+class TestWhoItIsAbout:
+  @pytest.mark.asyncio
+  async def test_a_change_of_people_alone_is_shown_and_undone(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    fact_id = await remember(connect, "coffee", "Drinks two cups", people=["Anna"])
+    await revise(connect, fact_id=fact_id, action="update", people=["Bertil"])
+
+    [change] = [c for c in await changes(client) if c["title"] == "coffee" and c["action"] == "changed"]
+    assert (change["before"], change["after"]) == ("Drinks two cups (about Anna)", "Drinks two cups (about Bertil)")
+
+    assert await undo(client, "coffee", "changed") == 204
+    [fact] = (await client.get("/v1/memory/facts")).json()["facts"]
+    assert fact["people"] == ["Anna"]
+
+  @pytest.mark.asyncio
+  async def test_neither_half_of_a_merge_can_be_undone(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await mcp_call(connect, "save_person", {"name": "Mother", "birthday": "1960-01-02"})
+    eva = await mcp_call(connect, "save_person", {"name": "Eva Berg"})
+    await mcp_call(connect, "save_person", {"name": "Mother", "same_as": eva["id"]})
+    assert await undo(client, "Eva Berg", "changed") == 409
+    assert (await client.get(f"/v1/memory/people/{eva['id']}")).json()["person"]["birthday"] == "1960-01-02"
+
+  @pytest.mark.asyncio
+  async def test_someone_with_a_life_stored_cant_be_taken_back(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await mcp_call(connect, "save_events", {"events": [{"title": "Moved to Oslo", "happened_on": "2020-01-01", "about": "Anna"}]})
+    assert await undo(client, "Anna", "added") == 409
+    assert [event["title"] for event in (await mcp_call(connect, "get_person", {"name": "Anna"}))["life"]] == ["Moved to Oslo"]
+
+
+class TestUndoAndForget:
+  @pytest.mark.asyncio
+  async def test_undo_keeps_what_was_confirmed_since(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    fact_id = await remember(connect, "coffee", "Drinks two cups")
+    await revise(connect, fact_id=fact_id, action="update", importance=5)
+    await revise(connect, fact_id=fact_id, action="confirm", evidence=[{"source": "user", "note": "said so again"}])
+    assert await undo(client, "coffee", "changed") == 204
+    [fact] = (await client.get("/v1/memory/facts")).json()["facts"]
+    assert (fact["importance"], fact["confirm_count"]) == (3, 2)
+    assert [item["note"] for item in fact["evidence"]] == ["said so again"]
+
+  @pytest.mark.asyncio
+  async def test_the_log_forgets_with_the_user(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    fact_id = await remember(connect, "secret", "Something private")
+    [saved] = (await mcp_call(connect, "save_events", {"events": [{"title": "Private day", "happened_on": "2026-05-03"}]}))["results"]
+    await mcp_call(connect, "save_events", {"events": [{"title": "Private life", "happened_on": "2020-01-01", "about": "Anna"}]})
+    await client.delete(f"/v1/memory/facts/{fact_id}")
+    await client.delete(f"/v1/memory/events/{saved['event']['id']}")
+    await client.delete(f"/v1/memory/people/{(await people(client))['Anna']['id']}")
+    assert await changes(client) == []
+
+
+class TestAllOrNothing:
+  """A tool that answers with an error has changed nothing, though the request itself is committed."""
+
+  @pytest.mark.asyncio
+  async def test_a_refused_revision(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await mcp_call(connect, "save_person", {"name": "Anna Berg"})
+    await mcp_call(connect, "save_person", {"name": "Anna Lind"})
+    first, second = await remember(connect, "coffee", "Drinks two cups"), await remember(connect, "tea", "Drinks none")
+    refused = {"fact_id": first, "action": "update", "statement": "Anna drinks", "people": ["Anna"]}
+    fine = {"fact_id": second, "action": "update", "statement": "Drinks one"}
+    results = (await mcp_call(connect, "revise_memory", {"changes": [refused, fine]}))["results"]
+    assert [bool(result["error"]) for result in results] == [True, False]
+    assert await facts(client) == {"coffee": "Drinks two cups", "tea": "Drinks one"}
+
+  @pytest.mark.asyncio
+  async def test_a_refused_person(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await mcp_call(connect, "save_person", {"name": "Anna", "relation": "Cousin"})
+    unknown = "00000000-0000-0000-0000-000000000001"
+    await mcp_call_error(connect, "save_person", {"name": "Anna", "relation": "Boss", "contact_id": unknown})
+    assert (await people(client))["Anna"]["relation"] == "Cousin"
+
+  @pytest.mark.asyncio
+  async def test_refused_events(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    dinner = {"title": "Dinner", "happened_on": "2026-05-03", "people": ["Anna Berg", "Anna Lind"]}
+    await mcp_call_error(connect, "save_events", {"events": [dinner, {"title": "Lunch", "happened_on": "2026-05-04", "people": ["Anna"]}]})
+    assert (await client.get("/v1/memory/events")).json()["events"] == []
+    assert await people(client) == {}
+
+
+@pytest.mark.asyncio
+async def test_an_event_told_again_keeps_what_was_known(connect: ConnectFixture, client: AsyncClient) -> None:
+  known = {"title": "Chose the red car", "happened_on": "2026-05-03", "category": "decision", "detail": "Cheaper", "review_on": "2027-01-01"}
+  await mcp_call(connect, "save_events", {"events": [{**known, "importance": 5, "people": ["Anna"]}]})
+  await mcp_call(connect, "save_events", {"events": [{"title": "Chose the red car", "happened_on": "2026-05-03", "outcome": "Worked out"}]})
+  [event] = (await client.get("/v1/memory/events")).json()["events"]
+  assert (event["detail"], event["review_on"], event["importance"], event["people"]) == ("Cheaper", "2027-01-01", 5, ["Anna"])
+  assert (event["category"], event["outcome"]) == ("decision", "Worked out")

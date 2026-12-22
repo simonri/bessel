@@ -15,6 +15,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { refreshTransactions } from "@/components/transactions/refresh";
 import { client } from "@/lib/client";
 import {
   mutationFamily,
@@ -143,9 +144,9 @@ export function CategoryCell({
       toast.error("Failed to update category");
     },
     onSettled: () =>
-      settleWhenIdle(queryClient, transactionWrites.mutationKey, () => {
-        void queryClient.invalidateQueries({ queryKey });
-      }),
+      settleWhenIdle(queryClient, transactionWrites.mutationKey, () =>
+        refreshTransactions(queryClient),
+      ),
   });
 
   const currentCategory = categories.find((c) => c.id === categoryId);

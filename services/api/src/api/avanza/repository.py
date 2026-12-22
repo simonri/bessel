@@ -104,10 +104,7 @@ class ImportedTradeRepository(RepositoryBase[Trade], RepositoryIDMixin[Trade, UU
     )
 
   async def insert_ignoring_duplicates(self, values: list[dict]) -> int:
-    if not values:
-      return 0
-    statement = insert(Trade).values(values).on_conflict_do_nothing(index_elements=["user_id", "external_id"])
-    return await self.execute_for_rowcount(statement)
+    return await self.insert_in_batches(values, lambda rows: insert(Trade).values(rows).on_conflict_do_nothing(index_elements=["user_id", "external_id"]))
 
 
 class HoldingSnapshotRepository(RepositoryBase[HoldingSnapshot], RepositoryIDMixin[HoldingSnapshot, UUID]):

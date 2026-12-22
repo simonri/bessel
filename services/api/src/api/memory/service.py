@@ -18,6 +18,7 @@ import structlog
 from api.common.utils import utc_now
 from api.exceptions import ResourceNotFound, ValidationError
 from api.memory import ranking
+from api.memory.changes import MemoryChangeRepository
 from api.memory.embeddings import Embedder, embedding_key, get_embedder
 from api.memory.events import memory_event_service
 from api.memory.evidence import against, merged_evidence, user_said_so
@@ -384,7 +385,8 @@ class MemoryService:
     results: list[ReviseResult] = []
     for change in changes:
       try:
-        fact = await self._revise_one(session, user, change, today=today)
+        async with session.begin_nested():
+          fact = await self._revise_one(session, user, change, today=today)
       except (ResourceNotFound, ValidationError) as error:
         results.append(ReviseResult(fact_id=change.fact_id, action=change.action, error=error.message))
         continue
@@ -528,13 +530,15 @@ class MemoryService:
     include_past would still find what the user asked to forget, and none keeps its embedding."""
     repository = MemoryFactRepository.from_session(session)
     fact = await repository.get_owned_or_404(fact_id, user.id, not_found_message="Fact not found")
-    gone = [fact]
+    gone, forgotten = [fact], []
     while gone:
       current = gone.pop()
+      forgotten.append(current.id)
       current.set_deleted_at()
       current.embedding = None
       current.embedding_key = None
       gone.extend(await repository.list_replaced_by(user.id, current.id))
+    await MemoryChangeRepository.from_session(session).erase(user.id, forgotten)
     await session.flush()
 
 

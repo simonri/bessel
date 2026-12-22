@@ -18,11 +18,11 @@ const titles = (list: readonly { title: string }[]) => list.map((x) => x.title);
 
 describe("todayTasks", () => {
   const tasks = [
-    task("today", { due_date: at(8, 0) }),
-    task("late", { due_date: at(6, 0) }),
-    task("late and urgent", { due_date: at(7, 0), priority: 4 }),
+    task("today", { due_date: apiDate("2026-10-08") }),
+    task("late", { due_date: apiDate("2026-10-06") }),
+    task("late and urgent", { due_date: apiDate("2026-10-07"), priority: 4 }),
     task("review", { status: "in_review" }),
-    task("next week", { due_date: at(14, 0) }),
+    task("next week", { due_date: apiDate("2026-10-14") }),
     task("someday"),
   ];
 
@@ -112,7 +112,7 @@ describe("weekAgenda", () => {
       events: [timed("Dentist", 9, 15), timed("Gym", 9, 8)],
       life: [life("Last day to cancel", "2026-10-09")],
       bills: [bill("Rent", "2026-10-12", 100)],
-      tasks: [task("Tax", { due_date: at(10, 0) })],
+      tasks: [task("Tax", { due_date: apiDate("2026-10-10") })],
     });
     expect(items.map((i) => [i.day.slice(8), i.time, i.title])).toEqual([
       ["09", null, "Last day to cancel"],
@@ -121,6 +121,27 @@ describe("weekAgenda", () => {
       ["10", null, "Tax"],
       ["12", null, "Rent"],
     ]);
+  });
+
+  it("shows an all-day event through its last day, not the day after", () => {
+    const allDay = (title: string, startDate: string, endDate: string) =>
+      timed(title, 1, 0, { allDay: true, startDate, endDate });
+    const items = agenda({
+      events: [
+        allDay("Birthday yesterday", "2026-10-07", "2026-10-08"),
+        allDay("Trip", "2026-10-06", "2026-10-09"),
+      ],
+    });
+    expect(items.map((i) => [i.title, i.day])).toEqual([
+      ["Trip", "2026-10-08"],
+    ]);
+  });
+
+  it("gives what began on an earlier day no time today", () => {
+    const items = agenda({
+      events: [timed("Conference", 7, 15, { end: at(9, 18) })],
+    });
+    expect(items.map((i) => [i.day, i.time])).toEqual([["2026-10-08", null]]);
   });
 
   it("leaves out what's over, declined, too far off or on a calendar that isn't shown", () => {

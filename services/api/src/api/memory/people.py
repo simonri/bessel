@@ -14,6 +14,7 @@ from api.calendars.repository import CalendarEventRepository
 from api.common.utils import utc_now
 from api.contacts.repository import ContactInteractionRepository, ContactRepository
 from api.exceptions import ValidationError
+from api.memory.changes import MemoryChangeRepository
 from api.memory.names import mention_of, name_words, part_of_name, same_name
 from api.memory.repository import MemoryEventRepository, MemoryFactRepository, MemoryPersonRepository
 from api.memory.schemas import EventBrief, PersonBrief, PersonCard, PersonDetail, PersonDossier, PersonFact, PersonMoment, PersonUpdate
@@ -212,7 +213,8 @@ class MemoryPeopleService:
     """Removes the person and what is stored of their own life, not the facts and events that name them: those are the
     user's own to forget."""
     person = await self._owned(session, user, person_id)
-    await MemoryEventRepository.from_session(session).forget_life_of(person)
+    life = await MemoryEventRepository.from_session(session).forget_life_of(person)
+    await MemoryChangeRepository.from_session(session).erase(user.id, [person.id, *life])
     await MemoryPersonRepository.from_session(session).drop_links(person)
     person.set_deleted_at()
     await session.flush()

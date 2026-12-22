@@ -127,28 +127,37 @@ func (n *names) message(ctx context.Context, evt *events.Message) (message, bool
 		return m, false
 	}
 	m.ChatID = n.person(ctx, evt.Info.Chat).String()
+	if m.IsGroup {
+		// What the history called it: the program that passes it on is another one, and can't ask about a group that was left.
+		m.ChatName = n.known(m.ChatID)
+	}
 	if !evt.Info.IsFromMe {
 		m.SenderID, m.Called = n.person(ctx, evt.Info.Sender).String(), evt.Info.PushName
 	}
 	return m, true
 }
 
-// named puts names on a message as it leaves. History arrives before the contacts do.
+// named puts names on a message as it leaves. History arrives before the contacts do, and
+// before it is known which anonymous id is whose number.
 func (n *names) named(ctx context.Context, m message) message {
 	called := m.Called
 	if m.SenderID != "" {
 		if sender, err := types.ParseJID(m.SenderID); err == nil {
-			name := n.name(ctx, sender, called)
+			name := n.name(ctx, n.person(ctx, sender), called)
 			m.Sender = &name
 		}
 	}
 	m.SenderID, m.Called = "", ""
 	chat, err := types.ParseJID(m.ChatID)
+	if err == nil {
+		chat = n.person(ctx, chat)
+		m.ChatID = chat.String()
+	}
 	switch {
 	case err != nil:
 		m.ChatName = "Unknown"
 	case m.IsGroup:
-		m.ChatName = n.group(ctx, chat)
+		m.ChatName = firstName(n.group(ctx, chat), m.ChatName, "A group")
 	default:
 		m.ChatName = n.name(ctx, chat, called)
 	}
@@ -184,19 +193,26 @@ func firstName(names ...string) string {
 	return "Unknown"
 }
 
-func (n *names) group(ctx context.Context, jid types.JID) string {
+func (n *names) known(group string) string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	return n.groups[group]
+}
+
+// group is what the group is called now, or "" when WhatsApp can't be asked; then it is asked again next time.
+func (n *names) group(ctx context.Context, jid types.JID) string {
 	id := jid.String()
-	if _, known := n.groups[id]; !known {
-		n.groups[id] = ""
-		if n.client.IsConnected() {
-			ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			defer cancel()
-			if info, err := n.client.GetGroupInfo(ctx, jid); err == nil {
-				n.groups[id] = info.Name
-			}
-		}
+	if name := n.known(id); name != "" || !n.client.IsLoggedIn() {
+		return name
 	}
-	return firstName(n.groups[id], "A group")
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	info, err := n.client.GetGroupInfo(ctx, jid)
+	if err != nil {
+		return ""
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.groups[id] = info.Name
+	return info.Name
 }

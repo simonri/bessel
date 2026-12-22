@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import type { TaskSchema } from "@bessel/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
@@ -69,7 +73,14 @@ const task = (id: string, extra: Partial<TaskSchema> = {}) =>
 
 function mount(node: React.ReactNode) {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({
+          // As the app has it.
+          defaultOptions: { queries: { refetchOnWindowFocus: false } },
+        })
+      }
+    >
       {node}
     </QueryClientProvider>,
   );
@@ -188,6 +199,41 @@ describe("what Claude chose for the day", () => {
     fireEvent.click(screen.getByRole("button", { name: "Something else" }));
     expect(focus().textContent).toContain("First");
     expect(screen.queryByText("Pay the invoice")).toBeNull();
+  });
+});
+
+describe("Claude's choice while the page stays open", () => {
+  const tasks = [task("First", { priority: 4 }), task("Second")];
+  const pick = (extra = {}) => ({
+    id: "f1",
+    day: new Date(2026, 9, 8),
+    title: "First",
+    why: "It's due tomorrow",
+    task_id: "First",
+    done: false,
+    ...extra,
+  });
+
+  it("gives another task when it was the most pressing one itself", async () => {
+    daily.focus = pick();
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await screen.findByText("It's due tomorrow");
+    fireEvent.click(screen.getByRole("button", { name: "Something else" }));
+    expect(focus().textContent).toContain("Second");
+  });
+
+  it("is looked up again when coming back to the window", async () => {
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    expect(focus().textContent).toContain("First");
+    await waitFor(() => expect(focusManager.isFocused()).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    daily.focus = pick({ title: "Chosen in the morning", task_id: null });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() =>
+      expect(focus().textContent).toContain("Chosen in the morning"),
+    );
+    focusManager.setFocused(undefined);
   });
 });
 

@@ -146,8 +146,18 @@ export function useContacts() {
   });
   const tags = useMutation({
     ...updateContactTagsMutation({ client }),
-    onSuccess: replace,
-    onError: () => toast.error("Couldn't save the tags"),
+    // Each write sends the whole list, so it is shown at once for the next to build on, and they go in order.
+    scope: { id: "contact-tags" },
+    onMutate: ({ path, body }) =>
+      queryClient.setQueryData<ContactSchema[]>(listKey, (old) =>
+        old?.map((c) =>
+          c.id === path.contact_id ? { ...c, tags: body.tags } : c,
+        ),
+      ),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: listKey });
+      toast.error("Couldn't save the tags");
+    },
   });
 
   return {

@@ -537,6 +537,23 @@ describe("ContactsPage", () => {
       expect(screen.getByText("1 June 2015")).toBeTruthy();
     });
 
+    it("keeps a tag being typed when another is removed", async () => {
+      mount();
+      fireEvent.click(await screen.findByText("Anna Berg"));
+      const input = await screen.findByLabelText("Add tag");
+      api.tags.mockImplementation(() => new Promise(() => {}));
+      for (const tag of ["work", "friend"]) {
+        fireEvent.change(input, { target: { value: tag } });
+        fireEvent.blur(input);
+        await screen.findByLabelText(`Remove ${tag}`);
+      }
+      fireEvent.click(screen.getByLabelText("Remove work"));
+      await waitFor(() =>
+        expect(screen.queryByLabelText("Remove work")).toBeNull(),
+      );
+      expect(screen.getByLabelText("Remove friend")).toBeTruthy();
+    });
+
     it("adds and removes tags, and filters the list by one", async () => {
       api.contacts[1] = contact("c2", "Bo Ek", { tags: ["Lund"] });
       api.tags.mockImplementation(async ({ path, body }) => ({

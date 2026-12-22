@@ -50,8 +50,9 @@ def parse_time_field(field: dict[str, Any], fallback_zone: str) -> datetime | da
     return date.fromisoformat(field["date"])
   moment = datetime.fromisoformat(field["dateTime"])
   if moment.tzinfo is None:
-    moment = moment.replace(tzinfo=ZoneInfo(field.get("timeZone") or fallback_zone))
-  return moment
+    return moment.replace(tzinfo=ZoneInfo(field.get("timeZone") or fallback_zone))
+  # Google gives an offset and the zone. Only the zone knows that the clocks change during the series.
+  return moment.astimezone(ZoneInfo(field["timeZone"])) if field.get("timeZone") else moment
 
 
 def _attendees(emails: tuple[str, ...], current: list[dict[str, Any]]) -> list[dict[str, Any]]:

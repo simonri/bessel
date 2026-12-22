@@ -44,6 +44,15 @@ def _start(component: IEvent) -> Moment:
   return _moment(component.get("DTSTART"))
 
 
+def _end(component: IEvent) -> Moment:
+  if (end := component.get("DTEND")) is not None:
+    return _moment(end)
+  start, duration = _start(component), component.get("DURATION")
+  if duration is not None:
+    return start + duration.dt
+  return start if isinstance(start, datetime) else start + timedelta(days=1)
+
+
 def _key(value: Moment) -> Moment:
   """Comparable form: aware datetimes in UTC, floating ones read as UTC, dates as-is."""
   if isinstance(value, datetime):
@@ -84,7 +93,7 @@ def _zone_name(value: Moment, fallback: str) -> str:
   return fallback
 
 
-def _shift(value: Moment, delta: timedelta, zone_value: Moment) -> Moment:
+def _shift(value: Moment, delta: timedelta) -> Moment:
   """Moves by a wall-clock delta in the value's own zone (DST-safe)."""
   if isinstance(value, datetime):
     tz = value.tzinfo
@@ -175,6 +184,13 @@ def _set_times(component: IEvent, start: Moment, end: Moment) -> None:
     component.pop(prop, None)
   component.add("DTSTART", start)
   component.add("DTEND", end)
+
+
+def _follow(override: IEvent, slot: Moment, delta: timedelta) -> None:
+  """Moves an occurrence that was changed in other ways along with its series; one given a time of its own keeps it."""
+  start = _start(override)
+  if _same(start, slot):
+    _set_times(override, _shift(start, delta), _shift(_end(override), delta))
 
 
 def _copy(source: IEvent, *, skip: tuple[str, ...]) -> IEvent:
@@ -308,13 +324,14 @@ def edit_series(data: str, uid: str, slot: Moment, changes: EventChanges, now: d
     if rule and not changes.has("rule"):
       rule = shift_weekdays(rule, day_shift(slot, changes.timing.start, zone))
     _set_times(master, new_start, new_end)
-    _set_exdates(master, [_shift(v, delta, v) for v in _exdates(master)] if same_kind else [])
+    _set_exdates(master, [_shift(v, delta) for v in _exdates(master)] if same_kind else [])
     for override in overrides:
       rid = _recurrence_id(override)
       if not same_kind or rid is None:
         calendar.subcomponents.remove(override)
         continue
-      _set(override, "RECURRENCE-ID", _shift(rid, delta, rid))
+      _follow(override, rid, delta)
+      _set(override, "RECURRENCE-ID", _shift(rid, delta))
   if changes.has("rule"):
     rule = changes.rule
     if not rule:
@@ -375,7 +392,7 @@ def split_series(
   new_rule = changes.rule if changes.has("rule") else shift_weekdays(tail_rule, day_shift(slot, timing.start, zone))
   _set_rule(new_master, new_rule)
   if new_rule and same_kind:
-    _set_exdates(new_master, [_shift(v, delta, v) for v in _exdates(master) if not _before(v, slot)])
+    _set_exdates(new_master, [_shift(v, delta) for v in _exdates(master) if not _before(v, slot)])
   _apply_fields(new_master, changes)
   new_calendar.add_component(new_master)
 
@@ -387,7 +404,8 @@ def split_series(
     if new_rule and same_kind:
       moved = _copy(override, skip=("UID", "RECURRENCE-ID"))
       moved.add("UID", new_uid)
-      moved.add("RECURRENCE-ID", _shift(rid, delta, rid))
+      _follow(moved, rid, delta)
+      moved.add("RECURRENCE-ID", _shift(rid, delta))
       _apply_fields(moved, _without_timing(changes))
       new_calendar.add_component(moved)
 
@@ -439,11 +457,6 @@ def _without_timing(changes: EventChanges) -> EventChanges:
     description=changes.description,
     busy=changes.busy,
   )
-
-
-def master_start_of(data: str, uid: str) -> Moment:
-  master, _ = _components(_parse(data), uid)
-  return _start(master)
 
 
 # --- orchestration -----------------------------------------------------------

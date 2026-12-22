@@ -145,7 +145,8 @@ export function weekAgenda({
       (e) =>
         calendars.has(e.calendarId) &&
         e.details.myResponse !== "declined" &&
-        (e.allDay || e.end > now),
+        // The day an all-day event ends on is the first one without it.
+        (e.allDay ? e.endDate > today : e.end > now),
     )
     .map((e) => ({
       id: `event-${e.id}`,
@@ -154,8 +155,10 @@ export function weekAgenda({
       title: e.title || "(No title)",
       calendarEventId: e.id,
     }))
-    // What began before today and is still on belongs to today.
-    .map((item) => (item.day < today ? { ...item, day: today } : item));
+    // What began before today and is still on belongs to today, whose hours it doesn't start at.
+    .map((item) =>
+      item.day < today ? { ...item, day: today, time: null } : item,
+    );
 
   const taskNames = new Set(tasks.flatMap((task) => namesIn(task.title)));
   const fromLife = life

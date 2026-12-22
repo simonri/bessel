@@ -1,5 +1,6 @@
 import type { TaskSchema } from "@bessel/client";
 import { describe, expect, it } from "vitest";
+import { apiDate } from "@/lib/local-day";
 import {
   groupTasksByWhen,
   isDueTodayOrEarlier,
@@ -90,11 +91,11 @@ describe("groupTasksByWhen", () => {
     ]);
   });
 
-  it("treats Date due dates as local days", () => {
-    const due = new Date(2026, 9, 3);
+  it("reads the API's dates as local days", () => {
+    const due = apiDate("2026-10-03");
     expect(isDueTodayOrEarlier(task("x", { due_date: due }), NOW)).toBe(true);
     expect(
-      isDueTodayOrEarlier(task("y", { due_date: new Date(2026, 9, 4) }), NOW),
+      isDueTodayOrEarlier(task("y", { due_date: apiDate("2026-10-04") }), NOW),
     ).toBe(false);
     expect(isDueTodayOrEarlier(task("z"), NOW)).toBe(false);
   });

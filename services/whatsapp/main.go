@@ -235,12 +235,18 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("%w: link it with `whatsapp-reader link`", errLinkLost)
 	}
 	lost := listen(ctx, client, box)
+	// Started before the network is up, it waits for it instead of giving up.
+	client.InitialAutoReconnect = true
 	if err := client.Connect(); err != nil {
 		return err
 	}
 	defer client.Disconnect()
 	fmt.Println("Reading.")
-	go box.deliver(ctx, api, token)
+	go func() {
+		// Names of groups are asked for as messages leave, which takes being logged in.
+		client.WaitForConnection(30 * time.Second)
+		box.deliver(ctx, api, token)
+	}()
 	select {
 	case <-ctx.Done():
 		return nil

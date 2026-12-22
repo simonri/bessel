@@ -1,10 +1,13 @@
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from api.common.utils import utc_now
 from api.models.task import Task
 from api.models.user import User
+from api.postgres import AsyncSession
 from api.settings import settings
 from api.tests.fixtures.database import SaveFixture
 from httpx import AsyncClient
@@ -147,6 +150,16 @@ class TestSoftDeleted:
 
 
 class TestTaskRecurrence:
+  @pytest.mark.asyncio
+  # Whatever the hour, it is another day than the server's in one of these.
+  @pytest.mark.parametrize("zone", ["Pacific/Kiritimati", "Etc/GMT+12"])
+  async def test_a_routine_without_a_date_goes_by_the_users_day(self, client: AsyncClient, session: AsyncSession, user: User, zone: str) -> None:
+    user.timezone = zone
+    await session.flush()
+    routine = (await client.post("/v1/tasks", json={"title": "Stretch", "is_recurring": True, "rrule_frequency": "daily"})).json()
+    following = (await client.post(f"/v1/tasks/{routine['id']}/complete")).json()["next_task"]
+    assert following["due_date"] == (datetime.now(ZoneInfo(zone)).date() + timedelta(days=1)).isoformat()
+
   @pytest.mark.asyncio
   @pytest.mark.keep_session_state
   async def test_monthly_routine_returns_to_its_day_after_a_short_month(self, client: AsyncClient) -> None:

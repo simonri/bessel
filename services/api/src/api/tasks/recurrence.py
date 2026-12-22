@@ -8,20 +8,23 @@ def compute_next_due_date(
   interval: int = 1,
   day_of_week: int | None = None,
   day_of_month: int | None = None,
+  *,
+  today: date,
 ) -> date:
   """Compute the next due date for a recurring task.
 
   Args:
-    current_due: The current due date. If None, uses today.
+    current_due: The current due date. If None, uses `today`.
     frequency: One of "daily", "weekly", "monthly", "yearly".
     interval: How many periods between occurrences.
     day_of_week: 0=Monday, 6=Sunday. Used for weekly frequency.
     day_of_month: 1-31. Used for monthly frequency.
+    today: The day it is where the user is.
 
   Returns:
     The next due date.
   """
-  base = current_due or date.today()
+  base = current_due or today
 
   if frequency == "daily":
     return base + timedelta(days=interval)

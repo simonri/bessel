@@ -4,8 +4,10 @@ from uuid import UUID
 from api.common.repository.base import without_required_nulls
 from api.common.utils import utc_now
 from api.exceptions import ValidationError
+from api.mcp.dates import today_for
 from api.models.project import Project
 from api.models.task import Task
+from api.models.user import User
 from api.postgres import AsyncSession
 from api.projects.repository import ProjectRepository
 from api.tasks.attachment_storage import delete_attachment_file
@@ -93,12 +95,14 @@ class TaskService:
     if day_of_month is None and task.rrule_frequency == "monthly" and task.due_date is not None:
       # Pinned so a routine on the 31st comes back to it after February, instead of drifting to the 28th.
       day_of_month = task.due_date.day
+    user = await session.get_one(User, task.user_id)
     next_due = compute_next_due_date(
       current_due=task.due_date,
       frequency=task.rrule_frequency,
       interval=task.rrule_interval or 1,
       day_of_week=task.rrule_day_of_week,
       day_of_month=day_of_month,
+      today=today_for(user),
     )
     max_pos = await repo.get_max_position(task.user_id)
     next_task = Task(

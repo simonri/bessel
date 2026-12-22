@@ -886,6 +886,10 @@ function createWindow() {
   };
   win.webContents.on("will-navigate", guardNavigation);
   win.webContents.on("will-redirect", guardNavigation);
+  // A reloaded page opens its terminals anew under ids of their own, so nothing would show or end the old ones.
+  win.webContents.on("did-navigate", () => {
+    for (const sessionId of [...ptySessions.keys()]) killPtySession(sessionId);
+  });
 
   setMainWindow(win);
 
