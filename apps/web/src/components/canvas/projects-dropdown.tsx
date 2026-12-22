@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FolderOpen, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
 import {
   PrimaryButton,
@@ -188,6 +189,7 @@ export function ProjectsDropdown({
   const [editSshHost, setEditSshHost] = useState("");
   const [open, setOpen] = useState(false);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const [deleting, setDeleting] = useState<ProjectSchema | null>(null);
   const [sshBrowse, setSshBrowse] = useState<{
     host: string;
     initialPath: string;
@@ -280,9 +282,10 @@ export function ProjectsDropdown({
     setEditingId(null);
   };
 
-  const deleteProject = (id: string) => {
-    deleteMutation.mutate({ client, path: { project_id: id } });
-    if (editingId === id) setEditingId(null);
+  const deleteProject = () => {
+    if (deleting)
+      deleteMutation.mutate({ client, path: { project_id: deleting.id } });
+    setDeleting(null);
   };
 
   const browse = async (
@@ -401,7 +404,7 @@ export function ProjectsDropdown({
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteProject(p.id)}
+                      onClick={() => setDeleting(p)}
                       title="Delete"
                       aria-label={`Delete ${p.name}`}
                       className={cn(TOPBAR_PANEL_ROW_ICON, "hover:text-danger")}
@@ -445,6 +448,14 @@ export function ProjectsDropdown({
           )}
         </TopbarPanel>
       </Popover>
+      <ConfirmDeleteDialog
+        size="sm"
+        open={deleting !== null}
+        onOpenChange={(next) => !next && setDeleting(null)}
+        title={`Delete ${deleting?.name}?`}
+        description="The project is removed from Bessel and its tasks are left without one. The files in the folder stay. This can't be undone."
+        onConfirm={deleteProject}
+      />
       <NewProjectDialog
         open={newProjectOpen}
         onOpenChange={setNewProjectOpen}

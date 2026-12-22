@@ -139,6 +139,20 @@ class TestProjectRename:
 
   @pytest.mark.asyncio
   @pytest.mark.keep_session_state
+  async def test_deleting_one_keeps_its_tasks_without_a_project(self, client: AsyncClient) -> None:
+    garden = (await client.post("/v1/projects", json={"name": "Garden"})).json()
+    await client.post("/v1/projects", json={"name": "Shed"})
+    for title, project in (("Dig", "Garden"), ("Paint", "Shed")):
+      assert (await client.post("/v1/tasks", json={"title": title, "project": project})).status_code == 201
+
+    assert (await client.delete(f"/v1/projects/{garden['id']}")).status_code == 204
+
+    assert [p["name"] for p in (await client.get("/v1/projects")).json()] == ["Shed"]
+    tasks = (await client.get("/v1/tasks")).json()["items"]
+    assert {t["title"]: t["project"] for t in tasks} == {"Dig": None, "Paint": "Shed"}
+
+  @pytest.mark.asyncio
+  @pytest.mark.keep_session_state
   async def test_keeping_its_own_name_or_a_deleted_projects_name_is_allowed(self, client: AsyncClient) -> None:
     old = (await client.post("/v1/projects", json={"name": "Garden"})).json()
     await client.delete(f"/v1/projects/{old['id']}")
