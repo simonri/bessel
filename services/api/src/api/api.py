@@ -39,6 +39,7 @@ from api.time_tracking.endpoints import router as time_tracking_router
 from api.timeline.endpoints import router as timeline_router
 from api.transactions.endpoints import router as transactions_router
 from api.weather.endpoints import router as weather_router
+from api.whatsapp.endpoints import router as whatsapp_router
 
 router = APIRouter(prefix="/v1")
 
@@ -50,6 +51,7 @@ router.include_router(assistant_notes_router)
 router.include_router(focus_router)
 router.include_router(questions_router)
 router.include_router(moods_router)
+router.include_router(whatsapp_router)
 router.include_router(memory_router)
 router.include_router(bank_accounts_router)
 router.include_router(avanza_router)

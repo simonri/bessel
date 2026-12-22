@@ -1,0 +1,124 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+)
+
+const (
+	batch     = 200
+	lookEvery = 10 * time.Second
+	// Said even when there is nothing new, so Bessel knows the reader is running.
+	signOfLife = 10 * time.Minute
+)
+
+// outbox holds messages until Bessel has them. They are deleted here once it does.
+type outbox struct{ db *sql.DB }
+
+func openOutbox(dsn string) (*outbox, error) {
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	_, err = db.Exec("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL)")
+	return &outbox{db}, err
+}
+
+func (o *outbox) add(m message) error {
+	raw, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	_, err = o.db.Exec("INSERT INTO outbox (message) VALUES (?)", string(raw))
+	return err
+}
+
+func (o *outbox) count() (n int, err error) {
+	err = o.db.QueryRow("SELECT count(*) FROM outbox").Scan(&n)
+	return n, err
+}
+
+// next gives the oldest messages and the id of the last one of them.
+func (o *outbox) next() (messages []json.RawMessage, last int64, err error) {
+	rows, err := o.db.Query("SELECT id, message FROM outbox ORDER BY id LIMIT ?", batch)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	messages = []json.RawMessage{}
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&last, &raw); err != nil {
+			return nil, 0, err
+		}
+		messages = append(messages, json.RawMessage(raw))
+	}
+	return messages, last, rows.Err()
+}
+
+// send passes on one batch, and says how many messages were in it.
+func (o *outbox) send(ctx context.Context, api, token string) (int, error) {
+	messages, last, err := o.next()
+	if err != nil {
+		return 0, err
+	}
+	body, err := json.Marshal(map[string]any{"messages": messages})
+	if err != nil {
+		return 0, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSuffix(api, "/")+"/v1/whatsapp/messages", bytes.NewReader(body))
+	if err != nil {
+		return 0, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Api-Key", token)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return 0, err
+	}
+	defer response.Body.Close()
+	_, _ = io.Copy(io.Discard, response.Body)
+	if response.StatusCode/100 != 2 {
+		return 0, fmt.Errorf("Bessel answered %s", response.Status)
+	}
+	_, err = o.db.Exec("DELETE FROM outbox WHERE id <= ?", last)
+	return len(messages), err
+}
+
+func (o *outbox) deliver(ctx context.Context, api, token string) {
+	var said time.Time
+	wait := lookEvery
+	for {
+		waiting, err := o.count()
+		if err == nil && (waiting > 0 || time.Since(said) > signOfLife) {
+			if _, err = o.send(ctx, api, token); err == nil {
+				said = time.Now()
+			}
+		}
+		switch {
+		case err != nil && ctx.Err() == nil:
+			fmt.Fprintln(os.Stderr, "Not passed on, trying again:", err)
+			wait = min(wait*2, 10*time.Minute)
+		case waiting > batch:
+			wait = time.Second
+		default:
+			wait = lookEvery
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}

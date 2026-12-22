@@ -1,0 +1,188 @@
+package main
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/proto/waHistorySync"
+	"go.mau.fi/whatsmeow/proto/waWeb"
+	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
+)
+
+// message is what Bessel takes: api/whatsapp/schemas.py, IncomingMessage.
+type message struct {
+	ChatID    string    `json:"chat_id"`
+	MessageID string    `json:"message_id"`
+	ChatName  string    `json:"chat_name"`
+	IsGroup   bool      `json:"is_group"`
+	Sender    *string   `json:"sender"`
+	SentAt    time.Time `json:"sent_at"`
+	Text      *string   `json:"text"`
+}
+
+const (
+	maxText = 60_000
+	maxName = 200
+)
+
+// content is what a message says. Pictures and the like are named, not fetched.
+func content(m *waE2E.Message) string {
+	with := func(kind, caption string) string {
+		return strings.TrimSpace("[" + kind + "] " + caption)
+	}
+	switch {
+	case m.GetConversation() != "":
+		return m.GetConversation()
+	case m.GetExtendedTextMessage() != nil:
+		return m.GetExtendedTextMessage().GetText()
+	case m.GetImageMessage() != nil:
+		return with("photo", m.GetImageMessage().GetCaption())
+	case m.GetVideoMessage() != nil:
+		return with("video", m.GetVideoMessage().GetCaption())
+	case m.GetDocumentMessage() != nil:
+		return with("document", m.GetDocumentMessage().GetCaption())
+	case m.GetAudioMessage() != nil:
+		return with("voice message", "")
+	case m.GetLocationMessage() != nil:
+		return with("location", m.GetLocationMessage().GetName())
+	}
+	return ""
+}
+
+// convert gives what to store for an event, without names. A deleted message has no
+// text; an edited one goes by the id of the message it changes. View-once messages,
+// status updates and channels are left alone.
+func convert(evt *events.Message) (message, bool) {
+	chat := evt.Info.Chat
+	if evt.IsViewOnce || (chat.Server != types.DefaultUserServer && chat.Server != types.HiddenUserServer && chat.Server != types.GroupServer) {
+		return message{}, false
+	}
+	m := message{MessageID: evt.Info.ID, IsGroup: chat.Server == types.GroupServer, SentAt: evt.Info.Timestamp.UTC()}
+	body := evt.Message
+	if change := body.GetProtocolMessage(); change != nil {
+		switch change.GetType() {
+		case waE2E.ProtocolMessage_REVOKE:
+			m.MessageID = change.GetKey().GetID()
+			return m, m.MessageID != ""
+		case waE2E.ProtocolMessage_MESSAGE_EDIT:
+			m.MessageID, body = change.GetKey().GetID(), change.GetEditedMessage()
+		default:
+			return message{}, false
+		}
+	}
+	text := clean(content(body), maxText)
+	m.Text = &text
+	return m, text != "" && m.MessageID != ""
+}
+
+func clean(text string, most int) string {
+	text = strings.TrimSpace(strings.ToValidUTF8(strings.ReplaceAll(text, "\x00", ""), ""))
+	if utf8.RuneCountInString(text) > most {
+		text = string([]rune(text)[:most])
+	}
+	return text
+}
+
+// names tells who is who, from the phone's contacts and what people call themselves.
+type names struct {
+	client *whatsmeow.Client
+	mu     sync.Mutex
+	groups map[string]string
+}
+
+func (n *names) learn(conversations []*waHistorySync.Conversation) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, c := range conversations {
+		if c.GetName() != "" && strings.HasSuffix(c.GetID(), "@"+types.GroupServer) {
+			n.groups[c.GetID()] = c.GetName()
+		}
+	}
+}
+
+func (n *names) fromHistory(chat string, m *waWeb.WebMessageInfo) *events.Message {
+	jid, err := types.ParseJID(chat)
+	if err != nil || m.GetMessage() == nil {
+		return nil
+	}
+	evt, err := n.client.ParseWebMessage(jid, m)
+	if err != nil {
+		return nil
+	}
+	return evt
+}
+
+func (n *names) message(ctx context.Context, evt *events.Message) (message, bool) {
+	m, ok := convert(evt)
+	if !ok {
+		return m, false
+	}
+	chat := n.person(ctx, evt.Info.Chat)
+	m.ChatID = chat.String()
+	if m.IsGroup {
+		m.ChatName = n.group(ctx, chat)
+	} else {
+		called := ""
+		if !evt.Info.IsFromMe {
+			called = evt.Info.PushName
+		}
+		m.ChatName = n.name(ctx, chat, called)
+	}
+	if !evt.Info.IsFromMe {
+		sender := n.name(ctx, n.person(ctx, evt.Info.Sender), evt.Info.PushName)
+		m.Sender = &sender
+	}
+	return m, true
+}
+
+// person is one address per person: WhatsApp uses both a phone number and an anonymous id.
+func (n *names) person(ctx context.Context, jid types.JID) types.JID {
+	jid = jid.ToNonAD()
+	if jid.Server == types.HiddenUserServer {
+		if number, err := n.client.Store.LIDs.GetPNForLID(ctx, jid); err == nil && !number.IsEmpty() {
+			return number.ToNonAD()
+		}
+	}
+	return jid
+}
+
+func (n *names) name(ctx context.Context, jid types.JID, called string) string {
+	contact, _ := n.client.Store.Contacts.GetContact(ctx, jid)
+	number := "+" + jid.User
+	if jid.Server == types.HiddenUserServer {
+		number = "Someone"
+	}
+	return firstName(contact.FullName, contact.FirstName, called, contact.PushName, contact.BusinessName, number)
+}
+
+func firstName(names ...string) string {
+	for _, name := range names {
+		if name = clean(name, maxName); name != "" {
+			return name
+		}
+	}
+	return "Unknown"
+}
+
+func (n *names) group(ctx context.Context, jid types.JID) string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	id := jid.String()
+	if _, known := n.groups[id]; !known {
+		n.groups[id] = ""
+		if n.client.IsConnected() {
+			ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			defer cancel()
+			if info, err := n.client.GetGroupInfo(ctx, jid); err == nil {
+				n.groups[id] = info.Name
+			}
+		}
+	}
+	return firstName(n.groups[id], "A group")
+}

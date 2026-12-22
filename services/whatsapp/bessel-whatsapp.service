@@ -1,0 +1,19 @@
+[Unit]
+Description=Bessel WhatsApp reader - reads, never sends
+StartLimitIntervalSec=1h
+StartLimitBurst=10
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/bessel-whatsapp-reader run
+Environment=BESSEL_API_URL=https://api.getbessel.com
+EnvironmentFile=%h/.config/bessel/whatsapp.env
+Restart=on-failure
+RestartSec=60
+# The link has ended. Trying again on its own could get the account banned.
+RestartPreventExitStatus=3
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

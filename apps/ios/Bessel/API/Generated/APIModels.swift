@@ -1481,6 +1481,20 @@ enum API {
         var skipped: Int
     }
 
+    struct IncomingMessage: Codable, Hashable {
+        var chatId: String
+        var messageId: String
+        var chatName: String
+        var isGroup: Bool
+        var sender: String?
+        var sentAt: Date
+        var text: String?
+    }
+
+    struct IncomingMessages: Codable, Hashable {
+        @Lossy var messages: [IncomingMessage]
+    }
+
     struct IngestTokenCreate: Codable, Hashable {
         var name: String
     }
@@ -3015,6 +3029,12 @@ enum API {
         var windGust: Double?
         var windFromDirection: Double
         var humidity: Double
+    }
+
+    struct WhatsAppStatus: Codable, Hashable {
+        var lastHeardAt: Date?
+        var messages: Int
+        var keptForDays: Int
     }
 
     struct YearAmount: Codable, Hashable {
@@ -8552,6 +8572,70 @@ extension API.ImportResponse {
     }
 }
 
+extension API.IncomingMessage {
+    private enum DecodingKeys: String, CodingKey {
+        case chatId
+        case messageId
+        case chatName
+        case isGroup
+        case sender
+        case sentAt
+        case text
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.chatId = try container.decode(String.self, forKey: .chatId)
+        self.messageId = try container.decode(String.self, forKey: .messageId)
+        self.chatName = try container.decode(String.self, forKey: .chatName)
+        self.isGroup = try container.decode(Bool.self, forKey: .isGroup)
+        self.sender = try container.decodeIfPresent(String.self, forKey: .sender)
+        self.sentAt = try container.decode(Date.self, forKey: .sentAt)
+        self.text = try container.decodeIfPresent(String.self, forKey: .text)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case chatId = "chat_id"
+        case messageId = "message_id"
+        case chatName = "chat_name"
+        case isGroup = "is_group"
+        case sender
+        case sentAt = "sent_at"
+        case text
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.chatId, forKey: .chatId)
+        try container.encode(self.messageId, forKey: .messageId)
+        try container.encode(self.chatName, forKey: .chatName)
+        try container.encode(self.isGroup, forKey: .isGroup)
+        try container.encodeIfPresent(self.sender, forKey: .sender)
+        try container.encode(API.Instant(self.sentAt), forKey: .sentAt)
+        try container.encodeIfPresent(self.text, forKey: .text)
+    }
+}
+
+extension API.IncomingMessages {
+    private enum DecodingKeys: String, CodingKey {
+        case messages
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._messages = try container.decode(Lossy<API.IncomingMessage>.self, forKey: .messages)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case messages
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.messages, forKey: .messages)
+    }
+}
+
 extension API.IngestTokenCreate {
     private enum DecodingKeys: String, CodingKey {
         case name
@@ -14062,6 +14146,34 @@ extension API.WeatherNow {
         try container.encodeIfPresent(self.windGust, forKey: .windGust)
         try container.encode(self.windFromDirection, forKey: .windFromDirection)
         try container.encode(self.humidity, forKey: .humidity)
+    }
+}
+
+extension API.WhatsAppStatus {
+    private enum DecodingKeys: String, CodingKey {
+        case lastHeardAt
+        case messages
+        case keptForDays
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.lastHeardAt = try container.decodeIfPresent(Date.self, forKey: .lastHeardAt)
+        self.messages = try container.decode(Int.self, forKey: .messages)
+        self.keptForDays = try container.decode(Int.self, forKey: .keptForDays)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case lastHeardAt = "last_heard_at"
+        case messages
+        case keptForDays = "kept_for_days"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.lastHeardAt.map(API.Instant.init), forKey: .lastHeardAt)
+        try container.encode(self.messages, forKey: .messages)
+        try container.encode(self.keptForDays, forKey: .keptForDays)
     }
 }
 

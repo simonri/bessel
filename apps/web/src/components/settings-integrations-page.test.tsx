@@ -38,6 +38,12 @@ const state = vi.hoisted(() => ({
   close: vi.fn(),
   openSettings: vi.fn(),
   requestAddAccount: vi.fn(),
+  whatsapp: {
+    last_heard_at: null as Date | null,
+    messages: 0,
+    kept_for_days: 14,
+  },
+  deleteMessages: vi.fn(),
 }));
 
 vi.mock("@bessel/client", async (importOriginal) => ({
@@ -58,6 +64,11 @@ vi.mock("@bessel/client", async (importOriginal) => ({
     queryKey: ["montrose"],
     queryFn: async () => state.montrose,
   }),
+  getWhatsappStatusOptions: () => ({
+    queryKey: ["whatsapp"],
+    queryFn: async () => state.whatsapp,
+  }),
+  deleteWhatsappMessagesMutation: () => ({ mutationFn: state.deleteMessages }),
   getLocationHistorySummaryOptions: () => ({
     queryKey: ["timeline"],
     queryFn: async () => ({ days: [], last_import: null, place_names: false }),
@@ -174,6 +185,8 @@ beforeEach(() => {
   };
   state.avanza = { available: true, connection: null };
   state.montrose = { logo: "", connection: null };
+  state.whatsapp = { last_heard_at: null, messages: 0, kept_for_days: 14 };
+  state.deleteMessages.mockReset().mockResolvedValue(undefined);
   state.settings = { hyperliquidAddress: null, obsidianVaultPath: null };
 });
 afterEach(cleanup);
@@ -425,5 +438,32 @@ describe("IntegrationsPage", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Montrose needs you to log in again/)).toBeTruthy();
     expect(within(rowOf("Avanza")).queryByText(/^Synced/)).toBeNull();
+  });
+
+  it("shows WhatsApp once its reader has been heard, and deletes on a yes", async () => {
+    state.whatsapp = {
+      last_heard_at: new Date(),
+      messages: 12,
+      kept_for_days: 14,
+    };
+    mount();
+    await screen.findByText("12 messages, each kept 14 days");
+    expect(within(rowOf("WhatsApp")).getByText(/^Reading/)).toBeTruthy();
+
+    choose("WhatsApp", "Delete the messages");
+    expect(state.deleteMessages).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(state.deleteMessages).toHaveBeenCalledTimes(1));
+  });
+
+  it("says so when the WhatsApp reader has been silent for days", async () => {
+    state.whatsapp = {
+      last_heard_at: new Date(Date.now() - 4 * 24 * 3600_000),
+      messages: 0,
+      kept_for_days: 14,
+    };
+    mount();
+    expect(await screen.findByText(/was last heard 4 days ago/)).toBeTruthy();
+    expect(screen.queryByText(/^Reading/)).toBeNull();
   });
 });

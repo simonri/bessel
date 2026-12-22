@@ -25,6 +25,7 @@ from api.mcp.tools import (
   tasks,
   time_tracking,
   weather,
+  whatsapp,
 )
 from api.mcp.tools.common import ToolSpec
 
@@ -48,4 +49,5 @@ TOOLS: list[ToolSpec] = [
   *focus.TOOLS,
   *questions.TOOLS,
   *moods.TOOLS,
+  *whatsapp.TOOLS,
 ]

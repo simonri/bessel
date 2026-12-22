@@ -8214,6 +8214,98 @@ export const ImportResponseSchema = {
   title: "ImportResponse",
 } as const;
 
+export const IncomingMessageSchema = {
+  properties: {
+    chat_id: {
+      type: "string",
+      maxLength: 100,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Chat Id",
+    },
+    message_id: {
+      type: "string",
+      maxLength: 100,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Message Id",
+    },
+    chat_name: {
+      type: "string",
+      maxLength: 200,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Chat Name",
+    },
+    is_group: {
+      type: "boolean",
+      title: "Is Group",
+    },
+    sender: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+          minLength: 1,
+          pattern: "^[^\\x00]+$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Sender",
+      description: "None when the user wrote it.",
+    },
+    sent_at: {
+      type: "string",
+      format: "date-time",
+      title: "Sent At",
+    },
+    text: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 70000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Text",
+      description:
+        "None when it was deleted in WhatsApp, which deletes it here too.",
+    },
+  },
+  type: "object",
+  required: [
+    "chat_id",
+    "message_id",
+    "chat_name",
+    "is_group",
+    "sender",
+    "sent_at",
+    "text",
+  ],
+  title: "IncomingMessage",
+} as const;
+
+export const IncomingMessagesSchema = {
+  properties: {
+    messages: {
+      items: {
+        $ref: "#/components/schemas/IncomingMessage",
+      },
+      type: "array",
+      maxItems: 500,
+      title: "Messages",
+      description: "May be empty: that only says the reader is running.",
+    },
+  },
+  type: "object",
+  required: ["messages"],
+  title: "IncomingMessages",
+} as const;
+
 export const IngestTokenCreateSchema = {
   properties: {
     name: {
@@ -16701,6 +16793,37 @@ export const WeatherNowSchema = {
     "humidity",
   ],
   title: "WeatherNow",
+} as const;
+
+export const WhatsAppStatusSchema = {
+  properties: {
+    last_heard_at: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date-time",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Last Heard At",
+      description:
+        "When the reader on the user's computer last reported in. None when there is none.",
+    },
+    messages: {
+      type: "integer",
+      title: "Messages",
+      description: "How many messages are kept right now.",
+    },
+    kept_for_days: {
+      type: "integer",
+      title: "Kept For Days",
+    },
+  },
+  type: "object",
+  required: ["last_heard_at", "messages", "kept_for_days"],
+  title: "WhatsAppStatus",
 } as const;
 
 export const YearAmountSchema = {

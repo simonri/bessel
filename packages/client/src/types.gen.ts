@@ -5038,6 +5038,56 @@ export type ImportResponse = {
 };
 
 /**
+ * IncomingMessage
+ */
+export type IncomingMessage = {
+  /**
+   * Chat Id
+   */
+  chat_id: string;
+  /**
+   * Message Id
+   */
+  message_id: string;
+  /**
+   * Chat Name
+   */
+  chat_name: string;
+  /**
+   * Is Group
+   */
+  is_group: boolean;
+  /**
+   * Sender
+   *
+   * None when the user wrote it.
+   */
+  sender: string | null;
+  /**
+   * Sent At
+   */
+  sent_at: Date;
+  /**
+   * Text
+   *
+   * None when it was deleted in WhatsApp, which deletes it here too.
+   */
+  text: string | null;
+};
+
+/**
+ * IncomingMessages
+ */
+export type IncomingMessages = {
+  /**
+   * Messages
+   *
+   * May be empty: that only says the reader is running.
+   */
+  messages: Array<IncomingMessage>;
+};
+
+/**
  * IngestTokenCreate
  */
 export type IngestTokenCreate = {
@@ -10192,6 +10242,28 @@ export type WeatherNow = {
 };
 
 /**
+ * WhatsAppStatus
+ */
+export type WhatsAppStatus = {
+  /**
+   * Last Heard At
+   *
+   * When the reader on the user's computer last reported in. None when there is none.
+   */
+  last_heard_at: Date | null;
+  /**
+   * Messages
+   *
+   * How many messages are kept right now.
+   */
+  messages: number;
+  /**
+   * Kept For Days
+   */
+  kept_for_days: number;
+};
+
+/**
  * YearAmount
  */
 export type YearAmount = {
@@ -11390,6 +11462,73 @@ export type SayWhyResponses = {
 };
 
 export type SayWhyResponse = SayWhyResponses[keyof SayWhyResponses];
+
+export type GetWhatsappStatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/whatsapp";
+};
+
+export type GetWhatsappStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: WhatsAppStatus;
+};
+
+export type GetWhatsappStatusResponse =
+  GetWhatsappStatusResponses[keyof GetWhatsappStatusResponses];
+
+export type DeleteWhatsappMessagesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/whatsapp/messages";
+};
+
+export type DeleteWhatsappMessagesResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteWhatsappMessagesResponse =
+  DeleteWhatsappMessagesResponses[keyof DeleteWhatsappMessagesResponses];
+
+export type ReceiveWhatsappMessagesData = {
+  body: IncomingMessages;
+  headers?: {
+    /**
+     * X-Api-Key
+     */
+    "x-api-key"?: string | null;
+  };
+  path?: never;
+  query?: never;
+  url: "/v1/whatsapp/messages";
+};
+
+export type ReceiveWhatsappMessagesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReceiveWhatsappMessagesError =
+  ReceiveWhatsappMessagesErrors[keyof ReceiveWhatsappMessagesErrors];
+
+export type ReceiveWhatsappMessagesResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type ReceiveWhatsappMessagesResponse =
+  ReceiveWhatsappMessagesResponses[keyof ReceiveWhatsappMessagesResponses];
 
 export type ListMemoryFactsData = {
   body?: never;

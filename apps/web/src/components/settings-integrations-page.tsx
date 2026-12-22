@@ -1,7 +1,10 @@
 import {
+  deleteWhatsappMessagesMutation,
   getAvanzaOptions,
   getLocationHistorySummaryOptions,
   getMontroseOptions,
+  getWhatsappStatusOptions,
+  getWhatsappStatusQueryKey,
   listActivitySourcesOptions,
   listBankConnectionsOptions,
 } from "@bessel/client";
@@ -20,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@bessel/ui/components/dropdown-menu";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
 import {
   Activity,
@@ -37,6 +40,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { toast } from "sonner";
 import { requestAddAccount } from "@/components/accounts/account-actions";
 import { ICloudConnectDialog } from "@/components/calendar/icloud-connect-dialog";
 import {
@@ -118,6 +122,18 @@ function syncStatus(lastSyncedAt: Date | null, syncError: string | null) {
     <Healthy>
       Synced {formatDistanceToNow(lastSyncedAt, { addSuffix: true })}
     </Healthy>
+  );
+}
+
+/** The reader runs on the user's computer, so a night of silence is nothing; days of it is. */
+const READER_SILENT_MS = 3 * 24 * 60 * 60 * 1000;
+
+function readerStatus(lastHeardAt: Date) {
+  const ago = formatDistanceToNow(lastHeardAt, { addSuffix: true });
+  return Date.now() - lastHeardAt.getTime() > READER_SILENT_MS ? (
+    <Problem>{`The reader on your computer was last heard ${ago}`}</Problem>
+  ) : (
+    <Healthy>Reading, last heard {ago}</Healthy>
   );
 }
 
@@ -296,6 +312,17 @@ export function IntegrationsPage({
   const { data: timeline } = useQuery(
     getLocationHistorySummaryOptions({ client }),
   );
+  const { data: whatsapp } = useQuery(getWhatsappStatusOptions({ client }));
+  const queryClient = useQueryClient();
+  const deleteMessages = useMutation({
+    ...deleteWhatsappMessagesMutation({ client }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: getWhatsappStatusQueryKey({ client }),
+      }),
+    onError: () => toast.error("Couldn't delete the messages"),
+  });
+  const [deletingMessages, setDeletingMessages] = useState(false);
   const { data: activity } = useQuery({
     ...listActivitySourcesOptions({ client }),
     enabled: isDesktop,
@@ -451,6 +478,32 @@ export function IntegrationsPage({
             menu: (
               <DropdownMenuItem onSelect={() => goTo("googleTimeline")}>
                 Import again
+              </DropdownMenuItem>
+            ),
+          },
+        ]
+      : []),
+    ...(whatsapp?.last_heard_at
+      ? [
+          {
+            key: "whatsapp",
+            icon: (
+              <IntegrationIcon
+                kind="icon"
+                icon={<MessageSquare />}
+                tint="bg-emerald-500/15 text-emerald-300"
+              />
+            ),
+            name: "WhatsApp",
+            detail: `${whatsapp.messages} messages, each kept ${whatsapp.kept_for_days} days`,
+            brings: "Messages, for Claude to read",
+            status: readerStatus(whatsapp.last_heard_at),
+            menu: (
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setDeletingMessages(true)}
+              >
+                Delete the messages
               </DropdownMenuItem>
             ),
           },
@@ -788,6 +841,19 @@ export function IntegrationsPage({
           if (disconnecting) actions.disconnectAccount(disconnecting.id);
           setDisconnecting(null);
         }}
+      />
+      <ConfirmDeleteDialog
+        open={deletingMessages}
+        onOpenChange={setDeletingMessages}
+        title="Delete the WhatsApp messages?"
+        description="They leave Bessel for good, and stay in WhatsApp. New ones keep coming in as long as the reader runs on your computer."
+        isPending={deleteMessages.isPending}
+        onConfirm={() =>
+          deleteMessages.mutate(
+            {},
+            { onSuccess: () => setDeletingMessages(false) },
+          )
+        }
       />
     </>
   );

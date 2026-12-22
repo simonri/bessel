@@ -54,6 +54,7 @@ import {
   getRecipeResponseTransformer,
   getTaskResponseTransformer,
   getWeatherForecastResponseTransformer,
+  getWhatsappStatusResponseTransformer,
   goalScoreboardResponseTransformer,
   importAvanzaResponseTransformer,
   importLocationHistoryResponseTransformer,
@@ -290,6 +291,8 @@ import type {
   DeleteTransactionsData,
   DeleteTransactionsErrors,
   DeleteTransactionsResponses,
+  DeleteWhatsappMessagesData,
+  DeleteWhatsappMessagesResponses,
   DisconnectAvanzaData,
   DisconnectAvanzaResponses,
   DisconnectBankConnectionData,
@@ -431,6 +434,8 @@ import type {
   GetWeatherForecastData,
   GetWeatherForecastErrors,
   GetWeatherForecastResponses,
+  GetWhatsappStatusData,
+  GetWhatsappStatusResponses,
   GoalScoreboardData,
   GoalScoreboardErrors,
   GoalScoreboardResponses,
@@ -589,6 +594,9 @@ import type {
   PutGymTopSetData,
   PutGymTopSetErrors,
   PutGymTopSetResponses,
+  ReceiveWhatsappMessagesData,
+  ReceiveWhatsappMessagesErrors,
+  ReceiveWhatsappMessagesResponses,
   RemoveRecipeCookedData,
   RemoveRecipeCookedErrors,
   RemoveRecipeCookedResponses,
@@ -1214,6 +1222,62 @@ export const sayWhy = <ThrowOnError extends boolean = false>(
       },
     },
   );
+
+/**
+ * Get WhatsApp Status
+ */
+export const getWhatsappStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<GetWhatsappStatusData, ThrowOnError>,
+): RequestResult<GetWhatsappStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetWhatsappStatusResponses,
+    unknown,
+    ThrowOnError
+  >({
+    responseTransformer: getWhatsappStatusResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/whatsapp",
+    ...options,
+  });
+
+/**
+ * Delete WhatsApp Messages
+ */
+export const deleteWhatsappMessages = <ThrowOnError extends boolean = false>(
+  options?: Options<DeleteWhatsappMessagesData, ThrowOnError>,
+): RequestResult<DeleteWhatsappMessagesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).delete<
+    DeleteWhatsappMessagesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/whatsapp/messages",
+    ...options,
+  });
+
+/**
+ * Receive WhatsApp Messages
+ */
+export const receiveWhatsappMessages = <ThrowOnError extends boolean = false>(
+  options: Options<ReceiveWhatsappMessagesData, ThrowOnError>,
+): RequestResult<
+  ReceiveWhatsappMessagesResponses,
+  ReceiveWhatsappMessagesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReceiveWhatsappMessagesResponses,
+    ReceiveWhatsappMessagesErrors,
+    ThrowOnError
+  >({
+    url: "/v1/whatsapp/messages",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
 
 /**
  * List Memory Facts

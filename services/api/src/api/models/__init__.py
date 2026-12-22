@@ -61,6 +61,7 @@ from .trade import Trade
 from .transaction import Transaction
 from .transaction_name_rule import TransactionNameRule
 from .user import User
+from .whatsapp_message import WhatsAppMessage
 
 __all__ = [
   "Contact",
@@ -143,4 +144,5 @@ __all__ = [
   "Transaction",
   "TransactionNameRule",
   "TransactionDocument",
+  "WhatsAppMessage",
 ]

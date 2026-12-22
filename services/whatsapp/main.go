@@ -1,0 +1,252 @@
+// Reads WhatsApp as a linked device and passes the messages on to Bessel.
+//
+// It only reads: nothing here sends a message, marks one as read or shows the
+// user as online, and TestOnlyReads fails if that changes.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/mdp/qrterminal/v3"
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/store"
+	"go.mau.fi/whatsmeow/store/sqlstore"
+	"go.mau.fi/whatsmeow/types/events"
+	waLog "go.mau.fi/whatsmeow/util/log"
+	"google.golang.org/protobuf/proto"
+	_ "modernc.org/sqlite"
+)
+
+// linkLost is the exit code when WhatsApp has ended the link. The service isn't
+// restarted then: trying again on its own is what could get an account banned.
+const linkLost = 3
+
+const usage = `Usage:
+  whatsapp-reader link     link to WhatsApp with a QR code
+  whatsapp-reader run      read, and pass on to Bessel, until stopped
+  whatsapp-reader unlink   remove the link and everything stored here`
+
+var errLinkLost = errors.New("the link to WhatsApp has ended")
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, usage)
+		os.Exit(2)
+	}
+	syscall.Umask(0o077)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var err error
+	switch os.Args[1] {
+	case "link":
+		err = link(ctx)
+	case "run":
+		err = run(ctx)
+	case "unlink":
+		err = unlink(ctx)
+	default:
+		err = errors.New(usage)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		if errors.Is(err, errLinkLost) {
+			os.Exit(linkLost)
+		}
+		os.Exit(1)
+	}
+}
+
+func dataDir() (string, error) {
+	base := os.Getenv("XDG_DATA_HOME")
+	if base == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		base = filepath.Join(home, ".local", "share")
+	}
+	dir := filepath.Join(base, "bessel", "whatsapp")
+	return dir, os.MkdirAll(dir, 0o700)
+}
+
+func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
+	dir, err := dataDir()
+	if err != nil {
+		return nil, nil, err
+	}
+	const pragmas = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=secure_delete(1)"
+	db, err := sqlstore.New(ctx, "sqlite", "file:"+filepath.Join(dir, "session.db")+pragmas, waLog.Noop)
+	if err != nil {
+		return nil, nil, err
+	}
+	store.DeviceProps.Os = proto.String("Bessel (reads only)")
+	device, err := db.GetFirstDevice(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	box, err := openOutbox("file:" + filepath.Join(dir, "outbox.db") + pragmas)
+	if err != nil {
+		return nil, nil, err
+	}
+	client := whatsmeow.NewClient(device, waLog.Stdout("WhatsApp", "ERROR", false))
+	// A message counts as received only once it is safely in the outbox.
+	client.SynchronousAck = true
+	return client, box, nil
+}
+
+// listen puts every message in the outbox, and reports on lost when WhatsApp ends the link.
+func listen(ctx context.Context, client *whatsmeow.Client, box *outbox) <-chan error {
+	lost := make(chan error, 1)
+	end := func(why string) {
+		select {
+		case lost <- fmt.Errorf("%w: %s", errLinkLost, why):
+		default:
+		}
+	}
+	names := &names{client: client, groups: map[string]string{}}
+	keep := func(evt *events.Message) {
+		if m, ok := names.message(ctx, evt); ok {
+			if err := box.add(m); err != nil {
+				fmt.Fprintln(os.Stderr, "Couldn't store a message:", err)
+			}
+		}
+	}
+	client.AddEventHandler(func(raw any) {
+		switch evt := raw.(type) {
+		case *events.Message:
+			keep(evt)
+		case *events.HistorySync:
+			names.learn(evt.Data.GetConversations())
+			for _, conversation := range evt.Data.GetConversations() {
+				for _, m := range conversation.GetMessages() {
+					if parsed := names.fromHistory(conversation.GetID(), m.GetMessage()); parsed != nil {
+						keep(parsed)
+					}
+				}
+			}
+		case events.PermanentDisconnect:
+			end(evt.PermanentDisconnectDescription())
+		}
+	})
+	return lost
+}
+
+func link(ctx context.Context) error {
+	client, box, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	if client.Store.ID != nil {
+		fmt.Println("Already linked.")
+		return nil
+	}
+	lost := listen(ctx, client, box)
+	codes, err := client.GetQRChannel(ctx)
+	if err != nil {
+		return err
+	}
+	if err := client.Connect(); err != nil {
+		return err
+	}
+	defer client.Disconnect()
+	linked := false
+	for code := range codes {
+		switch code.Event {
+		case "code":
+			fmt.Println("\nOn your phone: WhatsApp > Linked devices > Link a device")
+			qrterminal.GenerateHalfBlock(code.Code, qrterminal.L, os.Stdout)
+		case "success":
+			linked = true
+		default:
+			return fmt.Errorf("not linked: %s", code.Event)
+		}
+	}
+	if !linked {
+		return errors.New("not linked")
+	}
+	fmt.Println("Linked. Getting the earlier messages from your phone; keep WhatsApp open there.")
+	// History comes in parts. Done when nothing new has come for a while.
+	last, quiet := -1, 0
+	for quiet < 6 {
+		select {
+		case <-ctx.Done():
+			return nil
+		case err := <-lost:
+			return err
+		case <-time.After(10 * time.Second):
+		}
+		waiting, err := box.count()
+		if err != nil {
+			return err
+		}
+		if waiting == last {
+			quiet++
+		} else {
+			last, quiet = waiting, 0
+			fmt.Printf("%d messages\n", waiting)
+		}
+	}
+	fmt.Println("Done. Start the reader with: systemctl --user enable --now bessel-whatsapp")
+	return nil
+}
+
+func run(ctx context.Context) error {
+	api, token := os.Getenv("BESSEL_API_URL"), os.Getenv("BESSEL_INGEST_TOKEN")
+	if api == "" || token == "" {
+		return errors.New("BESSEL_API_URL and BESSEL_INGEST_TOKEN must be set")
+	}
+	client, box, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	if client.Store.ID == nil {
+		return fmt.Errorf("%w: link it with `whatsapp-reader link`", errLinkLost)
+	}
+	lost := listen(ctx, client, box)
+	if err := client.Connect(); err != nil {
+		return err
+	}
+	defer client.Disconnect()
+	fmt.Println("Reading.")
+	go box.deliver(ctx, api, token)
+	select {
+	case <-ctx.Done():
+		return nil
+	case err := <-lost:
+		_ = exec.Command("notify-send", "Bessel no longer reads WhatsApp", err.Error()).Run()
+		return err
+	}
+}
+
+func unlink(ctx context.Context) error {
+	client, _, err := open(ctx)
+	if err != nil {
+		return err
+	}
+	if client.Store.ID != nil {
+		if err := client.Connect(); err != nil {
+			return err
+		}
+		if !client.WaitForConnection(20 * time.Second) {
+			return errors.New("couldn't reach WhatsApp; remove the device on your phone instead")
+		}
+		if err := client.Logout(ctx); err != nil {
+			return err
+		}
+	}
+	dir, err := dataDir()
+	if err != nil {
+		return err
+	}
+	fmt.Println("Unlinked, and everything stored here is deleted.")
+	return os.RemoveAll(dir)
+}

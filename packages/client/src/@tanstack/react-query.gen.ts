@@ -62,6 +62,7 @@ import {
   deleteTaskAttachment,
   deleteTimeEntry,
   deleteTransactions,
+  deleteWhatsappMessages,
   disconnectAvanza,
   disconnectBankConnection,
   disconnectCalendarAccount,
@@ -114,6 +115,7 @@ import {
   getTransactionSummary,
   getTypicalDay,
   getWeatherForecast,
+  getWhatsappStatus,
   goalScoreboard,
   healthz,
   importAvanza,
@@ -174,6 +176,7 @@ import {
   type Options,
   previewCategoryRule,
   putGymTopSet,
+  receiveWhatsappMessages,
   removeRecipeCooked,
   removeTransactionDocument,
   renameTransaction,
@@ -389,6 +392,8 @@ import type {
   DeleteTransactionsData,
   DeleteTransactionsError,
   DeleteTransactionsResponse,
+  DeleteWhatsappMessagesData,
+  DeleteWhatsappMessagesResponse,
   DisconnectAvanzaData,
   DisconnectAvanzaResponse,
   DisconnectBankConnectionData,
@@ -526,6 +531,8 @@ import type {
   GetWeatherForecastData,
   GetWeatherForecastError,
   GetWeatherForecastResponse,
+  GetWhatsappStatusData,
+  GetWhatsappStatusResponse,
   GoalScoreboardData,
   GoalScoreboardError,
   GoalScoreboardResponse,
@@ -683,6 +690,9 @@ import type {
   PutGymTopSetData,
   PutGymTopSetError,
   PutGymTopSetResponse,
+  ReceiveWhatsappMessagesData,
+  ReceiveWhatsappMessagesError,
+  ReceiveWhatsappMessagesResponse,
   RemoveRecipeCookedData,
   RemoveRecipeCookedError,
   RemoveRecipeCookedResponse,
@@ -1512,6 +1522,88 @@ export const sayWhyMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await sayWhy({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getWhatsappStatusQueryKey = (
+  options?: Options<GetWhatsappStatusData>,
+) => createQueryKey("getWhatsappStatus", options);
+
+/**
+ * Get WhatsApp Status
+ */
+export const getWhatsappStatusOptions = (
+  options?: Options<GetWhatsappStatusData>,
+) =>
+  queryOptions<
+    GetWhatsappStatusResponse,
+    DefaultError,
+    GetWhatsappStatusResponse,
+    ReturnType<typeof getWhatsappStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getWhatsappStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getWhatsappStatusQueryKey(options),
+  });
+
+/**
+ * Delete WhatsApp Messages
+ */
+export const deleteWhatsappMessagesMutation = (
+  options?: Partial<Options<DeleteWhatsappMessagesData>>,
+): UseMutationOptions<
+  DeleteWhatsappMessagesResponse,
+  DefaultError,
+  Options<DeleteWhatsappMessagesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteWhatsappMessagesResponse,
+    DefaultError,
+    Options<DeleteWhatsappMessagesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteWhatsappMessages({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Receive WhatsApp Messages
+ */
+export const receiveWhatsappMessagesMutation = (
+  options?: Partial<Options<ReceiveWhatsappMessagesData>>,
+): UseMutationOptions<
+  ReceiveWhatsappMessagesResponse,
+  ReceiveWhatsappMessagesError,
+  Options<ReceiveWhatsappMessagesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReceiveWhatsappMessagesResponse,
+    ReceiveWhatsappMessagesError,
+    Options<ReceiveWhatsappMessagesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await receiveWhatsappMessages({
         ...options,
         ...fnOptions,
         throwOnError: true,

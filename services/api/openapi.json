@@ -1148,6 +1148,101 @@
         }
       }
     },
+    "/v1/whatsapp": {
+      "get": {
+        "tags": [
+          "whatsapp"
+        ],
+        "summary": "Get WhatsApp Status",
+        "operationId": "get_whatsapp_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/whatsapp/messages": {
+      "post": {
+        "tags": [
+          "whatsapp"
+        ],
+        "summary": "Receive WhatsApp Messages",
+        "operationId": "receive_whatsapp_messages",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncomingMessages"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "whatsapp"
+        ],
+        "summary": "Delete WhatsApp Messages",
+        "operationId": "delete_whatsapp_messages",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/v1/memory/facts": {
       "get": {
         "tags": [
@@ -20352,6 +20447,97 @@
         ],
         "title": "ImportResponse"
       },
+      "IncomingMessage": {
+        "properties": {
+          "chat_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Chat Id"
+          },
+          "message_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Message Id"
+          },
+          "chat_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Chat Name"
+          },
+          "is_group": {
+            "type": "boolean",
+            "title": "Is Group"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[^\\x00]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender",
+            "description": "None when the user wrote it."
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 70000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "None when it was deleted in WhatsApp, which deletes it here too."
+          }
+        },
+        "type": "object",
+        "required": [
+          "chat_id",
+          "message_id",
+          "chat_name",
+          "is_group",
+          "sender",
+          "sent_at",
+          "text"
+        ],
+        "title": "IncomingMessage"
+      },
+      "IncomingMessages": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/IncomingMessage"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Messages",
+            "description": "May be empty: that only says the reader is running."
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "IncomingMessages"
+      },
       "IngestTokenCreate": {
         "properties": {
           "name": {
@@ -29029,6 +29215,39 @@
           "humidity"
         ],
         "title": "WeatherNow"
+      },
+      "WhatsAppStatus": {
+        "properties": {
+          "last_heard_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heard At",
+            "description": "When the reader on the user's computer last reported in. None when there is none."
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "How many messages are kept right now."
+          },
+          "kept_for_days": {
+            "type": "integer",
+            "title": "Kept For Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_heard_at",
+          "messages",
+          "kept_for_days"
+        ],
+        "title": "WhatsAppStatus"
       },
       "YearAmount": {
         "properties": {

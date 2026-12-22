@@ -45,6 +45,7 @@ import type {
   GetRecipeResponse,
   GetTaskResponse,
   GetWeatherForecastResponse,
+  GetWhatsappStatusResponse,
   GoalScoreboardResponse,
   ImportAvanzaResponse,
   ImportLocationHistoryResponse,
@@ -242,6 +243,20 @@ export const sayWhyResponseTransformer = async (
   data: any,
 ): Promise<SayWhyResponse> => {
   data = moodSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+const whatsAppStatusSchemaResponseTransformer = (data: any) => {
+  if (data.last_heard_at) {
+    data.last_heard_at = new Date(data.last_heard_at);
+  }
+  return data;
+};
+
+export const getWhatsappStatusResponseTransformer = async (
+  data: any,
+): Promise<GetWhatsappStatusResponse> => {
+  data = whatsAppStatusSchemaResponseTransformer(data);
   return data;
 };
 

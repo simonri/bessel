@@ -1,0 +1,142 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"go.mau.fi/whatsmeow/proto/waCommon"
+	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
+	"google.golang.org/protobuf/proto"
+)
+
+// Everything the reader may ask of WhatsApp. Nothing that sends or changes belongs here.
+var reads = []string{"AddEventHandler", "Connect", "Disconnect", "GetGroupInfo", "GetQRChannel", "IsConnected", "Logout", "ParseWebMessage", "WaitForConnection"}
+
+func TestOnlyReads(t *testing.T) {
+	files, _ := filepath.Glob("*.go")
+	calls := regexp.MustCompile(`\bclient\.(\w+)\(`)
+	found := 0
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		source, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, call := range calls.FindAllStringSubmatch(string(source), -1) {
+			found++
+			if !slices.Contains(reads, call[1]) {
+				t.Errorf("%s calls client.%s, which isn't on the list of reads", file, call[1])
+			}
+		}
+	}
+	if found < len(reads) {
+		t.Errorf("only %d calls found: the test no longer sees them", found)
+	}
+}
+
+var anna = types.NewJID("46700000000", types.DefaultUserServer)
+
+func event(chat types.JID, m *waE2E.Message) *events.Message {
+	return &events.Message{
+		Info:    types.MessageInfo{ID: "new", Timestamp: time.Unix(1_700_000_000, 0), MessageSource: types.MessageSource{Chat: chat, Sender: anna}},
+		Message: m,
+	}
+}
+
+func text(s string) *waE2E.Message { return &waE2E.Message{Conversation: proto.String(s)} }
+
+func change(kind waE2E.ProtocolMessage_Type, edited *waE2E.Message) *waE2E.Message {
+	return &waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{Type: &kind, Key: &waCommon.MessageKey{ID: proto.String("first")}, EditedMessage: edited}}
+}
+
+func TestConvert(t *testing.T) {
+	viewOnce := event(anna, text("Gone soon"))
+	viewOnce.IsViewOnce = true
+	none := "none"
+	for name, c := range map[string]struct {
+		evt  *events.Message
+		id   string
+		text *string
+		ok   bool
+	}{
+		"text":            {event(anna, text("Hi")), "new", proto.String("Hi"), true},
+		"photo":           {event(anna, &waE2E.Message{ImageMessage: &waE2E.ImageMessage{Caption: proto.String("The lake")}}), "new", proto.String("[photo] The lake"), true},
+		"edit":            {event(anna, change(waE2E.ProtocolMessage_MESSAGE_EDIT, text("Hello"))), "first", proto.String("Hello"), true},
+		"deletion":        {event(anna, change(waE2E.ProtocolMessage_REVOKE, nil)), "first", nil, true},
+		"other changes":   {event(anna, change(waE2E.ProtocolMessage_EPHEMERAL_SETTING, nil)), "", &none, false},
+		"reaction":        {event(anna, &waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{Text: proto.String("x")}}), "", &none, false},
+		"view once":       {viewOnce, "", &none, false},
+		"status update":   {event(types.StatusBroadcastJID, text("Look")), "", &none, false},
+		"channel":         {event(types.NewJID("1", types.NewsletterServer), text("News")), "", &none, false},
+		"null characters": {event(anna, text("a\x00b")), "new", proto.String("ab"), true},
+	} {
+		got, ok := convert(c.evt)
+		if ok != c.ok {
+			t.Errorf("%s: kept = %v", name, ok)
+		}
+		if !ok {
+			continue
+		}
+		if got.MessageID != c.id || (got.Text == nil) != (c.text == nil) || (got.Text != nil && *got.Text != *c.text) {
+			t.Errorf("%s: got %+v", name, got)
+		}
+	}
+	if got, _ := convert(event(types.NewJID("1", types.GroupServer), text("Hi"))); !got.IsGroup {
+		t.Error("a group isn't known as one")
+	}
+}
+
+func TestOutboxKeepsMessagesUntilBesselHasThem(t *testing.T) {
+	box, err := openOutbox("file:" + filepath.Join(t.TempDir(), "outbox.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hi := "Hi"
+	for range batch + 1 {
+		if err := box.add(message{ChatID: "a", MessageID: "1", ChatName: "Anna", Text: &hi}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := http.StatusInternalServerError
+	var received int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Messages []message }
+		raw, _ := io.ReadAll(r.Body)
+		if err := json.Unmarshal(raw, &body); err != nil || r.Header.Get("X-Api-Key") != "token" || r.URL.Path != "/v1/whatsapp/messages" {
+			t.Errorf("bad request: %v %s", err, r.URL.Path)
+		}
+		received = len(body.Messages)
+		w.WriteHeader(status)
+	}))
+	defer server.Close()
+
+	if _, err := box.send(context.Background(), server.URL, "token"); err == nil {
+		t.Error("a refusal passed for a success")
+	}
+	if n, _ := box.count(); n != batch+1 {
+		t.Errorf("%d left after a refusal", n)
+	}
+	status = http.StatusNoContent
+	for _, want := range []int{batch, 1, 0} {
+		if _, err := box.send(context.Background(), server.URL+"/", "token"); err != nil || received != want {
+			t.Errorf("sent %d, want %d: %v", received, want, err)
+		}
+	}
+	if n, _ := box.count(); n != 0 {
+		t.Errorf("%d left after it was passed on", n)
+	}
+}
