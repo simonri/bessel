@@ -285,6 +285,28 @@ class TestReview:
     assert found["total_facts"] == 8
 
   @pytest.mark.asyncio
+  async def test_a_fact_just_rewritten_is_no_longer_stale(self, connect: ConnectFixture, session: AsyncSession, user: User) -> None:
+    old = datetime.now(UTC) - timedelta(days=90)
+    facts = [
+      MemoryFact(
+        user_id=user.id, area="x", attribute=name, statement=name, kind=MemoryKind.stated, status=MemoryStatus.confirmed, importance=4, confirmed_at=old
+      )
+      for name in ("omskriven", "sammanslagen", "flyttad", "dubblett")
+    ]
+    session.add_all(facts)
+    await session.flush()
+    rewritten, merged, moved, duplicate = (str(f.id) for f in facts)
+
+    await revise(
+      connect,
+      {"fact_id": rewritten, "action": "update", "statement": "Gäller i dag"},
+      {"fact_id": duplicate, "action": "merge", "into_id": merged, "statement": "Gäller också i dag"},
+      {"fact_id": moved, "action": "update", "area": "y"},
+    )
+
+    assert [f["attribute"] for f in (await review(connect))["stale"]] == ["flyttad"]
+
+  @pytest.mark.asyncio
   async def test_people_who_may_be_the_same_are_listed(self, connect: ConnectFixture) -> None:
     await mcp_call(connect, "save_person", {"name": "Annie", "aliases": ["Anna"]})
     # The full name is someone new until told otherwise.

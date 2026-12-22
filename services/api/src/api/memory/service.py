@@ -437,6 +437,9 @@ class MemoryService:
           setattr(fact, field, value.strip() if isinstance(value, str) else value)
       if change.people is not None:
         fact.people = await memory_people_service.named(session, user, change.people)
+      if change.statement is not None:
+        # Rewritten to what holds today, so it isn't due for checking.
+        fact.confirmed_at = utc_now()
       fact.evidence = merged_evidence(fact.evidence, change.evidence)
       _hold_external(fact)
       fact.set_modified_at()
@@ -484,6 +487,7 @@ class MemoryService:
       target.people = _together(target.people, fact.people)
       if change.statement is not None:
         target.statement = change.statement.strip()
+        target.confirmed_at = utc_now()
       _hold_external(target)
       target.set_modified_at()
       await session.flush()
