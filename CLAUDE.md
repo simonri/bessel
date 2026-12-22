@@ -124,4 +124,6 @@ Never call `session.commit()` directly in business logic. The API backend automa
 - Use existing fixtures and avoid redundant setup
 - Mock external services appropriately
 
+[PHILOSOPHY.md](PHILOSOPHY.md) says what Bessel is for and what it may do on its own; read it before adding or changing a feature. [DESIGN.md](DESIGN.md) says how it looks.
+
 Write code at the level of a well-run production monorepo.
