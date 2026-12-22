@@ -209,20 +209,21 @@ class MemoryChangeService:
       pairs.append((part, item))
 
     try:
-      # What was added goes first: it may hold the place of what it replaced.
-      for part, item in sorted(pairs, key=lambda pair: pair[0].before is not None):
-        if part.before is None:
-          item.deleted_at = utc_now()
-        else:
-          now = _now(item)
-          for key, value in part.before.items():
-            if key == PEOPLE:
-              item.people = await self._people(session, user, value)
-            elif key not in _QUIET or now[key] == part.after[key]:
-              # What was seen or said since stays, though the wording goes back.
-              setattr(item, key, _loaded(type(item), key, value))
-        part.undone_at = utc_now()
-        await session.flush()
+      async with session.begin_nested():
+        # What was added goes first: it may hold the place of what it replaced.
+        for part, item in sorted(pairs, key=lambda pair: pair[0].before is not None):
+          if part.before is None:
+            item.deleted_at = utc_now()
+          else:
+            now = _now(item)
+            for key, value in part.before.items():
+              if key == PEOPLE:
+                item.people = await self._people(session, user, value)
+              elif key not in _QUIET or now[key] == part.after[key]:
+                # What was seen or said since stays, though the wording goes back.
+                setattr(item, key, _loaded(type(item), key, value))
+          part.undone_at = utc_now()
+          await session.flush()
     except IntegrityError as e:
       raise ConflictError("Something newer has taken its place, so it can't be put back") from e
 

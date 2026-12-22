@@ -119,6 +119,23 @@ class TestChanges:
     assert (await client.post(f"/v1/memory/changes/{change['id']}/undo")).status_code == 409
 
   @pytest.mark.asyncio
+  async def test_refuses_to_bring_back_what_something_newer_has_replaced(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    fact_id = await remember(connect, "coffee", "Drinks two cups")
+    await revise(connect, fact_id=fact_id, action="end")
+    await remember(connect, "coffee", "Drinks tea")
+
+    assert await undo(client, "coffee", "ended") == 409
+    assert await facts(client) == {"coffee": "Drinks tea"}
+    assert [c["undone"] for c in await changes(client)] == [False, False, False]
+
+  @pytest.mark.asyncio
+  async def test_lists_the_latest_up_to_the_limit(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    for attribute in ("coffee", "bread", "fish"):
+      await remember(connect, attribute, f"Likes {attribute}")
+    listed = (await client.get("/v1/memory/changes", params={"limit": 2})).json()["changes"]
+    assert [c["title"] for c in listed] == ["fish", "bread"]
+
+  @pytest.mark.asyncio
   async def test_events_and_people_come_back_too(self, connect: ConnectFixture, client: AsyncClient) -> None:
     event = {"title": "Dinner", "happened_on": "2026-05-03", "category": "family"}
     await mcp_call(connect, "save_events", {"events": [event]})
@@ -154,6 +171,15 @@ class TestFocus:
 
     history = await mcp_call(connect, "get_focus", {"days": 7})
     assert (history["done"], [d["title"] for d in history["days"]]) == (1, ["Pay the invoice"])
+
+  @pytest.mark.asyncio
+  async def test_done_can_be_taken_back(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    await mcp_call(connect, "set_focus", {"title": "Write the report", "why": "Due"})
+    focus = await self.shown(client)
+    assert focus is not None
+    for done in (True, True, False):
+      assert (await client.patch(f"/v1/focus/{focus['id']}", json={"done": done})).json()["done"] is done
+    assert (await self.shown(client) or {})["done"] is False
 
   @pytest.mark.asyncio
   async def test_choosing_again_replaces_it_and_starts_over(self, connect: ConnectFixture, client: AsyncClient) -> None:

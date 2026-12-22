@@ -147,6 +147,8 @@ export function ImportDialog({
         client,
         body: { bank_account_id: bankAccountId, ...credentials },
       });
+    } catch {
+      toast.error("Couldn't sign in to Klarna");
     } finally {
       setSigningIn(false);
     }
