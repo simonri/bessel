@@ -16,34 +16,28 @@ class PromptSpec:
 
 def daily_plan() -> str:
   return dedent("""\
-    Help me plan my day in Bessel.
+    Help me with today in Bessel.
 
-    1. Call get_task_overview and get_calendar_events for today, and get_goal_scoreboard for what I'm working toward.
-    2. Pick at most three tasks for today, and make at least one of them move the goal that's furthest behind. Write \
-each one's first concrete step. Everything else waits; say so.
-    3. Give me a short plan: what's fixed in my calendar, then the three tasks around it, then the routines due today. \
-Keep it realistic for the free time I have.
-    4. Point out anything overdue I should reschedule or drop, and suggest new days.
-    5. Ask before changing anything; once I agree, apply it with update_tasks.""")
+    1. Call get_focus, get_task_overview and get_calendar_events for today.
+    2. Name the one thing that matters most today and why, and write its first step so it takes about five minutes. \
+If today's focus is no longer the right one, change it with set_focus.
+    3. Tell me what's fixed in my calendar, and what has a real consequence if it slips this week. Leave the rest out.
+    4. For anything that has been lying for long, suggest letting it go, with the reason, or do the first part for me.
+    5. Do what I agree to with update_tasks.""")
 
 
 def weekly_review() -> str:
   return dedent("""\
-    Run my weekly review in Bessel.
+    Look back at my week in Bessel.
 
-    1. Call get_goal_scoreboard. For each goal, say what my data shows this week against the target and the weeks \
-before, plainly: what moved, what didn't, and where what I did differs from what I said I want. For a goal far \
-off, name the step to aim for next week (its `step`), not the final target. If I wrote down rules for myself \
-(get_goal_plan, then search_memory), check the ones my data can show. Set one weekday from get_typical_day beside \
-my plan's vision and anti-vision: which of the two is it closer to? If get_reflections has answers from the \
-week, name the pattern in them.
-    2. Call find_completed_tasks for the last 7 days and summarise what I got done, grouped by project.
-    3. Call get_task_overview and list what's overdue or has slipped, and what's coming up next week.
-    4. For each overdue task, suggest one of: a new day, a lower priority, or cancelling it. Check \
-get_calendar_events for next week so new days are realistic.
-    5. Call get_finances_overview and search_transactions for the last 7 days. Mention anything that needs \
-attention, such as a bank approval to renew or transactions without a category, and any spending that stands out.
-    6. Ask me which suggestions to apply, then apply them with update_tasks.""")
+    1. Call get_timeline for the last 7 days and get_focus. Tell me in a few lines what the week was about, what moved \
+and what got stuck. No scores.
+    2. Call review_memory. If a decision is due to look back at, ask me how it turned out and save the outcome.
+    3. Call get_task_overview and get_calendar_events for next week. Say what has a real consequence next week.
+    4. For each task that has slipped, suggest one of: a smaller first step, a new day, or letting it go.
+    5. Call get_finances_overview and search_transactions for the last 7 days. Mention only what needs something from \
+me, or that I'm paying for without using.
+    6. Ask me which suggestions to apply, then apply them.""")
 
 
 PROMPTS: list[PromptSpec] = [

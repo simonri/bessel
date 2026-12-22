@@ -12,7 +12,6 @@ const NEEDS: Record<OptionalPage, string> = {
   investments: "Needs an Avanza or Montrose account.",
   sleep: "Comes from the Bessel iPhone app, which isn't public yet.",
   activity: "Recorded by the Bessel desktop app.",
-  goals: "Targets measured from your own data. Shows once you have one.",
   canvas: "A board of widgets. Its agents and terminals need the desktop app.",
 };
 
@@ -21,21 +20,31 @@ export function PagesPage() {
   const { isVisible } = usePageVisibility();
 
   return (
-    <SettingsSection
-      title="Optional pages"
-      description="These show in the sidebar once they have something to show. Turn one on or off here."
-    >
-      {OPTIONAL_PAGES.map((page) => (
+    <div className="space-y-8">
+      <SettingsSection title="Today">
         <SettingsToggleRow
-          key={page}
-          label={PAGE_REGISTRY[page].title}
-          description={NEEDS[page]}
-          checked={isVisible(page)}
-          onCheckedChange={(on) =>
-            update({ pageChoices: { ...settings.pageChoices, [page]: on } })
-          }
+          label="Show private events"
+          description="Private, health, money and relationship events from Life show on Today too, where others may see your screen."
+          checked={settings.showSensitive}
+          onCheckedChange={(showSensitive) => update({ showSensitive })}
         />
-      ))}
-    </SettingsSection>
+      </SettingsSection>
+      <SettingsSection
+        title="Optional pages"
+        description="These show in the sidebar once they have something to show. Turn one on or off here."
+      >
+        {OPTIONAL_PAGES.map((page) => (
+          <SettingsToggleRow
+            key={page}
+            label={PAGE_REGISTRY[page].title}
+            description={NEEDS[page]}
+            checked={isVisible(page)}
+            onCheckedChange={(on) =>
+              update({ pageChoices: { ...settings.pageChoices, [page]: on } })
+            }
+          />
+        ))}
+      </SettingsSection>
+    </div>
   );
 }

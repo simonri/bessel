@@ -1243,6 +1243,35 @@ export const AllocationSliceSchema = {
   title: "AllocationSlice",
 } as const;
 
+export const AnswerSchema = {
+  properties: {
+    chosen: {
+      items: {
+        type: "string",
+        maxLength: 100,
+        minLength: 1,
+      },
+      type: "array",
+      maxItems: 6,
+      title: "Chosen",
+    },
+    note: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Note",
+    },
+  },
+  type: "object",
+  title: "Answer",
+} as const;
+
 export const AssetTypeSchema = {
   type: "string",
   enum: [
@@ -12119,6 +12148,74 @@ export const ProjectUpdateSchema = {
   },
   type: "object",
   title: "ProjectUpdate",
+} as const;
+
+export const QuestionKindSchema = {
+  type: "string",
+  enum: ["question", "idea"],
+  title: "QuestionKind",
+} as const;
+
+export const QuestionSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    kind: {
+      $ref: "#/components/schemas/QuestionKind",
+    },
+    text: {
+      type: "string",
+      title: "Text",
+    },
+    why: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Why",
+    },
+    options: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Options",
+    },
+    multiple: {
+      type: "boolean",
+      title: "Multiple",
+    },
+    asked_at: {
+      type: "string",
+      format: "date-time",
+      title: "Asked At",
+    },
+  },
+  type: "object",
+  required: ["id", "kind", "text", "why", "options", "multiple", "asked_at"],
+  title: "QuestionSchema",
+} as const;
+
+export const QuestionsResponseSchema = {
+  properties: {
+    questions: {
+      items: {
+        $ref: "#/components/schemas/QuestionSchema",
+      },
+      type: "array",
+      title: "Questions",
+    },
+  },
+  type: "object",
+  required: ["questions"],
+  title: "QuestionsResponse",
 } as const;
 
 export const RecipeBodySchema = {

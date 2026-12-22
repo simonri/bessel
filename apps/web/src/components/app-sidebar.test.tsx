@@ -17,7 +17,7 @@ vi.mock("@/components/canvas/project-sessions", () => ({
 }));
 vi.mock("@/components/use-page-visibility", () => ({
   usePageVisibility: () => ({
-    isVisible: (page: string) => page !== "goals",
+    isVisible: (page: string) => page !== "canvas",
     isSettled: () => true,
   }),
 }));
@@ -89,7 +89,7 @@ describe("AppSidebar", () => {
     const pages = screen.getByRole("navigation", { name: "Pages" });
 
     expect(pages.textContent).toContain("Today");
-    expect(pages.textContent).not.toContain("Goals");
+    expect(pages.textContent).not.toContain("Canvas");
   });
 
   it("marks the group while one of its pages is open", () => {

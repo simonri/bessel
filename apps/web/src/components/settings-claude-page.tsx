@@ -45,7 +45,7 @@ function Connect() {
   return (
     <SettingsSection
       title="Connect"
-      description="Claude can then see what's in Bessel, from tasks, calendar and mail to health, places and money. It can add and change tasks, goals and recipes, add events and draft emails. It never sends mail, moves money or deletes your data."
+      description="Claude can then see what's in Bessel, from tasks, calendar and mail to health, places and money. It can add and change tasks and recipes, add events and draft emails. It never sends mail, moves money or deletes your data."
     >
       <SettingsRow
         label="Connector address"

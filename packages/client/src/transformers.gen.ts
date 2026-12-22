@@ -74,6 +74,7 @@ import type {
   ListMemoryEventsResponse,
   ListMemoryFactsResponse,
   ListNotificationsResponse,
+  ListOpenQuestionsResponse,
   ListPlacesResponse,
   ListProjectsResponse,
   ListRecipeCooksResponse,
@@ -186,6 +187,25 @@ export const updateDailyFocusResponseTransformer = async (
   data: any,
 ): Promise<UpdateDailyFocusResponse> => {
   data = focusSchemaResponseTransformer(data);
+  return data;
+};
+
+const questionSchemaSchemaResponseTransformer = (data: any) => {
+  data.asked_at = new Date(data.asked_at);
+  return data;
+};
+
+const questionsResponseSchemaResponseTransformer = (data: any) => {
+  data.questions = data.questions.map((item: any) =>
+    questionSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listOpenQuestionsResponseTransformer = async (
+  data: any,
+): Promise<ListOpenQuestionsResponse> => {
+  data = questionsResponseSchemaResponseTransformer(data);
   return data;
 };
 

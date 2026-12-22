@@ -126,7 +126,7 @@ export function EventList({
 }
 
 /** Someone's life from the start, one row an event with its year. */
-export function LifeStory({
+export function TheirLife({
   events,
   onEdit,
   onForget,

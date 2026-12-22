@@ -802,6 +802,20 @@ export type AllocationSlice = {
 };
 
 /**
+ * Answer
+ */
+export type Answer = {
+  /**
+   * Chosen
+   */
+  chosen?: Array<string>;
+  /**
+   * Note
+   */
+  note?: string | null;
+};
+
+/**
  * AssetType
  */
 export const AssetType = {
@@ -7339,6 +7353,57 @@ export type ProjectUpdate = {
 };
 
 /**
+ * QuestionKind
+ */
+export const QuestionKind = { QUESTION: "question", IDEA: "idea" } as const;
+
+/**
+ * QuestionKind
+ */
+export type QuestionKind = (typeof QuestionKind)[keyof typeof QuestionKind];
+
+/**
+ * QuestionSchema
+ */
+export type QuestionSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  kind: QuestionKind;
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Why
+   */
+  why: string | null;
+  /**
+   * Options
+   */
+  options: Array<string>;
+  /**
+   * Multiple
+   */
+  multiple: boolean;
+  /**
+   * Asked At
+   */
+  asked_at: Date;
+};
+
+/**
+ * QuestionsResponse
+ */
+export type QuestionsResponse = {
+  /**
+   * Questions
+   */
+  questions: Array<QuestionSchema>;
+};
+
+/**
  * RecipeBody
  */
 export type RecipeBody = {
@@ -11066,6 +11131,86 @@ export type UpdateDailyFocusResponses = {
 
 export type UpdateDailyFocusResponse =
   UpdateDailyFocusResponses[keyof UpdateDailyFocusResponses];
+
+export type ListOpenQuestionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/questions";
+};
+
+export type ListOpenQuestionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: QuestionsResponse;
+};
+
+export type ListOpenQuestionsResponse =
+  ListOpenQuestionsResponses[keyof ListOpenQuestionsResponses];
+
+export type AnswerQuestionData = {
+  body: Answer;
+  path: {
+    /**
+     * Question Id
+     */
+    question_id: string;
+  };
+  query?: never;
+  url: "/v1/questions/{question_id}/answer";
+};
+
+export type AnswerQuestionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AnswerQuestionError =
+  AnswerQuestionErrors[keyof AnswerQuestionErrors];
+
+export type AnswerQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type AnswerQuestionResponse =
+  AnswerQuestionResponses[keyof AnswerQuestionResponses];
+
+export type SkipQuestionData = {
+  body?: never;
+  path: {
+    /**
+     * Question Id
+     */
+    question_id: string;
+  };
+  query?: never;
+  url: "/v1/questions/{question_id}/skip";
+};
+
+export type SkipQuestionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SkipQuestionError = SkipQuestionErrors[keyof SkipQuestionErrors];
+
+export type SkipQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SkipQuestionResponse =
+  SkipQuestionResponses[keyof SkipQuestionResponses];
 
 export type ListMemoryFactsData = {
   body?: never;

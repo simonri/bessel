@@ -1,8 +1,6 @@
 from datetime import UTC, datetime
 
-import httpx
 import pytest
-from api.calendars import http as provider_http
 from api.common.encryption import encrypt
 from api.mcp.tools import TOOLS
 from api.models.calendar import Calendar
@@ -86,22 +84,6 @@ class TestContacts:
     assert await mcp_call(connect, "get_contact_reminders", token="token-b") == {"dates": []}
 
   @pytest.mark.asyncio
-  async def test_logging_adds_to_bessels_log_without_touching_google(
-    self, connect: ConnectFixture, save_owned: SaveFixture, mocker: MockerFixture, monkeypatch: pytest.MonkeyPatch
-  ) -> None:
-    anna, _ = await _contacts(save_owned)
-    mocker.patch("api.contacts.keeping.utc_now", return_value=datetime(2027, 3, 10, 12, tzinfo=UTC))
-    monkeypatch.setattr(provider_http, "client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(_no_google)))
-
-    logged = await mcp_call(connect, "log_interaction", {"contact_id": str(anna.id), "note": "Moving to Berlin", "kind": "call"})
-    detail = await mcp_call(connect, "get_contact", {"contact_id": str(anna.id)})
-
-    assert (logged["occurred_on"], logged["kind"], logged["source"], logged["note"]) == ("2027-03-10", "call", "assistant", "Moving to Berlin")
-    assert [(e["kind"], e["note"]) for e in detail["recent"]] == [("call", "Moving to Berlin")]
-    assert detail["contact"]["last_seen"] == {"on": "2027-03-10", "kind": "call", "summary": "Moving to Berlin"}
-    assert await mcp_call_error(connect, "log_interaction", {"contact_id": str(anna.id)}, token="token-b") == "Contact not found."
-
-  @pytest.mark.asyncio
   async def test_a_meeting_brief_names_who_is_coming(self, connect: ConnectFixture, save_owned: SaveFixture, mocker: MockerFixture) -> None:
     anna, _ = await _contacts(save_owned)
     mocker.patch("api.contacts.keeping.utc_now", return_value=datetime(2027, 3, 10, 12, tzinfo=UTC))
@@ -127,13 +109,8 @@ class TestContacts:
     assert (await mcp_call(connect, "find_contacts", token="token-b"))["contacts"] == []
     assert await mcp_call_error(connect, "get_contact", {"contact_id": str(anna.id)}, token="token-b") == "Contact not found."
 
-  def test_only_the_log_is_written_and_nothing_deleted(self) -> None:
+  def test_contacts_are_only_read(self) -> None:
     tools = {t.fn.__name__: t for t in TOOLS if t.fn.__module__ == "api.mcp.tools.contacts"}
 
-    assert set(tools) == {"find_contacts", "get_contact", "get_contact_reminders", "get_meeting_brief", "log_interaction"}
-    assert [name for name, t in tools.items() if not t.annotations.read_only_hint] == ["log_interaction"]
-    assert not any(t.annotations.destructive_hint for t in tools.values())
-
-
-def _no_google(request: httpx.Request) -> httpx.Response:
-  raise AssertionError(f"Logging must not reach Google: {request.url}")
+    assert set(tools) == {"find_contacts", "get_contact", "get_contact_reminders", "get_meeting_brief"}
+    assert all(t.annotations.read_only_hint for t in tools.values())

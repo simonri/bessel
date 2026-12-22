@@ -11,6 +11,7 @@ import {
 import { client } from "../client.gen.js";
 import {
   addTransactionDocument,
+  answerQuestion,
   answerReflection,
   authorizeBankConnection,
   authorizeContactEditing,
@@ -148,6 +149,7 @@ import {
   listMemoryFacts,
   listMemoryPeople,
   listNotifications,
+  listOpenQuestions,
   listPlaces,
   listProjects,
   listRecipeCooks,
@@ -184,6 +186,7 @@ import {
   searchEverything,
   searchGooglePlaces,
   setProjectLocation,
+  skipQuestion,
   spendingByCategory,
   structureRecipeText,
   suggestAddresses,
@@ -230,6 +233,9 @@ import type {
   AddTransactionDocumentData,
   AddTransactionDocumentError,
   AddTransactionDocumentResponse,
+  AnswerQuestionData,
+  AnswerQuestionError,
+  AnswerQuestionResponse,
   AnswerReflectionData,
   AnswerReflectionError,
   AnswerReflectionResponse,
@@ -604,6 +610,8 @@ import type {
   ListMemoryPeopleResponse,
   ListNotificationsData,
   ListNotificationsResponse,
+  ListOpenQuestionsData,
+  ListOpenQuestionsResponse,
   ListPlacesData,
   ListPlacesError,
   ListPlacesResponse,
@@ -707,6 +715,9 @@ import type {
   SetProjectLocationData,
   SetProjectLocationError,
   SetProjectLocationResponse,
+  SkipQuestionData,
+  SkipQuestionError,
+  SkipQuestionResponse,
   SpendingByCategoryData,
   SpendingByCategoryError,
   SpendingByCategoryResponse,
@@ -1297,6 +1308,92 @@ export const updateDailyFocusMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateDailyFocus({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listOpenQuestionsQueryKey = (
+  options?: Options<ListOpenQuestionsData>,
+) => createQueryKey("listOpenQuestions", options);
+
+/**
+ * List Open Questions
+ *
+ * What assistants are waiting to hear from the user, the oldest first.
+ */
+export const listOpenQuestionsOptions = (
+  options?: Options<ListOpenQuestionsData>,
+) =>
+  queryOptions<
+    ListOpenQuestionsResponse,
+    DefaultError,
+    ListOpenQuestionsResponse,
+    ReturnType<typeof listOpenQuestionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listOpenQuestions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listOpenQuestionsQueryKey(options),
+  });
+
+/**
+ * Answer Question
+ */
+export const answerQuestionMutation = (
+  options?: Partial<Options<AnswerQuestionData>>,
+): UseMutationOptions<
+  AnswerQuestionResponse,
+  AnswerQuestionError,
+  Options<AnswerQuestionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    AnswerQuestionResponse,
+    AnswerQuestionError,
+    Options<AnswerQuestionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await answerQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Skip Question
+ *
+ * Leave it unanswered; it isn't asked again.
+ */
+export const skipQuestionMutation = (
+  options?: Partial<Options<SkipQuestionData>>,
+): UseMutationOptions<
+  SkipQuestionResponse,
+  SkipQuestionError,
+  Options<SkipQuestionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SkipQuestionResponse,
+    SkipQuestionError,
+    Options<SkipQuestionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await skipQuestion({
         ...options,
         ...fnOptions,
         throwOnError: true,

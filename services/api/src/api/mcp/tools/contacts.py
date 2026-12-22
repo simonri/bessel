@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -7,12 +6,11 @@ from pydantic import Field
 
 from api.common.schemas import Schema
 from api.contacts.keeping import contact_schema, meeting_brief, reminders, timeline
-from api.contacts.keeping import log_interaction as log_contact_interaction
 from api.contacts.repository import ContactRepository
 from api.contacts.schemas import ContactInteractionSchema, ContactReminders, ContactSchema, MeetingBrief
 from api.mcp.context import user_session
-from api.mcp.tools.common import ToolSpec, read, write
-from api.models.contact import ContactInteractionKind, ContactInteractionSource, ContactMethodKind
+from api.mcp.tools.common import ToolSpec, read
+from api.models.contact import ContactMethodKind
 
 RECENT_ENTRIES = 10
 
@@ -89,26 +87,9 @@ async def get_meeting_brief(ctx: Context, calendar_event_id: UUID) -> MeetingBri
     return await meeting_brief(session, user, calendar_event_id)
 
 
-async def log_interaction(
-  ctx: Context,
-  contact_id: UUID,
-  note: Annotated[str | None, Field(max_length=2000, description="What happened or what they said, in a sentence or two.")] = None,
-  kind: ContactInteractionKind = ContactInteractionKind.met,
-  occurred_on: Annotated[date | None, Field(description="Defaults to today; can't be in the future.")] = None,
-) -> ContactInteractionSchema:
-  """Log something that happened with a contact ("had lunch with Anna, she's moving to Berlin") in the user's own log in
-  Bessel. It never changes the address book itself. Use kind 'note' for something learned about them without meeting."""
-  async with user_session(ctx) as (session, user):
-    body = {"note": note, "kind": kind, "occurred_on": occurred_on}
-    return await log_contact_interaction(session, user, contact_id, body, source=ContactInteractionSource.assistant)
-
-
-# The address book itself is shared with the phone and only read here; the one write adds to Bessel's own log.
-# Nothing over MCP deletes.
 TOOLS: list[ToolSpec] = [
   read(find_contacts, "Find contacts"),
   read(get_contact, "Get contact"),
   read(get_contact_reminders, "Get contact reminders"),
   read(get_meeting_brief, "Get meeting brief", open_world=True),
-  write(log_interaction, "Log contact interaction"),
 ]

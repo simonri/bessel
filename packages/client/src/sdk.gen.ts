@@ -83,6 +83,7 @@ import {
   listMemoryEventsResponseTransformer,
   listMemoryFactsResponseTransformer,
   listNotificationsResponseTransformer,
+  listOpenQuestionsResponseTransformer,
   listPlacesResponseTransformer,
   listProjectsResponseTransformer,
   listRecipeCooksResponseTransformer,
@@ -134,6 +135,9 @@ import type {
   AddTransactionDocumentData,
   AddTransactionDocumentErrors,
   AddTransactionDocumentResponses,
+  AnswerQuestionData,
+  AnswerQuestionErrors,
+  AnswerQuestionResponses,
   AnswerReflectionData,
   AnswerReflectionErrors,
   AnswerReflectionResponses,
@@ -513,6 +517,8 @@ import type {
   ListMemoryPeopleResponses,
   ListNotificationsData,
   ListNotificationsResponses,
+  ListOpenQuestionsData,
+  ListOpenQuestionsResponses,
   ListPlacesData,
   ListPlacesErrors,
   ListPlacesResponses,
@@ -616,6 +622,9 @@ import type {
   SetProjectLocationData,
   SetProjectLocationErrors,
   SetProjectLocationResponses,
+  SkipQuestionData,
+  SkipQuestionErrors,
+  SkipQuestionResponses,
   SpendingByCategoryData,
   SpendingByCategoryErrors,
   SpendingByCategoryResponses,
@@ -1059,6 +1068,63 @@ export const updateDailyFocus = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * List Open Questions
+ *
+ * What assistants are waiting to hear from the user, the oldest first.
+ */
+export const listOpenQuestions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListOpenQuestionsData, ThrowOnError>,
+): RequestResult<ListOpenQuestionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListOpenQuestionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    responseTransformer: listOpenQuestionsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/questions",
+    ...options,
+  });
+
+/**
+ * Answer Question
+ */
+export const answerQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<AnswerQuestionData, ThrowOnError>,
+): RequestResult<AnswerQuestionResponses, AnswerQuestionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AnswerQuestionResponses,
+    AnswerQuestionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/questions/{question_id}/answer",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Skip Question
+ *
+ * Leave it unanswered; it isn't asked again.
+ */
+export const skipQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<SkipQuestionData, ThrowOnError>,
+): RequestResult<SkipQuestionResponses, SkipQuestionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SkipQuestionResponses,
+    SkipQuestionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/questions/{question_id}/skip",
+    ...options,
   });
 
 /**

@@ -1,6 +1,12 @@
 import type { EventBrief } from "@bessel/client";
 import { describe, expect, it } from "vitest";
-import { birthdayText, byMonth, eventDays, socialUrl } from "./life-events";
+import {
+  birthdayText,
+  byMonth,
+  eventDays,
+  socialUrl,
+  storyYears,
+} from "./life-events";
 import { readAccount, readBirthday } from "./person-form";
 
 const event = (from: string, to?: string, more?: Partial<EventBrief>) =>
@@ -119,5 +125,25 @@ describe("what is typed in the card", () => {
     expect(readBirthday("1992-05-03")).toBe("1992-05-03");
     expect(readBirthday("05-03")).toBe("--05-03");
     expect(readBirthday("3 maj")).toBeNull();
+  });
+});
+
+describe("storyYears", () => {
+  it("has a year at a time, without the diary, trifles and what's ahead", () => {
+    const story = storyYears(
+      [
+        event("2027-01-02", undefined, { importance: 4 }),
+        event("2026-12-14", "2026-12-20", { kind: "chapter", importance: 2 }),
+        event("2026-05-03", undefined, { kind: "event", importance: 3 }),
+        event("2026-05-02", undefined, { kind: "event", importance: 2 }),
+        event("2026-05-01", undefined, { kind: "day", importance: 5 }),
+        event("2003-10-15", undefined, { kind: "event", importance: 5 }),
+      ],
+      "2026-12-22",
+    );
+    expect(story.map((y) => [y.year, y.events.length])).toEqual([
+      [2026, 2],
+      [2003, 1],
+    ]);
   });
 });

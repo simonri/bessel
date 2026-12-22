@@ -26,7 +26,7 @@ import {
 import { client } from "@/lib/client";
 import { fromApiDate, useLocalDay } from "@/lib/local-day";
 import { EventDialog } from "./event-dialog";
-import { EventList, LifeStory } from "./event-list";
+import { EventList, TheirLife } from "./event-list";
 import { birthdayText, socialUrl } from "./life-events";
 import { PersonForm } from "./person-form";
 
@@ -243,7 +243,7 @@ export function LifePerson({
             }
           >
             {data.life.length > 0 ? (
-              <LifeStory
+              <TheirLife
                 events={data.life}
                 onEdit={(event) => setEditing({ event, theirs: true })}
                 onForget={setForgetting}

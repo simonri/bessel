@@ -3,7 +3,6 @@ import {
   getContactRemindersOptions,
   listCalendarAccountsOptions,
   listCalendarEventsOptions,
-  listMemoryEventsOptions,
   type TaskSchema,
 } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
@@ -18,12 +17,14 @@ import { MeetingBrief } from "@/components/contacts/meeting-brief";
 import { useRecurring } from "@/components/recurring/use-recurring";
 import { useOpenSettings } from "@/components/settings-dialog";
 import { SoftButton } from "@/components/ui-kit";
+import { useSettings } from "@/hooks/use-settings";
 import { client } from "@/lib/client";
 import { fromApiDate } from "@/lib/local-day";
 import { Amount } from "@/lib/privacy";
 import { Block } from "./block";
 import { useGetStarted } from "./get-started";
 import { type AgendaItem, weekAgenda } from "./today-summary";
+import { useLifeEvents } from "./use-life-events";
 
 const HOUR = 3600;
 const WEEK = 8 * 24 * HOUR;
@@ -39,9 +40,8 @@ function useWeekAgenda(now: Date, tasks: readonly TaskSchema[]): AgendaItem[] {
       query: { start_ts: hour - 12 * HOUR, end_ts: hour + WEEK },
     }),
   );
-  const { data: life } = useQuery(
-    listMemoryEventsOptions({ client, query: { diary: false, limit: 40 } }),
-  );
+  const life = useLifeEvents();
+  const { settings } = useSettings();
   const { data: recurring } = useRecurring();
   const { data: overview } = useQuery(getAccountsOverviewOptions({ client }));
   const { data: reminders } = useQuery(
@@ -58,10 +58,11 @@ function useWeekAgenda(now: Date, tasks: readonly TaskSchema[]): AgendaItem[] {
         a.calendars.filter((c) => !c.hidden && c.writable).map((c) => c.id),
       ),
     ),
-    life: life?.events ?? [],
+    life,
     bills: recurring?.upcoming ?? [],
     accounts: overview?.accounts ?? [],
     tasks,
+    showSensitive: settings.showSensitive,
   });
   const birthdays = (reminders?.dates ?? []).map((d) => ({
     id: `person-${d.contact.id}-${d.label}`,

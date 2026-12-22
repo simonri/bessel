@@ -167,17 +167,15 @@ class TestTools:
       "undo_complete_tasks",
       "start_task",
       "update_recipe",
-      "log_interaction",
       "save_note",
       "remember",
       "revise_memory",
       "save_events",
       "save_person",
       "set_focus",
+      "ask_questions",
       "draft_email",
       "draft_reply",
-      "update_goals",
-      "check_in_goals",
     }
     for tool in tools:
       assert tool.annotations is not None
@@ -202,7 +200,6 @@ class TestTools:
       "save_person",
       "set_focus",
       "save_note",
-      "update_goals",
     }
 
   @pytest.mark.asyncio
@@ -303,19 +300,11 @@ class TestTools:
 
 # Tools whose tests above check that a second user sees none of the first user's data.
 ISOLATION_TESTED = {
-  "get_reflections",
-  "get_goal_plan",
-  "get_typical_day",
-  "get_goal_scoreboard",
-  "add_goals",
-  "update_goals",
-  "check_in_goals",
   "get_task_overview",
   "find_contacts",
   "get_contact",
   "get_contact_reminders",
   "get_meeting_brief",
-  "log_interaction",
   "find_tasks",
   "find_completed_tasks",
   "get_task",
@@ -355,6 +344,8 @@ ISOLATION_TESTED = {
   "get_timeline",
   "save_events",
   "review_memory",
+  "get_answers",
+  "ask_questions",
   "get_focus",
   "set_focus",
   "get_computer_activity",

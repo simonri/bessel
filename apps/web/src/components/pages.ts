@@ -31,7 +31,6 @@ export type PageKey =
   | "tasks"
   | "activity"
   | "sleep"
-  | "goals"
   | "life"
   | "recipes"
   | "contacts"
@@ -87,7 +86,6 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   },
   activity: fromModule("activity"),
   sleep: fromModule("sleep"),
-  goals: fromModule("goals"),
   life: {
     title: "Life",
     icon: BookHeart,
@@ -125,7 +123,6 @@ export const PRIMARY_PAGES: PageKey[] = [
   "calendar",
   "tasks",
   "contacts",
-  "goals",
   "life",
   "accounts",
   "transactions",
@@ -149,7 +146,6 @@ const OPTIONAL_PAGE_KEYS = [
   "sleep",
   "activity",
   "canvas",
-  "goals",
 ] as const satisfies readonly PageKey[];
 
 export type OptionalPage = (typeof OPTIONAL_PAGE_KEYS)[number];

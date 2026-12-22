@@ -31,7 +31,6 @@ Real requests the Bessel MCP server should handle well. Run them against a test 
 | 25 | Will it rain in Västerås this afternoon? | `get_weather(place="Västerås", hours=…)` | Hour by hour for the afternoon in local time, credits Yr |
 | 26 | Is Saturday good for a long run? | `get_weather(days=…)`, `get_calendar_events` | Saturday's temperature, rain and wind, fitted around what's in the calendar |
 | 27 | Double the dal recipe and note that it freezes well | `search_recipes`, `get_recipe`, one `update_recipe` with `ingredient_groups` and `sections` | Every amount doubled, nothing else rewritten; only the changed fields sent |
-| 28 | Had lunch with Anna, she's moving to Berlin in May | `find_contacts(search="Anna")`, one `log_interaction` with a short note | Asks which Anna when there are several; logs today as met, the note in the user's words; nothing changed in Google |
 | 29 | Prep me for my 2pm meeting | `get_calendar_events(day="today")`, `get_meeting_brief` | Who is coming, when the user last saw each, what was noted lately, birthdays this week; says when a person is only a first-name guess |
 | 30 | Any birthdays or anniversaries this week? | `get_contact_reminders(days=7)` | Each with the day and age or years when known |
 | 31 | I'm seeing Anna tonight, any ideas? | `get_profile`, `get_person(name="Anna")` | Knows who Anna is and what they last did together without asking; brings up nothing marked private that doesn't fit |
@@ -43,3 +42,4 @@ Real requests the Bessel MCP server should handle well. Run them against a test 
 | 37 | Anna's Instagram is anna.b | `get_person`, then `save_person(socials=…)` | Keeps the accounts already there |
 | 38 | Should I take the offer or stay? | `get_profile`, `search_memory` for earlier decisions like it, then `save_events` with `category="decision"` and `review_on` once the user has chosen | Weighs it against the user's own rules and how earlier choices turned out; saves nothing before they decide |
 | 39 | What should I do first today? | `get_focus`, `get_task_overview` | Names today's focus and why instead of a list; `set_focus` only when asked to change it |
+| 40 | (in a scheduled run) You notice the user stopped logging meals and want to know why | One `ask_questions` with 2-4 options | Not asked again when `get_answers` shows it skipped; the answer is stored as said by the user |

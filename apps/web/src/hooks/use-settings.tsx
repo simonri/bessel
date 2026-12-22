@@ -58,6 +58,8 @@ interface Settings {
    * settings saved before those pages became opt-in.
    */
   showOptionalPages: boolean;
+  /** Private events from Life may show on Today, where others can see the screen. */
+  showSensitive: boolean;
 }
 
 const STORAGE_KEY = "bessel:settings";
@@ -85,6 +87,7 @@ const DEFAULT_SETTINGS: Settings = {
   navOrder: [],
   pageChoices: {},
   showOptionalPages: false,
+  showSensitive: false,
 };
 
 /**

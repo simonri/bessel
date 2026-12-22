@@ -62,6 +62,9 @@ vi.mock("@bessel/client", async (importOriginal) => ({
   }),
 }));
 
+vi.mock("@/hooks/use-settings", () => ({
+  useSettings: () => ({ settings: { showSensitive: false } }),
+}));
 vi.mock("@/components/settings-dialog", () => ({
   useOpenSettings: () => api.openSettings,
 }));

@@ -47,6 +47,7 @@ from .notification import Notification
 from .place import Place
 from .project import Project
 from .project_device_config import ProjectDeviceConfig
+from .question import Question, QuestionKind
 from .raw_transaction import RawTransaction
 from .recipe import Recipe, RecipeCook
 from .recurring_series import RecurringSeries
@@ -125,6 +126,8 @@ __all__ = [
   "Project",
   "ProjectDeviceConfig",
   "RawTransaction",
+  "Question",
+  "QuestionKind",
   "Recipe",
   "RecipeCook",
   "Security",

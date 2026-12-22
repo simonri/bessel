@@ -143,6 +143,7 @@ describe("what Claude chose for the day", () => {
       body: { done: true },
     });
     expect(actions.complete).not.toHaveBeenCalled();
+    expect(screen.getByText(/^- done\./)).toBeTruthy();
   });
 
   it("finishes the task behind it too, which isn't listed again", async () => {

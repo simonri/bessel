@@ -7,7 +7,7 @@ import type {
 import { describe, expect, it } from "vitest";
 import type { CalendarEvent } from "@/components/calendar/calendar-types";
 import { apiDate } from "@/lib/local-day";
-import { todayTasks, weekAgenda } from "./today-summary";
+import { memoryOfTheDay, todayTasks, weekAgenda } from "./today-summary";
 
 const NOW = new Date(2026, 9, 8, 14, 0);
 const at = (day: number, h: number) => new Date(2026, 9, day, h);
@@ -148,6 +148,14 @@ describe("weekAgenda", () => {
     expect(items).toEqual([]);
   });
 
+  it("shows it when the user lets it", () => {
+    const items = agenda({
+      life: [life("Date", "2026-10-09", { sensitivity: "private" })],
+      showSensitive: true,
+    });
+    expect(titles(items)).toEqual(["Date"]);
+  });
+
   it("doesn't list a date twice when it's already a task", () => {
     const items = agenda({
       life: [
@@ -199,5 +207,49 @@ describe("weekAgenda", () => {
       ],
     });
     expect(items).toEqual([]);
+  });
+});
+
+describe("memoryOfTheDay", () => {
+  const past = (title: string, day: string, extra = {}) =>
+    ({
+      title,
+      kind: "event",
+      happened_on: apiDate(day),
+      precision: "day",
+      approximate: false,
+      importance: 3,
+      sensitivity: "normal",
+      ...extra,
+    }) as EventBrief;
+  const found = (events: EventBrief[], sensitive = false) => {
+    const memory = memoryOfTheDay(events, NOW, sensitive);
+    return memory && [memory.when, memory.event.title];
+  };
+
+  it("picks the longest ago, and the one that mattered most that day", () => {
+    const events = [
+      past("Month", "2026-09-08"),
+      past("Year", "2025-10-08"),
+      past("Small", "2023-10-08"),
+      past("Big", "2023-10-08", { importance: 5 }),
+    ];
+    expect(found(events)).toEqual(["3 years ago today", "Big"]);
+    expect(found(events.slice(0, 2))).toEqual(["A year ago today", "Year"]);
+    expect(found(events.slice(0, 1))).toEqual(["A month ago today", "Month"]);
+  });
+
+  it("only knows days it's sure of, and keeps private ones to itself", () => {
+    expect(
+      found([
+        past("Rough", "2025-10-08", { precision: "month" }),
+        past("Around", "2025-10-08", { approximate: true }),
+        past("Other day", "2025-10-09"),
+        past("Trifle", "2025-10-08", { importance: 2 }),
+      ]),
+    ).toBeNull();
+    const secret = [past("Date", "2025-10-08", { sensitivity: "private" })];
+    expect(found(secret)).toBeNull();
+    expect(found(secret, true)).toEqual(["A year ago today", "Date"]);
   });
 });

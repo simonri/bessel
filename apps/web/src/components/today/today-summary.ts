@@ -4,7 +4,7 @@ import type {
   TaskSchema,
   UpcomingPayment,
 } from "@bessel/client";
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, format, parseISO, subMonths, subYears } from "date-fns";
 import type { CalendarEvent } from "@/components/calendar/calendar-types";
 import { groupTasksByWhen } from "@/components/tasks/today-groups";
 import { fromApiDate } from "@/lib/local-day";
@@ -111,7 +111,7 @@ function weekBills(
 
 /**
  * The week ahead in one list: the calendar, dates from Life, bills and tasks
- * due later. Nothing sensitive from Life; a date that's already a task isn't
+ * due later. Nothing sensitive from Life unless allowed; a date that's already a task isn't
  * listed twice, nor are holidays and week numbers from calendars one can't
  * write to.
  */
@@ -123,6 +123,7 @@ export function weekAgenda({
   bills,
   accounts,
   tasks,
+  showSensitive = false,
 }: {
   now: Date;
   events: readonly CalendarEvent[];
@@ -132,6 +133,8 @@ export function weekAgenda({
   bills: readonly UpcomingPayment[];
   accounts: readonly AccountOverview[];
   tasks: readonly TaskSchema[];
+  /** The user lets private events show here. */
+  showSensitive?: boolean;
 }): AgendaItem[] {
   const today = dayKey(now);
   const last = dayKey(addDays(parseISO(today), AGENDA_DAYS));
@@ -158,7 +161,7 @@ export function weekAgenda({
   const fromLife = life
     .filter(
       (e) =>
-        e.sensitivity === "normal" &&
+        (showSensitive || e.sensitivity === "normal") &&
         e.precision === "day" &&
         !namesIn(e.title).some((name) => taskNames.has(name)),
     )
@@ -191,4 +194,51 @@ export function weekAgenda({
         a.day.localeCompare(b.day) ||
         (a.time ?? "").localeCompare(b.time ?? ""),
     );
+}
+
+const YEARS_BACK = 20;
+const MONTHS_BACK = [6, 3, 1];
+
+export interface Memory {
+  when: string;
+  event: EventBrief;
+}
+
+/** Something worth remembering that happened on this very day, years or some months ago; the longest ago first. */
+export function memoryOfTheDay(
+  life: readonly EventBrief[],
+  now: Date,
+  showSensitive = false,
+): Memory | null {
+  const byDay = new Map<string, EventBrief>();
+  for (const event of life) {
+    if (
+      event.kind !== "event" ||
+      event.precision !== "day" ||
+      event.approximate ||
+      event.importance < 3 ||
+      (!showSensitive && event.sensitivity !== "normal")
+    )
+      continue;
+    const day = dayKey(fromApiDate(event.happened_on));
+    const other = byDay.get(day);
+    if (!other || event.importance > other.importance) byDay.set(day, event);
+  }
+  const times = [
+    ...Array.from({ length: YEARS_BACK }, (_, i) => YEARS_BACK - i).map(
+      (years) => ({
+        day: dayKey(subYears(now, years)),
+        when: years === 1 ? "A year ago today" : `${years} years ago today`,
+      }),
+    ),
+    ...MONTHS_BACK.map((months) => ({
+      day: dayKey(subMonths(now, months)),
+      when: months === 1 ? "A month ago today" : `${months} months ago today`,
+    })),
+  ];
+  for (const { day, when } of times) {
+    const event = byDay.get(day);
+    if (event) return { when, event };
+  }
+  return null;
 }

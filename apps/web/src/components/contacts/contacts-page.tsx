@@ -37,7 +37,6 @@ import { client } from "@/lib/client";
 import { useLocalDay } from "@/lib/local-day";
 import { cn } from "@/lib/utils";
 import { ContactEditor } from "./contact-editor";
-import { LogPanel } from "./contact-log";
 import {
   ageOf,
   describeBirthday,
@@ -49,7 +48,7 @@ import {
 } from "./contact-meta";
 import { photoForUpload } from "./contact-photo";
 import { Section } from "./contact-section";
-import { FollowUpList, useHasFollowUps } from "./follow-ups";
+import { ContactTags } from "./contact-tags";
 import { useContacts } from "./use-contacts";
 
 /** One row of the list: an address book entry, someone in the user's life, or both in one. */
@@ -252,7 +251,7 @@ function ContactDetail({
   onPhoto,
   changingPhoto,
   story,
-  log,
+  tags,
 }: {
   contact: ContactSchema;
   source?: ContactSourceSchema;
@@ -262,7 +261,7 @@ function ContactDetail({
   changingPhoto: boolean;
   /** What Claude knows about them, when they're part of the user's life. */
   story: React.ReactNode;
-  log: React.ReactNode;
+  tags: React.ReactNode;
 }) {
   const subtitle = [contact.job_title, contact.organization]
     .filter(Boolean)
@@ -380,7 +379,7 @@ function ContactDetail({
 
       {story}
 
-      {log}
+      {tags}
 
       <footer className="flex flex-col items-center gap-2 text-11 text-white/35">
         {source?.can_edit ? (
@@ -436,7 +435,6 @@ export function ContactsPage() {
     () => peopleRows(contacts, memory?.people ?? []),
     [contacts, memory],
   );
-  const hasFollowUps = useHasFollowUps();
   const today = useLocalDay();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>({ kind: "all" });
@@ -672,11 +670,10 @@ export function ContactsPage() {
                 />
               )
             }
-            log={
-              <LogPanel
+            tags={
+              <ContactTags
                 key={selected.id}
                 contact={selected}
-                today={today}
                 knownTags={knownTags}
                 onTags={(tags) => setTags(selected.id, tags)}
               />
@@ -708,11 +705,6 @@ export function ContactsPage() {
               <p className="text-12 text-white/45">
                 Pick someone to see how to reach them and what you share.
               </p>
-            )}
-            {hasFollowUps && (
-              <div className="mt-6 w-full max-w-lg rounded-2xl bg-white/[0.03] p-4 text-left ring-1 ring-white/[0.06]">
-                <FollowUpList />
-              </div>
             )}
           </div>
         )}

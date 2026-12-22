@@ -282,6 +282,11 @@ enum API {
         var share: Double
     }
 
+    struct Answer: Codable, Hashable {
+        var chosen: [String] = []
+        var note: String?
+    }
+
     enum AssetType: String, Codable, Hashable, CaseIterable, LenientEnum {
         case stock
         case etf
@@ -2154,6 +2159,28 @@ enum API {
         var name: String??
     }
 
+    enum QuestionKind: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case question
+        case idea
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [QuestionKind] = [.question, .idea]
+    }
+
+    struct QuestionSchema: Codable, Hashable {
+        var id: UUID
+        var kind: QuestionKind
+        var text: String
+        var why: String?
+        var options: [String]
+        var multiple: Bool
+        var askedAt: Date
+    }
+
+    struct QuestionsResponse: Codable, Hashable {
+        @Lossy var questions: [QuestionSchema]
+    }
+
     struct RecipeBody: Codable, Hashable {
         var intro: String?
         var yieldText: String?
@@ -3896,6 +3923,30 @@ extension API.AllocationSlice {
         try container.encode(self.label, forKey: .label)
         try container.encode(self.value, forKey: .value)
         try container.encode(self.share, forKey: .share)
+    }
+}
+
+extension API.Answer {
+    private enum DecodingKeys: String, CodingKey {
+        case chosen
+        case note
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.chosen = try container.decodeIfPresent([String].self, forKey: .chosen) ?? []
+        self.note = try container.decodeIfPresent(String.self, forKey: .note)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case chosen
+        case note
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.chosen, forKey: .chosen)
+        try container.encodeIfPresent(self.note, forKey: .note)
     }
 }
 
@@ -10995,6 +11046,70 @@ extension API.ProjectUpdate {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         if let value = self.name { try container.encode(value, forKey: .name) }
+    }
+}
+
+extension API.QuestionSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case kind
+        case text
+        case why
+        case options
+        case multiple
+        case askedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.kind = try container.decode(API.QuestionKind.self, forKey: .kind)
+        self.text = try container.decode(String.self, forKey: .text)
+        self.why = try container.decodeIfPresent(String.self, forKey: .why)
+        self.options = try container.decode([String].self, forKey: .options)
+        self.multiple = try container.decode(Bool.self, forKey: .multiple)
+        self.askedAt = try container.decode(Date.self, forKey: .askedAt)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case kind
+        case text
+        case why
+        case options
+        case multiple
+        case askedAt = "asked_at"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.kind, forKey: .kind)
+        try container.encode(self.text, forKey: .text)
+        try container.encodeIfPresent(self.why, forKey: .why)
+        try container.encode(self.options, forKey: .options)
+        try container.encode(self.multiple, forKey: .multiple)
+        try container.encode(API.Instant(self.askedAt), forKey: .askedAt)
+    }
+}
+
+extension API.QuestionsResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case questions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._questions = try container.decode(Lossy<API.QuestionSchema>.self, forKey: .questions)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case questions
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.questions, forKey: .questions)
     }
 }
 

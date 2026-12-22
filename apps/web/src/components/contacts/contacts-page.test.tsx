@@ -8,7 +8,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -22,9 +21,6 @@ const api = vi.hoisted(() => ({
   authorize: vi.fn(),
   tags: vi.fn(),
   photo: vi.fn(),
-  entries: {} as Record<string, unknown[]>,
-  log: vi.fn(),
-  removeEntry: vi.fn(),
   openSettings: vi.fn(),
 }));
 
@@ -88,21 +84,6 @@ vi.mock("@bessel/client", async (importOriginal) => ({
     queryKey: ["address", "p1"],
     queryFn: async () => PICKED,
   }),
-  listContactInteractionsOptions: ({
-    path,
-  }: {
-    path: { contact_id: string };
-  }) => ({
-    queryKey: ["interactions", path.contact_id],
-    queryFn: async () => api.entries[path.contact_id] ?? [],
-  }),
-  listContactInteractionsQueryKey: ({
-    path,
-  }: {
-    path: { contact_id: string };
-  }) => ["interactions", path.contact_id],
-  logContactInteractionMutation: () => ({ mutationFn: api.log }),
-  deleteContactInteractionMutation: () => ({ mutationFn: api.removeEntry }),
 }));
 
 vi.mock("./contact-photo", () => ({
@@ -164,7 +145,6 @@ function mount() {
 }
 
 beforeEach(() => {
-  api.entries = {};
   api.people = [];
   for (const fn of [
     api.sync,
@@ -174,8 +154,6 @@ beforeEach(() => {
     api.authorize,
     api.tags,
     api.photo,
-    api.log,
-    api.removeEntry,
   ])
     fn.mockReset();
   api.sync.mockResolvedValue(undefined);
@@ -547,99 +525,7 @@ describe("ContactsPage", () => {
     await waitFor(() => expect(screen.queryByText("Bo Ek")).toBeNull());
   });
 
-  describe("the log", () => {
-    const today = format(new Date(), "yyyy-MM-dd");
-    const utcDay = (iso: string) => new Date(`${iso}T00:00:00Z`);
-    const entry = (extra: Record<string, unknown>) => ({
-      id: "e1",
-      occurred_on: utcDay(today),
-      kind: "met",
-      source: "manual",
-      note: null,
-      event_title: null,
-      ...extra,
-    });
-
-    it("logs what happened, of the kind picked, and shows it in the timeline", async () => {
-      api.log.mockImplementation(async ({ path, body }) => {
-        const added = entry({ id: "e9", kind: body.kind, note: body.note });
-        api.entries[path.contact_id] = [added];
-        return added;
-      });
-      mount();
-      fireEvent.click(await screen.findByText("Anna Berg"));
-
-      fireEvent.click(screen.getByRole("button", { name: "Call" }));
-      fireEvent.change(screen.getByLabelText("What happened?"), {
-        target: { value: "  Moving to Berlin " },
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Log" }));
-
-      await waitFor(() => expect(api.log).toHaveBeenCalledTimes(1));
-      expect(api.log.mock.calls[0][0]).toMatchObject({
-        path: { contact_id: "c1" },
-        body: { kind: "call", note: "Moving to Berlin" },
-      });
-      const timeline = await screen.findByRole("list", { name: "Timeline" });
-      expect(within(timeline).getByText("Moving to Berlin")).toBeTruthy();
-      expect(
-        (screen.getByLabelText("What happened?") as HTMLTextAreaElement).value,
-      ).toBe("");
-    });
-
-    it("logs a plain meeting when nothing is written", async () => {
-      api.log.mockResolvedValue(entry({}));
-      mount();
-      fireEvent.click(await screen.findByText("Anna Berg"));
-
-      fireEvent.click(screen.getByRole("button", { name: "Log" }));
-
-      await waitFor(() => expect(api.log).toHaveBeenCalledTimes(1));
-      expect(api.log.mock.calls[0][0].body).toEqual({
-        kind: "met",
-        note: null,
-      });
-    });
-
-    it("deletes logged entries but not calendar events", async () => {
-      api.entries.c1 = [
-        entry({ id: "e1", note: "Coffee" }),
-        entry({
-          id: null,
-          kind: "event",
-          source: "calendar",
-          event_title: "Anna Berg 1:1",
-          occurred_on: utcDay("2020-01-01"),
-        }),
-      ];
-      api.removeEntry.mockResolvedValue(undefined);
-      mount();
-      fireEvent.click(await screen.findByText("Anna Berg"));
-
-      const timeline = await screen.findByRole("list", { name: "Timeline" });
-      expect(within(timeline).getByText(/from your calendar/)).toBeTruthy();
-      const deletes = within(timeline).getAllByRole("button", {
-        name: "Delete entry",
-      });
-      expect(deletes).toHaveLength(1);
-      fireEvent.click(deletes[0]);
-
-      await waitFor(() => expect(api.removeEntry).toHaveBeenCalledTimes(1));
-      expect(api.removeEntry.mock.calls[0][0]).toMatchObject({
-        path: { contact_id: "c1", interaction_id: "e1" },
-      });
-    });
-
-    it("says how they were last seen", async () => {
-      api.contacts[0] = contact("c1", "Anna Berg", {
-        last_seen: { on: utcDay(today), kind: "call", summary: "Boat" },
-      });
-      mount();
-      fireEvent.click(await screen.findByText("Anna Berg"));
-
-      expect(screen.getByText("Called today - Boat")).toBeTruthy();
-    });
-
+  describe("tags and dates", () => {
     it("shows other dates from the address book", async () => {
       api.contacts[0] = contact("c1", "Anna Berg", {
         dates: [{ label: "Anniversary", month: 6, day: 1, year: 2015 }],

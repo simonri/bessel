@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -31,7 +25,6 @@ vi.mock("@bessel/client", async (importOriginal) => ({
   dismissContactAtEventMutation: () => ({ mutationFn: api.dismiss }),
 }));
 
-const { FollowUpList } = await import("./follow-ups");
 const { MeetingBrief } = await import("./meeting-brief");
 
 const today = format(new Date(), "yyyy-MM-dd");
@@ -43,7 +36,7 @@ const ref = (id: string, display_name: string) => ({
 });
 const event = { id: "ev1", title: "Planning", on: utcDay(today) };
 
-function mount(node = <FollowUpList />, queryClient = new QueryClient()) {
+function mount(node: React.ReactNode, queryClient = new QueryClient()) {
   return render(
     <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>,
   );
@@ -56,68 +49,6 @@ beforeEach(() => {
   api.brief = { event, people: [] };
 });
 afterEach(cleanup);
-
-describe("FollowUpList", () => {
-  it("takes a note about someone who was at an event, or skips it", async () => {
-    api.followUps = [
-      { kind: "note", contact: ref("c1", "Anna Berg"), event },
-      { kind: "note", contact: ref("c2", "Bo Ek"), event },
-    ];
-    api.log.mockResolvedValue({});
-    mount();
-
-    fireEvent.change(await screen.findByLabelText("Note about Anna Berg"), {
-      target: { value: " She got the job " },
-    });
-    fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
-    fireEvent.change(screen.getByLabelText("Note about Bo Ek"), {
-      target: { value: "never mind" },
-    });
-    fireEvent.click(screen.getAllByRole("button", { name: "Skip" })[1]);
-
-    await waitFor(() => expect(api.log).toHaveBeenCalledTimes(2));
-    expect(
-      api.log.mock.calls.map((c) => [c[0].path.contact_id, c[0].body]),
-    ).toEqual([
-      ["c1", { calendar_event_id: "ev1", note: "She got the job" }],
-      ["c2", { calendar_event_id: "ev1", note: null }],
-    ]);
-  });
-
-  it("asks whether someone was there, logging a yes and dismissing a no", async () => {
-    api.followUps = [
-      { kind: "confirm", contact: ref("c1", "Anna Berg"), event },
-      { kind: "confirm", contact: ref("c2", "Bo Ek"), event },
-    ];
-    api.log.mockResolvedValue({});
-    api.dismiss.mockResolvedValue(undefined);
-    mount();
-
-    expect(await screen.findByText(/Was Anna Berg at/)).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Yes" })[0]);
-    fireEvent.click(screen.getAllByRole("button", { name: "No" })[1]);
-
-    await waitFor(() => expect(api.dismiss).toHaveBeenCalledTimes(1));
-    expect(api.log.mock.calls[0][0]).toMatchObject({
-      path: { contact_id: "c1" },
-      body: { calendar_event_id: "ev1" },
-    });
-    expect(api.dismiss.mock.calls[0][0]).toMatchObject({
-      path: { contact_id: "c2" },
-      body: { calendar_event_id: "ev1" },
-    });
-  });
-
-  it("stays out of the way when there's nothing to show", async () => {
-    const queryClient = new QueryClient();
-    const { container } = mount(<FollowUpList />, queryClient);
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(["follow-ups"])?.status).toBe("success");
-    });
-    expect(container.innerHTML).toBe("");
-  });
-});
 
 describe("MeetingBrief", () => {
   it("names who's coming with when they were last seen, the latest note and dates ahead", async () => {

@@ -29,6 +29,7 @@ from api.notifications.endpoints import router as notifications_router
 from api.open_banking.endpoints import router as open_banking_router
 from api.places.endpoints import router as places_router
 from api.projects.endpoints import router as projects_router
+from api.questions.endpoints import router as questions_router
 from api.recipes.endpoints import router as recipes_router
 from api.recurring.endpoints import router as recurring_router
 from api.search.endpoints import router as search_router
@@ -46,6 +47,7 @@ router.include_router(agent_usage_router)
 router.include_router(addresses_router)
 router.include_router(assistant_notes_router)
 router.include_router(focus_router)
+router.include_router(questions_router)
 router.include_router(memory_router)
 router.include_router(bank_accounts_router)
 router.include_router(avanza_router)

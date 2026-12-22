@@ -113,3 +113,31 @@ export function socialUrl(social: {
     ? site + encodeURIComponent(social.handle)
     : null;
 }
+
+/**
+ * What makes the story, newest year first: chapters and what mattered, without
+ * the diary or what's still to come.
+ */
+export function storyYears(
+  events: readonly EventBrief[],
+  today: string,
+): { year: number; events: EventBrief[] }[] {
+  const years = new Map<number, EventBrief[]>();
+  const newestFirst = [...events].sort(
+    (a, b) => b.happened_on.getTime() - a.happened_on.getTime(),
+  );
+  for (const event of newestFirst) {
+    const day = fromApiDate(event.happened_on);
+    if (
+      event.kind === "day" ||
+      (event.kind === "event" && event.importance < 3) ||
+      format(day, "yyyy-MM-dd") > today
+    )
+      continue;
+    const year = day.getFullYear();
+    years.set(year, [...(years.get(year) ?? []), event]);
+  }
+  return [...years]
+    .map(([year, items]) => ({ year, events: items }))
+    .sort((a, b) => b.year - a.year);
+}

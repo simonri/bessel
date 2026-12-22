@@ -24,6 +24,8 @@ import { Block, CARD } from "./block";
 import { CaptureBlock } from "./capture-block";
 import { FocusCard } from "./focus-card";
 import { AddTaskButton, GetStartedCard, useGetStarted } from "./get-started";
+import { MemoryBlock } from "./memory-block";
+import { QuestionsBlock } from "./questions-block";
 import { MoneyBlock, SessionsBlock } from "./side-blocks";
 import { todayTasks } from "./today-summary";
 
@@ -87,10 +89,18 @@ function useChosenFocus(day: string) {
   const focus = data?.focus;
   return {
     chosen: focus && !focus.done ? focus : null,
+    done: focus?.done ? focus : null,
     finish: (id: string) =>
       update.mutate({ path: { focus_id: id }, body: { done: true } }),
   };
 }
+
+const CHEERS = [
+  "That was the one that mattered. The rest is a bonus.",
+  "Off your mind. Go enjoy something.",
+  "Nicely done. Tomorrow's you says thanks.",
+  "That's the day's work, really.",
+];
 
 const REST_SHOWN = 4;
 
@@ -107,7 +117,7 @@ export function TasksPart({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const skipped = useSkipped(format(now, "yyyy-MM-dd"));
   const onboarding = useGetStarted().shown;
-  const { chosen, finish } = useChosenFocus(format(now, "yyyy-MM-dd"));
+  const { chosen, done, finish } = useChosenFocus(format(now, "yyyy-MM-dd"));
   if (!tasks) return null;
   const today = todayTasks(tasks, now, skipped.ids);
   const { hasOther } = today;
@@ -130,6 +140,12 @@ export function TasksPart({
 
   return (
     <>
+      {done && (
+        <p className="px-1 text-13 text-white/60">
+          <span className="text-success">{done.title}</span> - done.{" "}
+          {CHEERS[now.getDate() % CHEERS.length]}
+        </p>
+      )}
       {(byClaude || focus) && (
         <FocusCard
           key={byClaude?.id ?? focus?.id}
@@ -164,7 +180,7 @@ export function TasksPart({
         ) : rest.length === 0 ? (
           <p className="text-13 text-white/45">
             {byClaude || focus
-              ? "Nothing else is due today."
+              ? "Nothing else is due. A good day to do something you like."
               : "Nothing due today. Pick something from your tasks when you're ready."}
           </p>
         ) : (
@@ -213,8 +229,10 @@ export function TodayPage() {
           <AgendaBlock now={now} tasks={tasks ?? []} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
+          <QuestionsBlock />
           <SessionsBlock />
           <MoneyBlock now={now} />
+          <MemoryBlock now={now} />
           <CaptureBlock />
         </div>
       </div>
