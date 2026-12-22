@@ -16,10 +16,6 @@ export function shortAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 
-export function explorerUrl(address: string): string {
-  return `https://hypurrscan.io/address/${address}`;
-}
-
 async function info<T>(
   body: Record<string, unknown>,
   signal?: AbortSignal,

@@ -40,7 +40,6 @@ import {
   setDate,
   startOfMonth,
 } from "date-fns";
-import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -633,25 +632,5 @@ export function TaskFormDialog({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function CreateTaskDialog() {
-  const [open, setOpen] = useState(false);
-  const [epoch, setEpoch] = useState(0);
-
-  const handleOpen = () => {
-    setEpoch((e) => e + 1);
-    setOpen(true);
-  };
-
-  return (
-    <>
-      <Button size="sm" onClick={handleOpen}>
-        <Plus className="size-4" />
-        Add Task
-      </Button>
-      <TaskFormDialog key={epoch} open={open} onOpenChange={setOpen} />
-    </>
   );
 }

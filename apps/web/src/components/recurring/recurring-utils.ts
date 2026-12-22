@@ -37,10 +37,6 @@ export function dueText(day: Date, today: string): string {
   return `due ${label === "Today" || label === "Tomorrow" ? label.toLowerCase() : label}`;
 }
 
-export function daysUntil(day: Date, today: string): number {
-  return differenceInCalendarDays(fromApiDate(day), parseISO(today));
-}
-
 export interface SeriesSections {
   subscriptions: RecurringSeriesSchema[];
   bills: RecurringSeriesSchema[];

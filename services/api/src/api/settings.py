@@ -14,11 +14,6 @@ class Environment(StrEnum):
   production = "production"
 
 
-class EmailSender(StrEnum):
-  logger = "logger"
-  aws = "aws"
-
-
 # Support both the prefixed (bessel_ENV, matching env_prefix) and bare (ENV) forms,
 # and feed the result into Settings.ENV as its default so the env-file selection and
 # the runtime environment can never disagree.

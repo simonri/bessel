@@ -4,6 +4,4 @@ export const TOPBAR_ICON_BUTTON =
 /** A cluster of related icons; clusters are set apart by spacing, not rules. */
 export const TOPBAR_GROUP = "flex items-center gap-0.5";
 
-export const TOPBAR_DIVIDER = "h-4 w-px shrink-0 bg-white/10";
-
 export const TOPBAR_BADGE_RING = "ring-2 ring-chrome";

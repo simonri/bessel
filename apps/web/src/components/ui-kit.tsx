@@ -47,39 +47,6 @@ export function Panel({
   );
 }
 
-export function PanelRow({
-  label,
-  description,
-  children,
-  className,
-}: {
-  label: ReactNode;
-  description?: ReactNode;
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-4 px-4 py-3.5",
-        className,
-      )}
-    >
-      <div className="min-w-0">
-        <p className="truncate text-13 text-white/80">{label}</p>
-        {description && (
-          <p className="mt-0.5 truncate type-caption text-white/45">
-            {description}
-          </p>
-        )}
-      </div>
-      {children && (
-        <div className="flex shrink-0 items-center gap-2">{children}</div>
-      )}
-    </div>
-  );
-}
-
 export function SectionLabel({
   children,
   action,
@@ -465,51 +432,6 @@ export function PeriodNav({
       >
         <ChevronRight />
       </IconButton>
-    </div>
-  );
-}
-
-/** One labelled horizontal bar in a ranked list (activity by app, sleep by night…). */
-export function BarRow({
-  label,
-  fraction,
-  value,
-  detail,
-  color,
-}: {
-  label: ReactNode;
-  /** 0–1, relative to the longest bar in the list. */
-  fraction: number;
-  value: ReactNode;
-  detail?: ReactNode;
-  /** Any CSS color; defaults to the accent. */
-  color?: string;
-}) {
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <span className="w-1/3 max-w-44 shrink-0 truncate text-12 text-white/70">
-        {label}
-      </span>
-      <div className="relative h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0",
-            !color && "bg-primary-500",
-          )}
-          style={{
-            width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
-            background: color,
-          }}
-        />
-      </div>
-      <span className="w-14 shrink-0 text-right text-12 tabular-nums text-white/70">
-        {value}
-      </span>
-      {detail !== undefined && (
-        <span className="w-10 shrink-0 text-right text-11 tabular-nums text-white/40">
-          {detail}
-        </span>
-      )}
     </div>
   );
 }

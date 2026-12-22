@@ -9,8 +9,6 @@ export const STAGE_ORDER = [
   "asleepDeep",
 ] as const;
 
-export type StageKey = (typeof STAGE_ORDER)[number];
-
 export const STAGE_META: Record<
   string,
   { label: string; color: string; hint: string }

@@ -146,12 +146,6 @@ def split_rule(rule: str, dtstart: datetime | date, split_at: datetime | date) -
   return format_rule(head), format_rule(tail)
 
 
-def truncate_rule(rule: str, dtstart: datetime | date, split_at: datetime | date) -> str | None:
-  """The rule ending just before `split_at`, or None if nothing would remain."""
-  head, _ = split_rule(rule, dtstart, split_at)
-  return head
-
-
 def _until_before(split_at: datetime | date) -> str:
   if isinstance(split_at, datetime):
     return (split_at - timedelta(seconds=1)).astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")

@@ -88,10 +88,6 @@ def expected_between(reviewed: Sequence[ReviewedSeries], start: date, end: date)
   return sorted(payments, key=lambda p: (p.day, p.reviewed.name))
 
 
-async def expected_payments(session: AsyncSession, user_id: UUID, *, today: date, start: date, end: date) -> list[ExpectedPayment]:
-  return expected_between(await reviewed_series(session, user_id, today=today), start, end)
-
-
 def monthly_totals(reviewed: Sequence[ReviewedSeries]) -> list[RecurringTotal]:
   totals: dict[tuple[str, bool], RecurringTotal] = {}
   for item in reviewed:

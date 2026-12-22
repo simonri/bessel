@@ -1,38 +1,11 @@
-import hashlib
 import logging.config
 from typing import Any
-from urllib.parse import urlparse
 
 import structlog
 
 from api.settings import settings
 
 Logger = structlog.stdlib.BoundLogger
-
-
-def mask_email(email: str | None) -> str:
-  """Mask email for logging - returns first char + hash suffix.
-
-  Example: "user@example.com" -> "u...a1b2c3"
-  """
-  if not email:
-    return "<none>"
-  hash_suffix = hashlib.sha256(email.encode()).hexdigest()[:6]
-  return f"{email[0]}...{hash_suffix}"
-
-
-def mask_url(url: str | None) -> str:
-  """Mask URL for logging - returns scheme + domain only.
-
-  Example: "https://hooks.discord.com/abc123/secret" -> "https://hooks.discord.com/..."
-  """
-  if not url:
-    return "<none>"
-  try:
-    parsed = urlparse(url)
-    return f"{parsed.scheme}://{parsed.netloc}/..."
-  except Exception:
-    return "<invalid-url>"
 
 
 def mask_key(key: str | None, visible_chars: int = 4) -> str:

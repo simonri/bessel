@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
-from api.calendars.recurrence import Recurrence, from_rule, occurrences_before, shift_weekdays, split_rule, to_rule, truncate_rule
+from api.calendars.recurrence import Recurrence, from_rule, occurrences_before, shift_weekdays, split_rule, to_rule
 from dateutil.rrule import rrulestr
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
@@ -122,11 +122,6 @@ class TestSplitRule:
   def test_floating_until_on_zoned_series(self) -> None:
     dtstart = datetime(2026, 10, 5, 9, tzinfo=STOCKHOLM)
     assert occurrences_before("FREQ=DAILY;UNTIL=20261010T090000", dtstart, datetime(2026, 10, 8, 9, tzinfo=STOCKHOLM)) == 3
-
-  def test_truncate(self) -> None:
-    dtstart = datetime(2026, 10, 5, 9, tzinfo=STOCKHOLM)
-    assert truncate_rule("FREQ=DAILY;COUNT=5", dtstart, datetime(2026, 10, 7, 9, tzinfo=STOCKHOLM)) == "FREQ=DAILY;COUNT=2"
-    assert truncate_rule("FREQ=DAILY", dtstart, dtstart) is None
 
 
 class TestShiftWeekdays:

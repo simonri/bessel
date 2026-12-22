@@ -19,7 +19,6 @@
       "!**/dist",
       "!apps/desktop/release",
       "!**/node_modules",
-      "!**/.turbo",
       "!**/.next",
       "!packages/email/.react-email",
       "!**/*.gen.ts",
