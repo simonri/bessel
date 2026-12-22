@@ -1,5 +1,4 @@
 import { Spinner } from "@bessel/ui/components/spinner";
-import { SquarePlus } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AgentUsageReporter } from "@/components/agent-usage-reporter";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -23,7 +22,7 @@ import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import { UpdateNotice } from "@/components/update-notice";
 import { useHiddenPageFallback } from "@/components/use-page-visibility";
-import { WINDOW_FRAME, WindowTitleBar } from "@/components/window-chrome";
+import { WidgetErrorBoundary } from "@/components/widget-error-boundary";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   isWallpaperColor,
@@ -76,32 +75,23 @@ function loadActivePage(): PageKey {
   return isPageKey(stored) ? stored : "today";
 }
 
-// Framed exactly like a canvas widget (title bar included) so a module reads
-// the same whether it's docked or opened as a full page.
+// Pages fill the area beside the sidebar. No title bar: the sidebar marks where
+// you are, and most pages open with their own heading.
 function PageFrame({
-  icon,
-  title,
   noPadding,
   children,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
   noPadding?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="h-full p-2">
-      <div className={WINDOW_FRAME}>
-        <WindowTitleBar icon={icon} title={title} />
-        <div
-          className={cn(
-            "flex min-h-0 flex-1 flex-col",
-            !noPadding && "overflow-y-auto p-4",
-          )}
-        >
-          {children}
-        </div>
-      </div>
+    <div
+      className={cn(
+        "flex h-full min-h-0 flex-col bg-surface",
+        !noPadding && "overflow-y-auto p-6 max-md:p-4",
+      )}
+    >
+      {children}
     </div>
   );
 }
@@ -111,19 +101,21 @@ function PageFrame({
 // unmounting frees the map/list DOM the canvas would otherwise keep around
 // forever.
 function ContentPage({ page }: { page: PageKey }) {
-  const { component: Component, icon, title, noPadding } = PAGE_REGISTRY[page];
+  const { component: Component, noPadding } = PAGE_REGISTRY[page];
   if (!Component) return null;
   return (
-    <PageFrame icon={icon} title={title} noPadding={noPadding}>
-      <Suspense
-        fallback={
-          <div className="flex h-full items-center justify-center">
-            <Spinner className="size-5 text-white/60" />
-          </div>
-        }
-      >
-        <Component />
-      </Suspense>
+    <PageFrame noPadding={noPadding}>
+      <WidgetErrorBoundary>
+        <Suspense
+          fallback={
+            <div className="flex h-full items-center justify-center">
+              <Spinner className="size-5 text-white/60" />
+            </div>
+          }
+        >
+          <Component />
+        </Suspense>
+      </WidgetErrorBoundary>
     </PageFrame>
   );
 }
@@ -191,9 +183,15 @@ export function AppShell() {
     },
     [openNewSession],
   );
+  const pageTitle = newSession
+    ? "New session"
+    : PAGE_REGISTRY[activePage].title;
   const topBarNav = useMemo(
-    () => (isMobile ? { open: navOpen, toggle: toggleNav } : undefined),
-    [isMobile, navOpen, toggleNav],
+    () =>
+      isMobile
+        ? { open: navOpen, toggle: toggleNav, title: pageTitle }
+        : undefined,
+    [isMobile, navOpen, toggleNav, pageTitle],
   );
   useEffect(() => {
     if (!isMobile) setNavOpen(false);
@@ -244,7 +242,10 @@ export function AppShell() {
                     />
                   </MobileNavDrawer>
                 )}
-                <main className="relative min-w-0 flex-1">
+                <main
+                  aria-label={pageTitle}
+                  className="relative min-w-0 flex-1"
+                >
                   <div
                     className="h-full"
                     style={{
@@ -257,7 +258,7 @@ export function AppShell() {
                     <CanvasPage />
                   </div>
                   {newSession ? (
-                    <PageFrame icon={SquarePlus} title="New session">
+                    <PageFrame>
                       <NewSessionPage
                         key={newSession.projectId ?? ""}
                         projectId={newSession.projectId}

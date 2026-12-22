@@ -79,7 +79,7 @@ export function TasksPage() {
       />
 
       {/* Board fills the width; the numbers sit in a fixed column on the right, or above it on narrow screens. */}
-      <div className="flex min-h-0 flex-1 flex-col-reverse gap-5 lg:flex-row">
+      <div className="flex flex-1 flex-col-reverse gap-5 lg:min-h-0 lg:flex-row">
         <section className="flex min-h-[32rem] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]">
           <Suspense
             fallback={

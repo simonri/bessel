@@ -1,6 +1,5 @@
-import { glassSurface } from "@bessel/ui/lib/glass";
+import { SoftButton } from "@/components/ui-kit";
 import { isDesktop } from "@/lib/environment";
-import { cn } from "@/lib/utils";
 import { MODULE_REGISTRY } from "./module-registry";
 import { projectWindowData, useActiveProject } from "./use-active-project";
 import {
@@ -16,9 +15,6 @@ const AGENT_ACTIONS: ModuleKey[] = isDesktop
 const WIDGET_ACTIONS: ModuleKey[] = isDesktop
   ? ["tasks", "gitStatus"]
   : ["tasks"];
-
-const ACTION =
-  "inline-flex h-8 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-12 font-medium text-white/75 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.1] hover:text-white/95 [&_svg]:size-3.5 [&_svg]:shrink-0";
 
 /** What to do in a session with nothing open yet. */
 export function CanvasEmptyState() {
@@ -39,13 +35,10 @@ export function CanvasEmptyState() {
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
       <section
         aria-label="Empty session"
-        className={cn(
-          glassSurface({ weight: "medium" }),
-          "pointer-events-auto flex max-w-2xl flex-col items-center gap-4 rounded-2xl border border-white/10 px-8 py-7 text-center shadow-2xl",
-        )}
+        className="pointer-events-auto flex max-w-2xl flex-col items-center gap-4 text-center"
       >
         <div className="flex flex-col gap-1">
-          <h2 className="text-13 font-medium text-white/90">
+          <h2 className="type-heading text-white/90">
             {!isDesktop
               ? "Nothing on this board yet"
               : project
@@ -62,15 +55,10 @@ export function CanvasEmptyState() {
           {[...AGENT_ACTIONS, ...WIDGET_ACTIONS].map((key) => {
             const { title, icon: Icon } = MODULE_REGISTRY[key];
             return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => open(key)}
-                className={ACTION}
-              >
+              <SoftButton key={key} size="default" onClick={() => open(key)}>
                 <Icon />
                 {title}
-              </button>
+              </SoftButton>
             );
           })}
         </div>

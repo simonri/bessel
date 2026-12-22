@@ -486,14 +486,14 @@ export function GitStatus() {
                 : `${unconfiguredCount} code folders aren't set up on this device`}
             </p>
             <p className="text-12 text-white/50">
-              Set a local path via the folder icon in the top bar
+              Set a local path via the folder icon beside Code in the sidebar
             </p>
           </>
         ) : (
           <>
             <p className="text-13 text-white/50">No code folders yet</p>
             <p className="text-12 text-white/50">
-              Add one via the folder icon in the top bar
+              Add one via the folder icon beside Code in the sidebar
             </p>
           </>
         )}

@@ -3,7 +3,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
-import { glassSurface } from "@bessel/ui/lib/glass";
 import { memo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { MODULE_ORDER, MODULE_REGISTRY } from "./module-registry";
@@ -14,6 +13,12 @@ import {
 } from "./project-picker-menu";
 import { projectWindowData, useActiveProject } from "./use-active-project";
 import { useWindowActions, useWindowState } from "./window-manager";
+
+const DOCK_ITEM =
+  "flex h-7 shrink-0 items-center gap-2 rounded-md px-2.5 text-12 font-medium transition-[background-color,color] duration-150 pointer-fine:hover:bg-white/[0.06]";
+// Open on this canvas: the icon alone carries the accent.
+const DOCK_OPEN = "text-white/85 [&_svg]:text-primary-400";
+const DOCK_IDLE = "text-white/50 pointer-fine:hover:text-white/75";
 
 function ProjectPicker({
   moduleKey,
@@ -52,11 +57,7 @@ function ProjectPicker({
             e.preventDefault();
             setOpen(true);
           }}
-          className={`flex shrink-0 items-center gap-2 rounded px-2.5 py-1.5 text-12 font-medium transition-[background-color,color] duration-150 ${
-            active
-              ? "text-primary-400"
-              : "text-white/50 pointer-fine:hover:bg-white/[0.08] pointer-fine:hover:text-white/70"
-          }`}
+          className={cn(DOCK_ITEM, active ? DOCK_OPEN : DOCK_IDLE)}
           title={
             activeProject
               ? `${config.title} in ${activeProject.name} (right-click for another project)`
@@ -85,10 +86,9 @@ export const CanvasDock = memo(function CanvasDock() {
 
   return (
     <div
-      className={cn(
-        glassSurface({ weight: "light" }),
-        "flex h-10 shrink-0 select-none items-center gap-1 overflow-x-auto border-t border-white/10 px-4",
-      )}
+      role="toolbar"
+      aria-label="Add to canvas"
+      className="flex h-10 shrink-0 select-none items-center gap-0.5 overflow-x-auto border-t border-white/[0.06] bg-chrome px-2"
     >
       {MODULE_ORDER.map((key) => {
         const config = MODULE_REGISTRY[key];
@@ -111,11 +111,7 @@ export const CanvasDock = memo(function CanvasDock() {
             onClick={() =>
               config.multiInstance ? openWindow(key) : toggleWindow(key)
             }
-            className={`flex shrink-0 items-center gap-2 rounded px-2.5 py-1.5 text-12 font-medium transition-[background-color,color] duration-150 ${
-              active
-                ? "text-primary-400"
-                : "text-white/50 pointer-fine:hover:bg-white/[0.08] pointer-fine:hover:text-white/70"
-            }`}
+            className={cn(DOCK_ITEM, active ? DOCK_OPEN : DOCK_IDLE)}
             title={config.title}
           >
             <Icon className="size-3.5 shrink-0" />

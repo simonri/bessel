@@ -200,9 +200,6 @@ describe("ProjectSessions", () => {
     expectInGroup("metron", "Refactor");
     expectInGroup("No folder", "Orphaned");
     expectInGroup("No folder", "Scratch");
-    // The project's badge sums windows across its sessions; the session's own
-    // badge shows its count.
-    expect(screen.getAllByText("2")).toHaveLength(2);
   });
 
   it("leaves out the empty, unnamed session outside a folder until it's on screen", () => {
@@ -274,28 +271,6 @@ describe("ProjectSessions", () => {
       setWindowAgentStatus(second.id, null);
     });
     expect(dot().className).toContain("bg-white/20");
-  });
-
-  it("shows a widget-count badge for one or more widgets, but not zero", () => {
-    seed(
-      [
-        {
-          id: "one",
-          name: "One widget",
-          windows: [{ module: "tasks", x: 0, y: 0, w: 4, h: 4 }],
-        },
-        { id: "empty", name: "Empty", windows: [] },
-      ],
-      "one",
-    );
-    mount();
-
-    expect(
-      screen.getByTitle("One widget").querySelector('[title="1 widget"]'),
-    ).toBeTruthy();
-    expect(
-      screen.getByTitle("Empty").querySelector('[title$="widget"]'),
-    ).toBeNull();
   });
 
   it("switches to a clicked session and brings the canvas on screen", () => {

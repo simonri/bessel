@@ -39,7 +39,7 @@ function Panel({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#06060e] px-6 text-center">
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
       <p className="text-13 text-white/80">{title}</p>
       {detail && (
         <p className="max-w-sm text-12 leading-relaxed text-white/50">
@@ -53,7 +53,7 @@ function Panel({
 
 function Starting({ label }: { label: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#06060e]">
+    <div className="flex h-full flex-col items-center justify-center gap-3">
       <Spinner className="size-5 text-white/50" />
       <p className="text-12 text-white/45">{label}</p>
     </div>
@@ -301,8 +301,7 @@ function BackgroundClaude() {
           .filter(Boolean)
           .join(" ")}
       >
-        <SoftButton
-          size="default"
+        <PrimaryButton
           disabled={busy}
           onClick={() => {
             setBusy(true);
@@ -319,7 +318,7 @@ function BackgroundClaude() {
           }}
         >
           Resume
-        </SoftButton>
+        </PrimaryButton>
         <SoftButton
           size="default"
           onClick={() => entry && closeWindow(entry.id)}

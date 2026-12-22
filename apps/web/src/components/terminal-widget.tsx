@@ -1,3 +1,4 @@
+import { FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
@@ -16,6 +17,10 @@ import {
   killTerminalSession,
   terminalSessionId,
 } from "@/lib/terminal-sessions";
+import { cn } from "@/lib/utils";
+
+const MENU_ITEM =
+  "flex w-full items-center rounded-md px-2 py-1.5 text-13 text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white/90 disabled:pointer-events-none disabled:opacity-30";
 
 interface ContextMenu {
   x: number;
@@ -70,11 +75,8 @@ function classifyAgentStatus(title: string): AgentStatus | null {
   return null;
 }
 
-// xterm's FitAddon floors rows to the container height, so `.xterm` is
-// usually a few px shorter than its container — the container needs this
-// same background or that leftover strip shows the (translucent) widget
-// chrome behind it instead of blending into the terminal.
-const TERMINAL_BG = "#06060e";
+// The app's own content surface, so a terminal reads as part of its widget.
+const FALLBACK_SURFACE = "#101010";
 
 export function TerminalWidget({
   command,
@@ -186,7 +188,9 @@ export function TerminalWidget({
     const terminal = new Terminal({
       allowTransparency: false,
       theme: {
-        background: TERMINAL_BG,
+        background:
+          rootStyle.getPropertyValue("--color-surface").trim() ||
+          FALLBACK_SURFACE,
         foreground: "#e2e2e2",
         cursor: terminalCursor,
         cursorAccent: "#0a0a0a",
@@ -438,8 +442,7 @@ export function TerminalWidget({
     <>
       <div
         {...(taskDropZone ? { "data-claude-session": sessionId } : {})}
-        className="relative h-full w-full"
-        style={{ backgroundColor: TERMINAL_BG }}
+        className="relative h-full w-full bg-surface py-2 pr-1 pl-3"
         onDragEnter={
           taskDropZone
             ? (e) => {
@@ -501,10 +504,9 @@ export function TerminalWidget({
         }
       >
         <div ref={containerRef} className="h-full w-full" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-transparent" />
         {showDropOverlay && (
           <div
-            className={`absolute inset-0 pointer-events-none flex items-center justify-center rounded border-2 transition-colors ${
+            className={`absolute inset-0 pointer-events-none flex items-center justify-center rounded-b-xl border-2 transition-colors ${
               isDragOver
                 ? "bg-primary-500/10 border-primary-500/50"
                 : "bg-primary-500/5 border-primary-500/20"
@@ -525,22 +527,18 @@ export function TerminalWidget({
               top: contextMenu.y,
               zIndex: 9999,
             }}
-            className="overflow-hidden rounded-lg border border-white/10 bg-neutral-900/95 py-1 shadow-2xl backdrop-blur-xl"
+            className={cn(FLOATING_SURFACE, "min-w-32 p-1")}
             onPointerDown={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={handleCopy}
               disabled={!contextMenu.hasSelection}
-              className="flex w-full items-center px-4 py-1.5 text-13 text-white/70 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:cursor-default"
+              className={MENU_ITEM}
             >
               Copy
             </button>
-            <button
-              type="button"
-              onClick={handlePaste}
-              className="flex w-full items-center px-4 py-1.5 text-13 text-white/70 hover:bg-white/10 hover:text-white"
-            >
+            <button type="button" onClick={handlePaste} className={MENU_ITEM}>
               Paste
             </button>
           </div>,

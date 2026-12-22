@@ -49,7 +49,17 @@ dots, avatars and segmented pickers. No bracketed radii.
 The app is dark only, on neutral greys. The accent hue is the user's own choice, so
 never assume it is orange.
 
-Text and surfaces are steps of white:
+Four surfaces, darkest first. Pages, widgets and terminals share one, so nothing
+looks like a window inside a window:
+
+| Surface | For |
+|---------|-----|
+| The wallpaper | Behind the widgets on the canvas |
+| `bg-surface` | What content sits on: pages, widgets, terminals |
+| `bg-chrome` | The frame around it: top bar, sidebar, dock |
+| `bg-popover` | What floats: menus, popovers, dialogs |
+
+Text and tints are steps of white:
 
 | Step | For |
 |------|-----|
@@ -102,6 +112,10 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 - Centre every item in a row vertically, also when the name takes two lines.
 - Let space do the grouping before adding a border, and a border before adding a box.
 - Cramped means more space, not more chrome.
+- A page has no title bar of its own: the sidebar marks where you are.
+- A widget's title bar holds its name, the "More" menu, full screen and close. Anything else goes in the menu, with words.
+- The top bar is for what you check or use daily. The rest belongs in the account menu or settings.
+- A view that can fail sits in a `WidgetErrorBoundary`, so the rest keeps running.
 
 ## Charts
 

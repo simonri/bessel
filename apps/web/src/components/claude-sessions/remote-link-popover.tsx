@@ -8,7 +8,7 @@ import { Check, Copy, ExternalLink, Smartphone } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useOpenSettings } from "@/components/settings-dialog-context";
-import { cn } from "@/lib/utils";
+import { SoftButton } from "@/components/ui-kit";
 import { claudeSessionsApi, useClaudeSession } from "./claude-sessions-store";
 
 const RETRY_MS = 3_000;
@@ -76,15 +76,14 @@ function RemoteLink({ sessionKey }: { sessionKey: string }) {
         Open it in the Claude app or at claude.ai/code. It keeps running here.
       </p>
       <div className="flex w-full gap-2">
-        <button
-          type="button"
+        <SoftButton
           onClick={() => {
             navigator.clipboard.writeText(url).then(
               () => setCopied(true),
               () => toast.error("Couldn't copy the link"),
             );
           }}
-          className="flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 text-12 font-medium text-white/75 transition-colors hover:border-white/20 hover:text-white/95"
+          className="flex-1"
         >
           {copied ? (
             <Check className="size-3.5" />
@@ -92,15 +91,14 @@ function RemoteLink({ sessionKey }: { sessionKey: string }) {
             <Copy className="size-3.5" />
           )}
           {copied ? "Copied" : "Copy link"}
-        </button>
-        <button
-          type="button"
+        </SoftButton>
+        <SoftButton
           onClick={() => void window.electron?.shell.openExternal(url)}
-          className="flex h-7 flex-1 items-center justify-center gap-1.5 rounded-md border border-white/10 text-12 font-medium text-white/75 transition-colors hover:border-white/20 hover:text-white/95"
+          className="flex-1"
         >
           <ExternalLink className="size-3.5" />
           Open
-        </button>
+        </SoftButton>
       </div>
       <button
         type="button"
@@ -114,33 +112,39 @@ function RemoteLink({ sessionKey }: { sessionKey: string }) {
   );
 }
 
-/** "Open on phone": the session's Remote Control link, to copy or open. */
-export function RemoteLinkPopover({
-  sessionKey,
-  children,
-  side = "right",
-  align = "start",
-}: {
-  sessionKey: string;
-  children: ReactNode;
+type Placement = {
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "center" | "end";
-}) {
+};
+
+/** The session's Remote Control link, to copy or open, inside a `Popover`. */
+export function RemoteLinkPopoverContent({
+  sessionKey,
+  side = "right",
+  align = "start",
+}: Placement & { sessionKey: string }) {
+  return (
+    <PopoverContent
+      side={side}
+      align={align}
+      sideOffset={8}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="w-60 overflow-hidden p-0"
+    >
+      <RemoteLink sessionKey={sessionKey} />
+    </PopoverContent>
+  );
+}
+
+/** "Open on phone", from a button of its own. */
+export function RemoteLinkPopover({
+  children,
+  ...content
+}: Placement & { sessionKey: string; children: ReactNode }) {
   return (
     <Popover>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent
-        side={side}
-        align={align}
-        sideOffset={8}
-        onPointerDown={(e) => e.stopPropagation()}
-        className={cn(
-          "bg-popover",
-          "w-60 overflow-hidden rounded-xl border-white/10 p-0 shadow-2xl",
-        )}
-      >
-        <RemoteLink sessionKey={sessionKey} />
-      </PopoverContent>
+      <RemoteLinkPopoverContent {...content} />
     </Popover>
   );
 }

@@ -9,6 +9,7 @@ import {
   WindowManager,
 } from "./window-manager";
 
+const widget = vi.hoisted(() => ({ broken: false }));
 vi.mock("./module-registry", async () => {
   const { lazy } = await vi.importActual<typeof import("react")>("react");
   return {
@@ -17,7 +18,10 @@ vi.mock("./module-registry", async () => {
         title: "Tasks",
         icon: () => null,
         component: lazy(async () => ({
-          default: () => <div>Widget content</div>,
+          default: () => {
+            if (widget.broken) throw new Error("bad data");
+            return <div>Widget content</div>;
+          },
         })),
         defaultSize: { w: 4, h: 4 },
         minSize: { w: 4, h: 4 },
@@ -54,6 +58,7 @@ function Harness() {
 
 afterEach(cleanup);
 beforeEach(() => {
+  widget.broken = false;
   window.localStorage.clear();
   const entry: Omit<WindowEntry, "id" | "workspaceId"> = {
     module: "tasks",
@@ -103,5 +108,29 @@ describe("CanvasWindow title bar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByText("Tasks")).toBeNull();
+  });
+});
+
+describe("CanvasWindow content", () => {
+  it("keeps a broken widget to its own window, and tries again", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    widget.broken = true;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <WindowManager>
+          <p>The rest of the canvas</p>
+          <Harness />
+        </WindowManager>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("Couldn't show this view")).toBeTruthy();
+    expect(screen.getByText("The rest of the canvas")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+
+    widget.broken = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.getByText("Widget content")).toBeTruthy();
+    quiet.mockRestore();
   });
 });

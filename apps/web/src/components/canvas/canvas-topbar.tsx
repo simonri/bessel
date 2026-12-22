@@ -1,10 +1,9 @@
-import { Menu, Network, ScrollText, Search, Settings, X } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { Menu, Search, Settings, X } from "lucide-react";
+import { memo, useState } from "react";
 import { AgentUsageDropdown } from "@/components/canvas/agent-usage-dropdown";
 import { AvatarMenu } from "@/components/canvas/avatar-menu";
 import { CryptoPairTicker } from "@/components/canvas/crypto-pair-ticker";
 import { NotificationBell } from "@/components/canvas/notification-bell";
-import { ProjectsDropdown } from "@/components/canvas/projects-dropdown";
 import { SpotifyWidget } from "@/components/canvas/spotify-widget";
 import { TimeSinceDropdown } from "@/components/canvas/time-since-dropdown";
 import { LogsDialog } from "@/components/logs-dialog";
@@ -35,21 +34,16 @@ export const CanvasTopBar = memo(function CanvasTopBar({
   nav,
   onSearch,
 }: {
-  /** On small screens, the sidebar's open state and toggle for the menu button. */
-  nav?: { open: boolean; toggle: () => void };
+  /** On small screens, where the sidebar is a menu: its state and the page it would show as current. */
+  nav?: { open: boolean; toggle: () => void; title: string };
   /** Opens the command palette, which Ctrl/⌘ K also opens. */
   onSearch: () => void;
 }) {
   const openSettings = useOpenSettings();
   const [logsOpen, setLogsOpen] = useState(false);
   const [portsOpen, setPortsOpen] = useState(false);
-  const [version, setVersion] = useState<string | null>(null);
   const { settings } = useSettings();
   const isMac = window.electron?.platform === "darwin";
-
-  useEffect(() => {
-    window.electron?.getVersion().then(setVersion);
-  }, []);
 
   const pairs = settings.cryptoPairs
     .split(",")
@@ -89,9 +83,9 @@ export const CanvasTopBar = memo(function CanvasTopBar({
           <span className="text-15 font-medium tracking-tight text-white/90 max-md:hidden">
             Bessel
           </span>
-          {version && (
-            <span className="rounded-full bg-white/[0.06] px-2 py-px text-10 font-medium tabular-nums text-white/45 max-lg:hidden">
-              v{version}
+          {nav && (
+            <span className="truncate text-13 font-medium text-white/85 md:hidden">
+              {nav.title}
             </span>
           )}
         </div>
@@ -128,38 +122,9 @@ export const CanvasTopBar = memo(function CanvasTopBar({
           </kbd>
         </button>
         <div className={TOPBAR_GROUP}>
-          {window.electron && <ProjectsDropdown />}
           <TimeSinceDropdown />
           <AgentUsageDropdown />
-        </div>
-        <div className={TOPBAR_GROUP}>
           <NotificationBell />
-        </div>
-        <div className={TOPBAR_GROUP}>
-          {window.electron && (
-            <TopbarTooltip label="Ports in use on this computer">
-              <button
-                type="button"
-                onClick={() => setPortsOpen(true)}
-                aria-label="Ports"
-                className={TOPBAR_ICON_BUTTON}
-              >
-                <Network />
-              </button>
-            </TopbarTooltip>
-          )}
-          {window.electron && (
-            <TopbarTooltip label="Bessel's logs">
-              <button
-                type="button"
-                onClick={() => setLogsOpen(true)}
-                aria-label="Logs"
-                className={TOPBAR_ICON_BUTTON}
-              >
-                <ScrollText />
-              </button>
-            </TopbarTooltip>
-          )}
           <TopbarTooltip label="Settings">
             <button
               type="button"
@@ -172,7 +137,10 @@ export const CanvasTopBar = memo(function CanvasTopBar({
           </TopbarTooltip>
         </div>
         <div className={TOPBAR_GROUP}>
-          <AvatarMenu />
+          <AvatarMenu
+            onShowPorts={window.electron && (() => setPortsOpen(true))}
+            onShowLogs={window.electron && (() => setLogsOpen(true))}
+          />
           {window.electron && !isMac && (
             <TopbarTooltip label="Close Bessel">
               <button
@@ -181,7 +149,7 @@ export const CanvasTopBar = memo(function CanvasTopBar({
                 aria-label="Close Bessel"
                 className={cn(
                   TOPBAR_ICON_BUTTON,
-                  "rounded-full text-white/30 hover:bg-danger/15 hover:text-danger",
+                  "text-white/30 hover:bg-danger/15 hover:text-danger",
                 )}
               >
                 <X />

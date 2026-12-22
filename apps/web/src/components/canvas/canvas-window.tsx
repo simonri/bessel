@@ -5,16 +5,20 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@bessel/ui/components/dropdown-menu";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
-  PopoverTrigger,
 } from "@bessel/ui/components/popover";
 import { Spinner } from "@bessel/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import {
+  AppWindow,
   CheckSquare,
   FolderOpen,
   Maximize2,
@@ -38,8 +42,9 @@ import {
   isLive,
   useClaudeSession,
 } from "@/components/claude-sessions/claude-sessions-store";
+import type { ClaudeSessionView } from "@/components/claude-sessions/claude-sessions-types";
 import { LastRequestDialog } from "@/components/claude-sessions/last-request-dialog";
-import { RemoteLinkPopover } from "@/components/claude-sessions/remote-link-popover";
+import { RemoteLinkPopoverContent } from "@/components/claude-sessions/remote-link-popover";
 import { SessionName } from "@/components/claude-sessions/session-name";
 import {
   STATUS_DOT_TITLE,
@@ -48,6 +53,8 @@ import {
 import { useEndClaudeSession } from "@/components/claude-sessions/use-end-session";
 import { CLAUDE_SESSION_KEY } from "@/components/claude-sessions/use-open-claude-session";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
+import { IconButton } from "@/components/ui-kit";
+import { WidgetErrorBoundary } from "@/components/widget-error-boundary";
 import { WINDOW_FRAME, WindowTitleBar } from "@/components/window-chrome";
 import { isNotFoundError } from "@/lib/api-error";
 import { client } from "@/lib/client";
@@ -97,153 +104,150 @@ function WindowSpinner() {
   );
 }
 
+type WindowPanel = "project" | "phone" | "prompt";
+
+// Everything a window can do beyond full screen and closing, with words rather
+// than a row of small icons.
 function WindowMenu({
   entry,
+  claudeSession,
   onRename,
 }: {
   entry: WindowEntry;
+  claudeSession: ClaudeSessionView | null;
   /** Set for windows whose name can be edited in the title bar. */
   onRename?: () => void;
 }) {
   const { workspaces } = useWorkspaceMeta();
   const { windowsByWorkspace } = useWindowState();
   const { moveWindowToWorkspace } = useWindowActions();
-  const claudeSession = useClaudeSession(
-    entry.module === "claudeCode"
-      ? entry.data?.[CLAUDE_SESSION_KEY] || undefined
-      : undefined,
-  );
   const { requestEnd, endDialog } = useEndClaudeSession();
-  // Closing the menu refocuses its trigger, which would blur the rename
-  // input straight away.
-  const renameRequested = useRef(false);
+  const [panel, setPanel] = useState<WindowPanel | null>(null);
+  // Closing the menu refocuses its trigger, which would blur the rename input
+  // or dismiss a panel straight away, so those wait until it has closed.
+  const afterClose = useRef<(() => void) | null>(null);
+  const later = (action: () => void) => () => {
+    afterClose.current = action;
+  };
+  const closePanel = () => setPanel(null);
+
   const others = workspaces.filter((ws) => ws.id !== entry.workspaceId);
-  const canEnd = claudeSession !== null && isLive(claudeSession.status);
-  if (others.length === 0 && !canEnd && !onRename) return null;
+  const live = claudeSession !== null && isLive(claudeSession.status);
+  const canSwitchProject = moduleSupportsProject(entry.module);
+  const canShowPrompt =
+    claudeSession !== null && !!window.electron?.claudeSessions.lastRequest;
+  if (others.length === 0 && !canSwitchProject && !claudeSession) return null;
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="iconSm"
-            shape="pill"
-            onPointerDown={(e) => e.stopPropagation()}
-            title="More"
-            className="text-white/40 hover:bg-white/10 hover:text-white/80"
+      <Popover
+        open={panel === "project" || panel === "phone"}
+        onOpenChange={(open) => !open && closePanel()}
+      >
+        <DropdownMenu>
+          <PopoverAnchor asChild>
+            <DropdownMenuTrigger asChild>
+              <IconButton size="xs" title="More" aria-label="More">
+                <MoreHorizontal />
+              </IconButton>
+            </DropdownMenuTrigger>
+          </PopoverAnchor>
+          <DropdownMenuContent
+            align="end"
+            className="min-w-48"
+            onCloseAutoFocus={(e) => {
+              const action = afterClose.current;
+              if (!action) return;
+              afterClose.current = null;
+              e.preventDefault();
+              action();
+            }}
           >
-            <MoreHorizontal className="size-3" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          className="min-w-40"
-          onCloseAutoFocus={(e) => {
-            if (!renameRequested.current) return;
-            renameRequested.current = false;
-            e.preventDefault();
-            onRename?.();
-          }}
-        >
-          {onRename && (
-            <>
-              <DropdownMenuItem
-                onClick={() => {
-                  renameRequested.current = true;
-                }}
-              >
-                <Pencil className="size-3.5" />
+            {onRename && (
+              <DropdownMenuItem onSelect={later(onRename)}>
+                <Pencil />
                 Rename session
               </DropdownMenuItem>
-              {others.length > 0 && <DropdownMenuSeparator />}
-            </>
-          )}
-          {others.map((ws) => (
-            <DropdownMenuItem
-              key={ws.id}
-              onClick={() => moveWindowToWorkspace(entry.id, ws.id)}
-            >
-              Move to {sessionLabel(ws, windowsByWorkspace.get(ws.id) ?? [])}
-            </DropdownMenuItem>
-          ))}
-          {canEnd && others.length > 0 && <DropdownMenuSeparator />}
-          {canEnd && (
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => requestEnd(claudeSession)}
-            >
-              <Power className="size-3.5" />
-              End session
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            )}
+            {live && (
+              <DropdownMenuItem onSelect={later(() => setPanel("phone"))}>
+                <Smartphone />
+                Open on phone
+              </DropdownMenuItem>
+            )}
+            {canShowPrompt && (
+              <DropdownMenuItem onSelect={later(() => setPanel("prompt"))}>
+                <ScrollText />
+                Show prompt sent
+              </DropdownMenuItem>
+            )}
+            {canSwitchProject && (
+              <DropdownMenuItem onSelect={later(() => setPanel("project"))}>
+                <FolderOpen />
+                Switch folder
+              </DropdownMenuItem>
+            )}
+            {others.length > 0 && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <AppWindow />
+                  Move to
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="max-h-80 max-w-64 overflow-y-auto">
+                  {others.map((ws) => (
+                    <DropdownMenuItem
+                      key={ws.id}
+                      onSelect={() => moveWindowToWorkspace(entry.id, ws.id)}
+                    >
+                      <span className="truncate">
+                        {sessionLabel(ws, windowsByWorkspace.get(ws.id) ?? [])}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
+            {live && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => requestEnd(claudeSession)}
+                >
+                  <Power />
+                  End session
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {panel === "phone" && claudeSession && (
+          <RemoteLinkPopoverContent
+            sessionKey={claudeSession.key}
+            side="bottom"
+            align="end"
+          />
+        )}
+        {panel === "project" && (
+          <PopoverContent
+            side="bottom"
+            align="end"
+            sideOffset={8}
+            className="w-64 overflow-hidden p-0"
+          >
+            <ProjectSwitcher entry={entry} onDone={closePanel} />
+          </PopoverContent>
+        )}
+      </Popover>
+      {claudeSession && canShowPrompt && (
+        <LastRequestDialog
+          sessionKey={claudeSession.key}
+          open={panel === "prompt"}
+          onClose={closePanel}
+        />
+      )}
       {endDialog}
     </>
-  );
-}
-
-// Background Claude sessions are reachable from the phone: the title bar
-// offers the link while one is live.
-function RemoteLinkButton({ entry }: { entry: WindowEntry }) {
-  const session = useClaudeSession(
-    entry.data?.[CLAUDE_SESSION_KEY] || undefined,
-  );
-  if (!session || !isLive(session.status)) return null;
-  return (
-    <RemoteLinkPopover sessionKey={session.key} side="bottom" align="end">
-      <Button
-        variant="ghost"
-        size="iconSm"
-        shape="pill"
-        onPointerDown={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
-        title="Open on phone"
-        className={cn(
-          "hover:bg-white/10 hover:text-white/80",
-          session.remoteUrl ? "text-white/40" : "text-white/25",
-        )}
-      >
-        <Smartphone className="size-3" />
-      </Button>
-    </RemoteLinkPopover>
-  );
-}
-
-// What Claude Code sends is mostly out of sight in the terminal: its own
-// instructions, the tools and files like CLAUDE.md.
-function LastRequestButton({ entry }: { entry: WindowEntry }) {
-  const [open, setOpen] = useState(false);
-  const session = useClaudeSession(
-    entry.data?.[CLAUDE_SESSION_KEY] || undefined,
-  );
-  if (!session || !window.electron?.claudeSessions.lastRequest) return null;
-  return (
-    // Presses in the dialog bubble here too, and the title bar would take them
-    // as dragging or closing the window.
-    <span
-      className="contents"
-      onPointerDown={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-    >
-      <Button
-        variant="ghost"
-        size="iconSm"
-        shape="pill"
-        onClick={() => setOpen(true)}
-        title="Show the prompt sent to Claude"
-        className="text-white/40 hover:bg-white/10 hover:text-white/80"
-      >
-        <ScrollText className="size-3" />
-      </Button>
-      <LastRequestDialog
-        sessionKey={session.key}
-        open={open}
-        onClose={() => setOpen(false)}
-      />
-    </span>
   );
 }
 
@@ -281,8 +285,6 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
       <div className="flex h-5 min-w-0 items-center rounded-full bg-white/5">
         <button
           type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
           onClick={() => setDialogOpen(true)}
           title={task.title}
           className={cn(
@@ -297,8 +299,6 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
           variant="ghost"
           size="iconSm"
           shape="pill"
-          onPointerDown={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
           onClick={() => updateWindowData(entry.id, { attachedTaskId: "" })}
           title="Unassign task"
           className="shrink-0 text-white/30 hover:bg-white/10 hover:text-white/80"
@@ -319,9 +319,14 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
 // the window — the actual respawn happens via the `key` on <Component>
 // below, which unmounts/remounts the widget (and its Claude session, if any)
 // once entry.data's project fields change.
-function ProjectSwitcher({ entry }: { entry: WindowEntry }) {
+function ProjectSwitcher({
+  entry,
+  onDone,
+}: {
+  entry: WindowEntry;
+  onDone: () => void;
+}) {
   const { updateWindowData } = useWindowActions();
-  const [open, setOpen] = useState(false);
   const projects = useProjectsWithPath();
 
   const switchProject = (project?: ProjectWithPath) => {
@@ -338,36 +343,15 @@ function ProjectSwitcher({ entry }: { entry: WindowEntry }) {
       patch[CLAUDE_SESSION_KEY] = "";
     }
     updateWindowData(entry.id, patch);
-    setOpen(false);
+    onDone();
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="iconSm"
-          shape="pill"
-          onPointerDown={(e) => e.stopPropagation()}
-          title="Switch project"
-          className="text-white/40 hover:bg-white/10 hover:text-white/80"
-        >
-          <FolderOpen className="size-3" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        align="start"
-        sideOffset={8}
-        className="w-64 overflow-hidden p-0"
-      >
-        <ProjectPickerMenu
-          projects={projects}
-          onSelect={switchProject}
-          noProjectLabel="No folder"
-        />
-      </PopoverContent>
-    </Popover>
+    <ProjectPickerMenu
+      projects={projects}
+      onSelect={switchProject}
+      noProjectLabel="No folder"
+    />
   );
 }
 
@@ -415,14 +399,13 @@ export const CanvasWindow = memo(function CanvasWindow({
       className={cn(
         WINDOW_FRAME,
         "transition-[border-color] duration-150",
-        (isFocused || isFullscreen) && "border-primary-500",
+        (isFocused || isFullscreen) && "border-primary-500/60",
       )}
     >
       {/* Title bar — react-grid-layout drag handle (selector: .canvas-window-titlebar) */}
       <WindowTitleBar
         icon={Icon}
-        title={config.title}
-        subtitle={
+        title={
           claudeSession ? (
             <SessionName
               session={claudeSession}
@@ -431,9 +414,10 @@ export const CanvasWindow = memo(function CanvasWindow({
               onRenamed={followRename}
             />
           ) : (
-            dynamicTitle || entry.data?.projectName
+            config.title
           )
         }
+        subtitle={dynamicTitle || entry.data?.projectName}
         leading={agentStatus && <AgentStatusIndicator status={agentStatus} />}
         className="canvas-window-titlebar cursor-grab active:cursor-grabbing"
         onMouseDownCapture={(event) => {
@@ -444,69 +428,64 @@ export const CanvasWindow = memo(function CanvasWindow({
           clearFullscreenWindow(entry.id);
         }}
       >
-        <AttachedTaskButton entry={entry} />
-        {moduleSupportsProject(entry.module) && (
-          <ProjectSwitcher entry={entry} />
-        )}
-        {entry.module === "claudeCode" && (
-          <>
-            <LastRequestButton entry={entry} />
-            <RemoteLinkButton entry={entry} />
-          </>
-        )}
-        <WindowMenu
-          entry={entry}
-          onRename={claudeSession ? () => setRenaming(true) : undefined}
-        />
-        <Button
-          variant="ghost"
-          size="iconSm"
-          shape="pill"
+        {/* Presses here, and in the menus and dialogs opened from here, bubble
+            to the title bar, which would take them as dragging the window. */}
+        <span
+          className="flex min-w-0 items-center gap-0.5"
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => toggleFullscreenWindow(entry.id)}
-          title={isFullscreen ? "Exit full screen" : "Full screen"}
-          className="text-white/40 hover:bg-white/10 hover:text-white/80"
+          onDoubleClick={(e) => e.stopPropagation()}
         >
-          {isFullscreen ? (
-            <Minimize2 className="size-3" />
-          ) : (
-            <Maximize2 className="size-3" />
+          {agentStatus === "waiting" && (
+            <span className="mr-1 shrink-0 text-11 font-medium text-info">
+              {STATUS_DOT_TITLE.waiting}
+            </span>
           )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="iconSm"
-          shape="pill"
-          onPointerDown={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => {
-            closeWindow(entry.id);
-            clearFullscreenWindow(entry.id);
-          }}
-          title="Close"
-          aria-label="Close"
-          className="text-white/40 hover:bg-white/10 hover:text-white/80"
-        >
-          <X className="size-3" />
-        </Button>
+          <AttachedTaskButton entry={entry} />
+          <WindowMenu
+            entry={entry}
+            claudeSession={claudeSession}
+            onRename={claudeSession ? () => setRenaming(true) : undefined}
+          />
+          <IconButton
+            size="xs"
+            onClick={() => toggleFullscreenWindow(entry.id)}
+            title={isFullscreen ? "Exit full screen" : "Full screen"}
+            aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+          >
+            {isFullscreen ? <Minimize2 /> : <Maximize2 />}
+          </IconButton>
+          <IconButton
+            size="xs"
+            onClick={() => {
+              closeWindow(entry.id);
+              clearFullscreenWindow(entry.id);
+            }}
+            title="Close"
+            aria-label="Close"
+          >
+            <X />
+          </IconButton>
+        </span>
       </WindowTitleBar>
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 ${config.noPadding ? "overflow-hidden" : "overflow-y-auto p-4"}`}
+        className={`min-h-0 flex-1 ${config.noPadding ? "overflow-hidden" : "overflow-y-auto p-4"}`}
       >
         <WindowTitleContext.Provider value={setDynamicTitle}>
           <WindowStatusContext.Provider value={setAgentStatus}>
             <WindowEntryContext.Provider value={entry}>
-              <Suspense fallback={<WindowSpinner />}>
-                {/* Keyed on project so switching directories fully respawns the
+              <WidgetErrorBoundary>
+                <Suspense fallback={<WindowSpinner />}>
+                  {/* Keyed on project so switching directories fully respawns the
                     widget (killing the old PTY/Claude session, starting a new
                     one) instead of leaving it pointed at the old cwd. */}
-                <Component
-                  key={`${entry.data?.projectSshHost ?? ""}:${entry.data?.projectPath ?? ""}`}
-                />
-              </Suspense>
+                  <Component
+                    key={`${entry.data?.projectSshHost ?? ""}:${entry.data?.projectPath ?? ""}`}
+                  />
+                </Suspense>
+              </WidgetErrorBoundary>
             </WindowEntryContext.Provider>
           </WindowStatusContext.Provider>
         </WindowTitleContext.Provider>

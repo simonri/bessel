@@ -31,8 +31,6 @@ import {
   TopbarPanelFooter,
   TopbarPanelHeader,
 } from "./topbar-panel";
-import { TOPBAR_ICON_BUTTON } from "./topbar-styles";
-import { TopbarTooltip } from "./topbar-tooltip";
 
 // Stable, so React calls it once when the rename field appears, not on every render.
 function focusOnMount(input: HTMLInputElement | null) {
@@ -177,7 +175,12 @@ function SshFolderPicker({
   );
 }
 
-export function ProjectsDropdown() {
+/** Renames, moves and removes code folders. */
+export function ProjectsDropdown({
+  triggerClassName,
+}: {
+  triggerClassName: string;
+}) {
   const queryClient = useQueryClient();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -302,17 +305,16 @@ export function ProjectsDropdown() {
         }}
       >
         <PopoverTrigger asChild>
-          <TopbarTooltip label="Code folders">
-            <button
-              type="button"
-              aria-label="Code folders"
-              className={TOPBAR_ICON_BUTTON}
-            >
-              <FolderOpen />
-            </button>
-          </TopbarTooltip>
+          <button
+            type="button"
+            title="Edit code folders"
+            aria-label="Edit code folders"
+            className={triggerClassName}
+          >
+            <FolderOpen className="size-3" />
+          </button>
         </PopoverTrigger>
-        <TopbarPanel>
+        <TopbarPanel side="right" align="start">
           <TopbarPanelHeader title="Code folders" />
 
           <TopbarPanelBody>

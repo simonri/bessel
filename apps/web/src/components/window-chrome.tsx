@@ -1,13 +1,8 @@
-import { glassSurface } from "@bessel/ui/lib/glass";
 import type { ComponentType, HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-// Shared by canvas widgets and full pages so a module looks the same whether
-// it's docked on the canvas or opened from the sidebar.
-export const WINDOW_FRAME = cn(
-  glassSurface({ weight: "medium" }),
-  "relative flex h-full flex-col overflow-hidden rounded-xl border border-white/15 shadow-2xl",
-);
+export const WINDOW_FRAME =
+  "relative flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-surface";
 
 export function WindowTitleBar({
   icon: Icon,
@@ -20,6 +15,7 @@ export function WindowTitleBar({
 }: Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
   icon: ComponentType<{ className?: string }>;
   title: ReactNode;
+  /** Where it is, such as the code folder. */
   subtitle?: ReactNode;
   /** Rendered before the icon, e.g. a status dot. */
   leading?: ReactNode;
@@ -29,21 +25,23 @@ export function WindowTitleBar({
   return (
     <div
       className={cn(
-        "flex h-8 shrink-0 items-center gap-2 border-b border-white/5 bg-chrome pr-1.5 pl-3",
+        "flex h-8 shrink-0 items-center gap-2 border-b border-white/[0.06] pr-1 pl-3",
         className,
       )}
       {...props}
     >
       {leading}
-      <Icon className="size-3.5 shrink-0 text-white/60" />
-      <span className="min-w-0 select-none truncate text-12 font-semibold text-white/90">
+      <Icon className="size-3.5 shrink-0 text-white/50" />
+      <span className="min-w-0 select-none truncate text-12 font-medium text-white/85">
         {title}
-        {subtitle && (
-          <span className="ml-1.5 font-normal text-white/50">/ {subtitle}</span>
-        )}
       </span>
+      {subtitle && (
+        <span className="min-w-0 shrink-[4] select-none truncate text-12 text-white/40">
+          {subtitle}
+        </span>
+      )}
       {children && (
-        <div className="ml-auto flex min-w-0 items-center gap-0.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5">
           {children}
         </div>
       )}

@@ -62,6 +62,24 @@ describe("CanvasTopBar", () => {
     expect(onSearch).toHaveBeenCalledOnce();
   });
 
+  it("names the page beside the menu button on small screens", () => {
+    const toggle = vi.fn();
+    render(
+      <SettingsProvider>
+        <TooltipProvider>
+          <CanvasTopBar
+            nav={{ open: false, toggle, title: "Saved places" }}
+            onSearch={() => {}}
+          />
+        </TooltipProvider>
+      </SettingsProvider>,
+    );
+
+    expect(screen.getByText("Saved places")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(toggle).toHaveBeenCalledOnce();
+  });
+
   it("shows no ticker for a new user", () => {
     renderBar();
 

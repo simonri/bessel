@@ -333,8 +333,13 @@ export const AppSidebar = memo(function AppSidebar({
         overlay && "h-full max-w-[85vw] shadow-2xl",
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto border-r border-white/10 bg-chrome px-2 py-3">
-        <nav aria-label="Pages">
+      {/* Pages and code scroll on their own, so running sessions stay in view
+          however many pages there are. */}
+      <div className="flex min-w-0 flex-1 flex-col border-r border-white/[0.06] bg-chrome">
+        <nav
+          aria-label="Pages"
+          className="scroll-hint min-h-24 overflow-y-auto px-2 py-3"
+        >
           <div className="flex flex-col gap-0.5">
             <DndContext
               sensors={sensors}
@@ -376,7 +381,7 @@ export const AppSidebar = memo(function AppSidebar({
 
         <nav
           aria-label="Code"
-          className="border-t border-white/10 pt-3 empty:hidden"
+          className="scroll-hint max-h-2/5 shrink-0 overflow-y-auto border-t border-white/[0.06] px-2 py-2 empty:hidden"
         >
           <ProjectSessions
             isOnCanvasPage={activePage === "canvas"}

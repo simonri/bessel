@@ -69,6 +69,7 @@ import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
 import type { ProjectWithPath } from "./project-picker-menu";
 import { ProjectQuickStart } from "./project-quick-start";
+import { ProjectsDropdown } from "./projects-dropdown";
 
 const ROW =
   "flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-12 font-medium transition-[background-color,color] duration-150";
@@ -144,18 +145,6 @@ function useAdoptLegacySessions(
       if (projectId) setWorkspaceProject(id, projectId);
     }
   }, [projects, windowsByWorkspace, setWorkspaceProject]);
-}
-
-function CountBadge({ count }: { count: number }) {
-  if (count < 1) return null;
-  return (
-    <span
-      title={`${count} ${count === 1 ? "widget" : "widgets"}`}
-      className="shrink-0 rounded bg-white/[0.08] px-1.5 py-px font-mono text-10 tabular-nums leading-4 text-white/45"
-    >
-      {count}
-    </span>
-  );
 }
 
 function RenameInput({
@@ -291,7 +280,6 @@ function SessionRow({
             >
               <StatusDot status={status} />
               <span className="min-w-0 flex-1 truncate">{label}</span>
-              <CountBadge count={windows.length} />
             </button>
           </SessionPreview>
         )}
@@ -475,10 +463,6 @@ function ProjectGroup({
 }) {
   const hasSessions = sessions.length + background.length > 0;
   const expanded = hasSessions && !collapsed;
-  const totalWindows = sessions.reduce(
-    (sum, ws) => sum + (windowsByWorkspace.get(ws.id)?.length ?? 0),
-    0,
-  );
   const containsActive = sessions.some((ws) => ws.id === activeWorkspaceId);
   const [quickStartOpen, setQuickStartOpen] = useState(false);
   const unconfigured = onSetFolder !== undefined;
@@ -530,7 +514,6 @@ function ProjectGroup({
           )}
         />
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        <CountBadge count={totalWindows} />
       </button>
       {start && (
         <button
@@ -600,7 +583,7 @@ function ProjectGroup({
 }
 
 // Header actions: saved canvas templates (applied from a project's quick
-// start) and adding a project.
+// start), editing the folders and adding one.
 function HeaderActions({
   newProjectOpen,
   onNewProjectOpenChange,
@@ -625,6 +608,7 @@ function HeaderActions({
       >
         <LayoutTemplate className="size-3" />
       </button>
+      <ProjectsDropdown triggerClassName={ICON_BUTTON} />
       <button
         type="button"
         onClick={() => onNewProjectOpenChange(true)}
