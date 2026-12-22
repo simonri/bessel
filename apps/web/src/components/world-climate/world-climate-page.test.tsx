@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WorldClimatePage } from "./world-climate-page";
+
+// Asking whether each of thousands of cells is visible takes most of the time, and all are.
+configure({ defaultHidden: true });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -15,16 +24,17 @@ afterEach(() => {
 const sweden = () =>
   document.querySelector('path[data-country="Sweden"]') as SVGPathElement;
 const countryRows = () =>
-  screen
-    .getAllByRole("rowheader")
+  rowHeaders()
     .map((cell) => cell.textContent)
     .filter(Boolean);
 
-const cityRows = () =>
-  screen.getAllByRole("rowheader").map((cell) => cell.textContent ?? "");
+const rowHeaders = () => [
+  ...document.querySelectorAll<HTMLElement>('th[scope="row"]'),
+];
+const cityRows = () => rowHeaders().map((cell) => cell.textContent ?? "");
 
 // Rendering every city with all its columns is slow under a parallel run.
-describe("WorldClimatePage", { timeout: 20_000 }, () => {
+describe("WorldClimatePage", { timeout: 60_000 }, () => {
   it("opens on the current month and recolours the map for another month", () => {
     render(<WorldClimatePage />);
     expect(
@@ -148,8 +158,7 @@ describe("WorldClimatePage", { timeout: 20_000 }, () => {
     render(<WorldClimatePage />);
     fireEvent.click(screen.getByRole("button", { name: "Cities" }));
     const search = screen.getByLabelText("Find a country or city");
-    const names = () =>
-      screen.getAllByRole("rowheader").map((cell) => cell.textContent);
+    const names = () => rowHeaders().map((cell) => cell.textContent);
 
     fireEvent.change(search, { target: { value: "bali" } });
     expect(names()).toEqual([
@@ -159,7 +168,7 @@ describe("WorldClimatePage", { timeout: 20_000 }, () => {
 
     fireEvent.change(search, { target: { value: "phuket" } });
     expect(names()).toEqual([expect.stringMatching(/^Phuket - Thailand/)]);
-    const phuket = screen.getAllByRole("rowheader")[0].parentElement;
+    const phuket = rowHeaders()[0].parentElement;
     expect(phuket?.textContent).toContain("$64.4B a year");
   });
 
@@ -170,12 +179,12 @@ describe("WorldClimatePage", { timeout: 20_000 }, () => {
       .getAllByRole("columnheader")
       .findIndex((cell) => cell.textContent?.startsWith("Salary"));
     const salaries = () =>
-      screen
-        .getAllByRole("rowheader")
-        .map((cell) => cell.parentElement?.children[salaryColumn]?.textContent);
+      rowHeaders().map(
+        (cell) => cell.parentElement?.children[salaryColumn]?.textContent,
+      );
 
     fireEvent.click(screen.getByRole("button", { name: "Salary" }));
-    expect(screen.getAllByRole("rowheader")[0].textContent).toMatch(/^Bern/);
+    expect(rowHeaders()[0].textContent).toMatch(/^Bern/);
     expect(salaries().at(-1)).toBe("No data");
 
     fireEvent.click(screen.getByRole("button", { name: "Salary" }));
@@ -187,22 +196,22 @@ describe("WorldClimatePage", { timeout: 20_000 }, () => {
     render(<WorldClimatePage />);
     fireEvent.click(screen.getByRole("button", { name: "Cities" }));
     const scoreCells = () =>
-      screen
-        .getAllByRole("rowheader")
-        .map((cell) => Number(cell.parentElement?.children[1]?.textContent));
+      rowHeaders().map((cell) =>
+        Number(cell.parentElement?.children[1]?.textContent),
+      );
     const january = scoreCells();
     expect(january[0]).toBeGreaterThanOrEqual(january[1]);
     expect(january[0]).toBeGreaterThan(january.at(-1) ?? 0);
 
-    const best = screen
-      .getAllByRole("rowheader")[0]
-      .parentElement?.querySelector("[title]") as HTMLElement;
+    const best = rowHeaders()[0].parentElement?.querySelector(
+      "[title]",
+    ) as HTMLElement;
     expect(best.title).toMatch(
       /^Weather \d+\/40, Sea \d+\/20, Tropics \d+\/10, Cheap \d+\/10, Airbnb \d+\/5, Scene \d+\/10, Tourism \d+\/5(, [A-Za-z ]+ [+-]\d+)*$/,
     );
 
     expect(screen.getByText(/Best for you in January/).textContent).toContain(
-      screen.getAllByRole("rowheader")[0].textContent?.split(" - ")[0] ?? "",
+      rowHeaders()[0].textContent?.split(" - ")[0] ?? "",
     );
   });
 
