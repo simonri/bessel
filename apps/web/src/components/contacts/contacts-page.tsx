@@ -49,6 +49,7 @@ import {
 } from "./contact-meta";
 import { photoForUpload } from "./contact-photo";
 import { Section } from "./contact-section";
+import { FollowUpList, useHasFollowUps } from "./follow-ups";
 import { useContacts } from "./use-contacts";
 
 /** One row of the list: an address book entry, someone in the user's life, or both in one. */
@@ -435,6 +436,7 @@ export function ContactsPage() {
     () => peopleRows(contacts, memory?.people ?? []),
     [contacts, memory],
   );
+  const hasFollowUps = useHasFollowUps();
   const today = useLocalDay();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>({ kind: "all" });
@@ -706,6 +708,11 @@ export function ContactsPage() {
               <p className="text-12 text-white/45">
                 Pick someone to see how to reach them and what you share.
               </p>
+            )}
+            {hasFollowUps && (
+              <div className="mt-6 w-full max-w-lg rounded-2xl bg-white/[0.03] p-4 text-left ring-1 ring-white/[0.06]">
+                <FollowUpList />
+              </div>
             )}
           </div>
         )}

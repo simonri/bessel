@@ -1,130 +1,194 @@
-import type { EventBrief, TaskSchema } from "@bessel/client";
+import type {
+  AccountOverview,
+  EventBrief,
+  TaskSchema,
+  UpcomingPayment,
+} from "@bessel/client";
 import { addDays, format, parseISO } from "date-fns";
-import type { TimedCalendarEvent } from "@/components/calendar/calendar-types";
+import type { CalendarEvent } from "@/components/calendar/calendar-types";
 import { groupTasksByWhen } from "@/components/tasks/today-groups";
 import { fromApiDate } from "@/lib/local-day";
-import { fmtDur } from "@/routes/_app/-activity-utils";
-
-export interface NextEvent {
-  event: TimedCalendarEvent;
-  /** Already started and not over yet. */
-  ongoing: boolean;
-}
-
-/** The event that's on now, or the next one to start; declined ones and
- *  those on calendars hidden in the calendar don't count. */
-export function nextEvent(
-  events: readonly TimedCalendarEvent[],
-  now: Date,
-  hiddenCalendarIds: ReadonlySet<string> = new Set(),
-): NextEvent | null {
-  const upcoming = events
-    .filter(
-      (e) =>
-        e.details.myResponse !== "declined" &&
-        !hiddenCalendarIds.has(e.calendarId) &&
-        e.end > now,
-    )
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
-  const event = upcoming[0];
-  return event ? { event, ongoing: event.start <= now } : null;
-}
-
-/** "in 5 min", "in 2 h 10 min", "in 3 days". */
-export function countdown(from: Date, to: Date): string {
-  const minutes = Math.max(
-    0,
-    Math.round((to.getTime() - from.getTime()) / 60_000),
-  );
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `in ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) {
-    const rest = minutes % 60;
-    return rest ? `in ${hours} h ${rest} min` : `in ${hours} h`;
-  }
-  const days = Math.round(hours / 24);
-  return `in ${days} ${days === 1 ? "day" : "days"}`;
-}
+import { parseDueDate } from "@/lib/task-format";
 
 export interface TodayTasks {
-  doing: TaskSchema[];
-  inReview: TaskSchema[];
-  /** Due today or earlier, earliest first; at most `limit`. */
-  due: TaskSchema[];
-  /** How many more are due today or earlier than `due` shows. */
-  moreDue: number;
+  /** The one to do: what's already started, else the most pressing one due. */
+  focus: TaskSchema | null;
+  /** Everything else started, in review or due, most pressing first. */
+  rest: TaskSchema[];
+  /** Whether "Something else" has anything to offer. */
+  hasOther: boolean;
 }
 
+/**
+ * One task to start with, and the rest. `skipped` are the ones put off today:
+ * they step back in the queue, and the first of them returns when all are.
+ */
 export function todayTasks(
   tasks: readonly TaskSchema[],
   now: Date,
-  limit = 3,
+  skipped: readonly string[] = [],
 ): TodayTasks {
   const groups = groupTasksByWhen([...tasks], now);
   const get = (key: string) => groups.find((g) => g.key === key)?.tasks ?? [];
-  const due = [...get("overdue"), ...get("today")];
+  const due = [...get("overdue"), ...get("today")].sort(
+    (a, b) => (b.priority ?? 0) - (a.priority ?? 0),
+  );
+  const queue = [...get("doing"), ...due];
+  const focus =
+    queue.find((task) => !skipped.includes(task.id)) ?? queue[0] ?? null;
   return {
-    doing: get("doing"),
-    inReview: get("review"),
-    due: due.slice(0, limit),
-    moreDue: Math.max(0, due.length - limit),
+    focus,
+    rest: [...queue, ...get("review")].filter((task) => task !== focus),
+    hasOther: queue.length > 1,
   };
 }
 
-const clock = (iso: string) => {
-  const m = /T(\d{2}):(\d{2})/.exec(iso);
-  return m ? `${m[1]}:${m[2]}` : null;
-};
-
-/** "You slept 7h 40m, from 01:10 to 09:15." */
-export function sleepSentence(
-  night: {
-    asleep_secs: number;
-    sleep_onset?: string | null;
-    wake_time?: string | null;
-  } | null,
-): string {
-  if (!night || night.asleep_secs <= 0) return "No sleep recorded last night.";
-  const from = night.sleep_onset ? clock(night.sleep_onset) : null;
-  const to = night.wake_time ? clock(night.wake_time) : null;
-  const span = from && to ? `, from ${from} to ${to}` : "";
-  return `You slept ${fmtDur(night.asleep_secs)}${span}.`;
+export interface AgendaItem {
+  id: string;
+  /** "yyyy-MM-dd" */
+  day: string;
+  /** "HH:mm", for what has a time. */
+  time: string | null;
+  title: string;
+  /** Set for a calendar event, to say who's coming. */
+  calendarEventId?: string;
+  bill?: {
+    amount: number;
+    currency: string;
+    /** The account it's drawn from, when that can't cover it. */
+    short: string | null;
+  };
 }
 
-/** "4h 12m at the computer so far, most of it in Chromium." */
-export function screenSentence(
-  summary: {
-    total_active_secs: number;
-    apps: { app_class: string }[];
-  } | null,
-): string {
-  if (!summary || summary.total_active_secs <= 0)
-    return "No screen time yet today.";
-  const top = summary.apps[0]?.app_class;
-  return `${fmtDur(summary.total_active_secs)} at the computer so far${top ? `, most of it in ${top}` : ""}.`;
+const AGENDA_DAYS = 7;
+const dayKey = (date: Date) => format(date, "yyyy-MM-dd");
+
+/** Names such as "ReliableSite", "Bredband2" or an invoice number: enough to tell that two titles are one thing. */
+function namesIn(title: string): string[] {
+  return (title.match(/[\p{L}\d]{5,}/gu) ?? []).filter((word) =>
+    /\d|\p{Ll}\p{Lu}/u.test(word),
+  );
 }
 
-const SOON_DAYS = 14;
-const EVENTS_SHOWN = 3;
+/**
+ * Bills due within the week, each with the account that can't cover it. Bills
+ * from one account add up, in the order they're drawn.
+ */
+function weekBills(
+  upcoming: readonly UpcomingPayment[],
+  accounts: readonly AccountOverview[],
+  inWeek: (day: string) => boolean,
+): AgendaItem[] {
+  const left = new Map(accounts.map((a) => [a.id, a.current_balance]));
+  return upcoming
+    .filter((p) => p.direction === "debit" && !p.late)
+    .map((p) => ({ p, day: dayKey(fromApiDate(p.date)) }))
+    .filter(({ day }) => inWeek(day))
+    .sort((a, b) => a.day.localeCompare(b.day))
+    .map(({ p, day }) => {
+      const account = accounts.find((a) => a.id === p.bank_account_id);
+      const before = account && left.get(account.id);
+      // A card runs on credit, and an unknown balance says nothing.
+      const known =
+        account &&
+        account.subtype !== "credit_card" &&
+        account.currency === p.currency &&
+        typeof before === "number";
+      if (known) left.set(account.id, before - p.amount);
+      return {
+        id: `bill-${p.key}-${day}`,
+        day,
+        time: null,
+        title: p.name,
+        bill: {
+          amount: p.amount,
+          currency: p.currency,
+          short: known && before < p.amount ? account.name : null,
+        },
+      };
+    });
+}
 
-/** The user's next events within two weeks, soonest first, and the latest ones that mattered; private ones never. */
-export function lifeSoonAndLately(
-  events: readonly EventBrief[],
-  today: string,
-): { soon: EventBrief[]; lately: EventBrief[] } {
-  const horizon = format(addDays(parseISO(today), SOON_DAYS), "yyyy-MM-dd");
-  const shown = events
-    .filter((e) => e.sensitivity === "normal" && e.importance >= 3)
-    .map((event) => ({
-      event,
-      day: format(fromApiDate(event.happened_on), "yyyy-MM-dd"),
+/**
+ * The week ahead in one list: the calendar, dates from Life, bills and tasks
+ * due later. Nothing sensitive from Life; a date that's already a task isn't
+ * listed twice, nor are holidays and week numbers from calendars one can't
+ * write to.
+ */
+export function weekAgenda({
+  now,
+  events,
+  calendars,
+  life,
+  bills,
+  accounts,
+  tasks,
+}: {
+  now: Date;
+  events: readonly CalendarEvent[];
+  /** The ones to show. */
+  calendars: ReadonlySet<string>;
+  life: readonly EventBrief[];
+  bills: readonly UpcomingPayment[];
+  accounts: readonly AccountOverview[];
+  tasks: readonly TaskSchema[];
+}): AgendaItem[] {
+  const today = dayKey(now);
+  const last = dayKey(addDays(parseISO(today), AGENDA_DAYS));
+  const inWeek = (day: string) => day >= today && day <= last;
+
+  const fromCalendar = events
+    .filter(
+      (e) =>
+        calendars.has(e.calendarId) &&
+        e.details.myResponse !== "declined" &&
+        (e.allDay || e.end > now),
+    )
+    .map((e) => ({
+      id: `event-${e.id}`,
+      day: e.allDay ? e.startDate : dayKey(e.start),
+      time: e.allDay ? null : format(e.start, "HH:mm"),
+      title: e.title || "(No title)",
+      calendarEventId: e.id,
     }))
-    .sort((a, b) => a.day.localeCompare(b.day));
-  const take = (list: typeof shown) =>
-    list.slice(0, EVENTS_SHOWN).map(({ event }) => event);
-  return {
-    soon: take(shown.filter(({ day }) => day >= today && day <= horizon)),
-    lately: take(shown.filter(({ day }) => day < today).reverse()),
-  };
+    // What began before today and is still on belongs to today.
+    .map((item) => (item.day < today ? { ...item, day: today } : item));
+
+  const taskNames = new Set(tasks.flatMap((task) => namesIn(task.title)));
+  const fromLife = life
+    .filter(
+      (e) =>
+        e.sensitivity === "normal" &&
+        e.precision === "day" &&
+        !namesIn(e.title).some((name) => taskNames.has(name)),
+    )
+    .map((e) => ({
+      id: `life-${e.id}`,
+      day: dayKey(fromApiDate(e.happened_on)),
+      time: null,
+      title: e.title,
+    }));
+
+  const dueLater = tasks
+    .filter((task) => task.due_date && task.status === "todo")
+    .map((task) => ({
+      id: `task-${task.id}`,
+      day: dayKey(parseDueDate(task.due_date as Date)),
+      time: null,
+      title: task.title,
+    }))
+    .filter(({ day }) => day > today);
+
+  return [
+    ...fromCalendar,
+    ...fromLife,
+    ...dueLater,
+    ...weekBills(bills, accounts, inWeek),
+  ]
+    .filter(({ day }) => inWeek(day))
+    .sort(
+      (a, b) =>
+        a.day.localeCompare(b.day) ||
+        (a.time ?? "").localeCompare(b.time ?? ""),
+    );
 }

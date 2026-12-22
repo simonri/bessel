@@ -4,7 +4,6 @@ import type {
   RecurringKind,
   RecurringSeriesSchema,
   RecurringTotal,
-  UpcomingPayment,
 } from "@bessel/client";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { fromApiDate } from "@/lib/local-day";
@@ -85,17 +84,6 @@ export function recentPriceChange(
   ];
   const age = differenceInCalendarDays(series.last_date, latest.date);
   return age <= window ? latest : null;
-}
-
-/** Money out due within `days` of today, late payments included, soonest first. */
-export function billsDueSoon(
-  upcoming: readonly UpcomingPayment[],
-  today: string,
-  days: number,
-): UpcomingPayment[] {
-  return upcoming.filter(
-    (p) => p.direction === "debit" && daysUntil(p.date, today) < days,
-  );
 }
 
 /** The totals for your own money first, then the company's; each currency on its own. */

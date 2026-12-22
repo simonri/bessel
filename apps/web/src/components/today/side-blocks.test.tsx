@@ -7,12 +7,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { addDays, format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiDate } from "@/lib/local-day";
 
 const api = vi.hoisted(() => ({
-  accounts: [{ id: "a" }] as unknown[],
+  accounts: [] as unknown[],
   upcoming: [] as unknown[],
   events: [] as unknown[],
   nights: [] as unknown[],
@@ -46,13 +44,20 @@ vi.mock("@bessel/client", async (importOriginal) => {
     getAccountsOverviewOptions: query("overview", () => ({
       accounts: api.accounts,
       totals: [
-        { owner: "personal", currency: "SEK", net: 100_000 },
+        { owner: "personal", currency: "SEK", cash: 40_000, net: 100_000 },
         { owner: "company", currency: "SEK", net: 50_000 },
         { owner: "personal", currency: "EUR", net: 700 },
       ],
     })),
     getTransactionSummaryOptions: query("summary", () => ({
-      currencies: [{ currency: "SEK", income: 30_000, spending: 12_000 }],
+      currencies: [
+        {
+          currency: "SEK",
+          income: 30_000,
+          spending: 12_000,
+          average_spending: 20_000,
+        },
+      ],
     })),
     listRecurringPaymentsOptions: query("recurring", () => ({
       series: [],
@@ -74,13 +79,9 @@ vi.mock("@bessel/client", async (importOriginal) => {
   };
 });
 
-const { DayBlock, LifeBlock, MoneyBlock, SessionsBlock } = await import(
-  "./side-blocks"
-);
+const { MoneyBlock, SessionsBlock } = await import("./side-blocks");
 
 const NOW = new Date();
-const day = (offset: number) =>
-  apiDate(format(addDays(NOW, offset), "yyyy-MM-dd"));
 
 function mount(node: React.ReactNode) {
   return render(
@@ -91,7 +92,7 @@ function mount(node: React.ReactNode) {
 }
 
 beforeEach(() => {
-  api.accounts = [{ id: "a" }];
+  api.accounts = [{ id: "a", name: "Fine", source: { issue: null } }];
   api.upcoming = [];
   api.events = [];
   api.nights = [];
@@ -105,41 +106,27 @@ const text = (name: string) =>
   screen.getByRole("region", { name }).textContent?.replace(/\s/g, " ") ?? "";
 
 describe("MoneyBlock", () => {
-  const bill = (name: string, offset: number, extra = {}) => ({
-    key: name,
-    typical_amount: 45_000,
-    name,
-    kind: "bill",
-    date: day(offset),
-    amount: 45_000,
-    currency: "SEK",
-    direction: "debit",
-    is_business: false,
-    bank_account_id: "acc",
-    late: false,
-    ...extra,
-  });
-
-  it("adds up what is in one currency, with the month beside it", async () => {
+  it("tells what there is to pay with, the month against usual, and the total", async () => {
     mount(<MoneyBlock now={NOW} />);
-    await waitFor(() => expect(text("Money")).toContain("120 kr"));
+    await waitFor(() => expect(text("Money")).toContain("of usual 200 kr"));
+    expect(text("Money")).toContain("Your cash400 kr");
+    expect(text("Money")).toContain("120 kr");
     expect(text("Money")).toContain("Net worth1 500 kr");
-    expect(text("Money")).toContain("300 kr");
-    expect(text("Money")).not.toContain("Bills");
+    expect(screen.queryByRole("list", { name: "Not up to date" })).toBeNull();
   });
 
-  it("lists bills due this week and what's late, not income or later ones", async () => {
-    api.upcoming = [
-      bill("Power", -3, { late: true }),
-      bill("Insurance", 2),
-      bill("Salary", 3, { direction: "credit" }),
-      bill("Rent", 12),
+  it("names accounts that stopped updating, and what to do", async () => {
+    api.accounts = [
+      { id: "a", name: "Fine", source: { issue: null } },
+      {
+        id: "b",
+        name: "Old card",
+        source: { issue: {}, problem: "Import again." },
+      },
     ];
     mount(<MoneyBlock now={NOW} />);
-    await waitFor(() => expect(text("Money")).toContain("Insurance"));
-    expect(text("Money")).toContain("Power");
-    expect(text("Money")).not.toContain("Salary");
-    expect(text("Money")).not.toContain("Rent");
+    const list = await screen.findByRole("list", { name: "Not up to date" });
+    expect(list.textContent).toBe("Old cardImport again.");
   });
 
   it("isn't there without accounts", async () => {
@@ -147,49 +134,6 @@ describe("MoneyBlock", () => {
     const { container } = mount(<MoneyBlock now={NOW} />);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(container.innerHTML).toBe("");
-  });
-});
-
-describe("LifeBlock", () => {
-  const event = (title: string, offset: number, extra = {}) => ({
-    id: title,
-    title,
-    happened_on: day(offset),
-    ended_on: null,
-    precision: "day",
-    approximate: false,
-    importance: 3,
-    sensitivity: "normal",
-    ...extra,
-  });
-
-  it("tells what's soon, soonest first, and what was lately", async () => {
-    api.events = [
-      event("Far away", 40),
-      event("Trip", 9),
-      event("Dentist", 2),
-      event("Launch", -1),
-      event("Small thing", -1, { importance: 2 }),
-      event("Moved", -30),
-    ];
-    mount(<LifeBlock />);
-    await screen.findByText("Trip");
-    expect(text("Coming up")).toMatch(/Dentist.*Trip/);
-    expect(text("Coming up")).not.toContain("Far away");
-    expect(text("Lately")).toMatch(/Launch.*Moved/);
-    expect(screen.queryByText("Small thing")).toBeNull();
-  });
-
-  it("never shows anything sensitive", async () => {
-    api.events = [
-      event("Launch", -1),
-      ...["private", "relationships", "health", "money"].map((sensitivity) =>
-        event(`A ${sensitivity} thing`, -1, { sensitivity }),
-      ),
-    ];
-    mount(<LifeBlock />);
-    await screen.findByText("Launch");
-    expect(screen.queryByText(/^A .* thing$/)).toBeNull();
   });
 });
 
@@ -216,14 +160,5 @@ describe("SessionsBlock", () => {
     expect(api.open).toHaveBeenCalledWith(
       expect.objectContaining({ key: "Asking" }),
     );
-  });
-});
-
-describe("DayBlock", () => {
-  it("says only what was recorded", async () => {
-    api.sources = ["desk"];
-    mount(<DayBlock now={NOW} />);
-    await screen.findByText(/1h 00m at the computer/);
-    expect(screen.queryByText(/sle[ep]/i)).toBeNull();
   });
 });

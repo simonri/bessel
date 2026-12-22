@@ -1,8 +1,7 @@
-import type { RecurringSeriesSchema, UpcomingPayment } from "@bessel/client";
+import type { RecurringSeriesSchema } from "@bessel/client";
 import { describe, expect, it } from "vitest";
 import { apiDate } from "@/lib/local-day";
 import {
-  billsDueSoon,
   dueLabel,
   dueText,
   orderedTotals,
@@ -41,27 +40,6 @@ function series(
     next_date: apiDate("2026-11-10"),
     next_amount: 10_000,
     price_changes: [],
-    ...fields,
-  };
-}
-
-function payment(
-  name: string,
-  day: string,
-  fields: Partial<UpcomingPayment> = {},
-): UpcomingPayment {
-  return {
-    key: name,
-    typical_amount: 100,
-    name,
-    kind: "bill",
-    date: apiDate(day),
-    amount: 100,
-    currency: "SEK",
-    direction: "debit",
-    is_business: false,
-    bank_account_id: "a",
-    late: false,
     ...fields,
   };
 }
@@ -129,23 +107,6 @@ describe("recentPriceChange", () => {
   it("forgets a change long ago", () => {
     const s = series("Music", { price_changes: [change("2025-12-10")] });
     expect(recentPriceChange(s)).toBeNull();
-  });
-});
-
-describe("billsDueSoon", () => {
-  it("keeps money out due within the days, and late payments", () => {
-    const due = billsDueSoon(
-      [
-        payment("Late one", "2026-10-28", { late: true }),
-        payment("Power", "2026-11-09"),
-        payment("Salary", "2026-11-05", { direction: "credit" }),
-        payment("Rent", "2026-11-10"),
-      ],
-      TODAY,
-      7,
-    );
-
-    expect(due.map((p) => p.name)).toEqual(["Late one", "Power"]);
   });
 });
 

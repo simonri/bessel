@@ -1,126 +1,203 @@
-import type { TaskSchema } from "@bessel/client";
+import type {
+  AccountOverview,
+  EventBrief,
+  TaskSchema,
+  UpcomingPayment,
+} from "@bessel/client";
 import { describe, expect, it } from "vitest";
-import type { TimedCalendarEvent } from "@/components/calendar/calendar-types";
-import {
-  countdown,
-  nextEvent,
-  screenSentence,
-  sleepSentence,
-  todayTasks,
-} from "./today-summary";
+import type { CalendarEvent } from "@/components/calendar/calendar-types";
+import { apiDate } from "@/lib/local-day";
+import { todayTasks, weekAgenda } from "./today-summary";
 
 const NOW = new Date(2026, 9, 8, 14, 0);
-const at = (h: number, m = 0) => new Date(2026, 9, 8, h, m);
+const at = (day: number, h: number) => new Date(2026, 9, day, h);
 
-function event(
-  id: string,
-  start: Date,
-  end: Date,
-  myResponse: TimedCalendarEvent["details"]["myResponse"] = null,
-  calendarId = "c",
-): TimedCalendarEvent {
-  return {
-    id,
-    calendarId,
-    title: id,
-    allDay: false,
-    start,
-    end,
-    details: { myResponse } as TimedCalendarEvent["details"],
-  };
-}
-
-describe("nextEvent", () => {
-  it("skips events on hidden calendars", () => {
-    const next = nextEvent(
-      [
-        event("hidden", at(14, 30), at(15), null, "colleague"),
-        event("mine", at(16), at(17)),
-      ],
-      NOW,
-      new Set(["colleague"]),
-    );
-    expect(next?.event.id).toBe("mine");
-  });
-
-  it("prefers what's on now, skipping finished and declined events", () => {
-    const next = nextEvent(
-      [
-        event("later", at(16), at(17)),
-        event("over", at(9), at(10)),
-        event("declined", at(14, 30), at(15), "declined"),
-        event("now", at(13, 30), at(14, 30)),
-      ],
-      NOW,
-    );
-    expect(next?.event.id).toBe("now");
-    expect(next?.ongoing).toBe(true);
-  });
-
-  it("is null when nothing is left", () => {
-    expect(nextEvent([event("over", at(9), at(10))], NOW)).toBeNull();
-  });
-});
-
-describe("countdown", () => {
-  it.each([
-    [at(14, 0), "now"],
-    [at(14, 5), "in 5 min"],
-    [at(16, 10), "in 2 h 10 min"],
-    [at(17, 0), "in 3 h"],
-    [new Date(2026, 9, 11, 14), "in 3 days"],
-  ])("counts down to %s as %s", (to, label) => {
-    expect(countdown(NOW, to)).toBe(label);
-  });
-});
+const task = (title: string, extra: Partial<TaskSchema> = {}) =>
+  ({ id: title, title, status: "todo", ...extra }) as TaskSchema;
+const titles = (list: readonly { title: string }[]) => list.map((x) => x.title);
 
 describe("todayTasks", () => {
-  const task = (title: string, extra: Partial<TaskSchema>) =>
-    ({ id: title, title, status: "todo", ...extra }) as TaskSchema;
+  const tasks = [
+    task("today", { due_date: at(8, 0) }),
+    task("late", { due_date: at(6, 0) }),
+    task("late and urgent", { due_date: at(7, 0), priority: 4 }),
+    task("review", { status: "in_review" }),
+    task("next week", { due_date: at(14, 0) }),
+    task("someday"),
+  ];
 
-  it("lists what's in play, then up to three due, oldest first", () => {
-    const result = todayTasks(
-      [
-        task("doing", { status: "in_progress" }),
-        task("review", { status: "in_review" }),
-        task("today 1", { due_date: at(9) }),
-        task("today 2", { due_date: at(9) }),
-        task("late", { due_date: new Date(2026, 9, 6) }),
-        task("today 3", { due_date: at(9) }),
-        task("next week", { due_date: new Date(2026, 9, 14) }),
-      ],
-      NOW,
-    );
-    expect(result.doing.map((t) => t.title)).toEqual(["doing"]);
-    expect(result.inReview.map((t) => t.title)).toEqual(["review"]);
-    expect(result.due.map((t) => t.title)).toEqual([
-      "late",
-      "today 1",
-      "today 2",
-    ]);
-    expect(result.moreDue).toBe(1);
+  it("starts with the most pressing one due, and lists the rest after it", () => {
+    const { focus, rest, hasOther } = todayTasks(tasks, NOW);
+    expect(focus?.title).toBe("late and urgent");
+    expect(titles(rest)).toEqual(["late", "today", "review"]);
+    expect(hasOther).toBe(true);
+  });
+
+  it("keeps to what's already started", () => {
+    const started = task("started", { status: "in_progress" });
+    expect(todayTasks([...tasks, started], NOW).focus?.title).toBe("started");
+  });
+
+  it("moves on from one that's put off, and comes back when all are", () => {
+    const skip = (...ids: string[]) => todayTasks(tasks, NOW, ids).focus?.title;
+    expect(skip("late and urgent")).toBe("late");
+    expect(skip("late and urgent", "late", "today")).toBe("late and urgent");
+  });
+
+  it("has nothing to start with when nothing is due", () => {
+    const { focus, hasOther } = todayTasks([task("someday")], NOW);
+    expect(focus).toBeNull();
+    expect(hasOther).toBe(false);
   });
 });
 
-describe("sentences", () => {
-  it("describes last night", () => {
-    expect(
-      sleepSentence({
-        asleep_secs: 7 * 3600 + 40 * 60,
-        sleep_onset: "2026-10-08T01:10:00+02:00",
-        wake_time: "2026-10-08T09:15:00+02:00",
-      }),
-    ).toBe("You slept 7h 40m, from 01:10 to 09:15.");
-    expect(sleepSentence(null)).toBe("No sleep recorded last night.");
+describe("weekAgenda", () => {
+  const details = { myResponse: null } as CalendarEvent["details"];
+  const timed = (title: string, day: number, h: number, extra = {}) =>
+    ({
+      id: title,
+      calendarId: "mine",
+      title,
+      allDay: false,
+      start: at(day, h),
+      end: at(day, h + 1),
+      details,
+      ...extra,
+    }) as CalendarEvent;
+  const life = (title: string, day: string, extra = {}) =>
+    ({
+      id: title,
+      title,
+      happened_on: apiDate(day),
+      precision: "day",
+      sensitivity: "normal",
+      ...extra,
+    }) as EventBrief;
+  const bill = (name: string, day: string, amount: number, extra = {}) =>
+    ({
+      key: name,
+      name,
+      date: apiDate(day),
+      amount,
+      currency: "SEK",
+      direction: "debit",
+      bank_account_id: "card",
+      late: false,
+      ...extra,
+    }) as UpcomingPayment;
+  const account = (current_balance: number | null, extra = {}) =>
+    ({
+      id: "card",
+      name: "Everyday",
+      currency: "SEK",
+      subtype: "checking",
+      current_balance,
+      ...extra,
+    }) as AccountOverview;
+
+  const agenda = (parts: Partial<Parameters<typeof weekAgenda>[0]>) =>
+    weekAgenda({
+      now: NOW,
+      events: [],
+      calendars: new Set(["mine"]),
+      life: [],
+      bills: [],
+      accounts: [],
+      tasks: [],
+      ...parts,
+    });
+
+  it("puts dates from every page in one list, by day and time", () => {
+    const items = agenda({
+      events: [timed("Dentist", 9, 15), timed("Gym", 9, 8)],
+      life: [life("Last day to cancel", "2026-10-09")],
+      bills: [bill("Rent", "2026-10-12", 100)],
+      tasks: [task("Tax", { due_date: at(10, 0) })],
+    });
+    expect(items.map((i) => [i.day.slice(8), i.time, i.title])).toEqual([
+      ["09", null, "Last day to cancel"],
+      ["09", "08:00", "Gym"],
+      ["09", "15:00", "Dentist"],
+      ["10", null, "Tax"],
+      ["12", null, "Rent"],
+    ]);
   });
 
-  it("describes screen time so far", () => {
-    expect(
-      screenSentence({
-        total_active_secs: 4 * 3600 + 12 * 60,
-        apps: [{ app_class: "chromium" }],
-      }),
-    ).toBe("4h 12m at the computer so far, most of it in chromium.");
-    expect(screenSentence(null)).toBe("No screen time yet today.");
+  it("leaves out what's over, declined, too far off or on a calendar that isn't shown", () => {
+    const items = agenda({
+      events: [
+        timed("Over", 8, 9),
+        timed("Declined", 9, 9, {
+          details: { ...details, myResponse: "declined" },
+        }),
+        timed("Colleague's", 9, 9, { calendarId: "colleague" }),
+        timed("Far off", 20, 9),
+        timed("On now", 8, 13, { end: at(8, 15) }),
+      ],
+      life: [life("Yesterday", "2026-10-07"), life("Later", "2026-10-30")],
+    });
+    expect(titles(items)).toEqual(["On now"]);
+  });
+
+  it("never shows anything sensitive from Life", () => {
+    const items = agenda({
+      life: ["private", "relationships", "health", "money"].map((sensitivity) =>
+        life(sensitivity, "2026-10-09", { sensitivity }),
+      ),
+    });
+    expect(items).toEqual([]);
+  });
+
+  it("doesn't list a date twice when it's already a task", () => {
+    const items = agenda({
+      life: [
+        life("HostPlace invoice is due", "2026-10-10"),
+        life("Pay day", "2026-10-10"),
+      ],
+      tasks: [task("Pay HostPlace invoice"), task("Pay someone")],
+    });
+    expect(titles(items)).toEqual(["Pay day"]);
+  });
+
+  it("warns when the account can't cover a bill, counting those before it", () => {
+    const short = (accounts: AccountOverview[]) =>
+      agenda({
+        bills: [
+          bill("Second", "2026-10-10", 60),
+          bill("First", "2026-10-09", 60),
+        ],
+        accounts,
+      }).map((i) => [i.title, i.bill?.short]);
+    expect(short([account(100)])).toEqual([
+      ["First", null],
+      ["Second", "Everyday"],
+    ]);
+    expect(short([account(120)])).toEqual([
+      ["First", null],
+      ["Second", null],
+    ]);
+  });
+
+  it("doesn't warn about a credit card or an account with no known balance", () => {
+    for (const accounts of [
+      [account(null)],
+      [account(0, { subtype: "credit_card" })],
+      [account(0, { currency: "EUR" })],
+      [],
+    ])
+      expect(
+        agenda({ bills: [bill("Rent", "2026-10-09", 60)], accounts })[0].bill
+          ?.short,
+      ).toBeNull();
+  });
+
+  it("leaves out income and payments that never came", () => {
+    const items = agenda({
+      bills: [
+        bill("Salary", "2026-10-09", 60, { direction: "credit" }),
+        bill("Old", "2026-10-09", 60, { late: true }),
+      ],
+    });
+    expect(items).toEqual([]);
   });
 });

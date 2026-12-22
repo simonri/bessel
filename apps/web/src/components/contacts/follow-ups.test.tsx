@@ -7,11 +7,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { addDays, format } from "date-fns";
+import { format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
-  reminders: { dates: [] as unknown[] },
   followUps: [] as unknown[],
   brief: { event: {}, people: [] as unknown[] },
   log: vi.fn(),
@@ -20,10 +19,6 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@bessel/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bessel/client")>()),
-  getContactRemindersOptions: () => ({
-    queryKey: ["reminders"],
-    queryFn: async () => api.reminders,
-  }),
   listContactFollowUpsOptions: () => ({
     queryKey: ["follow-ups"],
     queryFn: async () => api.followUps,
@@ -36,8 +31,8 @@ vi.mock("@bessel/client", async (importOriginal) => ({
   dismissContactAtEventMutation: () => ({ mutationFn: api.dismiss }),
 }));
 
-const { PeopleBlock } = await import("./today-page");
-const { MeetingBrief } = await import("@/components/contacts/meeting-brief");
+const { FollowUpList } = await import("./follow-ups");
+const { MeetingBrief } = await import("./meeting-brief");
 
 const today = format(new Date(), "yyyy-MM-dd");
 const utcDay = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -48,7 +43,7 @@ const ref = (id: string, display_name: string) => ({
 });
 const event = { id: "ev1", title: "Planning", on: utcDay(today) };
 
-function mount(node = <PeopleBlock />, queryClient = new QueryClient()) {
+function mount(node = <FollowUpList />, queryClient = new QueryClient()) {
   return render(
     <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>,
   );
@@ -57,38 +52,12 @@ function mount(node = <PeopleBlock />, queryClient = new QueryClient()) {
 beforeEach(() => {
   api.log.mockReset();
   api.dismiss.mockReset();
-  api.reminders = { dates: [] };
   api.followUps = [];
   api.brief = { event, people: [] };
 });
 afterEach(cleanup);
 
-describe("PeopleBlock", () => {
-  it("shows birthdays and other dates coming up", async () => {
-    api.reminders = {
-      dates: [
-        {
-          contact: ref("c1", "Anna Berg"),
-          label: "Birthday",
-          on: utcDay(today),
-          years: 37,
-        },
-        {
-          contact: ref("c2", "Bo Ek"),
-          label: "Anniversary",
-          on: addDays(utcDay(today), 1),
-          years: null,
-        },
-      ],
-    };
-    mount();
-
-    expect(await screen.findByText(/Birthday, turns 37/)).toBeTruthy();
-    expect(screen.getByText("Today")).toBeTruthy();
-    expect(screen.getByText(/- Anniversary$/)).toBeTruthy();
-    expect(screen.getByText("Tomorrow")).toBeTruthy();
-  });
-
+describe("FollowUpList", () => {
   it("takes a note about someone who was at an event, or skips it", async () => {
     api.followUps = [
       { kind: "note", contact: ref("c1", "Anna Berg"), event },
@@ -141,10 +110,9 @@ describe("PeopleBlock", () => {
 
   it("stays out of the way when there's nothing to show", async () => {
     const queryClient = new QueryClient();
-    const { container } = mount(<PeopleBlock />, queryClient);
+    const { container } = mount(<FollowUpList />, queryClient);
 
     await waitFor(() => {
-      expect(queryClient.getQueryState(["reminders"])?.status).toBe("success");
       expect(queryClient.getQueryState(["follow-ups"])?.status).toBe("success");
     });
     expect(container.innerHTML).toBe("");

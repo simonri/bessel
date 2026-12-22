@@ -41,6 +41,20 @@ vi.mock("@bessel/client", async (importOriginal) => ({
       pagination: { total_count: 0, max_page: 0 },
     }),
   }),
+  ...Object.fromEntries(
+    [
+      ["listMemoryEventsOptions", { events: [], total: 0 }],
+      [
+        "listRecurringPaymentsOptions",
+        { series: [], upcoming: [], totals: [] },
+      ],
+      ["getAccountsOverviewOptions", { accounts: [], totals: [] }],
+      ["getContactRemindersOptions", { dates: [] }],
+    ].map(([name, data]) => [
+      name,
+      () => ({ queryKey: [name], queryFn: async () => data }),
+    ]),
+  ),
   listCalendarEventsOptions: () => ({
     queryKey: ["events"],
     queryFn: async () => ({ events: [] }),
@@ -57,7 +71,8 @@ vi.mock("@/components/create-task-dialog", () => ({
 }));
 
 const { GetStartedCard, GET_STARTED_KEY } = await import("./get-started");
-const { NextUp, TasksBlock } = await import("./today-page");
+const { TasksPart } = await import("./today-page");
+const { AgendaBlock } = await import("./agenda-block");
 
 function mount(node = <GetStartedCard className="" />) {
   return render(
@@ -212,8 +227,8 @@ describe("empty Today cards", () => {
     mount(
       <>
         <GetStartedCard className="" />
-        <NextUp now={new Date()} />
-        <TasksBlock now={new Date()} />
+        <AgendaBlock now={new Date()} tasks={[]} />
+        <TasksPart now={new Date()} tasks={[]} />
       </>,
     );
     await screen.findByRole("region", { name: "Get started" });
@@ -233,7 +248,7 @@ describe("empty Today cards", () => {
   });
 
   it("offers to connect a calendar only when none is connected", async () => {
-    const first = mount(<NextUp now={new Date()} />);
+    const first = mount(<AgendaBlock now={new Date()} tasks={[]} />);
     fireEvent.click(
       await screen.findByRole("button", { name: "Connect a calendar" }),
     );
@@ -241,10 +256,10 @@ describe("empty Today cards", () => {
     first.unmount();
 
     api.accounts = [account("apple")];
-    mount(<NextUp now={new Date()} />);
+    mount(<AgendaBlock now={new Date()} tasks={[]} />);
     await settle();
     expect(
-      screen.getByText("Nothing on your calendar for the next two days."),
+      screen.getByText("Nothing with a date in the next seven days."),
     ).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: "Connect a calendar" }),
@@ -256,7 +271,7 @@ describe("empty Today cards", () => {
     api.hold = new Promise((r) => {
       release = r;
     });
-    mount(<NextUp now={new Date()} />);
+    mount(<AgendaBlock now={new Date()} tasks={[]} />);
     await settle();
     expect(
       screen.queryByRole("button", { name: "Connect a calendar" }),
@@ -266,7 +281,7 @@ describe("empty Today cards", () => {
   });
 
   it("offers to add a task when there are none open", async () => {
-    mount(<TasksBlock now={new Date()} />);
+    mount(<TasksPart now={new Date()} tasks={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: "Add a task" }));
     expect(screen.getByRole("dialog", { name: "New task" })).toBeTruthy();
   });
