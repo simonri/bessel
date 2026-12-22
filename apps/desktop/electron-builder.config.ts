@@ -45,7 +45,7 @@ const config: Configuration = {
   publish: {
     provider: "github",
     owner: "simonri",
-    repo: "bessel",
+    repo: "bessel-releases",
     releaseType: "release",
   },
   // biome-ignore lint/suspicious/noTemplateCurlyInString: electron-builder fills in these placeholders itself

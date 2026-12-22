@@ -34,7 +34,7 @@ const PLATFORM_LABEL: Record<Platform, string> = {
   linux: "Linux",
 };
 
-const GITHUB_URL = "https://github.com/simonri/bessel";
+const GITHUB_URL = "https://github.com/simonri/bessel-releases";
 const DOWNLOAD_URL = `${GITHUB_URL}/releases/latest`;
 const APP_URL = "https://app.getbessel.com";
 

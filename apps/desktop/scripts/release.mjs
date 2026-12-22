@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { publish } from "./publish.mjs";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const pkgPath = resolve(dir, "../package.json");
@@ -24,4 +25,5 @@ run(`git commit -m "release: v${next}"`);
 run(`git tag v${next}`);
 run("git push --follow-tags origin HEAD");
 run(`git push origin v${next}`);
-console.log(`\nReleased v${next}.`);
+// If this is interrupted: node scripts/publish.mjs v<version>
+await publish(`v${next}`);

@@ -2,7 +2,9 @@ name: Release Desktop
 
 # A v* tag builds the Linux AppImage, then a second job releases it: the
 # release is created as a draft with its files, then published, so the updater
-# never sees a half-finished one. Run it by hand for a dry run that publishes
+# never sees a half-finished one. apps/desktop/scripts/publish.mjs then copies
+# it to the public simonri/bessel-releases, where installed apps look for
+# updates. Run it by hand for a dry run that publishes
 # nothing. The Mac and Windows builds are paused; they were matrix entries here
 # up to 2d06f1c.
 on:
@@ -12,8 +14,7 @@ on:
 
 # Building runs third-party code (install scripts, vite plugins,
 # electron-builder): it gets a read-only token, and none left in .git/config.
-# Only the release job, which runs no project code, can publish what every
-# installed copy will update to.
+# Only the release job, which runs no project code, can publish.
 permissions:
   contents: read
 
