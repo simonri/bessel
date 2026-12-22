@@ -26,6 +26,7 @@ import { FocusCard } from "./focus-card";
 import { AddTaskButton, GetStartedCard, useGetStarted } from "./get-started";
 import { MemoryBlock } from "./memory-block";
 import { MoodBlock, useMood } from "./mood-block";
+import { PreparedBlock } from "./prepared-block";
 import { QuestionsBlock } from "./questions-block";
 import { MoneyBlock, SessionsBlock } from "./side-blocks";
 import { todayTasks } from "./today-summary";
@@ -256,6 +257,7 @@ export function TodayPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <TasksPart now={now} tasks={tasks} />
+          <PreparedBlock />
           <AgendaBlock now={now} tasks={tasks ?? []} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">

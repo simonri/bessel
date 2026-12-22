@@ -1,0 +1,199 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({
+  ready: [] as { id: string }[],
+  redone: 0,
+  approved: [] as string[],
+  decided: [] as unknown[],
+  fails: false,
+  showSensitive: false,
+  refreshTasks: vi.fn(),
+  success: vi.fn(),
+  error: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-settings", () => ({
+  useSettings: () => ({ settings: { showSensitive: api.showSensitive } }),
+}));
+vi.mock("@/hooks/use-task-cache", () => ({
+  useTaskCacheHelpers: () => ({ invalidateAll: api.refreshTasks }),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: api.success, error: api.error },
+}));
+vi.mock("@bessel/client", async (importOriginal) => {
+  const drop = (id: string) => {
+    if (api.fails) throw new Error("no");
+    api.ready = api.ready.filter((work) => work.id !== id);
+  };
+  type Call = { path: { work_id: string }; body?: unknown };
+  return {
+    ...(await importOriginal<typeof import("@bessel/client")>()),
+    listPreparedWorkQueryKey: () => ["prepared"],
+    listPreparedWorkOptions: () => ({
+      queryKey: ["prepared"],
+      queryFn: async () => ({ ready: api.ready, being_redone: api.redone }),
+    }),
+    approvePreparedWorkMutation: () => ({
+      mutationFn: async ({ path }: Call) => {
+        drop(path.work_id);
+        api.approved.push(path.work_id);
+        return { task_id: "t", task_title: "Switch plan", created: true };
+      },
+    }),
+    decideOnPreparedWorkMutation: () => ({
+      mutationFn: async ({ path, body }: Call) => {
+        drop(path.work_id);
+        api.decided.push([path.work_id, body]);
+      },
+    }),
+  };
+});
+
+const { PreparedBlock } = await import("./prepared-block");
+
+const work = (id: string, extra = {}) => ({
+  id,
+  title: `Plan ${id}`,
+  why: `Because ${id}`,
+  next_step: "Switch plan",
+  result: "Take the **small** one ![x](https://example.com/x.png)",
+  unsure: null,
+  private: false,
+  task_id: null,
+  created_at: new Date(),
+  ...extra,
+});
+const click = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+
+function mount(...ready: { id: string }[]) {
+  api.ready = ready;
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PreparedBlock />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  Object.assign(api, {
+    redone: 0,
+    approved: [],
+    decided: [],
+    fails: false,
+    showSensitive: false,
+  });
+  vi.clearAllMocks();
+});
+afterEach(cleanup);
+
+describe("PreparedBlock", () => {
+  it("shows the whole result and moves it to the tasks", async () => {
+    mount(work("a", { unsure: "The price" }), work("b"));
+    await screen.findByText("Because a");
+    click(/Plan a/);
+    expect(screen.getByText("small").tagName).toBe("STRONG");
+    expect(screen.getByText("The price")).toBeTruthy();
+    expect(screen.getByText(/Becomes the task "Switch plan"/)).toBeTruthy();
+    expect(document.querySelector("img")).toBeNull();
+
+    click("Add to tasks");
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Plan a")).toBeNull());
+    expect(screen.getByText("Plan b")).toBeTruthy();
+    expect(api.approved).toEqual(["a"]);
+    expect(api.refreshTasks).toHaveBeenCalled();
+    expect(api.success).toHaveBeenCalledWith('"Switch plan" is in your tasks');
+  });
+
+  it("says when it goes into a task that is there already", async () => {
+    mount(work("a", { task_id: "t" }));
+    await screen.findByText("Plan a");
+    click(/Plan a/);
+    expect(
+      screen.getByRole("button", { name: "Add to the task" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Becomes the task/)).toBeNull();
+  });
+
+  it("sends it back only with what should be different", async () => {
+    mount(work("a"));
+    await screen.findByText("Plan a");
+    click(/Plan a/);
+    click("Change something");
+    const send = screen.getByRole("button", { name: "Send back" });
+    expect(send).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("What should be different"), {
+      target: { value: " Cheaper " },
+    });
+    click("Send back");
+    await waitFor(() =>
+      expect(api.decided).toEqual([
+        ["a", { status: "changes", note: "Cheaper" }],
+      ]),
+    );
+  });
+
+  it("drops it, and takes that back", async () => {
+    mount(work("a"));
+    await screen.findByText("Plan a");
+    click(/Plan a/);
+    click("Not needed");
+    await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+    expect(api.decided).toEqual([["a", { status: "discarded", note: null }]]);
+
+    api.success.mock.calls[0]?.[1].action.onClick();
+
+    await waitFor(() =>
+      expect(api.decided[1]).toEqual(["a", { status: "ready", note: null }]),
+    );
+  });
+
+  it("stays open and says so when it couldn't be saved", async () => {
+    mount(work("a"));
+    await screen.findByText("Plan a");
+    click(/Plan a/);
+    api.fails = true;
+    click("Add to tasks");
+    await waitFor(() => expect(api.error).toHaveBeenCalled());
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("keeps something private off the page until it's opened", async () => {
+    const hidden = mount(work("a", { private: true }));
+    await screen.findByText("Something private");
+    expect(screen.queryByText("Plan a")).toBeNull();
+    expect(screen.queryByText("Because a")).toBeNull();
+    click("Something private");
+    expect(screen.getByText("Plan a")).toBeTruthy();
+    hidden.unmount();
+
+    api.showSensitive = true;
+    mount(work("a", { private: true }));
+    expect(await screen.findByText("Plan a")).toBeTruthy();
+  });
+
+  it("says what is being redone, and is gone when nothing is", async () => {
+    api.redone = 1;
+    const block = mount();
+    expect(
+      await screen.findByText("1 sent back, waiting for a new version"),
+    ).toBeTruthy();
+    block.unmount();
+    api.redone = 0;
+    mount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+});
