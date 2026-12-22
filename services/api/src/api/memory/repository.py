@@ -7,6 +7,7 @@ from sqlalchemy import ColumnElement, Select, and_, delete, func, insert, litera
 from sqlalchemy.orm.attributes import set_committed_value
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin, RepositoryUserMixin
+from api.common.utils import utc_now
 from api.models.memory_event import MemoryEvent, MemoryEventKind
 from api.models.memory_fact import MemoryFact, MemoryStatus
 from api.models.memory_person import MemoryPerson, memory_event_people, memory_fact_people
@@ -152,6 +153,7 @@ class MemoryPersonRepository(RepositoryBase[MemoryPerson], RepositoryIDMixin[Mem
 
   async def move_links(self, person: MemoryPerson, into: MemoryPerson) -> None:
     """Everything about `person` becomes about `into`."""
+    await self.session.execute(update(MemoryEvent).where(MemoryEvent.about_id == person.id).values(about_id=into.id))
     for table, column in ((memory_fact_people, "fact_id"), (memory_event_people, "event_id")):
       already = select(table.c[column]).where(table.c.person_id == into.id)
       moved = select(table.c[column], literal_column(f"'{into.id}'::uuid")).where(table.c.person_id == person.id, table.c[column].not_in(already))
@@ -163,8 +165,10 @@ class MemoryPersonRepository(RepositoryBase[MemoryPerson], RepositoryIDMixin[Mem
       await self.session.execute(delete(table).where(table.c.person_id == person.id))
     # What is already loaded still lists them.
     for loaded in self.session.identity_map.values():
-      if isinstance(loaded, MemoryFact | MemoryEvent):
+      if isinstance(loaded, MemoryFact):
         self.session.expire(loaded, ["people"])
+      elif isinstance(loaded, MemoryEvent):
+        self.session.expire(loaded, ["people", "about", "about_id"])
 
 
 class MemoryEventRepository(RepositoryBase[MemoryEvent], RepositoryIDMixin[MemoryEvent, UUID], RepositoryUserMixin[MemoryEvent]):
@@ -178,6 +182,9 @@ class MemoryEventRepository(RepositoryBase[MemoryEvent], RepositoryIDMixin[Memor
     if end is not None:
       statement = statement.where(MemoryEvent.happened_on <= end)
     return await self.get_all(statement.order_by(MemoryEvent.happened_on.desc(), MemoryEvent.importance.desc(), MemoryEvent.id))
+
+  async def forget_life_of(self, person: MemoryPerson) -> None:
+    await self.session.execute(update(MemoryEvent).where(MemoryEvent.about_id == person.id, MemoryEvent.deleted_at.is_(None)).values(deleted_at=utc_now()))
 
   async def diary_entry(self, user_id: UUID, day: date) -> MemoryEvent | None:
     return await self.get_one_or_none(

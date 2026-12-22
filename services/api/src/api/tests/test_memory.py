@@ -1,9 +1,11 @@
 from datetime import date
 
 import pytest
+from api.models.memory_event import MemoryEvent
 from api.models.memory_fact import MemoryFact, MemoryKind, MemoryStatus
 from api.models.user import User
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -94,3 +96,17 @@ class TestForgetMemoryFact:
       await session.refresh(fact)
       assert fact.deleted_at is not None, fact.statement
       assert fact.embedding is None
+
+
+class TestForgetPerson:
+  @pytest.mark.asyncio
+  async def test_their_own_life_goes_with_them(self, client: AsyncClient, session: AsyncSession) -> None:
+    # Hidden from every page by then, it would otherwise still turn up in an assistant's search.
+    for event in ({"title": "Born", "about": "Anna"}, {"title": "Dinner", "people": ["Anna"]}):
+      assert (await client.post("/v1/memory/events", json={"happened_on": "1992-05-03", **event})).status_code == 200
+    [person] = (await client.get("/v1/memory/people")).json()["people"]
+
+    assert (await client.delete(f"/v1/memory/people/{person['id']}")).status_code == 204
+
+    left = (await session.execute(select(MemoryEvent.title).where(MemoryEvent.deleted_at.is_(None)))).scalars().all()
+    assert left == ["Dinner"]

@@ -938,6 +938,15 @@ enum API {
         @Lossy var merchants: [SummaryMerchant]
     }
 
+    enum DatePrecision: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case day
+        case month
+        case year
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [DatePrecision] = [.day, .month, .year]
+    }
+
     struct DeviceSchema: Codable, Hashable {
         var createdAt: Date
         var modifiedAt: Date?
@@ -982,6 +991,10 @@ enum API {
     struct EventBrief: Codable, Hashable {
         var id: UUID
         var kind: MemoryEventKind
+        var about: String?
+        var category: MemoryEventCategory
+        var precision: DatePrecision
+        var approximate: Bool
         var happenedOn: Date
         var endedOn: Date?
         var title: String
@@ -1629,6 +1642,22 @@ enum API {
         var upcoming: ContactDateReminder?
     }
 
+    enum MemoryEventCategory: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case birth
+        case move
+        case work
+        case education
+        case relationship
+        case family
+        case health
+        case travel
+        case milestone
+        case other
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [MemoryEventCategory] = [.birth, .move, .work, .education, .relationship, .family, .health, .travel, .milestone, .other]
+    }
+
     enum MemoryEventKind: String, Codable, Hashable, CaseIterable, LenientEnum {
         case event
         case day
@@ -1801,6 +1830,10 @@ enum API {
     }
 
     struct NewEvent: Codable, Hashable {
+        var about: String?
+        var category: MemoryEventCategory = .other
+        var precision: DatePrecision = .day
+        var approximate: Bool = false
         var happenedOn: Date
         var endedOn: Date?
         var title: String
@@ -1900,11 +1933,22 @@ enum API {
         var tags: [String]
     }
 
+    struct PersonDetail: Codable, Hashable {
+        var id: UUID
+        var name: String
+        var aliases: [String]
+        var relation: String?
+        var birthday: String?
+        var livesIn: String?
+        @Lossy var socials: [SocialOutput]
+    }
+
     struct PersonDossier: Codable, Hashable {
         var known: Bool
-        var person: PersonBrief?
+        var person: PersonDetail?
         @Lossy var others: [PersonBrief]
         @Lossy var facts: [PersonFact]
+        @Lossy var life: [EventBrief]
         @Lossy var timeline: [EventBrief]
         var contact: PersonCard?
         var otherContacts: [String]
@@ -1935,6 +1979,9 @@ enum API {
         var name: String??
         var aliases: [String]??
         var relation: String??
+        var birthday: String??
+        var livesIn: String??
+        var socials: [SocialInput]??
         var contactId: UUID??
     }
 
@@ -2368,6 +2415,20 @@ enum API {
     struct SleepSummaryResponse: Codable, Hashable {
         var totalAsleepSecs: Int
         @Lossy var stages: [SleepStageSummary]
+    }
+
+    struct SocialInput: Codable, Hashable {
+        var platform: String
+        var handle: String?
+        var url: String?
+        var note: String?
+    }
+
+    struct SocialOutput: Codable, Hashable {
+        var platform: String
+        var handle: String?
+        var url: String?
+        var note: String?
     }
 
     struct SummaryCategory: Codable, Hashable {
@@ -6502,6 +6563,10 @@ extension API.EventBrief {
     private enum DecodingKeys: String, CodingKey {
         case id
         case kind
+        case about
+        case category
+        case precision
+        case approximate
         case happenedOn
         case endedOn
         case title
@@ -6515,6 +6580,10 @@ extension API.EventBrief {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
         self.id = try container.decode(UUID.self, forKey: .id)
         self.kind = try container.decode(API.MemoryEventKind.self, forKey: .kind)
+        self.about = try container.decodeIfPresent(String.self, forKey: .about)
+        self.category = try container.decode(API.MemoryEventCategory.self, forKey: .category)
+        self.precision = try container.decode(API.DatePrecision.self, forKey: .precision)
+        self.approximate = try container.decode(Bool.self, forKey: .approximate)
         self.happenedOn = try container.decode(Date.self, forKey: .happenedOn)
         self.endedOn = try container.decodeIfPresent(Date.self, forKey: .endedOn)
         self.title = try container.decode(String.self, forKey: .title)
@@ -6527,6 +6596,10 @@ extension API.EventBrief {
     private enum EncodingKeys: String, CodingKey {
         case id
         case kind
+        case about
+        case category
+        case precision
+        case approximate
         case happenedOn = "happened_on"
         case endedOn = "ended_on"
         case title
@@ -6540,6 +6613,10 @@ extension API.EventBrief {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.id, forKey: .id)
         try container.encode(self.kind, forKey: .kind)
+        try container.encodeIfPresent(self.about, forKey: .about)
+        try container.encode(self.category, forKey: .category)
+        try container.encode(self.precision, forKey: .precision)
+        try container.encode(self.approximate, forKey: .approximate)
         try container.encode(API.Day(self.happenedOn), forKey: .happenedOn)
         try container.encodeIfPresent(self.endedOn.map(API.Day.init), forKey: .endedOn)
         try container.encode(self.title, forKey: .title)
@@ -9623,6 +9700,10 @@ extension API.NetWorthSeries {
 
 extension API.NewEvent {
     private enum DecodingKeys: String, CodingKey {
+        case about
+        case category
+        case precision
+        case approximate
         case happenedOn
         case endedOn
         case title
@@ -9637,6 +9718,10 @@ extension API.NewEvent {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.about = try container.decodeIfPresent(String.self, forKey: .about)
+        self.category = try container.decodeIfPresent(API.MemoryEventCategory.self, forKey: .category) ?? .other
+        self.precision = try container.decodeIfPresent(API.DatePrecision.self, forKey: .precision) ?? .day
+        self.approximate = try container.decodeIfPresent(Bool.self, forKey: .approximate) ?? false
         self.happenedOn = try container.decode(Date.self, forKey: .happenedOn)
         self.endedOn = try container.decodeIfPresent(Date.self, forKey: .endedOn)
         self.title = try container.decode(String.self, forKey: .title)
@@ -9650,6 +9735,10 @@ extension API.NewEvent {
     }
 
     private enum EncodingKeys: String, CodingKey {
+        case about
+        case category
+        case precision
+        case approximate
         case happenedOn = "happened_on"
         case endedOn = "ended_on"
         case title
@@ -9664,6 +9753,10 @@ extension API.NewEvent {
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.about, forKey: .about)
+        try container.encode(self.category, forKey: .category)
+        try container.encode(self.precision, forKey: .precision)
+        try container.encode(self.approximate, forKey: .approximate)
         try container.encode(API.Day(self.happenedOn), forKey: .happenedOn)
         try container.encodeIfPresent(self.endedOn.map(API.Day.init), forKey: .endedOn)
         try container.encode(self.title, forKey: .title)
@@ -10065,12 +10158,57 @@ extension API.PersonCard {
     }
 }
 
+extension API.PersonDetail {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case name
+        case aliases
+        case relation
+        case birthday
+        case livesIn
+        case socials
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.aliases = try container.decode([String].self, forKey: .aliases)
+        self.relation = try container.decodeIfPresent(String.self, forKey: .relation)
+        self.birthday = try container.decodeIfPresent(String.self, forKey: .birthday)
+        self.livesIn = try container.decodeIfPresent(String.self, forKey: .livesIn)
+        self._socials = try container.decode(Lossy<API.SocialOutput>.self, forKey: .socials)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case name
+        case aliases
+        case relation
+        case birthday
+        case livesIn = "lives_in"
+        case socials
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.name, forKey: .name)
+        try container.encode(self.aliases, forKey: .aliases)
+        try container.encodeIfPresent(self.relation, forKey: .relation)
+        try container.encodeIfPresent(self.birthday, forKey: .birthday)
+        try container.encodeIfPresent(self.livesIn, forKey: .livesIn)
+        try container.encode(self.socials, forKey: .socials)
+    }
+}
+
 extension API.PersonDossier {
     private enum DecodingKeys: String, CodingKey {
         case known
         case person
         case others
         case facts
+        case life
         case timeline
         case contact
         case otherContacts
@@ -10080,9 +10218,10 @@ extension API.PersonDossier {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
         self.known = try container.decode(Bool.self, forKey: .known)
-        self.person = try container.decodeIfPresent(API.PersonBrief.self, forKey: .person)
+        self.person = try container.decodeIfPresent(API.PersonDetail.self, forKey: .person)
         self._others = try container.decode(Lossy<API.PersonBrief>.self, forKey: .others)
         self._facts = try container.decode(Lossy<API.PersonFact>.self, forKey: .facts)
+        self._life = try container.decode(Lossy<API.EventBrief>.self, forKey: .life)
         self._timeline = try container.decode(Lossy<API.EventBrief>.self, forKey: .timeline)
         self.contact = try container.decodeIfPresent(API.PersonCard.self, forKey: .contact)
         self.otherContacts = try container.decode([String].self, forKey: .otherContacts)
@@ -10094,6 +10233,7 @@ extension API.PersonDossier {
         case person
         case others
         case facts
+        case life
         case timeline
         case contact
         case otherContacts = "other_contacts"
@@ -10106,6 +10246,7 @@ extension API.PersonDossier {
         try container.encodeIfPresent(self.person, forKey: .person)
         try container.encode(self.others, forKey: .others)
         try container.encode(self.facts, forKey: .facts)
+        try container.encode(self.life, forKey: .life)
         try container.encode(self.timeline, forKey: .timeline)
         try container.encodeIfPresent(self.contact, forKey: .contact)
         try container.encode(self.otherContacts, forKey: .otherContacts)
@@ -10206,6 +10347,9 @@ extension API.PersonUpdate {
         case name
         case aliases
         case relation
+        case birthday
+        case livesIn = "lives_in"
+        case socials
         case contactId = "contact_id"
     }
 
@@ -10214,6 +10358,9 @@ extension API.PersonUpdate {
         if let value = self.name { try container.encode(value, forKey: .name) }
         if let value = self.aliases { try container.encode(value, forKey: .aliases) }
         if let value = self.relation { try container.encode(value, forKey: .relation) }
+        if let value = self.birthday { try container.encode(value, forKey: .birthday) }
+        if let value = self.livesIn { try container.encode(value, forKey: .livesIn) }
+        if let value = self.socials { try container.encode(value, forKey: .socials) }
         if let value = self.contactId { try container.encode(value, forKey: .contactId) }
     }
 }
@@ -11647,6 +11794,70 @@ extension API.SleepSummaryResponse {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.totalAsleepSecs, forKey: .totalAsleepSecs)
         try container.encode(self.stages, forKey: .stages)
+    }
+}
+
+extension API.SocialInput {
+    private enum DecodingKeys: String, CodingKey {
+        case platform
+        case handle
+        case url
+        case note
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.platform = try container.decode(String.self, forKey: .platform)
+        self.handle = try container.decodeIfPresent(String.self, forKey: .handle)
+        self.url = try container.decodeIfPresent(String.self, forKey: .url)
+        self.note = try container.decodeIfPresent(String.self, forKey: .note)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case platform
+        case handle
+        case url
+        case note
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.platform, forKey: .platform)
+        try container.encodeIfPresent(self.handle, forKey: .handle)
+        try container.encodeIfPresent(self.url, forKey: .url)
+        try container.encodeIfPresent(self.note, forKey: .note)
+    }
+}
+
+extension API.SocialOutput {
+    private enum DecodingKeys: String, CodingKey {
+        case platform
+        case handle
+        case url
+        case note
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.platform = try container.decode(String.self, forKey: .platform)
+        self.handle = try container.decodeIfPresent(String.self, forKey: .handle)
+        self.url = try container.decodeIfPresent(String.self, forKey: .url)
+        self.note = try container.decodeIfPresent(String.self, forKey: .note)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case platform
+        case handle
+        case url
+        case note
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.platform, forKey: .platform)
+        try container.encodeIfPresent(self.handle, forKey: .handle)
+        try container.encodeIfPresent(self.url, forKey: .url)
+        try container.encodeIfPresent(self.note, forKey: .note)
     }
 }
 

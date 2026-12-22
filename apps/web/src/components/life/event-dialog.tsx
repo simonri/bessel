@@ -1,8 +1,11 @@
 import {
+  type DatePrecision,
   type EventBrief,
+  type MemoryEventCategory,
   type MemorySensitivity,
   saveMemoryEventMutation,
 } from "@bessel/client";
+import { Checkbox } from "@bessel/ui/components/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -24,6 +27,7 @@ import {
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { apiDate, fromApiDate, useLocalDay } from "@/lib/local-day";
+import { CATEGORIES, PRECISIONS } from "./life-events";
 
 const FIELD = "flex flex-col gap-1 text-12 text-white/50";
 const SENSITIVITIES: { value: MemorySensitivity; label: string }[] = [
@@ -37,10 +41,12 @@ const isoDay = (day: Date) => format(fromApiDate(day), "yyyy-MM-dd");
 
 function EventForm({
   event,
+  about,
   onClose,
   onSaved,
 }: {
   event: EventBrief | null;
+  about: string | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -51,8 +57,16 @@ function EventForm({
   const [detail, setDetail] = useState(event?.detail ?? "");
   const [people, setPeople] = useState(event?.people.join(", ") ?? "");
   const [sensitivity, setSensitivity] = useState<MemorySensitivity>(
-    event?.sensitivity ?? "normal",
+    // What others told about themselves isn't for every answer.
+    event?.sensitivity ?? (about ? "relationships" : "normal"),
   );
+  const [category, setCategory] = useState<MemoryEventCategory>(
+    event?.category ?? "other",
+  );
+  const [precision, setPrecision] = useState<DatePrecision>(
+    event?.precision ?? "day",
+  );
+  const [approximate, setApproximate] = useState(event?.approximate ?? false);
   const save = useMutation({
     ...saveMemoryEventMutation({ client }),
     onSuccess: () => {
@@ -67,6 +81,10 @@ function EventForm({
       body: {
         event_id: event?.id,
         kind: event?.kind ?? "event",
+        about,
+        category,
+        precision,
+        approximate,
         title: title.trim(),
         happened_on: apiDate(from),
         ended_on: to ? apiDate(to) : null,
@@ -112,6 +130,35 @@ function EventForm({
           />
         </label>
       </div>
+      {event?.kind !== "day" && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className={FIELD}>
+            What you know of the date
+            <OptionSelect
+              aria-label="What you know of the date"
+              value={precision}
+              onChange={setPrecision}
+              options={PRECISIONS}
+            />
+          </div>
+          <div className={FIELD}>
+            Kind
+            <OptionSelect
+              aria-label="Kind"
+              value={category}
+              onChange={setCategory}
+              options={CATEGORIES}
+            />
+          </div>
+          <label className="col-span-2 flex items-center gap-2 text-12 text-white/65">
+            <Checkbox
+              checked={approximate}
+              onCheckedChange={(checked) => setApproximate(checked === true)}
+            />
+            Around then, not exactly
+          </label>
+        </div>
+      )}
       <label className={FIELD}>
         Details
         <Textarea
@@ -121,10 +168,15 @@ function EventForm({
           onChange={(e) => setDetail(e.target.value)}
         />
       </label>
-      <label className={FIELD}>
-        With, separated by commas
-        <TextInput value={people} onChange={(e) => setPeople(e.target.value)} />
-      </label>
+      {!about && (
+        <label className={FIELD}>
+          With, separated by commas
+          <TextInput
+            value={people}
+            onChange={(e) => setPeople(e.target.value)}
+          />
+        </label>
+      )}
       <div className={FIELD}>
         Claude may bring it up
         <OptionSelect
@@ -154,15 +206,18 @@ function EventForm({
   );
 }
 
-/** Adds to the timeline, or corrects `event`. */
+/** Adds to the user's timeline, or to the life of `about`, or corrects `event`. */
 export function EventDialog({
   open,
   event,
+  about = null,
   onClose,
   onSaved,
 }: {
   open: boolean;
   event: EventBrief | null;
+  /** Whose life it is part of, when not the user's own. */
+  about?: string | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -171,15 +226,22 @@ export function EventDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {event ? "Edit event" : "Add to your timeline"}
+            {event
+              ? "Edit event"
+              : about
+                ? `Add to ${about}'s life`
+                : "Add to your timeline"}
           </DialogTitle>
           <DialogDescription>
-            Claude reads it to keep up with your life.
+            {about
+              ? "Something that happened to them, such as a move or a new job."
+              : "Claude reads it to keep up with your life."}
           </DialogDescription>
         </DialogHeader>
         <EventForm
           key={event?.id ?? "new"}
           event={event}
+          about={about}
           onClose={onClose}
           onSaved={onSaved}
         />

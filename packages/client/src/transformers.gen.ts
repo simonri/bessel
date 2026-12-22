@@ -251,6 +251,9 @@ const personDossierSchemaResponseTransformer = (data: any) => {
   data.facts = data.facts.map((item: any) =>
     personFactSchemaResponseTransformer(item),
   );
+  data.life = data.life.map((item: any) =>
+    eventBriefSchemaResponseTransformer(item),
+  );
   data.timeline = data.timeline.map((item: any) =>
     eventBriefSchemaResponseTransformer(item),
   );

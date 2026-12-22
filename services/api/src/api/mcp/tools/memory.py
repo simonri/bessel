@@ -13,6 +13,7 @@ from api.mcp.tools.common import ToolSpec, read, write
 from api.memory.events import memory_event_service
 from api.memory.people import memory_people_service
 from api.memory.schemas import (
+  Birthday,
   EventBrief,
   FactChange,
   MemoryEventsResponse,
@@ -21,12 +22,13 @@ from api.memory.schemas import (
   MemoryReview,
   NewEvent,
   NewFact,
-  PersonBrief,
+  PersonDetail,
   PersonDossier,
   PersonUpdate,
   RememberResponse,
   ReviseResponse,
   SaveEventsResponse,
+  Social,
 )
 from api.memory.service import memory_service
 from api.models.memory_fact import MemorySensitivity, MemoryStatus
@@ -75,7 +77,9 @@ EVENTS_FOUND = 5
 
 class MemorySearch(Schema):
   facts: list[MemoryFactSchema] = Field(description="Each with its newest evidence.")
-  events: list[EventBrief] = Field(description="What happened that mentions every word of the query, newest first; get_timeline has the rest.")
+  events: list[EventBrief] = Field(
+    description="What happened, to the user or people they know, that mentions every word of the query, newest first; get_timeline has the rest."
+  )
   total: int | None = Field(description="How many facts match in all, when there is no query: go through them with offset.")
 
 
@@ -106,7 +110,7 @@ async def search_memory(
     filters = {"area": area, "status": status, "as_of": as_of, "include_past": include_past}
     facts = await memory_service.search(session, user, query=query, **filters, limit=limit, offset=offset)
     total = None if query else await memory_service.count(session, user, **filters)
-    events = (await memory_event_service.timeline(session, user, query=query, limit=EVENTS_FOUND))[0] if query and not area else []
+    events = (await memory_event_service.timeline(session, user, query=query, lives=True, limit=EVENTS_FOUND))[0] if query and not area else []
   trimmed = [fact.model_copy(update={"evidence": fact.evidence[-EVIDENCE_SHOWN:]}) for fact in facts]
   return MemorySearch(facts=trimmed, events=events, total=total)
 
@@ -115,8 +119,8 @@ async def get_person(
   ctx: Context,
   name: Annotated[str, Field(min_length=1, max_length=200, description="Any name the user has for them: first name, full name or nickname.")],
 ) -> PersonDossier:
-  """Everything the user knows about someone: who they are, every fact and event with them, their contact card, and
-  calendar events with them, past and coming.
+  """Everything the user knows about someone: who they are, their life story, every fact and event with them, their
+  contact card and social accounts, and calendar events with them, past and coming.
 
   Call it whenever the user names a person, before answering, and never ask who that is first. Facts are marked with how
   sensitive they are: leave private ones out of reports and of answers about something else. To go further, search
@@ -132,12 +136,17 @@ async def save_person(
   relation: Annotated[str | None, Field(max_length=300, description="Who they are to the user, in a few words: 'twin brother'.")] = None,
   aliases: Annotated[list[str] | None, Field(max_length=20, description="Everything else they are called. Replaces the list, so send all.")] = None,
   new_name: Annotated[str | None, Field(max_length=200, description="To rename them.")] = None,
+  birthday: Annotated[Birthday | None, Field()] = None,
+  lives_in: Annotated[str | None, Field(max_length=200, description="Where they live now: city and country.")] = None,
+  socials: Annotated[list[Social] | None, Field(max_length=20, description="Their accounts. Replaces the list, so send all.")] = None,
   contact_id: Annotated[UUID | None, Field(description="Their entry in the address book, from find_contacts.")] = None,
   same_as: Annotated[UUID | None, Field(description="Another person's id: `name` turns out to be them, so the two become one.")] = None,
-) -> PersonBrief:
-  """Add someone in the user's life, or change what they are called or who they are. What is known about them goes in
-  facts and events: remember and save_events take `people` and add anyone new by themselves."""
+) -> PersonDetail:
+  """Add someone in the user's life, or change their card: names, who they are, birthday, home and social accounts. Their
+  life story goes in save_events with `about`, and the rest of what is known in remember with `people`; both add anyone
+  new by themselves."""
   changes = {"relation": relation, "aliases": aliases, "name": new_name, "contact_id": contact_id}
+  changes |= {"birthday": birthday, "lives_in": lives_in, "socials": socials}
   async with user_session(ctx) as (session, user):
     person = await memory_people_service.save(session, user, name, PersonUpdate(**{key: value for key, value in changes.items() if value is not None}))
     return await memory_people_service.merge(session, user, person.id, same_as) if same_as else person
@@ -148,7 +157,7 @@ async def get_timeline(
   start: Annotated[str | None, Field(description=f"From this day: {DAY_HELP}. Leave out for as far back as it goes.")] = None,
   end: Annotated[str | None, Field(description="To this day, the same way. Leave out to include what is coming.")] = None,
   query: Annotated[str | None, Field(max_length=300, description="Only what mentions all of these words.")] = None,
-  person: Annotated[str | None, Field(max_length=200, description="Only what this person was part of.")] = None,
+  person: Annotated[str | None, Field(max_length=200, description="What this person was part of, and their own life.")] = None,
   diary: Annotated[bool, Field(description="Include the diary entries that sum up each day.")] = True,
   limit: Annotated[int, Field(ge=1, le=200)] = 50,
   offset: Annotated[int, Field(ge=0)] = 0,
@@ -167,7 +176,8 @@ async def get_timeline(
 
 async def save_events(ctx: Context, events: Annotated[list[NewEvent], Field(min_length=1, max_length=25)]) -> SaveEventsResponse:
   """Put something that happened, or will, on the user's timeline: a trip, a meeting that mattered, a decision, a first
-  time, news about someone. What stays true belongs in remember instead; often one thing gives both.
+  time. With `about` it goes on that person's own timeline: what they told about their past, or news about them. What stays
+  true belongs in remember instead; often one thing gives both.
 
   The same event told again corrects it, as does event_id. Never copy other people's messages."""
   async with user_session(ctx) as (session, user):

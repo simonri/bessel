@@ -14,7 +14,7 @@ from api.memory.schemas import (
   MemoryFactUpdate,
   NewEvent,
   PeopleResponse,
-  PersonBrief,
+  PersonDetail,
   PersonDossier,
   PersonUpdate,
 )
@@ -81,12 +81,12 @@ async def get_memory_person(person_id: UUID, session: DBSession, current_user: C
   return await memory_people_service.dossier_of(session, current_user, person_id, tz=user_zone(current_user))
 
 
-@router.patch("/people/{person_id}", summary="Update Memory Person", response_model=PersonBrief)
-async def update_memory_person(person_id: UUID, update: PersonUpdate, session: DBSession, current_user: CurrentDBUser) -> PersonBrief:
+@router.patch("/people/{person_id}", summary="Update Memory Person", response_model=PersonDetail)
+async def update_memory_person(person_id: UUID, update: PersonUpdate, session: DBSession, current_user: CurrentDBUser) -> PersonDetail:
   return await memory_people_service.update(session, current_user, person_id, update)
 
 
 @router.delete("/people/{person_id}", summary="Forget Memory Person", status_code=204)
 async def forget_memory_person(person_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
-  """Remove someone from the list. Facts and events that name them stay until they are forgotten themselves."""
+  """Remove someone and what is stored of their life. Facts and events that name them stay until they are forgotten themselves."""
   await memory_people_service.forget(session, current_user, person_id)

@@ -16,7 +16,7 @@ from api.contacts.repository import ContactInteractionRepository, ContactReposit
 from api.exceptions import ValidationError
 from api.memory.names import mention_of, name_words, part_of_name, same_name
 from api.memory.repository import MemoryEventRepository, MemoryFactRepository, MemoryPersonRepository
-from api.memory.schemas import EventBrief, PersonBrief, PersonCard, PersonDossier, PersonFact, PersonMoment, PersonUpdate
+from api.memory.schemas import EventBrief, PersonBrief, PersonCard, PersonDetail, PersonDossier, PersonFact, PersonMoment, PersonUpdate
 from api.models.calendar_event import CalendarEvent
 from api.models.contact import Contact, ContactMethodKind
 from api.models.memory_event import MemoryEvent
@@ -36,10 +36,18 @@ def brief(person: MemoryPerson) -> PersonBrief:
   return PersonBrief(id=person.id, name=person.name, aliases=person.aliases, relation=person.relation)
 
 
+def detail(person: MemoryPerson) -> PersonDetail:
+  return PersonDetail(**brief(person).model_dump(), birthday=person.birthday, lives_in=person.lives_in, socials=person.socials)
+
+
 def event_brief(event: MemoryEvent) -> EventBrief:
   return EventBrief(
     id=event.id,
     kind=event.kind,
+    about=event.about.name if event.about else None,
+    category=event.category,
+    precision=event.precision,
+    approximate=event.approximate,
     happened_on=event.happened_on,
     ended_on=event.ended_on,
     title=event.title,
@@ -132,7 +140,7 @@ class MemoryPeopleService:
       if matches:
         person = matches[0]
       else:
-        person = MemoryPerson(user_id=user.id, name=" ".join(name.split()), aliases=[], contact_id=await self._contact_id(session, user, name))
+        person = MemoryPerson(user_id=user.id, name=" ".join(name.split()), aliases=[], socials=[], contact_id=await self._contact_id(session, user, name))
         await repository.create(person, flush=True)
         known.append(person)
       found[person.id] = person
@@ -149,14 +157,14 @@ class MemoryPeopleService:
   async def _owned(self, session: AsyncSession, user: User, person_id: UUID) -> MemoryPerson:
     return await MemoryPersonRepository.from_session(session).get_owned_or_404(person_id, user.id, not_found_message="Person not found")
 
-  async def save(self, session: AsyncSession, user: User, name: str, update: PersonUpdate) -> PersonBrief:
+  async def save(self, session: AsyncSession, user: User, name: str, update: PersonUpdate) -> PersonDetail:
     [person] = await self.named(session, user, [name])
     return await self._change(session, user, person, update)
 
-  async def update(self, session: AsyncSession, user: User, person_id: UUID, update: PersonUpdate) -> PersonBrief:
+  async def update(self, session: AsyncSession, user: User, person_id: UUID, update: PersonUpdate) -> PersonDetail:
     return await self._change(session, user, await self._owned(session, user, person_id), update)
 
-  async def _change(self, session: AsyncSession, user: User, person: MemoryPerson, update: PersonUpdate) -> PersonBrief:
+  async def _change(self, session: AsyncSession, user: User, person: MemoryPerson, update: PersonUpdate) -> PersonDetail:
     sent = update.model_fields_set
     others = [other for other in await MemoryPersonRepository.from_session(session).list_all(user.id) if other.id != person.id]
     if update.name is not None:
@@ -168,14 +176,20 @@ class MemoryPeopleService:
       person.aliases = list({name_words(alias): alias.strip() for alias in update.aliases if not same_name(alias, [person.name])}.values())
     if "relation" in sent:
       person.relation = (update.relation or "").strip() or None
+    if "birthday" in sent:
+      person.birthday = update.birthday
+    if "lives_in" in sent:
+      person.lives_in = (update.lives_in or "").strip() or None
+    if update.socials is not None:
+      person.socials = [social.model_dump(exclude_none=True) for social in update.socials]
     if "contact_id" in sent:
       if update.contact_id is not None:
         await ContactRepository.from_session(session).get_owned_or_404(update.contact_id, user.id, not_found_message="Contact not found.")
       person.contact_id = update.contact_id
     await session.flush()
-    return brief(person)
+    return detail(person)
 
-  async def merge(self, session: AsyncSession, user: User, person_id: UUID, into_id: UUID) -> PersonBrief:
+  async def merge(self, session: AsyncSession, user: User, person_id: UUID, into_id: UUID) -> PersonDetail:
     """Two entries for one person become one; the other's name lives on as something they are also called."""
     if person_id == into_id:
       raise ValidationError("Pick another person to merge into")
@@ -183,15 +197,20 @@ class MemoryPeopleService:
     into.aliases = list({name_words(name): name for name in (*into.aliases, *_names(person)) if not same_name(name, [into.name])}.values())
     into.relation = into.relation or person.relation
     into.contact_id = into.contact_id or person.contact_id
+    into.birthday = into.birthday or person.birthday
+    into.lives_in = into.lives_in or person.lives_in
+    into.socials = [*into.socials, *(social for social in person.socials if social not in into.socials)]
     repository = MemoryPersonRepository.from_session(session)
     await repository.move_links(person, into)
     person.set_deleted_at()
     await session.flush()
-    return brief(into)
+    return detail(into)
 
   async def forget(self, session: AsyncSession, user: User, person_id: UUID) -> None:
-    """Removes the person, not the facts and events that name them: those are the user's own to forget."""
+    """Removes the person and what is stored of their own life, not the facts and events that name them: those are the
+    user's own to forget."""
     person = await self._owned(session, user, person_id)
+    await MemoryEventRepository.from_session(session).forget_life_of(person)
     await MemoryPersonRepository.from_session(session).drop_links(person)
     person.set_deleted_at()
     await session.flush()
@@ -209,7 +228,17 @@ class MemoryPeopleService:
     return await self._dossier(session, user, name, matches[0] if matches else None, tz=tz)
 
   def _empty(self, others: Sequence[MemoryPerson]) -> PersonDossier:
-    return PersonDossier(known=bool(others), person=None, others=[brief(p) for p in others], facts=[], timeline=[], contact=None, other_contacts=[], moments=[])
+    return PersonDossier(
+      known=bool(others),
+      person=None,
+      others=[brief(p) for p in others],
+      facts=[],
+      life=[],
+      timeline=[],
+      contact=None,
+      other_contacts=[],
+      moments=[],
+    )
 
   async def _dossier(self, session: AsyncSession, user: User, name: str, person: MemoryPerson | None, *, tz: ZoneInfo) -> PersonDossier:
     names = [name, *(_names(person) if person else [])]
@@ -232,18 +261,24 @@ class MemoryPeopleService:
         facts.append(person_fact(fact, mentioned=True))
     facts.sort(key=lambda fact: (fact.mentioned, -fact.importance))
 
+    everything = await MemoryEventRepository.from_session(session).list_between(user.id)
+    life = [event for event in everything if person is not None and event.about_id == person.id]
     events = [
       event
-      for event in await MemoryEventRepository.from_session(session).list_between(user.id)
-      if (person is not None and any(p.id == person.id for p in event.people))
-      or (mention is not None and (mention.search(event.title) or mention.search(event.detail or "")))
+      for event in everything
+      if event.about_id is None
+      and (
+        (person is not None and any(p.id == person.id for p in event.people))
+        or (mention is not None and (mention.search(event.title) or mention.search(event.detail or "")))
+      )
     ]
     moments = await self._moments(session, user, contact, mention, tz)
     return PersonDossier(
-      known=bool(person or contact or other_contacts or facts or events or moments),
-      person=brief(person) if person else None,
+      known=bool(person or contact or other_contacts or facts or life or events or moments),
+      person=detail(person) if person else None,
       others=[],
       facts=facts,
+      life=[event_brief(event) for event in reversed(life)],
       timeline=[event_brief(event) for event in events[:TIMELINE_MAX]],
       contact=_card(contact) if contact else None,
       other_contacts=[c.display_name for c in other_contacts],

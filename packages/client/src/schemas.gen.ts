@@ -5092,6 +5092,12 @@ export const CurrencySummarySchema = {
   title: "CurrencySummary",
 } as const;
 
+export const DatePrecisionSchema = {
+  type: "string",
+  enum: ["day", "month", "year"],
+  title: "DatePrecision",
+} as const;
+
 export const DeviceSchemaSchema = {
   properties: {
     created_at: {
@@ -5310,6 +5316,30 @@ export const EventBriefSchema = {
     kind: {
       $ref: "#/components/schemas/MemoryEventKind",
     },
+    about: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "About",
+      description: "Whose life it is part of; empty for the user's own.",
+    },
+    category: {
+      $ref: "#/components/schemas/MemoryEventCategory",
+    },
+    precision: {
+      $ref: "#/components/schemas/DatePrecision",
+      description:
+        "How much of the dates is known; with 'year' the month and day mean nothing.",
+    },
+    approximate: {
+      type: "boolean",
+      title: "Approximate",
+    },
     happened_on: {
       type: "string",
       format: "date",
@@ -5361,6 +5391,10 @@ export const EventBriefSchema = {
   required: [
     "id",
     "kind",
+    "about",
+    "category",
+    "precision",
+    "approximate",
     "happened_on",
     "ended_on",
     "title",
@@ -9095,6 +9129,23 @@ export const MeetingBriefPersonSchema = {
   title: "MeetingBriefPerson",
 } as const;
 
+export const MemoryEventCategorySchema = {
+  type: "string",
+  enum: [
+    "birth",
+    "move",
+    "work",
+    "education",
+    "relationship",
+    "family",
+    "health",
+    "travel",
+    "milestone",
+    "other",
+  ],
+  title: "MemoryEventCategory",
+} as const;
+
 export const MemoryEventKindSchema = {
   type: "string",
   enum: ["event", "day"],
@@ -9877,6 +9928,38 @@ export const NetWorthSeriesSchema = {
 
 export const NewEventSchema = {
   properties: {
+    about: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+          minLength: 1,
+          pattern: "\\w",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "About",
+      description:
+        "Set for something in someone else's life, not the user's: where they were born, moved, worked, whom they were with. Leave out when the user was part of it, and use `people`.",
+    },
+    category: {
+      $ref: "#/components/schemas/MemoryEventCategory",
+      default: "other",
+    },
+    precision: {
+      $ref: "#/components/schemas/DatePrecision",
+      description:
+        "'year' or 'month' when that is all that is known; never make up a day.",
+      default: "day",
+    },
+    approximate: {
+      type: "boolean",
+      title: "Approximate",
+      description: "True for 'around 2009'.",
+      default: false,
+    },
     happened_on: {
       type: "string",
       format: "date",
@@ -10568,6 +10651,79 @@ export const PersonCardSchema = {
   description: "What the address book has on someone.",
 } as const;
 
+export const PersonDetailSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    aliases: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Aliases",
+    },
+    relation: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Relation",
+      description: "Who they are to the user.",
+    },
+    birthday: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Birthday",
+    },
+    lives_in: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Lives In",
+    },
+    socials: {
+      items: {
+        $ref: "#/components/schemas/Social-Output",
+      },
+      type: "array",
+      title: "Socials",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "name",
+    "aliases",
+    "relation",
+    "birthday",
+    "lives_in",
+    "socials",
+  ],
+  title: "PersonDetail",
+} as const;
+
 export const PersonDossierSchema = {
   properties: {
     known: {
@@ -10579,7 +10735,7 @@ export const PersonDossierSchema = {
     person: {
       anyOf: [
         {
-          $ref: "#/components/schemas/PersonBrief",
+          $ref: "#/components/schemas/PersonDetail",
         },
         {
           type: "null",
@@ -10604,13 +10760,22 @@ export const PersonDossierSchema = {
       type: "array",
       title: "Facts",
     },
+    life: {
+      items: {
+        $ref: "#/components/schemas/EventBrief",
+      },
+      type: "array",
+      title: "Life",
+      description:
+        "Their own life, oldest first: where they were born, moved, worked, and what they have told.",
+    },
     timeline: {
       items: {
         $ref: "#/components/schemas/EventBrief",
       },
       type: "array",
       title: "Timeline",
-      description: "What happened with them, newest first.",
+      description: "What the user and they did together, newest first.",
     },
     contact: {
       anyOf: [
@@ -10646,6 +10811,7 @@ export const PersonDossierSchema = {
     "person",
     "others",
     "facts",
+    "life",
     "timeline",
     "contact",
     "other_contacts",
@@ -10799,6 +10965,46 @@ export const PersonUpdateSchema = {
         },
       ],
       title: "Relation",
+    },
+    birthday: {
+      anyOf: [
+        {
+          type: "string",
+          pattern: "^(\\d{4}|-)-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+          description: "YYYY-MM-DD, or --MM-DD when the year isn't known.",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Birthday",
+    },
+    lives_in: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Lives In",
+    },
+    socials: {
+      anyOf: [
+        {
+          items: {
+            $ref: "#/components/schemas/Social-Input",
+          },
+          type: "array",
+          maxItems: 20,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Socials",
     },
     contact_id: {
       anyOf: [
@@ -13014,6 +13220,114 @@ export const SleepSummaryResponseSchema = {
   type: "object",
   required: ["total_asleep_secs", "stages"],
   title: "SleepSummaryResponse",
+} as const;
+
+export const Social_InputSchema = {
+  properties: {
+    platform: {
+      type: "string",
+      maxLength: 50,
+      minLength: 1,
+      title: "Platform",
+      description: "'Instagram', 'X', 'LinkedIn', 'TikTok'...",
+    },
+    handle: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Handle",
+      description: "The user name, without @.",
+    },
+    url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+          pattern: "^https?://",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Url",
+    },
+    note: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 300,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Note",
+      description: "What it is, when there are several: 'jokes about dates'.",
+    },
+  },
+  type: "object",
+  required: ["platform"],
+  title: "Social",
+} as const;
+
+export const Social_OutputSchema = {
+  properties: {
+    platform: {
+      type: "string",
+      maxLength: 50,
+      minLength: 1,
+      title: "Platform",
+      description: "'Instagram', 'X', 'LinkedIn', 'TikTok'...",
+    },
+    handle: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Handle",
+      description: "The user name, without @.",
+    },
+    url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+          pattern: "^https?://",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Url",
+    },
+    note: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 300,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Note",
+      description: "What it is, when there are several: 'jokes about dates'.",
+    },
+  },
+  type: "object",
+  required: ["platform", "handle", "url", "note"],
+  title: "Social",
 } as const;
 
 export const SummaryCategorySchema = {

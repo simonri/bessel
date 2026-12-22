@@ -1532,7 +1532,7 @@ export const listMemoryPeopleOptions = (
 /**
  * Forget Memory Person
  *
- * Remove someone from the list. Facts and events that name them stay until they are forgotten themselves.
+ * Remove someone and what is stored of their life. Facts and events that name them stay until they are forgotten themselves.
  */
 export const forgetMemoryPersonMutation = (
   options?: Partial<Options<ForgetMemoryPersonData>>,

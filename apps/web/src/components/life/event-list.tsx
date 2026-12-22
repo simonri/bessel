@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { IconButton, Panel, SectionLabel } from "@/components/ui-kit";
 import { useLocalDay } from "@/lib/local-day";
 import { cn } from "@/lib/utils";
+import { CategoryIcon } from "./category-icon";
 import { byMonth, eventDays } from "./life-events";
 
 const SENSITIVITY: Record<EventBrief["sensitivity"], string | null> = {
@@ -15,19 +16,22 @@ const SENSITIVITY: Record<EventBrief["sensitivity"], string | null> = {
 
 function EventRow({
   event,
+  withYear,
   onEdit,
   onForget,
 }: {
   event: EventBrief;
+  withYear?: boolean;
   onEdit?: (event: EventBrief) => void;
   onForget?: (event: EventBrief) => void;
 }) {
   const diary = event.kind === "day";
   return (
-    <div className="group flex items-center gap-4 px-4 py-3">
-      <span className="w-28 shrink-0 text-12 text-white/45 tabular-nums">
-        {eventDays(event)}
+    <div className="group flex items-center gap-x-4 gap-y-1 px-4 py-3 @max-lg:flex-wrap">
+      <span className="w-32 shrink-0 text-12 text-white/45 tabular-nums @max-lg:w-full">
+        {eventDays(event, withYear)}
       </span>
+      <CategoryIcon category={event.category} />
       <div className="min-w-0 flex-1">
         <p
           className={cn(
@@ -106,5 +110,30 @@ export function EventList({
         </section>
       ))}
     </div>
+  );
+}
+
+/** Someone's life from the start, one row an event with its year. */
+export function LifeStory({
+  events,
+  onEdit,
+  onForget,
+}: {
+  events: EventBrief[];
+  onEdit: (event: EventBrief) => void;
+  onForget: (event: EventBrief) => void;
+}) {
+  return (
+    <Panel>
+      {events.map((event) => (
+        <EventRow
+          key={event.id}
+          event={event}
+          withYear
+          onEdit={onEdit}
+          onForget={onForget}
+        />
+      ))}
+    </Panel>
   );
 }

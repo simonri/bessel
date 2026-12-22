@@ -24,7 +24,7 @@ class MemoryEventService:
   async def save(self, session: AsyncSession, user: User, items: Sequence[NewEvent]) -> list[SavedEvent]:
     """Adds each event, or corrects the one it names, the diary entry of that day or the same event told again."""
     repository = MemoryEventRepository.from_session(session)
-    await memory_people_service.check(session, user, [name for item in items for name in item.people])
+    await memory_people_service.check(session, user, [name for item in items for name in (*item.people, *([item.about] if item.about else []))])
     for item in items:
       existing = await self._existing(repository, user, item)
       if existing is not None and item.kind != existing.kind:
@@ -32,12 +32,15 @@ class MemoryEventService:
     results = []
     for item in items:
       people = await memory_people_service.named(session, user, item.people)
+      about = (await memory_people_service.named(session, user, [item.about]))[0] if item.about else None
       event = await self._existing(repository, user, item)
       outcome = "updated" if event is not None else "added"
       if event is None:
         event = MemoryEvent(user_id=user.id, evidence=[], people=[])
         session.add(event)
       event.kind = item.kind
+      event.about, event.about_id = about, about.id if about else None
+      event.category, event.precision, event.approximate = item.category, item.precision, item.approximate
       event.happened_on, event.ended_on = item.happened_on, item.ended_on
       event.title, event.detail = item.title.strip(), (item.detail or "").strip() or None
       event.importance, event.sensitivity = item.importance, item.sensitivity
@@ -56,7 +59,17 @@ class MemoryEventService:
     if item.kind == MemoryEventKind.day:
       return await repository.diary_entry(user.id, item.happened_on)
     same_day = await repository.list_between(user.id, start=item.happened_on, end=item.happened_on)
-    return next((e for e in same_day if e.kind == item.kind and e.happened_on == item.happened_on and name_words(e.title) == name_words(item.title)), None)
+    return next(
+      (
+        e
+        for e in same_day
+        if e.kind == item.kind
+        and e.happened_on == item.happened_on
+        and name_words(e.title) == name_words(item.title)
+        and (bool(matching(item.about, [e.about])) if item.about and e.about else item.about is None and e.about is None)
+      ),
+      None,
+    )
 
   async def timeline(
     self,
@@ -68,12 +81,14 @@ class MemoryEventService:
     query: str | None = None,
     person: str | None = None,
     diary: bool = True,
+    lives: bool = False,
     min_importance: int = 1,
     limit: int,
     offset: int = 0,
     sensitive: Sequence[MemorySensitivity] | None = None,
   ) -> tuple[list[EventBrief], int]:
-    """Events overlapping the days, newest first, and how many there are in all. `sensitive` None shows every kind."""
+    """The user's own events overlapping the days, newest first, and how many there are in all; with `person`, those they
+    were part of and their own life; with `lives`, everyone's. `sensitive` None shows every kind."""
     events = await MemoryEventRepository.from_session(session).list_between(user.id, start=start, end=end)
     who: set[UUID] | None = None
     if person is not None:
@@ -85,9 +100,11 @@ class MemoryEventService:
         return False
       if sensitive is not None and event.sensitivity not in {MemorySensitivity.normal, *sensitive}:
         return False
-      if who is not None and not who & {p.id for p in event.people}:
+      if who is None and event.about_id is not None and not lives:
         return False
-      text = f"{event.title} {event.detail or ''} {' '.join(p.name for p in event.people)}".casefold()
+      if who is not None and not who & {event.about_id, *(p.id for p in event.people)}:
+        return False
+      text = f"{event.title} {event.detail or ''} {' '.join(p.name for p in (*event.people, *([event.about] if event.about else [])))}".casefold()
       return all(word in text for word in words)
 
     found = [event for event in events if fits(event)]

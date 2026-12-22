@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import REAL, Date, Enum, ForeignKey, Index, SmallInteger, String, Text, Uuid, text
+from sqlalchemy import REAL, Boolean, Date, Enum, ForeignKey, Index, SmallInteger, String, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,14 +17,44 @@ class MemoryEventKind(StrEnum):
   day = "day"
 
 
+class MemoryEventCategory(StrEnum):
+  birth = "birth"
+  move = "move"
+  work = "work"
+  education = "education"
+  relationship = "relationship"
+  family = "family"
+  health = "health"
+  travel = "travel"
+  milestone = "milestone"
+  other = "other"
+
+
+class DatePrecision(StrEnum):
+  day = "day"
+  month = "month"
+  year = "year"
+
+
 class MemoryEvent(RecordModel):
-  """Something that happened in the user's life, or will, on a day. Facts say what is true; events say what happened."""
+  """Something that happened in the user's life, or will, or in the life of someone they know. Facts say what is true;
+  events say what happened."""
 
   __tablename__ = "memory_events"
 
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
   # `day` is the diary entry for a whole day, one per day.
   kind: Mapped[MemoryEventKind] = mapped_column(Enum(MemoryEventKind, name="memory_event_kind"), nullable=False)
+  # Whose life it is part of; empty for the user's own. `people` are those the user shared it with.
+  about_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("memory_people.id", ondelete="CASCADE"), nullable=True, index=True)
+  category: Mapped[MemoryEventCategory] = mapped_column(
+    Enum(MemoryEventCategory, name="memory_event_category"), nullable=False, default=MemoryEventCategory.other, server_default="other"
+  )
+  # How much of the dates is known: a year is stored as its first day.
+  precision: Mapped[DatePrecision] = mapped_column(
+    Enum(DatePrecision, name="memory_date_precision"), nullable=False, default=DatePrecision.day, server_default="day"
+  )
+  approximate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
   happened_on: Mapped[date] = mapped_column(Date, nullable=False)
   ended_on: Mapped[date | None] = mapped_column(Date, nullable=True)
   title: Mapped[str] = mapped_column(String(300), nullable=False)
@@ -37,6 +67,7 @@ class MemoryEvent(RecordModel):
   embedding: Mapped[list[float] | None] = mapped_column(ARRAY(REAL), nullable=True)
   embedding_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
+  about: Mapped[MemoryPerson | None] = relationship(foreign_keys=[about_id], lazy="selectin")
   people: Mapped[list[MemoryPerson]] = relationship(secondary=memory_event_people, lazy="selectin", order_by=MemoryPerson.name)
 
   __table_args__ = (

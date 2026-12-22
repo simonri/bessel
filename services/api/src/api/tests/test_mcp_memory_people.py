@@ -228,6 +228,76 @@ class TestTimeline:
     assert ([e["title"] for e in found["events"]], found["total"]) == (["Dykkurs på Koh Tao"], None)
 
 
+class TestLivesOfOthers:
+  @pytest.mark.asyncio
+  async def test_someones_life_is_theirs_and_not_part_of_the_users(self, connect: ConnectFixture) -> None:
+    await events(
+      connect,
+      {"title": "Flyttade till Oslo", "happened_on": "2022-06-15", "about": "Anna", "category": "move", "precision": "year"},
+      {"title": "Föddes i Umeå", "happened_on": "1992-05-03", "about": "Anna", "category": "birth"},
+      {"title": "Middag med Anna", "happened_on": "2026-05-03", "people": ["Anna"]},
+    )
+
+    found = await person(connect, "Anna")
+
+    assert [(e["title"], e["happened_on"], e["precision"], e["category"]) for e in found["life"]] == [
+      ("Föddes i Umeå", "1992-05-03", "day", "birth"),
+      ("Flyttade till Oslo", "2022-01-01", "year", "move"),
+    ]
+    assert [e["title"] for e in found["timeline"]] == ["Middag med Anna"]
+    assert await timeline(connect) == ["Middag med Anna"]
+    assert await timeline(connect, person="Anna") == ["Middag med Anna", "Flyttade till Oslo", "Föddes i Umeå"]
+    assert [e["about"] for e in (await mcp_call(connect, "search_memory", {"query": "oslo"}))["events"]] == ["Anna"]
+
+  @pytest.mark.asyncio
+  async def test_two_people_can_have_the_same_kind_of_day(self, connect: ConnectFixture) -> None:
+    born = {"title": "Föddes", "happened_on": "1992-05-03", "category": "birth"}
+    first, second, own, again = await events(connect, {**born, "about": "Anna"}, {**born, "about": "Bo"}, born, {**born, "about": "Anna", "detail": "I Umeå"})
+
+    assert [r["outcome"] for r in (first, second, own, again)] == ["added", "added", "added", "updated"]
+    assert again["event"]["id"] == first["event"]["id"]
+
+  @pytest.mark.asyncio
+  async def test_a_rough_date_told_again_is_the_same_event(self, connect: ConnectFixture) -> None:
+    moved = {"title": "Flyttade", "about": "Anna", "precision": "month", "approximate": True}
+    [first] = await events(connect, {**moved, "happened_on": "2022-06-10", "ended_on": "2024-02-03"})
+    [again] = await events(connect, {**moved, "happened_on": "2022-06-25"})
+
+    assert (first["event"]["happened_on"], first["event"]["ended_on"], first["event"]["approximate"]) == ("2022-06-01", "2024-02-29", True)
+    assert again["outcome"] == "updated"
+
+  @pytest.mark.asyncio
+  async def test_a_diary_entry_is_never_someone_elses(self, connect: ConnectFixture) -> None:
+    async with connect() as client:
+      result = await client.call_tool("save_events", {"events": [{"title": "Dag", "happened_on": "2026-05-03", "kind": "day", "about": "Anna"}]})
+    assert result.is_error
+
+  @pytest.mark.asyncio
+  async def test_the_card_keeps_what_isnt_sent(self, connect: ConnectFixture) -> None:
+    instagram = {"platform": "Instagram", "handle": "anna.b", "note": "bilder"}
+    await mcp_call(connect, "save_person", {"name": "Anna", "birthday": "--05-03", "lives_in": "Oslo", "socials": [instagram]})
+    await mcp_call(connect, "save_person", {"name": "Anna", "relation": "kusin"})
+
+    card = (await person(connect, "Anna"))["person"]
+
+    assert (card["birthday"], card["lives_in"], card["relation"]) == ("--05-03", "Oslo", "kusin")
+    assert card["socials"] == [{**instagram, "url": None}]
+    async with connect() as client:
+      assert (await client.call_tool("save_person", {"name": "Anna", "birthday": "3 maj"})).is_error
+      assert (await client.call_tool("save_person", {"name": "Anna", "socials": [{"platform": "X", "url": "javascript:alert(1)"}]})).is_error
+
+  @pytest.mark.asyncio
+  async def test_merging_brings_their_life_along(self, connect: ConnectFixture) -> None:
+    await events(connect, {"title": "Föddes", "happened_on": "1992-05-03", "about": "Annie"})
+    await mcp_call(connect, "save_person", {"name": "Annie", "birthday": "1992-05-03", "socials": [{"platform": "X", "handle": "annie"}]})
+    into = await mcp_call(connect, "save_person", {"name": "Bertil", "lives_in": "Oslo"})
+
+    merged = await mcp_call(connect, "save_person", {"name": "Annie", "same_as": into["id"]})
+
+    assert (merged["birthday"], merged["lives_in"], [s["handle"] for s in merged["socials"]]) == ("1992-05-03", "Oslo", ["annie"])
+    assert [e["about"] for e in (await person(connect, "Bertil"))["life"]] == ["Bertil"]
+
+
 class TestSearchPages:
   @pytest.mark.asyncio
   async def test_every_fact_can_be_reached_page_by_page(self, connect: ConnectFixture) -> None:

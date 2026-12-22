@@ -3165,6 +3165,20 @@ export type CurrencySummary = {
 };
 
 /**
+ * DatePrecision
+ */
+export const DatePrecision = {
+  DAY: "day",
+  MONTH: "month",
+  YEAR: "year",
+} as const;
+
+/**
+ * DatePrecision
+ */
+export type DatePrecision = (typeof DatePrecision)[keyof typeof DatePrecision];
+
+/**
  * DeviceSchema
  */
 export type DeviceSchema = {
@@ -3317,6 +3331,21 @@ export type EventBrief = {
    */
   id: string;
   kind: MemoryEventKind;
+  /**
+   * About
+   *
+   * Whose life it is part of; empty for the user's own.
+   */
+  about: string | null;
+  category: MemoryEventCategory;
+  /**
+   * How much of the dates is known; with 'year' the month and day mean nothing.
+   */
+  precision: DatePrecision;
+  /**
+   * Approximate
+   */
+  approximate: boolean;
   /**
    * Happened On
    */
@@ -5600,6 +5629,28 @@ export type MeetingBriefPerson = {
 };
 
 /**
+ * MemoryEventCategory
+ */
+export const MemoryEventCategory = {
+  BIRTH: "birth",
+  MOVE: "move",
+  WORK: "work",
+  EDUCATION: "education",
+  RELATIONSHIP: "relationship",
+  FAMILY: "family",
+  HEALTH: "health",
+  TRAVEL: "travel",
+  MILESTONE: "milestone",
+  OTHER: "other",
+} as const;
+
+/**
+ * MemoryEventCategory
+ */
+export type MemoryEventCategory =
+  (typeof MemoryEventCategory)[keyof typeof MemoryEventCategory];
+
+/**
  * MemoryEventKind
  */
 export const MemoryEventKind = { EVENT: "event", DAY: "day" } as const;
@@ -6113,6 +6164,23 @@ export type NetWorthSeries = {
  */
 export type NewEvent = {
   /**
+   * About
+   *
+   * Set for something in someone else's life, not the user's: where they were born, moved, worked, whom they were with. Leave out when the user was part of it, and use `people`.
+   */
+  about?: string | null;
+  category?: MemoryEventCategory;
+  /**
+   * 'year' or 'month' when that is all that is known; never make up a day.
+   */
+  precision?: DatePrecision;
+  /**
+   * Approximate
+   *
+   * True for 'around 2009'.
+   */
+  approximate?: boolean;
+  /**
    * Happened On
    *
    * The day it happened or will happen, or began.
@@ -6510,6 +6578,42 @@ export type PersonCard = {
 };
 
 /**
+ * PersonDetail
+ */
+export type PersonDetail = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Aliases
+   */
+  aliases: Array<string>;
+  /**
+   * Relation
+   *
+   * Who they are to the user.
+   */
+  relation: string | null;
+  /**
+   * Birthday
+   */
+  birthday: string | null;
+  /**
+   * Lives In
+   */
+  lives_in: string | null;
+  /**
+   * Socials
+   */
+  socials: Array<SocialOutput>;
+};
+
+/**
  * PersonDossier
  */
 export type PersonDossier = {
@@ -6522,7 +6626,7 @@ export type PersonDossier = {
   /**
    * Empty for someone only in the address book or the calendar.
    */
-  person: PersonBrief | null;
+  person: PersonDetail | null;
   /**
    * Others
    *
@@ -6534,9 +6638,15 @@ export type PersonDossier = {
    */
   facts: Array<PersonFact>;
   /**
+   * Life
+   *
+   * Their own life, oldest first: where they were born, moved, worked, and what they have told.
+   */
+  life: Array<EventBrief>;
+  /**
    * Timeline
    *
-   * What happened with them, newest first.
+   * What the user and they did together, newest first.
    */
   timeline: Array<EventBrief>;
   contact: PersonCard | null;
@@ -6631,6 +6741,18 @@ export type PersonUpdate = {
    * Relation
    */
   relation?: string | null;
+  /**
+   * Birthday
+   */
+  birthday?: string | null;
+  /**
+   * Lives In
+   */
+  lives_in?: string | null;
+  /**
+   * Socials
+   */
+  socials?: Array<SocialInput> | null;
   /**
    * Contact Id
    */
@@ -7965,6 +8087,62 @@ export type SleepSummaryResponse = {
    * Stages
    */
   stages: Array<SleepStageSummary>;
+};
+
+/**
+ * Social
+ */
+export type SocialInput = {
+  /**
+   * Platform
+   *
+   * 'Instagram', 'X', 'LinkedIn', 'TikTok'...
+   */
+  platform: string;
+  /**
+   * Handle
+   *
+   * The user name, without @.
+   */
+  handle?: string | null;
+  /**
+   * Url
+   */
+  url?: string | null;
+  /**
+   * Note
+   *
+   * What it is, when there are several: 'jokes about dates'.
+   */
+  note?: string | null;
+};
+
+/**
+ * Social
+ */
+export type SocialOutput = {
+  /**
+   * Platform
+   *
+   * 'Instagram', 'X', 'LinkedIn', 'TikTok'...
+   */
+  platform: string;
+  /**
+   * Handle
+   *
+   * The user name, without @.
+   */
+  handle: string | null;
+  /**
+   * Url
+   */
+  url: string | null;
+  /**
+   * Note
+   *
+   * What it is, when there are several: 'jokes about dates'.
+   */
+  note: string | null;
 };
 
 /**
@@ -10968,7 +11146,7 @@ export type UpdateMemoryPersonResponses = {
   /**
    * Successful Response
    */
-  200: PersonBrief;
+  200: PersonDetail;
 };
 
 export type UpdateMemoryPersonResponse =

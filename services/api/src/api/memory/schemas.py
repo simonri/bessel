@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -5,7 +6,7 @@ from uuid import UUID
 from pydantic import Field, model_validator
 
 from api.common.schemas import Schema
-from api.models.memory_event import MemoryEventKind
+from api.models.memory_event import DatePrecision, MemoryEventCategory, MemoryEventKind
 from api.models.memory_fact import MemoryKind, MemorySensitivity, MemoryStatus
 
 Area = Annotated[
@@ -107,9 +108,29 @@ class PersonBrief(Schema):
   relation: str | None = Field(description="Who they are to the user.")
 
 
+class Social(Schema):
+  platform: str = Field(min_length=1, max_length=50, description="'Instagram', 'X', 'LinkedIn', 'TikTok'...")
+  handle: str | None = Field(default=None, max_length=200, description="The user name, without @.")
+  url: str | None = Field(default=None, max_length=500, pattern=r"^https?://")
+  note: str | None = Field(default=None, max_length=300, description="What it is, when there are several: 'jokes about dates'.")
+
+
+Birthday = Annotated[str, Field(pattern=r"^(\d{4}|-)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$", description="YYYY-MM-DD, or --MM-DD when the year isn't known.")]
+
+
+class PersonDetail(PersonBrief):
+  birthday: str | None
+  lives_in: str | None
+  socials: list[Social]
+
+
 class EventBrief(Schema):
   id: UUID
   kind: MemoryEventKind
+  about: str | None = Field(description="Whose life it is part of; empty for the user's own.")
+  category: MemoryEventCategory
+  precision: DatePrecision = Field(description="How much of the dates is known; with 'year' the month and day mean nothing.")
+  approximate: bool
   happened_on: date
   ended_on: date | None
   title: str
@@ -233,6 +254,16 @@ class MemoryFactUpdate(Schema):
 
 
 class NewEvent(Schema):
+  about: PersonName | None = Field(
+    default=None,
+    description=(
+      "Set for something in someone else's life, not the user's: where they were born, moved, worked, whom they were with. "
+      + "Leave out when the user was part of it, and use `people`."
+    ),
+  )
+  category: MemoryEventCategory = MemoryEventCategory.other
+  precision: DatePrecision = Field(default=DatePrecision.day, description="'year' or 'month' when that is all that is known; never make up a day.")
+  approximate: bool = Field(default=False, description="True for 'around 2009'.")
   happened_on: date = Field(description="The day it happened or will happen, or began.")
   ended_on: date | None = Field(default=None, description="The last day, for something longer such as a trip.")
   title: str = Field(min_length=1, max_length=300, description="What happened, in a few words: 'Flew home from Vietnam'.")
@@ -251,6 +282,15 @@ class NewEvent(Schema):
   def _in_order(self) -> "NewEvent":
     if self.ended_on is not None and self.ended_on < self.happened_on:
       raise ValueError("ended_on must not be before happened_on")
+    if self.kind == MemoryEventKind.day and (self.about is not None or self.precision != DatePrecision.day):
+      raise ValueError("a diary entry is about one of the user's own days")
+    # What isn't known is stored the same way every time, so the same event told again is recognised.
+    if self.precision == DatePrecision.year:
+      self.happened_on = self.happened_on.replace(month=1, day=1)
+      self.ended_on = self.ended_on and self.ended_on.replace(month=12, day=31)
+    elif self.precision == DatePrecision.month:
+      self.happened_on = self.happened_on.replace(day=1)
+      self.ended_on = self.ended_on and self.ended_on.replace(day=monthrange(self.ended_on.year, self.ended_on.month)[1])
     return self
 
 
@@ -272,6 +312,9 @@ class PersonUpdate(Schema):
   name: PersonName | None = None
   aliases: list[PersonName] | None = Field(default=None, max_length=20)
   relation: str | None = Field(default=None, max_length=300)
+  birthday: Birthday | None = None
+  lives_in: str | None = Field(default=None, max_length=200)
+  socials: list[Social] | None = Field(default=None, max_length=20)
   contact_id: UUID | None = None
 
 
@@ -313,10 +356,11 @@ class PersonMoment(Schema):
 
 class PersonDossier(Schema):
   known: bool = Field(description="False when nothing at all is known under this name: say so, and ask rather than guess.")
-  person: PersonBrief | None = Field(description="Empty for someone only in the address book or the calendar.")
+  person: PersonDetail | None = Field(description="Empty for someone only in the address book or the calendar.")
   others: list[PersonBrief] = Field(description="Others the name could mean. When `person` is empty and there are several, ask which one.")
   facts: list[PersonFact]
-  timeline: list[EventBrief] = Field(description="What happened with them, newest first.")
+  life: list[EventBrief] = Field(description="Their own life, oldest first: where they were born, moved, worked, and what they have told.")
+  timeline: list[EventBrief] = Field(description="What the user and they did together, newest first.")
   contact: PersonCard | None
   other_contacts: list[str] = Field(description="More people in the address book by this name.")
   moments: list[PersonMoment] = Field(description="Calendar events with them, past and coming, and what was logged after meeting them, newest first.")

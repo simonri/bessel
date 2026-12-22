@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +14,10 @@ const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const EVENT = {
   id: "e1",
   kind: "event",
+  about: null,
+  category: "other",
+  precision: "day",
+  approximate: false,
   happened_on: day("2026-05-03"),
   ended_on: null,
   title: "Dinner by the sea",
@@ -26,6 +31,19 @@ const PERSON = {
   name: "Anna",
   aliases: ["Annie"],
   relation: "Cousin",
+  birthday: "1992-05-03",
+  lives_in: "Oslo",
+  socials: [{ platform: "Instagram", handle: "anna.b", url: null, note: null }],
+};
+const BORN = {
+  ...EVENT,
+  id: "e2",
+  title: "Born in Umeå",
+  about: "Anna",
+  category: "birth",
+  precision: "year",
+  happened_on: day("1992-01-01"),
+  people: [],
 };
 
 const api = vi.hoisted(() => ({
@@ -79,6 +97,7 @@ vi.mock("@bessel/client", async (importOriginal) => ({
           mentioned: true,
         },
       ],
+      life: [BORN],
       timeline: [EVENT],
       contact: null,
       other_contacts: [],
@@ -91,6 +110,13 @@ vi.mock("@bessel/client", async (importOriginal) => ({
     },
   }),
 }));
+
+class NoResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+vi.stubGlobal("ResizeObserver", NoResizeObserver);
 
 const { LifePage } = await import("./life-page");
 
@@ -185,9 +211,61 @@ describe("people", () => {
       expect(api.updated).toEqual([
         {
           path: { person_id: "p1" },
-          body: { name: "Anna", aliases: ["Annie"], relation: null },
+          body: {
+            name: "Anna",
+            aliases: ["Annie"],
+            relation: null,
+            birthday: "1992-05-03",
+            lives_in: "Oslo",
+            socials: [
+              {
+                platform: "Instagram",
+                handle: "anna.b",
+                url: null,
+                note: null,
+              },
+            ],
+          },
         },
       ]),
     );
+  });
+
+  it("keeps their own life apart from what you did together", async () => {
+    mount();
+    openTab("People");
+    fireEvent.click(await screen.findByRole("button", { name: /Anna/ }));
+
+    const life = await screen.findByRole("region", { name: "Their life" });
+    const shared = screen.getByRole("region", { name: "You and them" });
+    expect(life.textContent).toContain("1992Born in Umeå");
+    expect(life.textContent).not.toContain("Dinner by the sea");
+    expect(shared.textContent).toContain("Dinner by the sea");
+    expect(
+      screen.getByRole("link", { name: "@anna.b" }).getAttribute("href"),
+    ).toBe("https://www.instagram.com/anna.b");
+  });
+
+  it("adds to their life, not yours", async () => {
+    mount();
+    openTab("People");
+    fireEvent.click(await screen.findByRole("button", { name: /Anna/ }));
+    const life = await screen.findByRole("region", { name: "Their life" });
+    fireEvent.click(within(life).getByRole("button", { name: "Add" }));
+    fireEvent.change(screen.getByLabelText("What happened"), {
+      target: { value: "Moved to Oslo" },
+    });
+    expect(screen.queryByLabelText("With, separated by commas")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Around then, not exactly"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(api.saved).toHaveLength(1));
+    expect(api.saved[0]).toMatchObject({
+      about: "Anna",
+      title: "Moved to Oslo",
+      approximate: true,
+      sensitivity: "relationships",
+      people: [],
+    });
   });
 });

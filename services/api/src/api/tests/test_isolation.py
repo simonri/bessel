@@ -651,9 +651,11 @@ class TestMemoryFacts:
     assert (dossier["person"]["name"], [e["title"] for e in dossier["timeline"]]) == ("Anna", ["Dinner"])
 
     assert (await client.patch(person_path, json={"relation": "Cousin"})).json()["relation"] == "Cousin"
+    assert (await client.post("/v1/memory/events", json={"title": "Born", "happened_on": "1992-05-03", "about": "Anna"})).status_code == 200
+    assert [e["title"] for e in (await client.get(person_path)).json()["life"]] == ["Born"]
     assert (await client.delete(person_path)).status_code == 204
     assert (await client.get("/v1/memory/people")).json() == {"people": []}
-    # The event itself stays, and no longer names anyone.
+    # What the user did stays and no longer names anyone; their own life goes with them.
     assert [(e["title"], e["people"]) for e in (await client.get("/v1/memory/events")).json()["events"]] == [("Dinner", [])]
     assert (await client.delete(f"/v1/memory/events/{event['id']}")).status_code == 204
     assert (await client.get("/v1/memory/events")).json()["total"] == 0

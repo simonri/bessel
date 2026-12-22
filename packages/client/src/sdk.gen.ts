@@ -1161,7 +1161,7 @@ export const listMemoryPeople = <ThrowOnError extends boolean = false>(
 /**
  * Forget Memory Person
  *
- * Remove someone from the list. Facts and events that name them stay until they are forgotten themselves.
+ * Remove someone and what is stored of their life. Facts and events that name them stay until they are forgotten themselves.
  */
 export const forgetMemoryPerson = <ThrowOnError extends boolean = false>(
   options: Options<ForgetMemoryPersonData, ThrowOnError>,

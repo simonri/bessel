@@ -39,3 +39,5 @@ Real requests the Bessel MCP server should handle well. Run them against a test 
 | 33 | What did I do in November? | `get_timeline(start="2026-11-01", end="2026-11-30")` | The events that mattered first, not a list of every day |
 | 34 | Who is Karin? | `get_person(name="Karin")` | When nothing is known, says so and asks; never guesses someone with a similar name |
 | 35 | Tidy up what you know about me | `review_memory`, then `revise_memory` | Merges plain duplicates, and asks before changing what the user said or what is in the profile |
+| 36 | Anna told me she grew up in Umeå and moved to Oslo around 2015 | `save_events` with `about="Anna"`, `category="move"`, `precision="year"`, `approximate=true` | On Anna's own timeline, not the user's; no made-up day |
+| 37 | Anna's Instagram is anna.b | `get_person`, then `save_person(socials=…)` | Keeps the accounts already there |
