@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { IosAppRow } from "@/components/ios-app-row";
 import { SettingsRow, SettingsSection } from "@/components/settings-ui";
 import { SoftButton } from "@/components/ui-kit";
 
@@ -86,6 +87,7 @@ export function AboutPage() {
             </SoftButton>
           )}
         </SettingsRow>
+        <IosAppRow />
       </SettingsSection>
     </div>
   );

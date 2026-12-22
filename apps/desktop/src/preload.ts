@@ -83,6 +83,15 @@ const bridge = {
       subscribe<[string]>("app:update-ready", callback),
     install: (): Promise<void> => ipcRenderer.invoke("app:install-update"),
   },
+  /** The iPhone app, which the user's Mac builds and installs. */
+  ios: {
+    status: (): Promise<{
+      tone: "good" | "busy" | "bad";
+      text: string;
+      warn: string | null;
+    } | null> => ipcRenderer.invoke("ios:status"),
+    update: (): Promise<void> => ipcRenderer.invoke("ios:update"),
+  },
   device: {
     getInfo: (): Promise<{ key: string; name: string }> =>
       ipcRenderer.invoke("device:get-info"),

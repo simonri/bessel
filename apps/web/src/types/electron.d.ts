@@ -121,6 +121,15 @@ declare global {
         onReady: (callback: (version: string) => void) => () => void;
         install: () => Promise<void>;
       };
+      /** Missing in desktop versions before 0.1.70. */
+      ios?: {
+        status: () => Promise<{
+          tone: "good" | "busy" | "bad";
+          text: string;
+          warn: string | null;
+        } | null>;
+        update: () => Promise<void>;
+      };
       device: {
         getInfo: () => Promise<{ key: string; name: string }>;
       };

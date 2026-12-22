@@ -1,8 +1,8 @@
 name: iOS
 
 # Builds the app and runs its tests on a simulator, so a change to the app or
-# to the API models it's generated from can't break the Mac's weekly
-# deploy.sh refresh (which keeps the phone's 7-day signature alive).
+# to the API models it's generated from can't break the Mac's
+# update of the phone (apps/ios/scripts/keep_current.py).
 on:
   push:
     paths:
@@ -33,6 +33,9 @@ jobs:
           python3 scripts/generate_swift_models.py
           git diff --exit-code --stat -- apps/ios/Bessel/API/Generated \
             || { echo "::error::Run 'make clients' and commit the regenerated Swift models."; exit 1; }
+
+      - name: The script that keeps the phone current
+        run: /usr/bin/python3 scripts/test_keep_current.py
 
       - name: Configure
         run: |

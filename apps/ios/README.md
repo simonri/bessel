@@ -121,27 +121,27 @@ signature correctly embedded them. If you ever see "Missing entitlement" on
 an installed app again, suspect whatever signed it isn't reading this
 project's entitlements — same failure mode, different cause.
 
-### Auto-renewing both apps' 7-day signatures
+### Keeping the phone current
 
-`scripts/deploy.sh` defaults to installing both configs, so the same launchd
-job now keeps both signatures fresh. It runs Mondays and Fridays at 09:00 so
-the gap never exceeds ~4 days; launchd runs missed jobs at next wake:
-
-```bash
-cp scripts/com.simonri.bessel.refresh.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.simonri.bessel.refresh.plist
-```
-
-Requirements at refresh time: Mac awake, phone on the same Wi-Fi, Apple ID
-session in Xcode still valid. That session expires every month or two and needs
-an interactive re-login (2FA) — the script posts a macOS notification when the
-refresh fails so it doesn't die silently. Logs: `/tmp/bessel-ios-refresh.log`.
-
-Manual refresh any time (both apps):
+`scripts/keep_current.py` runs on the Mac every half hour. It pulls master and,
+when the app's code has changed or the 7-day signature has less than 3 days
+left, builds the prod app and installs it. Set it up once, from a checkout with
+`Config/` filled in:
 
 ```bash
-./scripts/deploy.sh
+apps/ios/scripts/keep_current.py install
 ```
+
+It works in a checkout of its own, `~/.local/share/bessel/ios/source`, so the
+usual one can be on any branch. Beside it are `status.json` (how it went) and
+`log`. It needs the Mac awake and logged in, the phone on the same Wi-Fi, and
+the Apple ID session in Xcode, which wants a new login every month or two. A
+locked phone is asked again every minute until it is unlocked.
+
+To see it in the desktop app (Settings - About, with a notification when it
+needs you) and start it from there, let that computer SSH to the Mac, for
+instance over Tailscale, and write `{"host": "user@mac"}` to
+`~/.config/bessel/ios.json` on it.
 
 ## Architecture
 

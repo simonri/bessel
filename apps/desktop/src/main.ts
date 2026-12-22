@@ -34,6 +34,7 @@ import {
 import { isSessionId, transcriptExists } from "./claude-sessions-core.js";
 import { contentSecurityPolicyFor, withContentSecurityPolicy } from "./csp.js";
 import { SENTRY_DSN } from "./env.js";
+import { registerIosHandlers } from "./ios.js";
 import {
   broadcast,
   getMainWindow,
@@ -1645,6 +1646,10 @@ app.whenReady().then(() => {
   registerVaultHandlers(appendLog);
   registerAgentUsageHandlers();
   registerAvanzaHandlers();
+  registerIosHandlers((host, command) => {
+    assertSshHost(host);
+    return sshRun(host, command);
+  }, appendLog);
   void removeLegacyCollector(appendLog);
 
   ipcHandle("klarna:signIn", () =>
