@@ -768,8 +768,8 @@ export function ProjectSessions({
     return null;
 
   return (
-    <div className="flex flex-col">
-      <div className="group/header mb-0.5 flex h-7 items-center justify-between pl-2 pr-1">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="group/header mb-0.5 flex h-7 shrink-0 items-center justify-between pr-3 pl-2">
         {onShowAll && isDesktop ? (
           <button
             type="button"
@@ -788,7 +788,7 @@ export function ProjectSessions({
           onProjectCreated={(project) => setQuickStartFor(project.id)}
         />
       </div>
-      <div className="flex flex-col gap-0.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pr-2 pb-2">
         {projectList.map((p) => (
           <ProjectGroup
             key={p.id}

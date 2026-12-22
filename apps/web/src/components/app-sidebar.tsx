@@ -239,13 +239,9 @@ export const AppSidebar = memo(function AppSidebar({
         overlay && "h-full max-w-[85vw] shadow-2xl",
       )}
     >
-      {/* Pages and code scroll on their own, so running sessions stay in view
-          however many pages there are. */}
+      {/* Code gets all the height the pages leave, and at least half: only then do the pages scroll. */}
       <div className="flex min-w-0 flex-1 flex-col border-r border-white/[0.06] bg-chrome">
-        <nav
-          aria-label="Pages"
-          className="scroll-hint min-h-24 overflow-y-auto px-2 py-3"
-        >
+        <nav aria-label="Pages" className="min-h-24 overflow-y-auto px-2 py-3">
           <div className="flex flex-col gap-0.5">
             <DndContext
               sensors={sensors}
@@ -272,7 +268,7 @@ export const AppSidebar = memo(function AppSidebar({
 
         <nav
           aria-label="Code"
-          className="scroll-hint max-h-2/5 shrink-0 overflow-y-auto border-t border-white/[0.06] px-2 py-2 empty:hidden"
+          className="flex min-h-0 shrink-0 grow basis-1/2 flex-col border-t border-white/[0.06] pt-2 pl-2 empty:hidden"
         >
           <ProjectSessions
             isOnCanvasPage={activePage === "canvas"}
