@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   accounts: [] as { subtype: string }[],
   sleep: [] as unknown[],
   sources: [] as string[],
+  goals: [] as unknown[],
   failSleep: false,
   fetched: [] as string[],
 }));
@@ -30,6 +31,13 @@ vi.mock("@bessel/client", () => ({
       return { items: api.sleep };
     },
   }),
+  listGoalsOptions: () => ({
+    queryKey: ["goals"],
+    queryFn: async () => {
+      api.fetched.push("goals");
+      return api.goals;
+    },
+  }),
   listActivitySourcesOptions: () => ({
     queryKey: ["sources"],
     queryFn: async () => {
@@ -38,11 +46,16 @@ vi.mock("@bessel/client", () => ({
     },
   }),
 }));
+const OPTIONAL_KEYS = vi.hoisted(() => [
+  "hyperliquid",
+  "investments",
+  "sleep",
+  "activity",
+  "canvas",
+  "goals",
+]);
 vi.mock("@/components/pages", () => ({
-  isOptionalPage: (page: string) =>
-    ["hyperliquid", "investments", "sleep", "activity", "canvas"].includes(
-      page,
-    ),
+  isOptionalPage: (page: string) => OPTIONAL_KEYS.includes(page),
 }));
 
 const boards = vi.hoisted(() => ({ windows: new Map<string, unknown[]>() }));
@@ -99,6 +112,7 @@ const OPTIONAL: PageKey[] = [
   "sleep",
   "activity",
   "canvas",
+  "goals",
 ];
 
 beforeEach(() => {
@@ -106,6 +120,7 @@ beforeEach(() => {
   api.accounts = [];
   api.sleep = [];
   api.sources = [];
+  api.goals = [];
   api.failSleep = false;
   api.fetched = [];
   boards.windows = new Map([["a", []]]);
@@ -223,11 +238,24 @@ describe("optional pages for settings saved before they were opt-in", () => {
   it("all show, without asking the API", () => {
     const { result } = visibility();
 
-    for (const page of OPTIONAL) {
+    for (const page of OPTIONAL.filter((p) => p !== "goals")) {
       expect(result.current.isSettled(page)).toBe(true);
       expect(result.current.isVisible(page)).toBe(true);
     }
-    expect(api.fetched).toEqual([]);
+    expect(api.fetched.filter((name) => name !== "goals")).toEqual([]);
+  });
+
+  it("show Goals, which became optional later, only with a goal", async () => {
+    const without = visibility();
+    await waitFor(() =>
+      expect(without.result.current.isSettled("goals")).toBe(true),
+    );
+    expect(without.result.current.isVisible("goals")).toBe(false);
+    without.unmount();
+
+    api.goals = [{ id: "g" }];
+    const { result } = visibility();
+    await waitFor(() => expect(result.current.isVisible("goals")).toBe(true));
   });
 
   it("can still be turned off", () => {

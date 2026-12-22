@@ -11,7 +11,9 @@ import { ShowCanvasContext } from "@/components/claude-sessions/show-canvas-cont
 import { MobileNavDrawer } from "@/components/mobile-nav-drawer";
 import { NewSessionPage } from "@/components/new-session-page";
 import { OpenPageContext } from "@/components/open-page-context";
+import { PageTabs } from "@/components/page-tabs";
 import {
+  groupOf,
   isPageKey,
   OPEN_PAGE_EVENT,
   PAGE_REGISTRY,
@@ -185,7 +187,9 @@ export function AppShell() {
   );
   const pageTitle = newSession
     ? "New session"
-    : PAGE_REGISTRY[activePage].title;
+    : [groupOf(activePage)?.title, PAGE_REGISTRY[activePage].title]
+        .filter(Boolean)
+        .join(" - ");
   const topBarNav = useMemo(
     () =>
       isMobile
@@ -268,7 +272,12 @@ export function AppShell() {
                     </PageFrame>
                   ) : (
                     activePage !== "canvas" && (
-                      <ContentPage key={activePage} page={activePage} />
+                      <div className="flex h-full flex-col bg-surface">
+                        <PageTabs page={activePage} onSelectPage={selectPage} />
+                        <div className="min-h-0 flex-1">
+                          <ContentPage key={activePage} page={activePage} />
+                        </div>
+                      </div>
                     )
                   )}
                 </main>

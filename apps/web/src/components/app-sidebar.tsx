@@ -13,15 +13,14 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRight } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ProjectSessions } from "@/components/canvas/project-sessions";
+import { lastInGroup } from "@/components/page-tabs";
 import {
   moveEntry,
   type NavEntry,
   navEntries,
   orderPrimaryPages,
-  PAGE_GROUPS,
   PAGE_REGISTRY,
   type PageKey,
 } from "@/components/pages";
@@ -134,17 +133,6 @@ function SidebarResizeHandle({
 
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-/** The page last open in each group, so its row takes you back there. */
-const LAST_IN_GROUP_KEY = "bessel:lastInGroup";
-
-function readLastInGroup(): Record<string, string> {
-  try {
-    return JSON.parse(userStorage.getItem(LAST_IN_GROUP_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
 // Draggable to reorder, a group with everything in it. dnd-kit swallows the
 // click that ends a drag, so a drop doesn't also navigate.
 function NavRow({
@@ -162,7 +150,7 @@ function NavRow({
   const { title, icon: Icon } = group ?? PAGE_REGISTRY[pages[0]];
   const within = activePage !== null && pages.includes(activePage);
   const open = () => {
-    const last = group && readLastInGroup()[group.key];
+    const last = group && lastInGroup()[group.key];
     onSelectPage(pages.find((page) => page === last) ?? pages[0]);
   };
   return (
@@ -174,11 +162,10 @@ function NavRow({
       <button
         type="button"
         onClick={within ? undefined : open}
-        aria-current={within && !group ? "page" : undefined}
-        aria-expanded={group ? within : undefined}
+        aria-current={within ? "page" : undefined}
         className={cn(
           NAV_ITEM,
-          within && !group ? NAV_ACTIVE : within ? "text-white/85" : NAV_IDLE,
+          within ? NAV_ACTIVE : NAV_IDLE,
           isDragging && "bg-white/10 text-white/85 shadow-lg",
         )}
         // Pointer-only reordering: dnd-kit's ARIA attributes would turn the
@@ -192,28 +179,7 @@ function NavRow({
           )}
         />
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        {group && !within && (
-          <ChevronRight className="size-3 shrink-0 text-white/25" />
-        )}
       </button>
-      {group &&
-        within &&
-        !isDragging &&
-        pages.map((page) => (
-          <button
-            key={page}
-            type="button"
-            onClick={() => onSelectPage(page)}
-            aria-current={page === activePage ? "page" : undefined}
-            className={cn(
-              NAV_ITEM,
-              "pl-7.5",
-              page === activePage ? NAV_ACTIVE : NAV_IDLE,
-            )}
-          >
-            <span className="truncate">{PAGE_REGISTRY[page].title}</span>
-          </button>
-        ))}
     </div>
   );
 }
@@ -239,16 +205,6 @@ export const AppSidebar = memo(function AppSidebar({
   const entries = navEntries(
     orderPrimaryPages(settings.navOrder).filter(isVisible),
   );
-  useEffect(() => {
-    const group = PAGE_GROUPS.find(
-      (g) => activePage !== null && g.pages.includes(activePage),
-    );
-    if (!group || !activePage) return;
-    userStorage.setItem(
-      LAST_IN_GROUP_KEY,
-      JSON.stringify({ ...readLastInGroup(), [group.key]: activePage }),
-    );
-  }, [activePage]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
@@ -322,6 +278,7 @@ export const AppSidebar = memo(function AppSidebar({
             isOnCanvasPage={activePage === "canvas"}
             onOpenCanvas={openCanvas}
             onNewSession={onNewSession}
+            onShowAll={() => onSelectPage("sessions")}
           />
         </nav>
       </div>

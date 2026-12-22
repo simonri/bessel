@@ -33,7 +33,7 @@ CALENDAR_AHEAD = timedelta(days=90)
 
 
 def brief(person: MemoryPerson) -> PersonBrief:
-  return PersonBrief(id=person.id, name=person.name, aliases=person.aliases, relation=person.relation)
+  return PersonBrief(id=person.id, name=person.name, aliases=person.aliases, relation=person.relation, contact_id=person.contact_id)
 
 
 def detail(person: MemoryPerson) -> PersonDetail:

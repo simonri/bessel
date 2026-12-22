@@ -22184,6 +22184,19 @@
             ],
             "title": "Relation",
             "description": "Who they are to the user."
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id",
+            "description": "Their entry in the address book."
           }
         },
         "type": "object",
@@ -22191,7 +22204,8 @@
           "id",
           "name",
           "aliases",
-          "relation"
+          "relation",
+          "contact_id"
         ],
         "title": "PersonBrief"
       },
@@ -22338,6 +22352,19 @@
             "title": "Relation",
             "description": "Who they are to the user."
           },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id",
+            "description": "Their entry in the address book."
+          },
           "birthday": {
             "anyOf": [
               {
@@ -22374,6 +22401,7 @@
           "name",
           "aliases",
           "relation",
+          "contact_id",
           "birthday",
           "lives_in",
           "socials"

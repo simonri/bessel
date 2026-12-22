@@ -40,7 +40,6 @@ vi.mock("@bessel/client", async (importOriginal) => ({
 }));
 
 const { RecurringPage } = await import("./recurring-page");
-const { BillsBlock } = await import("@/components/today/today-page");
 
 const day = (offset: number) =>
   apiDate(format(addDays(new Date(), offset), "yyyy-MM-dd"));
@@ -196,40 +195,5 @@ describe("RecurringPage", () => {
     await waitFor(() => expect(api.remove).toHaveBeenCalled());
     expect(api.remove.mock.calls[0][0].path).toEqual({ review_id: "r1" });
     expect(api.create).not.toHaveBeenCalled();
-  });
-});
-
-describe("BillsBlock", () => {
-  it("lists money out due this week and what's late", async () => {
-    api.recurring = {
-      series: [],
-      upcoming: [
-        upcoming("Elbolaget", -3, { late: true }),
-        upcoming("Hemförsäkring", 2),
-        upcoming("Lön", 3, { direction: "credit" }),
-        upcoming("Hyra", 12),
-      ],
-      totals: [],
-    };
-
-    mount(<BillsBlock />);
-
-    expect(await screen.findByText("Hemförsäkring")).toBeTruthy();
-    expect(screen.getByText("Elbolaget")).toBeTruthy();
-    expect(screen.getByText("Late")).toBeTruthy();
-    expect(screen.queryByText("Lön")).toBeNull();
-    expect(screen.queryByText("Hyra")).toBeNull();
-  });
-
-  it("is hidden when nothing is due", async () => {
-    api.recurring = {
-      series: [],
-      upcoming: [upcoming("Hyra", 12)],
-      totals: [],
-    };
-
-    const { container } = mount(<BillsBlock />);
-
-    await waitFor(() => expect(container.innerHTML).toBe(""));
   });
 });

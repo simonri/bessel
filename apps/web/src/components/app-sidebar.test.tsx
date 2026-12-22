@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsProvider } from "@/hooks/use-settings";
 import { AppSidebar, loadSidebarWidth } from "./app-sidebar";
+import { PageTabs } from "./page-tabs";
 import type { PageKey } from "./pages";
 
 const env = vi.hoisted(() => ({ desktop: false }));
@@ -16,7 +17,7 @@ vi.mock("@/components/canvas/project-sessions", () => ({
 }));
 vi.mock("@/components/use-page-visibility", () => ({
   usePageVisibility: () => ({
-    isVisible: (page: string) => page !== "sleep",
+    isVisible: (page: string) => page !== "goals",
     isSettled: () => true,
   }),
 }));
@@ -84,28 +85,21 @@ describe("AppSidebar", () => {
   }
 
   it("leaves out pages that shouldn't show", () => {
-    renderSidebar("timeline");
+    renderSidebar();
     const pages = screen.getByRole("navigation", { name: "Pages" });
 
-    expect(pages.textContent).toContain("Screen time");
     expect(pages.textContent).toContain("Today");
-    expect(pages.textContent).not.toContain("Sleep");
+    expect(pages.textContent).not.toContain("Goals");
   });
 
-  it("unfolds a group only while you're in it", () => {
-    renderSidebar();
-    const money = screen.getByRole("button", { name: "Money" });
-    expect(money.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("button", { name: "Transactions" })).toBeNull();
-
-    cleanup();
+  it("marks the group while one of its pages is open", () => {
     renderSidebar("transactions");
     expect(
       screen
-        .getByRole("button", { name: "Transactions" })
+        .getByRole("button", { name: "Money" })
         .getAttribute("aria-current"),
     ).toBe("page");
-    expect(screen.getByRole("button", { name: "Recurring" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Transactions" })).toBeNull();
   });
 
   it("goes back to the page last open in a group", () => {
@@ -114,7 +108,11 @@ describe("AppSidebar", () => {
     expect(first).toHaveBeenCalledWith("accounts");
 
     cleanup();
-    renderSidebar("transactions");
+    render(
+      <SettingsProvider>
+        <PageTabs page="transactions" onSelectPage={() => {}} />
+      </SettingsProvider>,
+    );
     cleanup();
     const again = renderSidebar();
     fireEvent.click(screen.getByRole("button", { name: "Money" }));
@@ -125,5 +123,37 @@ describe("AppSidebar", () => {
     renderSidebar();
 
     expect(screen.getByText("Code folders")).toBeTruthy();
+  });
+});
+
+describe("PageTabs", () => {
+  const mount = (page: PageKey) => {
+    const onSelectPage = vi.fn();
+    render(
+      <SettingsProvider>
+        <PageTabs page={page} onSelectPage={onSelectPage} />
+      </SettingsProvider>,
+    );
+    return onSelectPage;
+  };
+
+  it("has a tab for each page of the group and moves between them", () => {
+    const select = mount("sleep");
+    const tabs = screen.getByRole("navigation", { name: "Day" });
+    expect(
+      [...tabs.querySelectorAll("button")].map((b) => b.textContent),
+    ).toEqual(["Overview", "Screen time", "Sleep", "Location history"]);
+    expect(
+      screen
+        .getByRole("button", { name: "Sleep" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    expect(select).toHaveBeenCalledWith("timeline");
+  });
+
+  it("is nothing for a page on its own", () => {
+    mount("today");
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 });

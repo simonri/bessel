@@ -6,7 +6,6 @@ import {
   ChartGantt,
   CheckSquare,
   ChefHat,
-  Contact,
   GitBranch,
   Globe,
   Landmark,
@@ -19,6 +18,7 @@ import {
   Thermometer,
   Timer,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { lazy } from "react";
 import { isDesktop } from "@/lib/environment";
@@ -203,8 +203,8 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
     ...COMPACT_SIZE,
   },
   contacts: {
-    title: "Contacts",
-    icon: Contact,
+    title: "People",
+    icon: Users,
     component: lazy(() =>
       import("@/components/contacts/contacts-page").then((m) => ({
         default: m.ContactsPage,

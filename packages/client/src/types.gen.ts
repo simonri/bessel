@@ -6521,6 +6521,12 @@ export type PersonBrief = {
    * Who they are to the user.
    */
   relation: string | null;
+  /**
+   * Contact Id
+   *
+   * Their entry in the address book.
+   */
+  contact_id: string | null;
 };
 
 /**
@@ -6599,6 +6605,12 @@ export type PersonDetail = {
    * Who they are to the user.
    */
   relation: string | null;
+  /**
+   * Contact Id
+   *
+   * Their entry in the address book.
+   */
+  contact_id: string | null;
   /**
    * Birthday
    */

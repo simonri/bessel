@@ -10531,9 +10531,22 @@ export const PersonBriefSchema = {
       title: "Relation",
       description: "Who they are to the user.",
     },
+    contact_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Contact Id",
+      description: "Their entry in the address book.",
+    },
   },
   type: "object",
-  required: ["id", "name", "aliases", "relation"],
+  required: ["id", "name", "aliases", "relation", "contact_id"],
   title: "PersonBrief",
 } as const;
 
@@ -10681,6 +10694,19 @@ export const PersonDetailSchema = {
       title: "Relation",
       description: "Who they are to the user.",
     },
+    contact_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Contact Id",
+      description: "Their entry in the address book.",
+    },
     birthday: {
       anyOf: [
         {
@@ -10717,6 +10743,7 @@ export const PersonDetailSchema = {
     "name",
     "aliases",
     "relation",
+    "contact_id",
     "birthday",
     "lives_in",
     "socials",

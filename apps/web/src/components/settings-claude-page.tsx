@@ -11,7 +11,6 @@ import {
   PhoneNotificationsSection,
   StartFromPhone,
 } from "@/components/settings-claude-computer";
-import { KnownAboutYou } from "@/components/settings-claude-memory";
 import { SystemPromptSection } from "@/components/settings-claude-prompt";
 import {
   SettingsError,
@@ -176,12 +175,11 @@ function Memory() {
   );
 }
 
-/** Connecting Claude to Bessel, what it knows about the user, and how it runs on this computer. */
+/** Connecting Claude to Bessel, and how it runs on this computer. What it knows about the user is on the Life page. */
 export function ClaudePage() {
   return (
     <div className="space-y-8">
       <Connect />
-      <KnownAboutYou />
       <Memory />
       <SystemPromptSection />
       <StartFromPhone />

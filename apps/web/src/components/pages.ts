@@ -70,7 +70,7 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   },
   canvas: { title: "Canvas", icon: LayoutGrid },
   travel: fromModule("travel", true),
-  timeline: fromModule("timeline"),
+  timeline: { ...fromModule("timeline"), title: "Overview" },
   googleTimeline: fromModule("googleTimeline"),
   hyperliquid: fromModule("hyperliquid"),
   calendar: fromModule("calendar", true),
@@ -133,14 +133,14 @@ export const PRIMARY_PAGES: PageKey[] = [
   "investments",
   "hyperliquid",
   "timeline",
-  "time",
   "activity",
-  "googleTimeline",
   "sleep",
+  "googleTimeline",
+  "time",
   "travel",
   "climate",
   "recipes",
-  ...(isDesktop ? (["obsidian", "sessions"] as PageKey[]) : []),
+  ...(isDesktop ? (["obsidian"] as PageKey[]) : []),
 ];
 
 const OPTIONAL_PAGE_KEYS = [
@@ -149,6 +149,7 @@ const OPTIONAL_PAGE_KEYS = [
   "sleep",
   "activity",
   "canvas",
+  "goals",
 ] as const satisfies readonly PageKey[];
 
 export type OptionalPage = (typeof OPTIONAL_PAGE_KEYS)[number];
@@ -166,7 +167,10 @@ export function isOptionalPage(page: PageKey): page is OptionalPage {
   return (OPTIONAL_PAGES as readonly PageKey[]).includes(page);
 }
 
-const ALL_PAGES = new Set<string>(PRIMARY_PAGES);
+/** Reached from where they belong rather than from a row of their own. */
+export const UNLISTED_PAGES: readonly PageKey[] = isDesktop ? ["sessions"] : [];
+
+const ALL_PAGES = new Set<string>([...PRIMARY_PAGES, ...UNLISTED_PAGES]);
 
 export interface PageGroup {
   key: string;
@@ -175,7 +179,7 @@ export interface PageGroup {
   pages: readonly PageKey[];
 }
 
-/** Pages that belong together share one sidebar row, which unfolds while you're in it. */
+/** Pages that belong together are one sidebar row, with a tab each at the top of the page. */
 export const PAGE_GROUPS: readonly PageGroup[] = [
   {
     key: "money",
@@ -190,10 +194,10 @@ export const PAGE_GROUPS: readonly PageGroup[] = [
     ],
   },
   {
-    key: "activity",
-    title: "Activity",
+    key: "day",
+    title: "Day",
     icon: CalendarClock,
-    pages: ["timeline", "time", "activity", "googleTimeline", "sleep"],
+    pages: ["timeline", "activity", "sleep", "googleTimeline"],
   },
   {
     key: "places",
@@ -202,6 +206,10 @@ export const PAGE_GROUPS: readonly PageGroup[] = [
     pages: ["travel", "climate"],
   },
 ];
+
+export function groupOf(page: PageKey): PageGroup | undefined {
+  return PAGE_GROUPS.find((group) => group.pages.includes(page));
+}
 
 /** One sidebar row: a page, or a group with the pages it holds. */
 export interface NavEntry {
@@ -215,7 +223,7 @@ export function navEntries(pages: readonly PageKey[]): NavEntry[] {
   const shown = new Set(pages);
   const placed = new Set<string>();
   return pages.flatMap((page) => {
-    const group = PAGE_GROUPS.find((g) => g.pages.includes(page));
+    const group = groupOf(page);
     if (!group) return [{ id: page, group: null, pages: [page] }];
     if (placed.has(group.key)) return [];
     placed.add(group.key);

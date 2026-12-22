@@ -2,8 +2,11 @@ import type {
   ContactMethodSchema,
   ContactSchema,
   ContactSourceSchema,
+  PersonBrief,
 } from "@bessel/client";
+import { listMemoryPeopleOptions } from "@bessel/client";
 import { Spinner } from "@bessel/ui/components/spinner";
+import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import {
   Cake,
@@ -23,12 +26,14 @@ import {
 import { useMemo, useState } from "react";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { ConnectInSettings } from "@/components/connect-in-settings";
+import { LifePerson } from "@/components/life/life-person";
 import {
   IconButton,
   PrimaryButton,
   SearchInput,
   SoftButton,
 } from "@/components/ui-kit";
+import { client } from "@/lib/client";
 import { useLocalDay } from "@/lib/local-day";
 import { cn } from "@/lib/utils";
 import { ContactEditor } from "./contact-editor";
@@ -46,8 +51,70 @@ import { photoForUpload } from "./contact-photo";
 import { Section } from "./contact-section";
 import { useContacts } from "./use-contacts";
 
-/** The list filter: everyone, or one tag. */
-type Filter = { kind: "all" } | { kind: "tag"; tag: string };
+/** One row of the list: an address book entry, someone in the user's life, or both in one. */
+interface Row {
+  id: string;
+  display_name: string;
+  contact: ContactSchema | null;
+  person: PersonBrief | null;
+}
+
+/** Everyone once, by name: people linked to a contact share its row. */
+export function peopleRows(
+  contacts: readonly ContactSchema[],
+  people: readonly PersonBrief[],
+): Row[] {
+  const known = new Set(contacts.map((c) => c.id));
+  const byContact = new Map(
+    people.flatMap((p) =>
+      p.contact_id && known.has(p.contact_id) ? [[p.contact_id, p]] : [],
+    ),
+  );
+  return [
+    ...contacts.map((contact) => ({
+      id: contact.id,
+      display_name: contact.display_name,
+      contact,
+      person: byContact.get(contact.id) ?? null,
+    })),
+    ...people
+      .filter((p) => !p.contact_id || !known.has(p.contact_id))
+      .map((person) => ({
+        id: person.id,
+        display_name: person.name,
+        contact: null,
+        person,
+      })),
+  ].sort((a, b) =>
+    a.display_name && b.display_name
+      ? a.display_name.localeCompare(b.display_name, "sv")
+      : Number(!a.display_name) - Number(!b.display_name),
+  );
+}
+
+/** Who they are to the user, else where they work or their number. */
+function subtitleOf({ contact, person }: Row): string | null {
+  return (
+    person?.relation ??
+    contact?.organization ??
+    contact?.phones[0]?.display ??
+    null
+  );
+}
+
+function matchesRow({ contact, person }: Row, query: string): boolean {
+  const wanted = query.trim().toLocaleLowerCase();
+  const names = person
+    ? [person.name, ...person.aliases, person.relation ?? ""]
+    : [];
+  return (
+    (contact !== null && matchesContact(contact, query)) ||
+    names.some((name) => name.toLocaleLowerCase().includes(wanted))
+  );
+}
+
+/** The list filter: everyone, those Claude knows as part of the user's life, or one tag. */
+type Filter = { kind: "all" } | { kind: "life" } | { kind: "tag"; tag: string };
 
 function hue(name: string): number {
   let h = 0;
@@ -183,6 +250,7 @@ function ContactDetail({
   onAllowEditing,
   onPhoto,
   changingPhoto,
+  story,
   log,
 }: {
   contact: ContactSchema;
@@ -191,6 +259,8 @@ function ContactDetail({
   onAllowEditing: () => void;
   onPhoto: (file: File) => void;
   changingPhoto: boolean;
+  /** What Claude knows about them, when they're part of the user's life. */
+  story: React.ReactNode;
   log: React.ReactNode;
 }) {
   const subtitle = [contact.job_title, contact.organization]
@@ -202,7 +272,7 @@ function ContactDetail({
   const firstPhone = contact.phones[0]?.value;
   const firstEmail = contact.emails[0]?.value;
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-8">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
       <header className="flex flex-col items-center gap-3 text-center">
         {source?.can_edit ? (
           <PhotoPicker
@@ -307,6 +377,8 @@ function ContactDetail({
           )}
       </div>
 
+      {story}
+
       {log}
 
       <footer className="flex flex-col items-center gap-2 text-11 text-white/35">
@@ -358,6 +430,11 @@ export function ContactsPage() {
     setPhoto,
     changingPhoto,
   } = useContacts();
+  const { data: memory } = useQuery(listMemoryPeopleOptions({ client }));
+  const rows = useMemo(
+    () => peopleRows(contacts, memory?.people ?? []),
+    [contacts, memory],
+  );
   const today = useLocalDay();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>({ kind: "all" });
@@ -379,15 +456,19 @@ export function ContactsPage() {
       : filter;
   const filtered = useMemo(
     () =>
-      contacts.filter(
-        (c) =>
-          matchesContact(c, search) &&
-          (active.kind === "all" || c.tags.includes(active.tag)),
+      rows.filter(
+        (row) =>
+          matchesRow(row, search) &&
+          (active.kind === "all" ||
+            (active.kind === "life"
+              ? row.person !== null
+              : !!row.contact?.tags.includes(active.tag))),
       ),
-    [contacts, search, active],
+    [rows, search, active],
   );
   const groups = useMemo(() => groupByLetter(filtered), [filtered]);
-  const selected = contacts.find((c) => c.id === selectedId) ?? null;
+  const selectedRow = rows.find((row) => row.id === selectedId) ?? null;
+  const selected = selectedRow?.contact ?? null;
   const sourceOf = (id: string) => sources.find((s) => s.id === id);
   const editable = sources.find((s) => s.can_edit);
   const open = (id: string | null) => {
@@ -406,8 +487,8 @@ export function ContactsPage() {
         <div className="flex shrink-0 items-center gap-1.5 p-2.5 pb-1.5">
           <SearchInput
             className="flex-1"
-            placeholder="Search name, number, email…"
-            aria-label="Search contacts"
+            placeholder="Search people…"
+            aria-label="Search people"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -443,13 +524,21 @@ export function ContactsPage() {
           </p>
         )}
 
-        {knownTags.length > 0 && (
+        {(knownTags.length > 0 || rows.some((row) => row.person)) && (
           <fieldset
-            aria-label="Filter contacts"
+            aria-label="Filter people"
             className="flex shrink-0 flex-wrap gap-1 px-2.5 pb-2"
           >
             {[
               { filter: { kind: "all" } as Filter, label: "All" },
+              ...(rows.some((row) => row.person)
+                ? [
+                    {
+                      filter: { kind: "life" } as Filter,
+                      label: "In your life",
+                    },
+                  ]
+                : []),
               ...knownTags.map((tag) => ({
                 filter: { kind: "tag", tag } as Filter,
                 label: tag,
@@ -485,37 +574,47 @@ export function ContactsPage() {
               <h4 className="px-2.5 pt-2.5 pb-1 text-11 font-semibold text-white/35">
                 {letter}
               </h4>
-              {people.map((c) => (
+              {people.map((row) => (
                 <button
-                  key={c.id}
+                  key={row.id}
                   type="button"
-                  onClick={() => open(c.id)}
+                  onClick={() => open(row.id)}
                   className={cn(
                     "flex w-full min-w-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors duration-150",
-                    c.id === selectedId
+                    row.id === selectedId
                       ? "bg-white/[0.08] text-white/90"
                       : "text-white/70 hover:bg-white/[0.05] hover:text-white/90",
                   )}
                 >
-                  <Avatar contact={c} size="sm" />
+                  <Avatar
+                    contact={
+                      row.contact ?? {
+                        display_name: row.display_name,
+                        photo_url: null,
+                      }
+                    }
+                    size="sm"
+                  />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-13">
-                      {c.display_name || "No name"}
+                      {row.display_name || "No name"}
                     </span>
-                    {(c.organization || c.phones[0]) && (
+                    {subtitleOf(row) && (
                       <span className="truncate text-11 text-white/35">
-                        {c.organization ?? c.phones[0]?.display}
+                        {subtitleOf(row)}
                       </span>
                     )}
                   </span>
-                  <ListAge birthday={c.birthday} today={today} />
+                  {row.contact && (
+                    <ListAge birthday={row.contact.birthday} today={today} />
+                  )}
                 </button>
               ))}
             </div>
           ))}
           {!isLoading && filtered.length === 0 && (
             <p className="px-2 py-6 text-center text-12 text-white/40">
-              {contacts.length ? "No matches" : "No contacts yet"}
+              {rows.length ? "No matches" : "Nobody here yet"}
             </p>
           )}
         </div>
@@ -561,6 +660,16 @@ export function ContactsPage() {
                 .catch(() => {})
             }
             changingPhoto={changingPhoto}
+            story={
+              selectedRow?.person && (
+                <LifePerson
+                  key={selectedRow.person.id}
+                  id={selectedRow.person.id}
+                  inContact
+                  onRemoved={() => {}}
+                />
+              )
+            }
             log={
               <LogPanel
                 key={selected.id}
@@ -571,10 +680,18 @@ export function ContactsPage() {
               />
             }
           />
+        ) : selectedRow?.person ? (
+          <div className="mx-auto max-w-3xl px-6 py-8">
+            <LifePerson
+              key={selectedRow.person.id}
+              id={selectedRow.person.id}
+              onRemoved={() => open(null)}
+            />
+          </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
             <Users className="size-8 text-white/25" />
-            {sources.length === 0 && !isLoading ? (
+            {rows.length === 0 && sources.length === 0 && !isLoading ? (
               <>
                 <p className="text-13 font-medium text-white/80">
                   No address book connected
@@ -587,7 +704,7 @@ export function ContactsPage() {
               </>
             ) : (
               <p className="text-12 text-white/45">
-                Pick someone to see how to reach them.
+                Pick someone to see how to reach them and what you share.
               </p>
             )}
           </div>

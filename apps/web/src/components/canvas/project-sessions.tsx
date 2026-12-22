@@ -659,10 +659,13 @@ export function ProjectSessions({
   isOnCanvasPage,
   onOpenCanvas,
   onNewSession,
+  onShowAll,
 }: {
   isOnCanvasPage: boolean;
   onOpenCanvas: () => void;
   onNewSession: (projectId: string | null) => void;
+  /** Opens the list of every session, ended ones too. */
+  onShowAll?: () => void;
 }) {
   const { data: projects } = useProjects();
   const { workspaces, activeWorkspaceId } = useWorkspaceMeta();
@@ -767,7 +770,18 @@ export function ProjectSessions({
   return (
     <div className="flex flex-col">
       <div className="group/header mb-0.5 flex h-7 items-center justify-between pl-2 pr-1">
-        <span className="text-12 font-medium text-white/40">Code</span>
+        {onShowAll && isDesktop ? (
+          <button
+            type="button"
+            title="All sessions, ended ones too"
+            onClick={onShowAll}
+            className="-ml-1 rounded px-1 text-12 font-medium text-white/40 transition-colors duration-150 hover:text-white/80"
+          >
+            Code
+          </button>
+        ) : (
+          <span className="text-12 font-medium text-white/40">Code</span>
+        )}
         <HeaderActions
           newProjectOpen={newProjectOpen}
           onNewProjectOpenChange={setNewProjectOpen}

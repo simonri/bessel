@@ -6,10 +6,9 @@ import {
 } from "@bessel/ui/components/tabs";
 import { KnownAboutYou } from "@/components/settings-claude-memory";
 import { PageHeader } from "@/components/ui-kit";
-import { LifePeople } from "./life-people";
 import { LifeTimeline } from "./life-timeline";
 
-/** What Claude knows, in its three parts: what happened, who is in it, and what is true about the user. */
+/** What Claude knows about the user: what happened, and what is true. The people in it are on the People page. */
 export function LifePage() {
   return (
     <Tabs
@@ -19,14 +18,10 @@ export function LifePage() {
       <PageHeader title="Life" />
       <TabsList>
         <TabsTrigger value="timeline">Timeline</TabsTrigger>
-        <TabsTrigger value="people">People</TabsTrigger>
         <TabsTrigger value="you">About you</TabsTrigger>
       </TabsList>
       <TabsContent value="timeline">
         <LifeTimeline />
-      </TabsContent>
-      <TabsContent value="people">
-        <LifePeople />
       </TabsContent>
       <TabsContent value="you">
         <KnownAboutYou />

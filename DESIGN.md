@@ -118,7 +118,8 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 - A page has no title bar of its own: the sidebar marks where you are. A page about a day or a month is titled with that day or month, and nothing else on it repeats the date.
 - `PageHeader`'s line says something the page doesn't show at a glance. Leave it out rather than describe the page.
 - Pages you read share one width, `mx-auto w-full max-w-6xl`, so nothing jumps between them. Lists with a detail pane, maps, calendars and boards use the full area.
-- Pages that belong together share a sidebar row (`PAGE_GROUPS`), open only while you're in it.
+- Pages that belong together share a sidebar row (`PAGE_GROUPS`) and get a tab each at the top.
+- Today shows nothing marked private or sensitive: it's what's open when someone looks over your shoulder.
 - Figures go in a line or a small table, not one box each, and without a decorative icon.
 - Details at the end of a row are plain text. A pill or a coloured band is for a status that needs you.
 - A status that's fine isn't mentioned.

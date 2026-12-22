@@ -1917,6 +1917,7 @@ enum API {
         var name: String
         var aliases: [String]
         var relation: String?
+        var contactId: UUID?
     }
 
     struct PersonCard: Codable, Hashable {
@@ -1938,6 +1939,7 @@ enum API {
         var name: String
         var aliases: [String]
         var relation: String?
+        var contactId: UUID?
         var birthday: String?
         var livesIn: String?
         @Lossy var socials: [SocialOutput]
@@ -10072,6 +10074,7 @@ extension API.PersonBrief {
         case name
         case aliases
         case relation
+        case contactId
     }
 
     init(from decoder: Decoder) throws {
@@ -10080,6 +10083,7 @@ extension API.PersonBrief {
         self.name = try container.decode(String.self, forKey: .name)
         self.aliases = try container.decode([String].self, forKey: .aliases)
         self.relation = try container.decodeIfPresent(String.self, forKey: .relation)
+        self.contactId = try container.decodeIfPresent(UUID.self, forKey: .contactId)
     }
 
     private enum EncodingKeys: String, CodingKey {
@@ -10087,6 +10091,7 @@ extension API.PersonBrief {
         case name
         case aliases
         case relation
+        case contactId = "contact_id"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -10095,6 +10100,7 @@ extension API.PersonBrief {
         try container.encode(self.name, forKey: .name)
         try container.encode(self.aliases, forKey: .aliases)
         try container.encodeIfPresent(self.relation, forKey: .relation)
+        try container.encodeIfPresent(self.contactId, forKey: .contactId)
     }
 }
 
@@ -10164,6 +10170,7 @@ extension API.PersonDetail {
         case name
         case aliases
         case relation
+        case contactId
         case birthday
         case livesIn
         case socials
@@ -10175,6 +10182,7 @@ extension API.PersonDetail {
         self.name = try container.decode(String.self, forKey: .name)
         self.aliases = try container.decode([String].self, forKey: .aliases)
         self.relation = try container.decodeIfPresent(String.self, forKey: .relation)
+        self.contactId = try container.decodeIfPresent(UUID.self, forKey: .contactId)
         self.birthday = try container.decodeIfPresent(String.self, forKey: .birthday)
         self.livesIn = try container.decodeIfPresent(String.self, forKey: .livesIn)
         self._socials = try container.decode(Lossy<API.SocialOutput>.self, forKey: .socials)
@@ -10185,6 +10193,7 @@ extension API.PersonDetail {
         case name
         case aliases
         case relation
+        case contactId = "contact_id"
         case birthday
         case livesIn = "lives_in"
         case socials
@@ -10196,6 +10205,7 @@ extension API.PersonDetail {
         try container.encode(self.name, forKey: .name)
         try container.encode(self.aliases, forKey: .aliases)
         try container.encodeIfPresent(self.relation, forKey: .relation)
+        try container.encodeIfPresent(self.contactId, forKey: .contactId)
         try container.encodeIfPresent(self.birthday, forKey: .birthday)
         try container.encodeIfPresent(self.livesIn, forKey: .livesIn)
         try container.encode(self.socials, forKey: .socials)

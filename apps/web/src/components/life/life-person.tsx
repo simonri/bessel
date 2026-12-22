@@ -12,7 +12,7 @@ import {
 import { Spinner } from "@bessel/ui/components/spinner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
-import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
@@ -20,7 +20,6 @@ import {
   IconButton,
   Notice,
   Panel,
-  QuietButton,
   SectionLabel,
   SoftButton,
 } from "@/components/ui-kit";
@@ -136,7 +135,16 @@ function Card({
 type Editing = { event: EventBrief | null; theirs: boolean };
 
 /** Everything known about one person: their card, their own life, and what they and the user share. */
-export function LifePerson({ id, onBack }: { id: string; onBack: () => void }) {
+export function LifePerson({
+  id,
+  inContact = false,
+  onRemoved,
+}: {
+  id: string;
+  /** Under their contact card, which already has the name, phone and email. */
+  inContact?: boolean;
+  onRemoved: () => void;
+}) {
   const queryClient = useQueryClient();
   const [editingCard, setEditingCard] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -168,7 +176,7 @@ export function LifePerson({ id, onBack }: { id: string; onBack: () => void }) {
       await queryClient.invalidateQueries({
         queryKey: listMemoryPeopleQueryKey({ client }),
       });
-      onBack();
+      onRemoved();
     },
     onError: () => toast.error("Couldn't remove them"),
   });
@@ -178,10 +186,6 @@ export function LifePerson({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <QuietButton onClick={onBack} className="-ml-2.5 self-start">
-        <ArrowLeft />
-        Everyone
-      </QuietButton>
       {isError ? (
         <Notice tone="danger">Couldn't load what Claude knows.</Notice>
       ) : !data || !person ? (
@@ -195,7 +199,7 @@ export function LifePerson({ id, onBack }: { id: string; onBack: () => void }) {
               <header className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="type-heading text-white/90">
-                    {person.name}
+                    {inContact ? "In your life" : person.name}
                     {person.aliases.length > 0 && (
                       <span className="ml-2 text-13 font-normal text-white/45">
                         {person.aliases.join(", ")}
@@ -224,7 +228,7 @@ export function LifePerson({ id, onBack }: { id: string; onBack: () => void }) {
                   </IconButton>
                 </div>
               </header>
-              <Card person={person} contact={data.contact} />
+              <Card person={person} contact={inContact ? null : data.contact} />
             </>
           )}
           <Part

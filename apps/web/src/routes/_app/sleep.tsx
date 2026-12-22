@@ -6,8 +6,7 @@ import {
 import { Skeleton } from "@bessel/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { addDays, format, isSameDay, subDays } from "date-fns";
-import { useMemo, useState } from "react";
+import { addDays, format, isSameDay, parseISO, subDays } from "date-fns";
 import { NightChart } from "@/components/sleep/night-chart";
 import { NightTimes } from "@/components/sleep/night-times";
 import { NoSleepYet } from "@/components/sleep/no-sleep-yet";
@@ -22,6 +21,7 @@ import { StageBreakdown } from "@/components/sleep/stage-breakdown";
 import { DayNav } from "@/components/timeline/day-nav";
 import { PageHeader, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
+import { setSelectedDay, useSelectedDay } from "@/lib/selected-day";
 import { fmtDur } from "./-activity-utils";
 import { STAGE_META, STAGE_ORDER } from "./-sleep-utils";
 import { YearGrid, yearGridRange } from "./-year-grid";
@@ -36,7 +36,10 @@ const CARD = "rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/[0.06]";
 
 function SleepPage() {
   const today = new Date();
-  const [date, setDate] = useState(today);
+  const selectedDay = useSelectedDay();
+  const date = selectedDay ? parseISO(selectedDay) : today;
+  const setDate = (d: Date) =>
+    setSelectedDay(isSameDay(d, today) ? null : format(d, "yyyy-MM-dd"));
   const isCurrentDay = isSameDay(date, today);
   const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const dateKey = format(date, "yyyy-MM-dd");
@@ -60,12 +63,8 @@ function SleepPage() {
     placeholderData: keepPreviousData,
   });
 
-  const rhythmDays = useMemo(
-    () =>
-      Array.from({ length: RHYTHM_NIGHTS }, (_, i) =>
-        subDays(date, RHYTHM_NIGHTS - 1 - i),
-      ),
-    [date],
+  const rhythmDays = Array.from({ length: RHYTHM_NIGHTS }, (_, i) =>
+    subDays(date, RHYTHM_NIGHTS - 1 - i),
   );
   const { data: recent } = useQuery({
     ...getDailySleepOptions({
@@ -120,8 +119,8 @@ function SleepPage() {
         summary={sentence}
       >
         <DayNav
-          onPrev={() => setDate((d) => subDays(d, 1))}
-          onNext={() => setDate((d) => addDays(d, 1))}
+          onPrev={() => setDate(subDays(date, 1))}
+          onNext={() => setDate(addDays(date, 1))}
           nextDisabled={isCurrentDay}
           latestLabel="Last night"
           onLatest={isCurrentDay ? undefined : () => setDate(today)}

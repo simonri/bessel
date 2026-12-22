@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * The day and machine picked on Timeline, Screen time or Location history,
+ * The day and machine picked in the Day pages,
  * so moving between them stays on the same day. A day is "yyyy-MM-dd"; null
  * means today, which each page works out its own way (Timeline's day starts
  * at 6am). Kept in memory: a fresh visit starts on today.

@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   contacts: [] as unknown[],
   sources: [] as unknown[],
+  people: [] as unknown[],
   sync: vi.fn(),
   update: vi.fn(),
   create: vi.fn(),
@@ -38,6 +39,34 @@ vi.mock("@bessel/client", async (importOriginal) => ({
       items: api.contacts,
       pagination: { total_count: api.contacts.length, max_page: 1 },
     },
+  }),
+  listMemoryPeopleQueryKey: () => ["people"],
+  listMemoryPeopleOptions: () => ({
+    queryKey: ["people"],
+    queryFn: async () => ({ people: api.people }),
+  }),
+  getMemoryPersonOptions: ({ path }: { path: { person_id: string } }) => ({
+    queryKey: ["person", path.person_id],
+    queryFn: async () => ({
+      known: true,
+      person: {
+        ...(api.people as { id: string }[]).find(
+          (p) => p.id === path.person_id,
+        ),
+        birthday: null,
+        lives_in: "Oslo",
+        socials: [],
+      },
+      others: [],
+      facts: [
+        { id: "f1", attribute: "job", statement: "A doctor", mentioned: false },
+      ],
+      life: [],
+      timeline: [],
+      contact: { phones: ["070-123 45 67"], emails: [], organization: null },
+      other_contacts: [],
+      moments: [],
+    }),
   }),
   listContactSources: async () => ({ data: api.sources }),
   syncContactsMutation: () => ({ mutationFn: api.sync }),
@@ -136,6 +165,7 @@ function mount() {
 
 beforeEach(() => {
   api.entries = {};
+  api.people = [];
   for (const fn of [
     api.sync,
     api.update,
@@ -356,7 +386,7 @@ describe("ContactsPage", () => {
     mount();
     await screen.findByText("Anna Berg");
 
-    fireEvent.change(screen.getByLabelText("Search contacts"), {
+    fireEvent.change(screen.getByLabelText("Search people"), {
       target: { value: "0701234" },
     });
     expect(screen.queryByText("Bo Ek")).toBeNull();
@@ -643,7 +673,7 @@ describe("ContactsPage", () => {
       await waitFor(() => expect(api.tags).toHaveBeenCalledTimes(2));
       expect(api.tags.mock.calls[1][0].body).toEqual({ tags: [] });
 
-      const filters = screen.getByRole("group", { name: "Filter contacts" });
+      const filters = screen.getByRole("group", { name: "Filter people" });
       fireEvent.click(within(filters).getByRole("button", { name: "Lund" }));
       const list = screen.getByRole("complementary");
       expect(within(list).queryByText("Anna Berg")).toBeNull();
@@ -653,5 +683,79 @@ describe("ContactsPage", () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove Lund" }));
       expect(await within(list).findByText("Anna Berg")).toBeTruthy();
     });
+  });
+});
+
+describe("people in the user's life", () => {
+  const person = (id: string, name: string, extra = {}) => ({
+    id,
+    name,
+    aliases: [],
+    relation: null,
+    contact_id: null,
+    ...extra,
+  });
+
+  beforeEach(() => {
+    api.people = [
+      person("p1", "Anna", {
+        contact_id: "c1",
+        aliases: ["Annie"],
+        relation: "Cousin",
+      }),
+      person("p2", "Axel", { relation: "Neighbour" }),
+      person("p3", "Cia", { contact_id: "gone" }),
+    ];
+  });
+
+  it("are in the same list, once each, by name", async () => {
+    mount();
+    await screen.findByText("Neighbour");
+    const rows = screen
+      .getAllByRole("button")
+      .map((b) => b.textContent ?? "")
+      .filter((t) => /Anna|Axel|Bo Ek|Cia/.test(t));
+    expect(
+      rows.map((t) => t.replace(/^[A-ZÅÄÖ]{1,2}(?=[A-ZÅÄÖ])/, "")),
+    ).toEqual([
+      "Anna BergCousin",
+      "AxelNeighbour",
+      "Bo Ek073-123 45 67",
+      "Cia",
+    ]);
+  });
+
+  it("are found by what else they're called, and can be shown alone", async () => {
+    mount();
+    await screen.findByText("Neighbour");
+    fireEvent.change(screen.getByLabelText("Search people"), {
+      target: { value: "annie" },
+    });
+    expect(screen.getByText("Anna Berg")).toBeTruthy();
+    expect(screen.queryByText("Bo Ek")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Search people"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "In your life" }));
+    expect(screen.queryByText("Bo Ek")).toBeNull();
+    expect(screen.getByText("Axel")).toBeTruthy();
+  });
+
+  it("have the contact card and what Claude knows on one page, the number once", async () => {
+    mount();
+    await screen.findByText("Neighbour");
+    fireEvent.click(screen.getByText("Anna Berg"));
+
+    expect(await screen.findByText("A doctor")).toBeTruthy();
+    expect(screen.getAllByText("070-123 45 67")).toHaveLength(1);
+    expect(screen.getByText("Oslo")).toBeTruthy();
+  });
+
+  it("open without a contact too", async () => {
+    mount();
+    fireEvent.click(await screen.findByText("Axel"));
+    expect(await screen.findByText("A doctor")).toBeTruthy();
+    expect(screen.queryByText("Address")).toBeNull();
   });
 });

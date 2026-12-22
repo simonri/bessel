@@ -119,6 +119,7 @@ class NoResizeObserver {
 vi.stubGlobal("ResizeObserver", NoResizeObserver);
 
 const { LifePage } = await import("./life-page");
+const { LifePerson } = await import("./life-person");
 
 function mount() {
   render(
@@ -127,8 +128,12 @@ function mount() {
     </QueryClientProvider>,
   );
 }
-const openTab = (name: string) =>
-  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+const mountPerson = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LifePerson id="p1" onRemoved={() => {}} />
+    </QueryClientProvider>,
+  );
 
 beforeEach(() => {
   api.listed = [];
@@ -178,14 +183,8 @@ describe("timeline", () => {
 });
 
 describe("people", () => {
-  it("finds someone by what else they are called and tells what is known", async () => {
-    mount();
-    openTab("People");
-    const search = await screen.findByLabelText("Search people");
-    fireEvent.change(search, { target: { value: "bo" } });
-    expect(await screen.findByText("Nobody by that name")).toBeTruthy();
-    fireEvent.change(search, { target: { value: "annie" } });
-    fireEvent.click(await screen.findByRole("button", { name: /Anna/ }));
+  it("tells what is known, apart from where they're only mentioned", async () => {
+    mountPerson();
 
     const known = await screen.findByRole("region", {
       name: "What Claude knows",
@@ -198,9 +197,7 @@ describe("people", () => {
   });
 
   it("changes who they are", async () => {
-    mount();
-    openTab("People");
-    fireEvent.click(await screen.findByRole("button", { name: /Anna/ }));
+    mountPerson();
     fireEvent.click(await screen.findByRole("button", { name: "Edit Anna" }));
     fireEvent.change(screen.getByLabelText("Who they are to you"), {
       target: { value: "" },
@@ -232,9 +229,7 @@ describe("people", () => {
   });
 
   it("keeps their own life apart from what you did together", async () => {
-    mount();
-    openTab("People");
-    fireEvent.click(await screen.findByRole("button", { name: /Anna/ }));
+    mountPerson();
 
     const life = await screen.findByRole("region", { name: "Their life" });
     const shared = screen.getByRole("region", { name: "You and them" });
@@ -247,9 +242,7 @@ describe("people", () => {
   });
 
   it("adds to their life, not yours", async () => {
-    mount();
-    openTab("People");
-    fireEvent.click(await screen.findByRole("button", { name: /Anna/ }));
+    mountPerson();
     const life = await screen.findByRole("region", { name: "Their life" });
     fireEvent.click(within(life).getByRole("button", { name: "Add" }));
     fireEvent.change(screen.getByLabelText("What happened"), {

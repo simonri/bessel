@@ -1,6 +1,8 @@
-import type { TaskSchema } from "@bessel/client";
+import type { EventBrief, TaskSchema } from "@bessel/client";
+import { addDays, format, parseISO } from "date-fns";
 import type { TimedCalendarEvent } from "@/components/calendar/calendar-types";
 import { groupTasksByWhen } from "@/components/tasks/today-groups";
+import { fromApiDate } from "@/lib/local-day";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 
 export interface NextEvent {
@@ -101,4 +103,28 @@ export function screenSentence(
     return "No screen time yet today.";
   const top = summary.apps[0]?.app_class;
   return `${fmtDur(summary.total_active_secs)} at the computer so far${top ? `, most of it in ${top}` : ""}.`;
+}
+
+const SOON_DAYS = 14;
+const EVENTS_SHOWN = 3;
+
+/** The user's next events within two weeks, soonest first, and the latest ones that mattered; private ones never. */
+export function lifeSoonAndLately(
+  events: readonly EventBrief[],
+  today: string,
+): { soon: EventBrief[]; lately: EventBrief[] } {
+  const horizon = format(addDays(parseISO(today), SOON_DAYS), "yyyy-MM-dd");
+  const shown = events
+    .filter((e) => e.sensitivity === "normal" && e.importance >= 3)
+    .map((event) => ({
+      event,
+      day: format(fromApiDate(event.happened_on), "yyyy-MM-dd"),
+    }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const take = (list: typeof shown) =>
+    list.slice(0, EVENTS_SHOWN).map(({ event }) => event);
+  return {
+    soon: take(shown.filter(({ day }) => day >= today && day <= horizon)),
+    lately: take(shown.filter(({ day }) => day < today).reverse()),
+  };
 }

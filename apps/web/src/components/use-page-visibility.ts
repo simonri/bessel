@@ -1,6 +1,7 @@
 import {
   listActivitySourcesOptions,
   listBankAccountsOptions,
+  listGoalsOptions,
   listHealthkitSleepOptions,
 } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +46,11 @@ function useOptionalPageData(
     enabled: !skip("activity"),
   });
 
+  const goals = useQuery({
+    ...listGoalsOptions({ client }),
+    enabled: !skip("goals"),
+  });
+
   const known = <T>(
     query: { data: T | undefined; isError: boolean },
     has: (data: T) => boolean,
@@ -57,44 +63,53 @@ function useOptionalPageData(
     ),
     sleep: known(sleep, (d) => d.items.length > 0),
     activity: known(activity, (d) => d.sources.length > 0),
+    goals: known(goals, (d) => d.length > 0),
     canvas: [...windowsByWorkspace.values()].some((w) => w.length > 0),
   };
 }
 
 /**
  * Which sidebar pages to show. An optional page shows when someone turned it
- * on, when its data exists, or when the settings predate optional pages;
- * turning it off hides it whatever its data.
+ * on, when its data exists, or when the settings predate optional pages
+ * (Goals became one later); turning it off hides it whatever its data.
  */
 export function usePageVisibility() {
   const { settings } = useSettings();
   const { pageChoices, showOptionalPages } = settings;
   const decided = useCallback(
     (page: OptionalPage) =>
-      pageChoices[page] !== undefined || showOptionalPages,
+      pageChoices[page] !== undefined ||
+      (showOptionalPages && page !== "goals"),
     [pageChoices, showOptionalPages],
   );
   const data = useOptionalPageData(decided);
-  const { hyperliquid, investments, sleep, activity, canvas } = data;
+  const { hyperliquid, investments, sleep, activity, canvas, goals } = data;
 
   return useMemo(() => {
-    const hasData = { hyperliquid, investments, sleep, activity, canvas };
+    const hasData = {
+      hyperliquid,
+      investments,
+      sleep,
+      activity,
+      canvas,
+      goals,
+    };
     const isVisible = (page: PageKey) =>
       !isOptionalPage(page) ||
-      (pageChoices[page] ?? (showOptionalPages || !!hasData[page]));
+      (pageChoices[page] ?? (decided(page) || !!hasData[page]));
     /** Whether isVisible(page) is final rather than waiting on data. */
     const isSettled = (page: PageKey) =>
       !isOptionalPage(page) || decided(page) || hasData[page] !== undefined;
     return { isVisible, isSettled };
   }, [
     pageChoices,
-    showOptionalPages,
     decided,
     hyperliquid,
     investments,
     sleep,
     activity,
     canvas,
+    goals,
   ]);
 }
 

@@ -106,6 +106,7 @@ class PersonBrief(Schema):
   name: str
   aliases: list[str]
   relation: str | None = Field(description="Who they are to the user.")
+  contact_id: UUID | None = Field(default=None, description="Their entry in the address book.")
 
 
 class Social(Schema):
