@@ -134,19 +134,19 @@ function RuleRow({
         className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-white/25"
       >
         <span className="flex min-w-0 max-w-full items-center gap-2 text-13">
-          <span className="truncate font-medium text-white/85">
+          <span className="truncate font-medium text-strong">
             &ldquo;{rule.pattern}&rdquo;
           </span>
-          <ArrowRight className="size-3.5 shrink-0 text-white/35" />
+          <ArrowRight className="size-3.5 shrink-0 text-faint" />
           <span
             className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: category?.color ?? "#6B7280" }}
           />
-          <span className="truncate text-white/70">
+          <span className="truncate text-normal">
             {category?.name ?? "Unknown category"}
           </span>
         </span>
-        <span className="max-w-full truncate type-caption text-white/50">
+        <span className="max-w-full truncate type-caption text-muted">
           {[...conditions, plural(rule.transaction_count, "transaction")].join(
             " - ",
           )}
@@ -201,7 +201,7 @@ function DeleteRuleDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {count > 0 && (
-          <label className="flex items-center gap-2 text-13 text-white/70">
+          <label className="flex items-center gap-2 text-13 text-normal">
             <Checkbox
               checked={release}
               onCheckedChange={(checked) => setRelease(checked === true)}

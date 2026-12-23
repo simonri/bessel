@@ -142,17 +142,17 @@ export function AddressInput({
                   i === highlighted && "bg-white/[0.06]",
                 )}
               >
-                <MapPin className="size-3.5 shrink-0 text-white/35" />
-                <span className="min-w-0 truncate text-13 text-white/85">
+                <MapPin className="size-3.5 shrink-0 text-faint" />
+                <span className="min-w-0 truncate text-13 text-strong">
                   {s.main_text}
                   {s.secondary_text && (
-                    <span className="text-white/50"> {s.secondary_text}</span>
+                    <span className="text-muted"> {s.secondary_text}</span>
                   )}
                 </span>
               </div>
             ))}
           </div>
-          <p className="border-t border-white/[0.07] px-2.5 py-1 text-right text-10 text-white/50">
+          <p className="border-t border-white/[0.07] px-2.5 py-1 text-right text-10 text-muted">
             Suggestions from Google
           </p>
         </div>

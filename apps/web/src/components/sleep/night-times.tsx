@@ -16,10 +16,10 @@ function Figure({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-12 text-white/50">{label}</dt>
+      <dt className="text-12 text-muted">{label}</dt>
       <dd className="mt-0.5">
-        <span className="type-metric text-white/90">{value}</span>
-        {usual && <span className="ml-2 text-12 text-white/50">{usual}</span>}
+        <span className="type-metric text-strong">{value}</span>
+        {usual && <span className="ml-2 text-12 text-muted">{usual}</span>}
       </dd>
     </div>
   );

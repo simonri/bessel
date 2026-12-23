@@ -110,10 +110,10 @@ function LaneLabel({
         <Icon />
       </Disc>
       <div className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-12 font-medium text-white/80">
+        <span className="truncate text-12 font-medium text-normal">
           {lane.title}
         </span>
-        <span className="text-10 tabular-nums text-white/50">
+        <span className="text-10 tabular-nums text-muted">
           {lane.blocks.length === 0
             ? "Nothing yet"
             : lane.key === "places"
@@ -122,7 +122,7 @@ function LaneLabel({
         </span>
       </div>
       {onOpen && (
-        <ChevronRight className="size-3.5 shrink-0 text-white/35 transition-colors group-hover:text-white/70" />
+        <ChevronRight className="size-3.5 shrink-0 text-faint transition-colors group-hover:text-normal" />
       )}
     </>
   );
@@ -186,7 +186,7 @@ export function DayRibbon({
             <span
               key={hour}
               className={cn(
-                "absolute top-0 text-10 leading-none tabular-nums text-white/50",
+                "absolute top-0 text-10 leading-none tabular-nums text-muted",
                 !fitsNarrow && "@max-xs:hidden",
               )}
               style={{
@@ -293,13 +293,13 @@ function LaneRow({
         </div>
         {hoveredHere && (
           <div
-            className="pointer-events-none absolute top-full z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-popover px-2.5 py-1 text-11 tabular-nums text-white/85 border border-white/10 shadow-lg"
+            className="pointer-events-none absolute top-full z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-popover px-2.5 py-1 text-11 tabular-nums text-strong border border-white/10 shadow-lg"
             style={{
               left: `${Math.min(Math.max(pctOf((hoveredHere.startTs + hoveredHere.endTs) / 2, startTs, endTs), 10), 90)}%`,
             }}
           >
             <span className="font-medium">{hoveredHere.name}</span>
-            <span className="text-white/50">
+            <span className="text-muted">
               {" - "}
               {fmtClock(hoveredHere.startTs)} to {fmtClock(hoveredHere.endTs)}
               {" - "}

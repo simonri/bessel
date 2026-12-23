@@ -101,12 +101,12 @@ function Step({
         <p
           className={cn(
             "text-13",
-            done ? "text-white/50 line-through" : "text-white/85",
+            done ? "text-muted line-through" : "text-strong",
           )}
         >
           {title}
         </p>
-        <p className="mt-0.5 text-12 text-white/50">{hint}</p>
+        <p className="mt-0.5 text-12 text-muted">{hint}</p>
       </div>
       {action}
     </li>

@@ -173,7 +173,7 @@ export function CategoryCell({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="-mx-1.5 flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-12 text-white/70 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/90"
+        className="-mx-1.5 flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 text-12 text-normal transition-colors duration-150 hover:bg-white/[0.06] hover:text-strong"
       >
         {currentCategory ? (
           <>
@@ -184,7 +184,7 @@ export function CategoryCell({
             <span className="truncate">{currentCategory.name}</span>
           </>
         ) : (
-          <span className="text-white/50">—</span>
+          <span className="text-muted">—</span>
         )}
       </button>
     );
@@ -219,14 +219,14 @@ export function CategoryCell({
         <ComboboxContent className="min-w-[220px]">
           <ComboboxList>
             {filtered.length === 0 ? (
-              <div className="py-2 text-center text-12 text-white/50">
+              <div className="py-2 text-center text-12 text-muted">
                 No categories found
               </div>
             ) : (
               <>
                 {categoryId && !search && (
                   <ComboboxItem value="">
-                    <span className="text-white/50">None</span>
+                    <span className="text-muted">None</span>
                   </ComboboxItem>
                 )}
                 {filtered.map(({ parent, children }) => (

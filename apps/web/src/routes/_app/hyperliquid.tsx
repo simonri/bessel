@@ -99,10 +99,10 @@ function NotConnected() {
           <Wallet className="size-5" />
         </span>
         <div className="flex flex-col gap-1">
-          <h2 className="type-heading text-white/90">
+          <h2 className="type-heading text-strong">
             Connect your Hyperliquid account
           </h2>
-          <p className="text-12 leading-relaxed text-white/50">
+          <p className="text-12 leading-relaxed text-muted">
             Add your wallet address in Settings. It's read-only: Hyperliquid
             account data is public.
           </p>
@@ -193,8 +193,8 @@ function HyperliquidAccount({ master }: { master: string }) {
 
       {failed && (
         <Card className="flex flex-col items-center gap-1 py-8 text-center">
-          <p className="text-13 font-medium text-white/80">Hang tight</p>
-          <p className="max-w-sm text-12 leading-relaxed text-white/50">
+          <p className="text-13 font-medium text-normal">Hang tight</p>
+          <p className="max-w-sm text-12 leading-relaxed text-muted">
             Hyperliquid didn't answer just now. Bessel keeps trying in the
             background, so this page fills in again on its own.
           </p>
@@ -292,7 +292,7 @@ function HyperliquidAccount({ master }: { master: string }) {
                 <span className="flex items-baseline gap-2">
                   Open positions
                   {positionCount > 0 && (
-                    <span className="text-white/50">{positionCount}</span>
+                    <span className="text-muted">{positionCount}</span>
                   )}
                   {unrealized !== null && (
                     <span className={cn("tabular-nums", pnlTone(unrealized))}>
@@ -342,7 +342,7 @@ function AccountPicker({
 }) {
   if (accounts.length === 1) {
     return (
-      <span className="rounded-full bg-white/[0.06] px-3 py-1.5 font-mono text-11 text-white/55 ring-1 ring-white/[0.07]">
+      <span className="rounded-full bg-white/[0.06] px-3 py-1.5 font-mono text-11 text-soft ring-1 ring-white/[0.07]">
         {shortAddress(selected)}
       </span>
     );
@@ -359,11 +359,11 @@ function AccountPicker({
             <SelectItem key={account.address} value={account.address}>
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{account.name}</span>
-                <span className="font-mono text-11 text-white/50">
+                <span className="font-mono text-11 text-muted">
                   {shortAddress(account.address)}
                 </span>
                 {value !== null && (
-                  <span className="text-11 tabular-nums text-white/50">
+                  <span className="text-11 tabular-nums text-muted">
                     {formatUsd(value)}
                   </span>
                 )}

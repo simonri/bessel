@@ -85,7 +85,7 @@ export const Meters = meta.story({
 export const Tooltip = meta.story({
   render: () => (
     <ChartTooltip title="5 Oct 2026">
-      <p className="text-white/60">1 234 kr</p>
+      <p className="text-soft">1 234 kr</p>
     </ChartTooltip>
   ),
 });

@@ -273,7 +273,7 @@ function RuleForm({
         </form.Field>
         <form.Field name="markBusiness">
           {(field) => (
-            <label className="flex items-center gap-2 text-13 text-white/70 sm:col-span-2">
+            <label className="flex items-center gap-2 text-13 text-normal sm:col-span-2">
               <Checkbox
                 checked={field.state.value}
                 onCheckedChange={(checked) =>
@@ -343,7 +343,7 @@ function RulePreviewSection({
     <section aria-label="Preview" className="min-w-0">
       <Panel className="divide-y-0">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <p className="text-13 text-white/70" aria-live="polite">
+          <p className="text-13 text-normal" aria-live="polite">
             {!ready
               ? "Type at least two characters to see what it matches."
               : isError
@@ -353,13 +353,13 @@ function RulePreviewSection({
                   : "Looking…"}
           </p>
           {isFetching && ready && (
-            <span className="type-caption text-white/50">Updating…</span>
+            <span className="type-caption text-muted">Updating…</span>
           )}
         </div>
         {ready && data && data.items.length > 0 && (
           <PreviewList preview={data} categories={categories} />
         )}
-        <label className="flex items-center gap-2 border-t border-white/[0.07] px-4 py-2.5 text-13 text-white/70">
+        <label className="flex items-center gap-2 border-t border-white/[0.07] px-4 py-2.5 text-13 text-normal">
           <Checkbox
             checked={applyNow}
             onCheckedChange={(checked) => onApplyNowChange(checked === true)}
@@ -406,13 +406,13 @@ function PreviewList({
             key={item.id}
             className="flex min-w-0 items-center gap-3 px-4 py-1.5 text-12"
           >
-            <span className="w-20 shrink-0 tabular-nums text-white/50">
+            <span className="w-20 shrink-0 tabular-nums text-muted">
               {format(item.transaction_date, "d MMM yyyy")}
             </span>
-            <span className="min-w-0 flex-1 truncate text-white/80">
+            <span className="min-w-0 flex-1 truncate text-normal">
               {item.name ?? item.description}
             </span>
-            <span className="hidden max-w-1/3 shrink-0 truncate text-white/50 sm:inline">
+            <span className="hidden max-w-1/3 shrink-0 truncate text-muted sm:inline">
               {item.would_sort
                 ? item.category_id
                   ? "Follows this rule"
@@ -425,13 +425,13 @@ function PreviewList({
               value={item.direction === "credit" ? item.amount : -item.amount}
               currency={item.currency}
               exact
-              className="w-24 shrink-0 text-right text-white/70"
+              className="w-24 shrink-0 text-right text-normal"
             />
           </li>
         );
       })}
       {hidden > 0 && (
-        <li className="px-4 py-1.5 text-12 text-white/50">
+        <li className="px-4 py-1.5 text-12 text-muted">
           And {plural(hidden, "older one")}
         </li>
       )}

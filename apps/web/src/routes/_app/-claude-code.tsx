@@ -40,11 +40,9 @@ function Panel({
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <p className="text-13 text-white/80">{title}</p>
+      <p className="text-13 text-normal">{title}</p>
       {detail && (
-        <p className="max-w-sm text-12 leading-relaxed text-white/50">
-          {detail}
-        </p>
+        <p className="max-w-sm text-12 leading-relaxed text-muted">{detail}</p>
       )}
       {children && <div className="flex gap-2">{children}</div>}
     </div>
@@ -54,8 +52,8 @@ function Panel({
 function Starting({ label }: { label: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3">
-      <Spinner className="size-5 text-white/50" />
-      <p className="text-12 text-white/50">{label}</p>
+      <Spinner className="size-5 text-muted" />
+      <p className="text-12 text-muted">{label}</p>
     </div>
   );
 }

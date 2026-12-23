@@ -108,7 +108,7 @@ export function Avatar({
         />
       ) : (
         <span
-          className="flex size-5 items-center justify-center rounded-full type-badge text-white/90"
+          className="flex size-5 items-center justify-center rounded-full type-badge text-strong"
           style={{ background: avatarColor(attendee.email) }}
         >
           {initialOf({ name, email: attendee.email })}
@@ -230,17 +230,15 @@ export function PersonRow({
         <Avatar attendee={attendee} name={name} photoUrl={photoUrl} />
       </span>
       <span className="min-w-0 flex-1 px-1.5 py-1.5">
-        <span className="block truncate leading-5 text-white/85">
+        <span className="block truncate leading-5 text-strong">
           {name ?? attendee.email}
         </span>
         {detail && (
-          <span className="block text-12 leading-4 text-white/50">
-            {detail}
-          </span>
+          <span className="block text-12 leading-4 text-muted">{detail}</span>
         )}
         {emailShown && (
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate text-12 leading-4 text-white/50">
+            <span className="truncate text-12 leading-4 text-muted">
               {attendee.email}
             </span>
             {!showEmail && (
@@ -285,11 +283,11 @@ function ParticipantsHeader({ attendees }: { attendees: CalendarAttendee[] }) {
   return (
     <Row icon={<User />}>
       <span className="px-1.5">
-        <span className="text-white/85">
+        <span className="text-strong">
           {attendees.length}{" "}
           {attendees.length === 1 ? "participant" : "participants"}
         </span>
-        <span className="ml-2 text-12 text-white/50">
+        <span className="ml-2 text-12 text-muted">
           {responseSummary(attendees)}
         </span>
       </span>
@@ -323,7 +321,7 @@ export function ParticipantList({
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className={cn(plainControlClass, "text-white/50")}
+            className={cn(plainControlClass, "text-muted")}
           >
             Show all {all.length}
           </button>
@@ -502,8 +500,8 @@ export function RsvpBar({
         const className = cn(
           segmentClass,
           value === reply
-            ? "bg-white/10 text-white"
-            : "text-white/60 hover:bg-white/[0.06] hover:text-white/85",
+            ? "bg-white/10 text-strong"
+            : "text-soft hover:bg-white/[0.06] hover:text-strong",
         );
         if (!recurring) {
           return (

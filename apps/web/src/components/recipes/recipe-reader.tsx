@@ -15,7 +15,7 @@ import { RECIPE_TYPE_META, typeGradient, typeTint } from "./recipe-style";
 
 function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="mb-2 flex items-center gap-2 text-13 font-semibold text-white/80">
+    <h3 className="mb-2 flex items-center gap-2 text-13 font-semibold text-normal">
       <span aria-hidden className="size-1.5 rounded-full bg-white/25" />
       {children}
     </h3>
@@ -90,14 +90,14 @@ function IngredientRow({
         <span
           className={cn(
             "flex min-w-0 flex-1 gap-2 leading-snug transition-colors duration-200",
-            checked && "text-white/50 line-through decoration-white/30",
+            checked && "text-muted line-through decoration-white/30",
           )}
         >
           {/* A fixed column, so every name starts on the same line. */}
           <span
             className={cn(
               "w-16 shrink-0 font-medium tabular-nums",
-              checked ? "text-white/50" : "text-white/90",
+              checked ? "text-muted" : "text-strong",
             )}
           >
             {quantity}
@@ -105,7 +105,7 @@ function IngredientRow({
           <span className="min-w-0">
             {item.name}
             {item.note && (
-              <span className={cn(checked ? "text-white/50" : "text-white/65")}>
+              <span className={cn(checked ? "text-muted" : "text-soft")}>
                 , {item.note}
               </span>
             )}
@@ -125,13 +125,13 @@ function Callout({ callout }: { callout: RecipeCallout }) {
         "flex gap-2.5 rounded-xl px-3.5 py-2.5 ring-1",
         warning
           ? "bg-warning/10 text-warning/90 ring-warning/15"
-          : "bg-white/[0.06] text-white/75 ring-white/10",
+          : "bg-white/[0.06] text-normal ring-white/10",
       )}
     >
       <Icon
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          warning ? "text-warning" : "text-white/60",
+          warning ? "text-warning" : "text-soft",
         )}
       />
       <div className="min-w-0 leading-relaxed">
@@ -147,14 +147,14 @@ function Callout({ callout }: { callout: RecipeCallout }) {
 function Step({ step, number }: { step: RecipeStep; number: number }) {
   return (
     <li className="flex gap-3">
-      <Disc small className="bg-white/[0.06] text-white/60">
+      <Disc small className="bg-white/[0.06] text-soft">
         {number}
       </Disc>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
         {(step.title || step.time_label) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {step.title && (
-              <span className="font-medium text-white/90">{step.title}</span>
+              <span className="font-medium text-strong">{step.title}</span>
             )}
             {step.time_label && (
               <MetaChip icon={Clock}>{step.time_label}</MetaChip>
@@ -214,7 +214,7 @@ export function RecipeReader({
     });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-5 py-5 text-13 text-white/75">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-5 py-5 text-13 text-normal">
       <div
         className="flex items-center gap-4 rounded-2xl px-4 py-4 ring-1 ring-white/[0.07]"
         style={typeGradient(type)}
@@ -226,7 +226,7 @@ export function RecipeReader({
           {meta.emoji}
         </span>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="truncate type-title text-white/95">
+          <h1 className="truncate type-title text-strong">
             {title || "Untitled"}
           </h1>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -247,7 +247,7 @@ export function RecipeReader({
               </MetaChip>
             ) : null}
             {!body.yield_text && !body.total_minutes && summary && (
-              <span className="text-11 text-white/50">{summary}</span>
+              <span className="text-11 text-muted">{summary}</span>
             )}
             {cooked}
           </div>
@@ -255,12 +255,12 @@ export function RecipeReader({
       </div>
 
       {isEmpty(body) ? (
-        <p className="py-6 text-center text-12 text-white/50">
+        <p className="py-6 text-center text-12 text-muted">
           Nothing written yet - switch to Edit to add ingredients and steps.
         </p>
       ) : (
         <>
-          {body.intro && <Prose text={body.intro} className="text-white/70" />}
+          {body.intro && <Prose text={body.intro} className="text-normal" />}
 
           {groups.length > 0 && (
             <section>
@@ -270,7 +270,7 @@ export function RecipeReader({
                   // biome-ignore lint/suspicious/noArrayIndexKey: groups have no ids; order is the content
                   <div key={g}>
                     {group.title && (
-                      <h4 className="mb-1 px-1.5 text-12 font-semibold text-white/70">
+                      <h4 className="mb-1 px-1.5 text-12 font-semibold text-normal">
                         {group.title}
                       </h4>
                     )}
@@ -315,7 +315,7 @@ export function RecipeReader({
               key={i}
               label={section.title}
             >
-              <h3 className="mb-2 text-13 font-semibold text-white/85">
+              <h3 className="mb-2 text-13 font-semibold text-strong">
                 {section.title}
               </h3>
               <Prose text={section.text ?? ""} />

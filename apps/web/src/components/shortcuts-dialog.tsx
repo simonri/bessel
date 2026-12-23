@@ -61,25 +61,23 @@ export function ShortcutsDialog({
       <DialogContent className="max-h-[80vh] max-w-md gap-0 overflow-hidden p-0">
         <div className="px-5 pt-4 pb-3">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription className="mt-1 text-13 text-white/50">
+          <DialogDescription className="mt-1 text-13 text-muted">
             Press ? anywhere outside a text field to see this again.
           </DialogDescription>
         </div>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-5">
           {SHORTCUTS.map(({ area, keys }) => (
             <section key={area}>
-              <h3 className="mb-1.5 text-12 font-medium text-white/50">
-                {area}
-              </h3>
+              <h3 className="mb-1.5 text-12 font-medium text-muted">{area}</h3>
               <dl className="space-y-1">
                 {keys.map(({ combo, does }) => (
                   <div
                     key={combo + does}
                     className="flex items-center justify-between gap-4 text-13"
                   >
-                    <dt className="text-white/75">{does}</dt>
+                    <dt className="text-normal">{does}</dt>
                     <dd>
-                      <kbd className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-11 text-white/70">
+                      <kbd className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-11 text-normal">
                         {combo}
                       </kbd>
                     </dd>

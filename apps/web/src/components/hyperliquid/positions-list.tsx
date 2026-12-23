@@ -42,16 +42,14 @@ function Liquidation({
 }) {
   const distance = liquidationDistance(mark, liquidationPrice);
   if (liquidationPrice === null) {
-    return <span className="text-white/50">No liquidation price</span>;
+    return <span className="text-muted">No liquidation price</span>;
   }
   return (
     <span className="flex items-center gap-1.5">
-      <span className="text-white/50">Liq.</span>
-      <span className="text-white/65">{formatPrice(liquidationPrice)}</span>
+      <span className="text-muted">Liq.</span>
+      <span className="text-soft">{formatPrice(liquidationPrice)}</span>
       {distance !== null && (
-        <span className="text-white/50">
-          {Math.round(distance * 100)}% away
-        </span>
+        <span className="text-muted">{Math.round(distance * 100)}% away</span>
       )}
     </span>
   );
@@ -71,18 +69,18 @@ function PositionCard({
       <CoinBadge coin={p.coin} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="text-13 font-semibold text-white/90">{p.coin}</span>
+          <span className="text-13 font-semibold text-strong">{p.coin}</span>
           <Badge tone={long ? "success" : "danger"}>
             {long ? "Long" : "Short"} {p.leverage}×
           </Badge>
-          <span className="truncate text-11 tabular-nums text-white/50">
+          <span className="truncate text-11 tabular-nums text-muted">
             {formatAmount(Math.abs(p.size))} {p.coin} - {formatUsd(p.value)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-11 tabular-nums">
-          <span className="text-white/50">
+          <span className="text-muted">
             {formatPrice(p.entryPrice)} →{" "}
-            <span className="text-white/70">
+            <span className="text-normal">
               {mark === undefined ? "—" : formatPrice(mark)}
             </span>
           </span>
@@ -120,8 +118,8 @@ export function PositionsList({
   if (perp.positions.length === 0) {
     return (
       <Card className="text-center">
-        <p className="text-13 font-medium text-white/75">No open positions</p>
-        <p className="mt-0.5 text-12 text-white/50">
+        <p className="text-13 font-medium text-normal">No open positions</p>
+        <p className="mt-0.5 text-12 text-muted">
           Enjoying the calm. New trades show up here live.
         </p>
       </Card>

@@ -47,7 +47,7 @@ export function ScopeMenuItems({
 }) {
   return (
     <>
-      <DropdownMenuLabel className="text-11 font-normal text-white/50">
+      <DropdownMenuLabel className="text-11 font-normal text-muted">
         {label}
       </DropdownMenuLabel>
       {scopes.map((scope) => (
@@ -106,11 +106,11 @@ export function MovePrompt({
       >
         {recurring ? (
           <>
-            <p className="px-2 pt-1 pb-2 text-12 text-white/55">
+            <p className="px-2 pt-1 pb-2 text-12 text-soft">
               Move this repeating event:
             </p>
             {hasGuests && (
-              <label className="mx-2 mb-2 flex cursor-pointer items-center gap-1.5 text-12 text-white/60">
+              <label className="mx-2 mb-2 flex cursor-pointer items-center gap-1.5 text-12 text-soft">
                 <input
                   type="checkbox"
                   className="accent-primary-500"
@@ -135,7 +135,7 @@ export function MovePrompt({
           </>
         ) : (
           <>
-            <p className="px-2 pt-1 pb-2 text-12 text-white/55">
+            <p className="px-2 pt-1 pb-2 text-12 text-soft">
               Email guests about this change?
             </p>
             <div className="flex flex-col gap-0.5">

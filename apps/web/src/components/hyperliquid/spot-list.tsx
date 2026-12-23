@@ -21,8 +21,8 @@ export function SpotList({
   if (rows.length === 0) {
     return (
       <Card className="text-center">
-        <p className="text-13 font-medium text-white/75">No spot balances</p>
-        <p className="mt-0.5 text-12 text-white/50">
+        <p className="text-13 font-medium text-normal">No spot balances</p>
+        <p className="mt-0.5 text-12 text-muted">
           Coins you hold outright land here.
         </p>
       </Card>
@@ -37,15 +37,15 @@ export function SpotList({
             <CoinBadge coin={balance.coin} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3 tabular-nums">
-                <span className="truncate text-13 font-medium text-white/85">
+                <span className="truncate text-13 font-medium text-strong">
                   {balance.coin}
-                  <span className="ml-1.5 text-11 font-normal text-white/50">
+                  <span className="ml-1.5 text-11 font-normal text-muted">
                     {formatAmount(balance.total)}
                     {balance.hold > 0 &&
                       ` - ${formatAmount(balance.hold)} held`}
                   </span>
                 </span>
-                <span className="shrink-0 text-13 text-white/80">
+                <span className="shrink-0 text-13 text-normal">
                   {value === null ? "—" : formatUsd(value)}
                 </span>
               </div>

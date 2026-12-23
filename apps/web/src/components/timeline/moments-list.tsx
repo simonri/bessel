@@ -27,7 +27,7 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
             key={`${m.ts}-${m.kind}-${m.text}`}
             className={cn(ROW_STYLE, "relative")}
           >
-            <span className="w-10 shrink-0 text-11 tabular-nums text-white/50">
+            <span className="w-10 shrink-0 text-11 tabular-nums text-muted">
               {format(new Date(m.ts * 1000), "HH:mm")}
             </span>
             {/* The rail is drawn per row, above and below each icon, so it
@@ -49,11 +49,11 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
                 <Icon />
               </Disc>
             </span>
-            <span className="min-w-0 flex-1 truncate text-13 text-white/80">
+            <span className="min-w-0 flex-1 truncate text-13 text-normal">
               {m.text}
             </span>
             {m.detail && (
-              <span className="shrink-0 pr-1 text-11 tabular-nums text-white/50">
+              <span className="shrink-0 pr-1 text-11 tabular-nums text-muted">
                 {m.detail}
               </span>
             )}

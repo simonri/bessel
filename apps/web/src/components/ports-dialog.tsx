@@ -92,47 +92,47 @@ export function PortsDialog({
                 onClick={load}
                 disabled={loading}
                 title="Refresh"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75 disabled:opacity-40"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-white/[0.06] hover:text-normal disabled:opacity-40"
               >
                 <RefreshCw
                   className={`size-3.5 ${loading ? "animate-spin" : ""}`}
                 />
               </button>
-              <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/35 transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-white/60">
+              <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-soft">
                 <X className="size-3.5" />
               </DialogClose>
             </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-5 py-4">
             {!supported ? (
-              <p className="text-13 text-white/50">
+              <p className="text-13 text-muted">
                 Port listing isn't supported on this OS yet.
               </p>
             ) : entries.length === 0 ? (
-              <p className="text-13 text-white/50">
+              <p className="text-13 text-muted">
                 {loading ? "Loading…" : "No relevant listening ports found."}
               </p>
             ) : (
               <div className="space-y-1">
                 {entries.map((entry) => (
                   <div key={`${entry.port}-${entry.pid}`} className={ROW_STYLE}>
-                    <span className="w-14 shrink-0 font-mono text-13 text-white/85">
+                    <span className="w-14 shrink-0 font-mono text-13 text-strong">
                       {entry.port}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-13 text-white/75">
+                      <div className="flex items-center gap-2 text-13 text-normal">
                         <span className="font-mono">{entry.processName}</span>
-                        <span className="text-11 text-white/50">
+                        <span className="text-11 text-muted">
                           pid {entry.pid}
                         </span>
                         {entry.ageSeconds != null && (
-                          <span className="text-11 text-white/50">
+                          <span className="text-11 text-muted">
                             {formatAge(entry.ageSeconds)}
                           </span>
                         )}
                       </div>
                       <div
-                        className="truncate font-mono text-11 text-white/50"
+                        className="truncate font-mono text-11 text-muted"
                         title={entry.cmdline}
                       >
                         {entry.cwd ?? entry.cmdline}
@@ -142,7 +142,7 @@ export function PortsDialog({
                       type="button"
                       onClick={() => setKillTarget(entry)}
                       title="Kill process"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/35 transition-colors hover:bg-danger/10 hover:text-danger"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-faint transition-colors hover:bg-danger/10 hover:text-danger"
                     >
                       <XCircle className="size-3.5" />
                     </button>

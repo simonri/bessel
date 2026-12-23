@@ -115,8 +115,8 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
   },
   {
     pattern:
-      /\b(?:(?:text|bg|border)-(?:muted|muted-foreground|accent|accent-foreground|destructive|input|border|card|secondary))\b(?!-)/,
-    use: "the white/opacity steps in DESIGN.md, or danger",
+      /\b(?:(?:bg|border)-muted|(?:text|bg|border)-(?:muted-foreground|accent|accent-foreground|destructive|input|border|card|secondary))\b(?!-)/,
+    use: "the text colours in DESIGN.md, or danger",
   },
   { pattern: /\brounded-\[\d/, use: "a radius from the scale" },
   { pattern: /[\s"'`]uppercase[\s"'`]/, use: "sentence case" },
@@ -184,11 +184,14 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     except: OWN_ROW,
   },
   {
-    // Below 50 % white, words fall under a contrast of 4.5. An icon has its size on the same line.
-    pattern:
-      /^(?!.*(?:\bsize-|\bh-\d+ w-\d)).*(?<![\w-]:)\btext-white\/(?:[1-9]|[1-3]\d|4\d)\b.*$/,
-    use: "text-white/50 or stronger for words",
+    pattern: /\btext-white\/\S+/,
+    use: "text-strong, -normal, -soft, -muted, or -faint for icons",
     except: OWN_FAINT,
+  },
+  {
+    // An icon has its size on the same line.
+    pattern: /^(?!.*(?:\bsize-|\bh-\d+ w-\d)).*(?<![\w\])]:)\btext-faint\b.*$/,
+    use: "text-muted or stronger for words",
   },
   {
     pattern:
@@ -323,7 +326,9 @@ describe("design system", () => {
     'className="flex rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.06]"',
     'className={cn("size-3", open && "rotate-90")}',
     '<Label htmlFor="name">Name</Label>',
-    'className="text-12 text-white/45"',
+    'className="text-12 text-white/60"',
+    'className="hover:text-white/80"',
+    'className="text-12 text-faint"',
     'className="p-2 hover:bg-white/[0.05]"',
     'className="bg-primary-500 px-1 text-white"',
     'className="disabled:opacity-50"',
@@ -334,14 +339,14 @@ describe("design system", () => {
 
   it.each([
     'className="text-danger bg-warning/10 rounded-md"',
-    'className="text-white/50 border-white/10"',
+    'className="text-muted border-white/10"',
     'format(date, "EEE d MMM, HH:mm")',
     'variant="destructive"',
     "<SelectTrigger>",
     'className="rounded-lg bg-white/[0.03] p-3"',
     'className="size-2 rounded-full"',
-    'className="size-3.5 text-white/40"',
-    'className="placeholder:text-white/40 disabled:text-white/25"',
+    'className="size-3.5 text-faint"',
+    'className="placeholder:text-faint disabled:text-faint"',
     'className="bg-white/[0.06] hover:bg-white/10"',
     "<QuietButton onClick={close}>Cancel</QuietButton>",
     'className="truncate type-badge"',

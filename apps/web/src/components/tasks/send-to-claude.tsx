@@ -148,7 +148,7 @@ export function SendToClaudeDialog({
       <DialogContent className="max-h-[80vh] max-w-md gap-0 overflow-hidden p-0">
         <div className="px-5 pt-4 pb-3">
           <DialogTitle>Send {noun} to Claude</DialogTitle>
-          <DialogDescription className="mt-1 text-13 text-white/50">
+          <DialogDescription className="mt-1 text-13 text-muted">
             Claude works through them one at a time and moves each to In review
             when it's done.
           </DialogDescription>
@@ -156,9 +156,7 @@ export function SendToClaudeDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {candidates.length > 0 && (
-            <p className="px-3 pt-1 pb-1 text-12 text-white/50">
-              Your sessions
-            </p>
+            <p className="px-3 pt-1 pb-1 text-12 text-muted">Your sessions</p>
           )}
           {candidates.map((session) => {
             const reason = busyReason(session);
@@ -172,16 +170,16 @@ export function SendToClaudeDialog({
                 className={cn(
                   ROW_STYLE,
                   reason === null
-                    ? "text-white/85 hover:bg-white/[0.06]"
-                    : "cursor-not-allowed text-white/50",
+                    ? "text-strong hover:bg-white/[0.06]"
+                    : "cursor-not-allowed text-muted",
                 )}
               >
                 <StatusDot status={toAgentStatus(session.status)} />
                 <span className="min-w-0 flex-1 truncate">{session.name}</span>
                 {busy ? (
-                  <Spinner className="size-3.5 text-white/50" />
+                  <Spinner className="size-3.5 text-muted" />
                 ) : (
-                  <span className="shrink-0 text-12 text-white/50">
+                  <span className="shrink-0 text-12 text-muted">
                     {reason ?? "Free"}
                   </span>
                 )}
@@ -190,7 +188,7 @@ export function SendToClaudeDialog({
           })}
 
           {startIn.length > 0 && (
-            <p className="px-3 pt-3 pb-1 text-12 text-white/50">
+            <p className="px-3 pt-3 pb-1 text-12 text-muted">
               {candidates.some((s) => busyReason(s) === null)
                 ? "Or start a new session"
                 : "No session is free. Start a new one"}
@@ -204,10 +202,10 @@ export function SendToClaudeDialog({
               onClick={() => startNew(project)}
               className={ROW_STYLE}
             >
-              <Plus className="size-3.5 shrink-0 text-white/40" />
+              <Plus className="size-3.5 shrink-0 text-faint" />
               <span className="min-w-0 flex-1 truncate">In {project.name}</span>
               {sendingTo === `new-${project.id}` && (
-                <span className="flex shrink-0 items-center gap-2 text-12 text-white/50">
+                <span className="flex shrink-0 items-center gap-2 text-12 text-muted">
                   <Spinner className="size-3.5" /> Starting…
                 </span>
               )}

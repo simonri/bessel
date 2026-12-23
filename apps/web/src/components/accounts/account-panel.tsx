@@ -119,7 +119,7 @@ function PanelBody({
             name={account.name}
             onRename={(name) => save({ name })}
           />
-          <SheetDescription className="type-caption text-white/50">
+          <SheetDescription className="type-caption text-muted">
             {accountTypeLabel(account)} - {sourceName(account)}
           </SheetDescription>
         </div>
@@ -130,10 +130,10 @@ function PanelBody({
           <Amount
             value={accountValue(account)}
             currency={account.currency}
-            className="block type-display text-white"
+            className="block type-display text-strong"
           />
           {investments && (
-            <p className="mt-1 type-caption text-white/50">
+            <p className="mt-1 type-caption text-muted">
               <Amount
                 value={account.holdings_value ?? 0}
                 currency={account.currency}
@@ -154,7 +154,7 @@ function PanelBody({
         <Connection account={account} />
 
         <section className="space-y-1">
-          <h3 className="mb-2 type-section text-white/55">Settings</h3>
+          <h3 className="mb-2 type-section text-soft">Settings</h3>
           <SettingRow
             label="Count toward net worth"
             description="Turn off for money that isn't yours, like a shared account you look after."
@@ -258,7 +258,7 @@ function AccountName({
   }
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <SheetTitle className="truncate type-heading text-white/90">
+      <SheetTitle className="truncate type-heading text-strong">
         {name}
       </SheetTitle>
       <IconButton title="Rename" onClick={() => setEditing(true)}>
@@ -301,7 +301,7 @@ function BalanceHistory({ account }: { account: AccountOverview }) {
                   <Amount
                     value={point.balance}
                     currency={account.currency}
-                    className="text-white/60"
+                    className="text-soft"
                   />
                 </ChartTooltip>
               );
@@ -317,7 +317,7 @@ function BalanceHistory({ account }: { account: AccountOverview }) {
           />
         </AreaChart>
       </ResponsiveContainer>
-      <p className="mt-1 type-caption text-white/50">
+      <p className="mt-1 type-caption text-muted">
         Month-end balance, last {data.length} months
       </p>
     </div>
@@ -379,25 +379,25 @@ function RecentTransactions({ account }: { account: AccountOverview }) {
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between">
-        <h3 className="type-section text-white/55">Recent</h3>
+        <h3 className="type-section text-soft">Recent</h3>
         <Link
           to="/transactions"
           search={{ bank_account_id: [account.id] }}
-          className="type-caption text-white/50 transition-colors hover:text-white/80"
+          className="type-caption text-muted transition-colors hover:text-normal"
         >
           See all
         </Link>
       </div>
       {data && items.length === 0 ? (
-        <p className="type-caption text-white/50">No transactions yet.</p>
+        <p className="type-caption text-muted">No transactions yet.</p>
       ) : (
         <ul className="divide-y divide-white/[0.07]">
           {items.map((t) => (
             <li key={t.id} className="flex items-center gap-3 py-2">
-              <span className="w-12 shrink-0 type-caption text-white/50">
+              <span className="w-12 shrink-0 type-caption text-muted">
                 {format(fromApiDate(t.transaction_date), "d MMM")}
               </span>
-              <span className="min-w-0 flex-1 truncate text-13 text-white/75">
+              <span className="min-w-0 flex-1 truncate text-13 text-normal">
                 {displayName(t)}
               </span>
               <Amount
@@ -407,7 +407,7 @@ function RecentTransactions({ account }: { account: AccountOverview }) {
                 className={
                   t.direction === "credit"
                     ? "text-13 text-success/90"
-                    : "text-13 text-white/75"
+                    : "text-13 text-normal"
                 }
               />
             </li>
@@ -487,11 +487,11 @@ function Connection({ account }: { account: AccountOverview }) {
   if (source.kind === "bank") {
     body = (
       <>
-        <p className="flex items-center gap-1.5 text-13 text-white/80">
+        <p className="flex items-center gap-1.5 text-13 text-normal">
           <ShieldCheck className="size-4 text-success/90" aria-hidden />
           Read-only access to {source.label}
         </p>
-        <p className="mt-0.5 type-caption text-white/50">
+        <p className="mt-0.5 type-caption text-muted">
           {source.access_until &&
             `Until ${format(source.access_until, "d MMM yyyy")} - `}
           Bessel can see balances and transactions, never move money.
@@ -509,8 +509,8 @@ function Connection({ account }: { account: AccountOverview }) {
   } else if (source.kind === "avanza") {
     body = (
       <>
-        <p className="text-13 text-white/80">Connected to Avanza</p>
-        <p className="mt-0.5 type-caption text-white/50">
+        <p className="text-13 text-normal">Connected to Avanza</p>
+        <p className="mt-0.5 type-caption text-muted">
           The desktop app signs in from your computer and sends Bessel your
           accounts, trades and holdings.
         </p>
@@ -527,8 +527,8 @@ function Connection({ account }: { account: AccountOverview }) {
   } else if (source.kind === "montrose") {
     body = (
       <>
-        <p className="text-13 text-white/80">Connected to Montrose</p>
-        <p className="mt-0.5 type-caption text-white/50">
+        <p className="text-13 text-normal">Connected to Montrose</p>
+        <p className="mt-0.5 type-caption text-muted">
           {source.access_until
             ? `Read-only access until ${format(source.access_until, "d MMM yyyy")}, then approve again with BankID.`
             : "Read-only access, approved with BankID."}
@@ -546,8 +546,8 @@ function Connection({ account }: { account: AccountOverview }) {
   } else if (source.kind === "klarna") {
     body = (
       <>
-        <p className="text-13 text-white/80">Imported from Klarna</p>
-        <p className="mt-0.5 type-caption text-white/50">
+        <p className="text-13 text-normal">Imported from Klarna</p>
+        <p className="mt-0.5 type-caption text-muted">
           Sign in to Klarna with BankID to bring in new purchases and payments.
         </p>
         <SoftButton
@@ -561,12 +561,12 @@ function Connection({ account }: { account: AccountOverview }) {
   } else {
     body = (
       <>
-        <p className="text-13 text-white/80">
+        <p className="text-13 text-normal">
           {source.import_bank
             ? `You upload files from ${sourceName(account)}`
             : "Added by you"}
         </p>
-        <p className="mt-0.5 type-caption text-white/50">
+        <p className="mt-0.5 type-caption text-muted">
           Download the latest transactions from your bank and upload them here.
         </p>
         <SoftButton className="mt-3" onClick={() => run("upload", account)}>
@@ -579,10 +579,8 @@ function Connection({ account }: { account: AccountOverview }) {
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between">
-        <h3 className="type-section text-white/55">Where it comes from</h3>
-        {updated && (
-          <span className="type-caption text-white/50">{updated}</span>
-        )}
+        <h3 className="type-section text-soft">Where it comes from</h3>
+        {updated && <span className="type-caption text-muted">{updated}</span>}
       </div>
       {body}
       {notBroughtIn > 0 && (
@@ -607,7 +605,7 @@ function Connection({ account }: { account: AccountOverview }) {
         <button
           type="button"
           onClick={() => setDisconnecting(true)}
-          className="mt-3 block type-caption text-white/50 underline-offset-2 transition-colors hover:text-white/70 hover:underline"
+          className="mt-3 block type-caption text-muted underline-offset-2 transition-colors hover:text-normal hover:underline"
         >
           Disconnect {source.label}
         </button>
@@ -652,9 +650,9 @@ function SettingRow({
   return (
     <div className="flex items-center justify-between gap-4 py-2">
       <div className="min-w-0">
-        <p className="text-13 text-white/80">{label}</p>
+        <p className="text-13 text-normal">{label}</p>
         {description && (
-          <p className="type-caption text-white/50">{description}</p>
+          <p className="type-caption text-muted">{description}</p>
         )}
       </div>
       {children}

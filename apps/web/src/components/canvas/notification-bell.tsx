@@ -140,17 +140,17 @@ export function NotificationBell() {
                     <p
                       className={cn(
                         "min-w-0 flex-1 leading-snug",
-                        n.read_at ? "text-white/50" : "text-white/85",
+                        n.read_at ? "text-muted" : "text-strong",
                       )}
                     >
                       {n.title}
                     </p>
-                    <span className="shrink-0 text-12 text-white/50">
+                    <span className="shrink-0 text-12 text-muted">
                       {formatDistanceToNowStrict(new Date(n.created_at))}
                     </span>
                   </div>
                   {n.body && (
-                    <p className="mt-0.5 text-12 leading-snug text-white/50">
+                    <p className="mt-0.5 text-12 leading-snug text-muted">
                       {n.body}
                     </p>
                   )}

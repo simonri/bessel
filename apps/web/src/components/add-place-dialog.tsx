@@ -189,19 +189,19 @@ export function AddPlaceDialog() {
                     onClick={() => handleSelectPlace(result)}
                   >
                     <div className="flex items-start gap-2.5">
-                      <MapPin className="mt-0.5 text-white/40 size-4 shrink-0" />
+                      <MapPin className="mt-0.5 text-faint size-4 shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-1.5 min-w-0">
                           <span className="font-medium text-13 truncate">
                             {result.name}
                           </span>
                           {result.category && (
-                            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-10 text-white/55 capitalize shrink-0 whitespace-nowrap">
+                            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-10 text-soft capitalize shrink-0 whitespace-nowrap">
                               {result.category.replace(/_/g, " ")}
                             </span>
                           )}
                         </div>
-                        <div className="text-white/50 text-12 truncate mt-0.5">
+                        <div className="text-muted text-12 truncate mt-0.5">
                           {result.address}
                         </div>
                       </div>
@@ -212,7 +212,7 @@ export function AddPlaceDialog() {
             )}
 
             {searchEnabled && searchResults?.results?.length === 0 && (
-              <p className="text-white/50 text-center text-13 py-4">
+              <p className="text-muted text-center text-13 py-4">
                 No results found.
               </p>
             )}

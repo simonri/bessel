@@ -90,7 +90,7 @@ function WidgetRow({
   return (
     <div className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-2">
-        <Icon className="size-4 shrink-0 text-white/50" />
+        <Icon className="size-4 shrink-0 text-muted" />
         <Select
           value={widget.module}
           onValueChange={(v) => {
@@ -334,8 +334,8 @@ function TemplateList({
     <div className="space-y-4">
       {templates.length === 0 ? (
         <div className="rounded-xl border border-dashed py-10 text-center">
-          <LayoutTemplate className="mx-auto mb-2 size-6 text-white/50" />
-          <p className="text-13 text-white/50">No templates yet</p>
+          <LayoutTemplate className="mx-auto mb-2 size-6 text-muted" />
+          <p className="text-13 text-muted">No templates yet</p>
         </div>
       ) : (
         <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
@@ -346,7 +346,7 @@ function TemplateList({
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-13 font-medium">{t.name}</p>
-                <p className="truncate text-12 text-white/50">
+                <p className="truncate text-12 text-muted">
                   {widgetSummary(t.widgets)}
                 </p>
               </div>

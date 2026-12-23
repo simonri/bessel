@@ -97,8 +97,8 @@ interface Item {
 
 function Healthy({ children }: { children: ReactNode }) {
   return (
-    <span className="flex min-w-0 items-center gap-2 text-12 text-white/50">
-      <Check className="size-4 shrink-0 text-white/80" aria-hidden />
+    <span className="flex min-w-0 items-center gap-2 text-12 text-muted">
+      <Check className="size-4 shrink-0 text-normal" aria-hidden />
       <span className="truncate">{children}</span>
     </span>
   );
@@ -117,7 +117,7 @@ function Problem({ children }: { children: string }) {
 }
 
 function Waiting({ children }: { children: ReactNode }) {
-  return <span className="truncate text-12 text-white/50">{children}</span>;
+  return <span className="truncate text-12 text-muted">{children}</span>;
 }
 
 /** When it last synced, what went wrong, or that the first sync is still running. */
@@ -158,13 +158,13 @@ function Row({ item }: { item: Item }) {
       <td className="flex min-w-0 items-center gap-3">
         {item.icon}
         <div className="min-w-0">
-          <p className="truncate text-13 text-white/90">{item.name}</p>
+          <p className="truncate text-13 text-strong">{item.name}</p>
           {item.detail && (
-            <p className="truncate text-12 text-white/50">{item.detail}</p>
+            <p className="truncate text-12 text-muted">{item.detail}</p>
           )}
         </div>
       </td>
-      <td className="truncate text-13 text-white/60 max-md:hidden">
+      <td className="truncate text-13 text-soft max-md:hidden">
         {item.brings}
       </td>
       <td className="flex min-w-0 items-center max-md:col-span-2 max-md:pl-11">
@@ -195,7 +195,7 @@ function Table({ items, empty }: { items: Item[]; empty: ReactNode }) {
           <tr
             className={cn(
               COLUMNS,
-              "h-9 border-b border-white/10 px-2 text-12 text-white/50",
+              "h-9 border-b border-white/10 px-2 text-12 text-muted",
             )}
           >
             <th className="text-left font-normal">Integration</th>
@@ -211,7 +211,7 @@ function Table({ items, empty }: { items: Item[]; empty: ReactNode }) {
         </tbody>
       </table>
       {items.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-14 text-center text-13 text-white/50">
+        <div className="flex flex-col items-center gap-3 py-14 text-center text-13 text-muted">
           {empty}
         </div>
       )}

@@ -200,14 +200,13 @@ function GoogleTimelinePage() {
               the Timeline.json here. Importing again later only adds what's new
               or changed.
             </p>
-            <ul className="space-y-1 text-left text-white/50">
+            <ul className="space-y-1 text-left text-muted">
               <li>
-                <span className="text-white/70">iPhone:</span> Google Maps →
-                your profile → Settings → Location & Privacy → Export Timeline
-                data
+                <span className="text-normal">iPhone:</span> Google Maps → your
+                profile → Settings → Location & Privacy → Export Timeline data
               </li>
               <li>
-                <span className="text-white/70">Android:</span> Settings →
+                <span className="text-normal">Android:</span> Settings →
                 Location → Location services → Timeline → Export Timeline data
               </li>
             </ul>
@@ -334,7 +333,7 @@ function TimelineDay({
           )}
         >
           {entries.length === 0 ? (
-            <p className="py-8 text-center text-12 text-white/50">
+            <p className="py-8 text-center text-12 text-muted">
               {data ? "Nothing recorded this day." : "Loading…"}
             </p>
           ) : (
@@ -445,7 +444,7 @@ function VisitContent({
           <span
             className={cn(
               "truncate text-13 font-medium",
-              visit.name ? "text-white/90" : "text-white/60",
+              visit.name ? "text-strong" : "text-soft",
             )}
           >
             {visitTitle(visit)}
@@ -457,20 +456,18 @@ function VisitContent({
               rel="noreferrer"
               title="Open in Google Maps"
               onClick={(e) => e.stopPropagation()}
-              className="shrink-0 text-white/50 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100 focus-visible:opacity-100"
+              className="shrink-0 text-muted opacity-0 transition-opacity hover:text-normal group-hover:opacity-100 focus-visible:opacity-100"
             >
               <ExternalLink className="size-3" />
             </a>
           )}
         </span>
         {subtitle && (
-          <span className="block truncate text-11 text-white/50">
-            {subtitle}
-          </span>
+          <span className="block truncate text-11 text-muted">{subtitle}</span>
         )}
-        <span className="mt-0.5 block text-11 text-white/50">
+        <span className="mt-0.5 block text-11 text-muted">
           <TimeRange segment={visit} day={day} />
-          <span className="text-white/50">
+          <span className="text-muted">
             {" - "}
             {formatDuration(visit.end_at.getTime() - visit.start_at.getTime())}
           </span>
@@ -480,10 +477,10 @@ function VisitContent({
             {nested.map((child) => (
               <span
                 key={child.id}
-                className="block truncate text-11 text-white/50"
+                className="block truncate text-11 text-muted"
               >
                 {visitTitle(child)}{" "}
-                <span className="text-white/50">
+                <span className="text-muted">
                   {localTime(child.start_at, child.utc_offset_minutes, day)}
                 </span>
               </span>
@@ -513,11 +510,11 @@ function ActivityContent({
         <Icon />
       </Disc>
       <span className="min-w-0 flex-1">
-        <span className="block text-12 text-white/70">
+        <span className="block text-12 text-normal">
           {label}
-          <span className="text-white/50"> - {details.join(", ")}</span>
+          <span className="text-muted"> - {details.join(", ")}</span>
         </span>
-        <span className="block text-11 text-white/50">
+        <span className="block text-11 text-muted">
           <TimeRange segment={activity} day={day} />
         </span>
       </span>

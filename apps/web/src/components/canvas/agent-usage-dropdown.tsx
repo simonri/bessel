@@ -185,7 +185,7 @@ export function AgentUsageDropdown() {
               ))}
             </div>
           ) : !hasAnyData ? (
-            <p className="text-12 text-white/50">
+            <p className="text-12 text-muted">
               No usage yet. Open the Bessel desktop app on a computer where you
               use Claude Code.
             </p>
@@ -198,15 +198,15 @@ export function AgentUsageDropdown() {
                     return (
                       <div key={limit.window_label} className="space-y-1.5">
                         <div className="flex items-baseline gap-3 text-13">
-                          <span className="min-w-0 flex-1 truncate text-white/85">
+                          <span className="min-w-0 flex-1 truncate text-strong">
                             {limitLabel(limit.window_label)}
                           </span>
                           {limit.resets_at && (
-                            <span className="shrink-0 text-white/50">
+                            <span className="shrink-0 text-muted">
                               {resetLabel(new Date(limit.resets_at))}
                             </span>
                           )}
-                          <span className="w-9 shrink-0 text-right tabular-nums text-white/70">
+                          <span className="w-9 shrink-0 text-right tabular-nums text-normal">
                             {pct}%
                           </span>
                         </div>
@@ -235,7 +235,7 @@ export function AgentUsageDropdown() {
               {entries.length > 0 && (
                 <div className="space-y-2 border-t border-white/[0.07] pt-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="text-13 text-white/55">
+                    <span className="text-13 text-soft">
                       Last {HISTORY_DAYS} days
                     </span>
                     {families.length > 1 && (
@@ -243,7 +243,7 @@ export function AgentUsageDropdown() {
                         {families.map((f) => (
                           <span
                             key={f}
-                            className="flex items-center gap-1.5 text-12 text-white/50"
+                            className="flex items-center gap-1.5 text-12 text-muted"
                           >
                             <span
                               className="size-2 rounded-full"
@@ -292,9 +292,9 @@ export function AgentUsageDropdown() {
                         <TooltipContent
                           side="top"
                           sideOffset={6}
-                          className="rounded-lg border border-white/10 bg-popover px-2.5 py-1 text-12 font-medium text-white/85 shadow-xl [&>span]:hidden"
+                          className="rounded-lg border border-white/10 bg-popover px-2.5 py-1 text-12 font-medium text-strong shadow-xl [&>span]:hidden"
                         >
-                          <span className="text-white/50">
+                          <span className="text-muted">
                             {format(parseISO(d.date), "d MMM")} -{" "}
                           </span>
                           {d.total > 0
@@ -309,8 +309,8 @@ export function AgentUsageDropdown() {
 
               {todayModels.length > 0 && (
                 <div className="space-y-1.5 border-t border-white/[0.07] pt-4">
-                  <p className="text-13 text-white/55">
-                    <span className="text-15 font-medium tabular-nums text-white/85">
+                  <p className="text-13 text-soft">
+                    <span className="text-15 font-medium tabular-nums text-strong">
                       {fmtTokens(todayTotal)}
                     </span>{" "}
                     tokens today
@@ -318,7 +318,7 @@ export function AgentUsageDropdown() {
                   {todayModels.map(([model, tokens]) => (
                     <div
                       key={model}
-                      className="flex items-center gap-2 text-13 text-white/70"
+                      className="flex items-center gap-2 text-13 text-normal"
                     >
                       <span
                         className="size-2 shrink-0 rounded-full"
@@ -327,7 +327,7 @@ export function AgentUsageDropdown() {
                       <span className="min-w-0 flex-1 truncate" title={model}>
                         {modelLabel(model)}
                       </span>
-                      <span className="tabular-nums text-white/50">
+                      <span className="tabular-nums text-muted">
                         {fmtTokens(tokens)}
                       </span>
                     </div>

@@ -166,8 +166,8 @@ function TimelinePage() {
           </div>
         ) : isEmpty ? (
           <div className="flex flex-col items-center gap-1 py-8 text-center">
-            <p className="text-13 font-medium text-white/80">A quiet day</p>
-            <p className="max-w-sm text-12 leading-relaxed text-white/50">
+            <p className="text-13 font-medium text-normal">A quiet day</p>
+            <p className="max-w-sm text-12 leading-relaxed text-muted">
               Nothing was recorded here. Sleep comes from Apple Health, screen
               time from the activity monitor and places from your Google
               Timeline.

@@ -93,7 +93,7 @@ export function LifeTimeline() {
         </PrimaryButton>
       </div>
       {isLoading ? (
-        <Spinner className="mx-auto my-10 size-5 text-white/50" />
+        <Spinner className="mx-auto my-10 size-5 text-muted" />
       ) : isError ? (
         <Notice tone="danger">Couldn't load your timeline.</Notice>
       ) : events.length ? (
@@ -120,7 +120,7 @@ export function LifeTimeline() {
         </SoftButton>
       )}
       {data && data.total > events.length && limit >= MAX && (
-        <p className="text-center text-12 text-white/50">
+        <p className="text-center text-12 text-muted">
           Showing the newest {MAX} of {data.total}. Search to find older ones.
         </p>
       )}

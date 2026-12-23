@@ -477,22 +477,22 @@ export function GitStatus() {
   if (projects.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-        <GitBranch className="size-8 text-white/35" />
+        <GitBranch className="size-8 text-faint" />
         {unconfiguredCount > 0 ? (
           <>
-            <p className="text-13 text-white/50">
+            <p className="text-13 text-muted">
               {unconfiguredCount === 1
                 ? "1 code folder isn't set up on this device"
                 : `${unconfiguredCount} code folders aren't set up on this device`}
             </p>
-            <p className="text-12 text-white/50">
+            <p className="text-12 text-muted">
               Set a local path via the folder icon beside Code in the sidebar
             </p>
           </>
         ) : (
           <>
-            <p className="text-13 text-white/50">No code folders yet</p>
-            <p className="text-12 text-white/50">
+            <p className="text-13 text-muted">No code folders yet</p>
+            <p className="text-12 text-muted">
               Add one via the folder icon beside Code in the sidebar
             </p>
           </>
@@ -515,7 +515,7 @@ export function GitStatus() {
         />
 
         {status && (
-          <div className="flex shrink-0 items-center gap-1 text-11 text-white/50">
+          <div className="flex shrink-0 items-center gap-1 text-11 text-muted">
             <GitBranch className="size-3" />
             <span className="max-w-[72px] truncate">{branch}</span>
             {(status.ahead ?? 0) > 0 && (
@@ -538,7 +538,7 @@ export function GitStatus() {
           onClick={() => fetchMutation.mutate()}
           disabled={fetchMutation.isPending || statusQuery.isFetching || isBusy}
           title="Fetch from remote"
-          className="shrink-0 text-white/50 transition-colors hover:text-white/80 disabled:opacity-40"
+          className="shrink-0 text-muted transition-colors hover:text-normal disabled:opacity-40"
         >
           <RefreshCw
             className={`size-3 ${fetchMutation.isPending || statusQuery.isFetching ? "animate-spin" : ""}`}
@@ -567,7 +567,7 @@ export function GitStatus() {
       )}
 
       {unconfiguredCount > 0 && (
-        <div className="shrink-0 border-b border-white/[0.07] px-3 py-1 text-11 text-white/50">
+        <div className="shrink-0 border-b border-white/[0.07] px-3 py-1 text-11 text-muted">
           {unconfiguredCount === 1
             ? "1 more code folder isn't set up on this device"
             : `${unconfiguredCount} more code folders aren't set up on this device`}
@@ -624,7 +624,7 @@ export function GitStatus() {
                     ? `Pull ${behind} commit${behind === 1 ? "" : "s"} from remote`
                     : "Nothing to pull"
                 }
-                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white/70 disabled:cursor-default disabled:opacity-40"
+                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-muted transition-colors hover:bg-white/10 hover:text-normal disabled:cursor-default disabled:opacity-40"
               >
                 {pullMutation.isPending ? (
                   <RefreshCw className="size-3 animate-spin" />
@@ -637,7 +637,7 @@ export function GitStatus() {
                 onClick={() => pushMutation.mutate()}
                 disabled={!canPush}
                 title={`Push ${status?.ahead ?? 0} commit${(status?.ahead ?? 0) === 1 ? "" : "s"} to remote`}
-                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white/70 disabled:cursor-default disabled:opacity-40"
+                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-muted transition-colors hover:bg-white/10 hover:text-normal disabled:cursor-default disabled:opacity-40"
               >
                 {pushMutation.isPending ? (
                   <RefreshCw className="size-3 animate-spin" />
@@ -705,7 +705,7 @@ export function GitStatus() {
                 {stagedOpen && (
                   <>
                     {staged.length === 0 && (
-                      <p className="py-1 pl-8 text-12 text-white/50">
+                      <p className="py-1 pl-8 text-12 text-muted">
                         Nothing staged
                       </p>
                     )}
@@ -749,9 +749,7 @@ export function GitStatus() {
                 {changesOpen && (
                   <>
                     {changes.length === 0 && (
-                      <p className="py-1 pl-8 text-12 text-white/50">
-                        No changes
-                      </p>
+                      <p className="py-1 pl-8 text-12 text-muted">No changes</p>
                     )}
                     {changes.map((file, index) => (
                       <FileItem
@@ -815,12 +813,12 @@ export function GitStatus() {
           {selectedFile ? (
             <>
               <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.07] px-3 py-1.5">
-                <span className="min-w-0 flex-1 truncate font-mono text-11 text-white/50">
+                <span className="min-w-0 flex-1 truncate font-mono text-11 text-muted">
                   {selectedFile.file.originalPath
                     ? `${selectedFile.file.originalPath} → ${selectedFile.file.path}`
                     : selectedFile.file.path}
                 </span>
-                <span className="shrink-0 text-10 text-white/50">
+                <span className="shrink-0 text-10 text-muted">
                   {selectedFile.staged
                     ? "staged"
                     : selectedFile.conflicted
@@ -856,7 +854,7 @@ export function GitStatus() {
               )}
             </>
           ) : (
-            <div className="flex h-full items-center justify-center text-12 text-white/50">
+            <div className="flex h-full items-center justify-center text-12 text-muted">
               Select a file to view diff
             </div>
           )}

@@ -179,7 +179,7 @@ function Overview({
       <Amount
         value={totals.total}
         currency={currency}
-        className="block type-display text-white"
+        className="block type-display text-strong"
       />
       <p className="mt-1.5 flex items-center gap-2 type-caption">
         <Growth
@@ -187,7 +187,7 @@ function Overview({
           of={totals.netDeposits}
           currency={currency}
         />
-        <span className="text-white/50">since you started</span>
+        <span className="text-muted">since you started</span>
       </p>
 
       <dl className="mt-6 grid grid-cols-3 gap-4">
@@ -205,7 +205,7 @@ function Overview({
 
       {slices.length > 0 && (
         <div className="mt-6">
-          <p className="mb-2 type-caption text-white/50">What it's in</p>
+          <p className="mb-2 type-caption text-muted">What it's in</p>
           <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
             {slices.map((slice, index) => (
               <span
@@ -234,7 +234,7 @@ function CostsThisYear({ totals }: { totals: InvestmentTotals }) {
   ].filter((c) => c.value !== 0);
   if (costs.length === 0) return null;
   return (
-    <p className="mt-3 type-caption text-white/50">
+    <p className="mt-3 type-caption text-muted">
       This year{" "}
       {costs.map((cost, i) => (
         <span key={cost.label}>
@@ -244,7 +244,7 @@ function CostsThisYear({ totals }: { totals: InvestmentTotals }) {
             value={cost.value}
             currency={totals.currency}
             sign
-            className="text-white/70"
+            className="text-normal"
           />
         </span>
       ))}
@@ -255,8 +255,8 @@ function CostsThisYear({ totals }: { totals: InvestmentTotals }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="type-caption text-white/50">{label}</dt>
-      <dd className="mt-0.5 text-13 font-medium text-white/85">{children}</dd>
+      <dt className="type-caption text-muted">{label}</dt>
+      <dd className="mt-0.5 text-13 font-medium text-strong">{children}</dd>
     </div>
   );
 }
@@ -307,12 +307,12 @@ function AccountPicker({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
-                    <span className="truncate text-13 font-medium text-white/85">
+                    <span className="truncate text-13 font-medium text-strong">
                       {account.name}
                     </span>
                     {account.is_business && <CompanyBadge />}
                   </span>
-                  <span className="block truncate type-caption text-white/50">
+                  <span className="block truncate type-caption text-muted">
                     {account.net_deposits >= 0 ? "Put in" : "Taken out"}{" "}
                     <Amount
                       value={Math.abs(account.net_deposits)}
@@ -324,7 +324,7 @@ function AccountPicker({
                   <Amount
                     value={account.total}
                     currency={account.currency}
-                    className="block text-13 font-medium text-white/85"
+                    className="block text-13 font-medium text-strong"
                   />
                   <Growth
                     value={account.growth}
@@ -368,10 +368,10 @@ function HoldingList({
               }}
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-13 font-medium text-white/85">
+              <p className="truncate text-13 font-medium text-strong">
                 {h.security_name}
               </p>
-              <p className="truncate type-caption text-white/50">
+              <p className="truncate type-caption text-muted">
                 {units} {h.asset_type === "stock" ? "shares" : "units"}
                 {showAccount &&
                   h.bank_account_id &&
@@ -383,10 +383,10 @@ function HoldingList({
                 <Amount
                   value={h.current_value}
                   currency={h.currency}
-                  className="block text-13 font-medium text-white/85"
+                  className="block text-13 font-medium text-strong"
                 />
               ) : (
-                <span className="block text-13 text-white/50">No price</span>
+                <span className="block text-13 text-muted">No price</span>
               )}
               {h.gain_loss != null && (
                 <Growth
@@ -476,7 +476,7 @@ export function HoldingsTab() {
         {totals && <Overview totals={totals} slices={slices} />}
         {holdings.length > 0 && (
           <section aria-label="Holdings">
-            <h2 className="mb-2 type-section text-white/55">Holdings</h2>
+            <h2 className="mb-2 type-section text-soft">Holdings</h2>
             <HoldingList
               holdings={holdings}
               colors={colors}

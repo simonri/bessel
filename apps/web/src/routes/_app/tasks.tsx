@@ -101,8 +101,8 @@ const dropAnimationConfig: DropAnimation = {
 function FirstTaskHint() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-1 pb-10 text-center">
-      <p className="text-13 font-medium text-white/80">What's on your mind?</p>
-      <p className="text-12 text-white/50">
+      <p className="text-13 font-medium text-normal">What's on your mind?</p>
+      <p className="text-12 text-muted">
         Add your first task above - try "Call mom tomorrow".
       </p>
     </div>
@@ -578,7 +578,7 @@ function Tasks() {
                 <SelectTrigger
                   size="xs"
                   aria-label="Project"
-                  className="w-auto min-w-0 max-w-44 gap-1 border-0 bg-transparent font-medium text-white/60 shadow-none transition-colors hover:bg-white/[0.06] hover:text-white/80 dark:bg-transparent dark:hover:bg-white/[0.06]"
+                  className="w-auto min-w-0 max-w-44 gap-1 border-0 bg-transparent font-medium text-soft shadow-none transition-colors hover:bg-white/[0.06] hover:text-normal dark:bg-transparent dark:hover:bg-white/[0.06]"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -687,7 +687,7 @@ function Tasks() {
                   />
                 ))}
                 {allTasks.length === 0 && (
-                  <p className="py-8 text-center text-12 text-white/50">
+                  <p className="py-8 text-center text-12 text-muted">
                     {viewTab === "done"
                       ? "Finished tasks land here."
                       : "No tasks yet - add one above."}
@@ -705,7 +705,7 @@ function Tasks() {
                     <ChevronLeft className="size-4" />
                     Previous
                   </Button>
-                  <span className="text-white/50 text-13 tabular-nums">
+                  <span className="text-muted text-13 tabular-nums">
                     {page} / {maxPage}
                   </span>
                   <Button
@@ -725,7 +725,7 @@ function Tasks() {
 
         {selection.active && (
           <div className="flex shrink-0 items-center gap-3 border-t border-white/[0.07] bg-white/[0.03] px-3 py-2">
-            <span className="min-w-0 flex-1 truncate text-13 text-white/70">
+            <span className="min-w-0 flex-1 truncate text-13 text-normal">
               {picked.size === 0
                 ? "Click tasks to pick them. Ctrl+A picks all, Esc stops."
                 : `${picked.size} ${picked.size === 1 ? "task" : "tasks"} picked`}

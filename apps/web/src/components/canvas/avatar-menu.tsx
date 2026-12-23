@@ -43,7 +43,7 @@ export function AvatarMenu({
             {user?.picture ? (
               <img src={user.picture} alt="" className="size-5 rounded-full" />
             ) : (
-              <div className="flex size-5 items-center justify-center rounded-full bg-white/10 text-9 font-semibold text-white/70">
+              <div className="flex size-5 items-center justify-center rounded-full bg-white/10 text-9 font-semibold text-normal">
                 {initials}
               </div>
             )}
@@ -54,10 +54,10 @@ export function AvatarMenu({
         {user && (
           <>
             <div className="px-2 py-1.5">
-              <p className="truncate text-13 font-medium text-white/85">
+              <p className="truncate text-13 font-medium text-strong">
                 {user.name}
               </p>
-              <p className="truncate text-12 text-white/50">{user.email}</p>
+              <p className="truncate text-12 text-muted">{user.email}</p>
             </div>
             <DropdownMenuSeparator />
           </>

@@ -247,7 +247,7 @@ export function InlineAttachmentBadge({
           onClick={onDelete}
           disabled={deleting}
           title="Remove"
-          className="size-auto p-0 text-white/50 hover:bg-transparent hover:text-danger"
+          className="size-auto p-0 text-muted hover:bg-transparent hover:text-danger"
         >
           <X className="size-3" />
         </Button>
@@ -308,7 +308,7 @@ export function DescriptionWithAttachments({
 
   let offset = 0;
   return (
-    <p className="text-13 leading-relaxed whitespace-pre-wrap break-words text-white/50">
+    <p className="text-13 leading-relaxed whitespace-pre-wrap break-words text-muted">
       {segments.map((seg) => {
         // Keyed by position in the source text rather than array index —
         // segments are a deterministic, order-preserving split of

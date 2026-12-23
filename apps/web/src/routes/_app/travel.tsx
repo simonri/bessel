@@ -105,8 +105,8 @@ function DetailRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-2.5 px-3 py-2.5 text-12 text-white/70">
-      <span className="mt-0.5 shrink-0 text-white/35 [&_svg]:size-3.5">
+    <div className="flex items-start gap-2.5 px-3 py-2.5 text-12 text-normal">
+      <span className="mt-0.5 shrink-0 text-faint [&_svg]:size-3.5">
         {icon}
       </span>
       <div className="min-w-0 flex-1">{children}</div>
@@ -323,7 +323,7 @@ function Travel() {
                 <SelectTrigger
                   size="sm"
                   aria-label="Sort by"
-                  className="w-auto min-w-0 gap-1.5 rounded-lg border-white/10 bg-white/[0.06] text-white/70 shadow-none hover:border-white/15 hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10 [&_svg:not([class*='text-'])]:text-white/50"
+                  className="w-auto min-w-0 gap-1.5 rounded-lg border-white/10 bg-white/[0.06] text-normal shadow-none hover:border-white/15 hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10 [&_svg:not([class*='text-'])]:text-muted"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -433,7 +433,7 @@ function Travel() {
                     const Icon = getCategoryIcon(selectedPlace.category);
                     return (
                       <div className="flex h-24 w-full items-center justify-center rounded-xl bg-white/[0.03]">
-                        <Icon className="size-7 text-white/35" />
+                        <Icon className="size-7 text-faint" />
                       </div>
                     );
                   })()
@@ -443,11 +443,11 @@ function Travel() {
               <div className="space-y-4 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-15 font-semibold leading-snug text-white/90">
+                    <h3 className="text-15 font-semibold leading-snug text-strong">
                       {selectedPlace.name}
                     </h3>
                     {(selectedPlace.country || selectedPlace.category) && (
-                      <p className="mt-0.5 text-12 capitalize text-white/50">
+                      <p className="mt-0.5 text-12 capitalize text-muted">
                         {[
                           selectedPlace.country,
                           selectedPlace.category?.replace(/_/g, " "),
@@ -469,7 +469,7 @@ function Travel() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={selectedPlace.status} />
                   {!!selectedPlace.visited_at && (
-                    <span className="text-12 tabular-nums text-white/50">
+                    <span className="text-12 tabular-nums text-muted">
                       {formatVisitedDate(selectedPlace.visited_at)}
                     </span>
                   )}
@@ -525,8 +525,8 @@ function Travel() {
 
                 {selectedPlace.review && (
                   <div>
-                    <p className="mb-1.5 type-section text-white/50">Review</p>
-                    <p className="whitespace-pre-wrap rounded-lg border-l-2 border-primary-500/40 bg-white/[0.03] px-3 py-2 text-12 leading-relaxed text-white/70">
+                    <p className="mb-1.5 type-section text-muted">Review</p>
+                    <p className="whitespace-pre-wrap rounded-lg border-l-2 border-primary-500/40 bg-white/[0.03] px-3 py-2 text-12 leading-relaxed text-normal">
                       {selectedPlace.review}
                     </p>
                   </div>

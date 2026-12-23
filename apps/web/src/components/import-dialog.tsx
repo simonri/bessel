@@ -343,7 +343,7 @@ export function ImportDialog({
           <form.Subscribe selector={(s) => s.values.source}>
             {(source) =>
               source === "klarna" && klarnaSignIn ? (
-                <p className="text-12 text-white/50">
+                <p className="text-12 text-muted">
                   Klarna opens in a window. Sign in with BankID and Bessel
                   imports your pay later purchases and payments.
                 </p>
@@ -388,7 +388,7 @@ export function ImportDialog({
                       </Field>
                     )}
                   </form.Field>
-                  <p className="text-12 text-white/50">
+                  <p className="text-12 text-muted">
                     Devtools → Network → any Klarna request → Headers tab
                   </p>
                 </div>

@@ -142,7 +142,7 @@ export function WorldMap({
             ...(hover.above ? { bottom: hover.y } : { top: hover.y }),
           }}
         >
-          <p className="flex items-baseline justify-between gap-3 font-medium text-white/90">
+          <p className="flex items-baseline justify-between gap-3 font-medium text-strong">
             <span className="truncate">{hovered.country}</span>
             <span className="shrink-0 tabular-nums">
               {mode === "score" && countryScore !== undefined
@@ -151,7 +151,7 @@ export function WorldMap({
             </span>
           </p>
           {hoveredFacts && (
-            <p className="mt-0.5 text-11 text-white/50">
+            <p className="mt-0.5 text-11 text-muted">
               {formatSalary(hoveredFacts.salary)} a month
               {hoveredFacts.tapWater &&
                 ` - tap water ${hoveredFacts.tapWater === "safe" ? "safe" : "not safe"}`}
@@ -168,7 +168,7 @@ export function WorldMap({
             </p>
           )}
           {hoveredPlaces.length > 0 && (
-            <ul className="mt-1.5 space-y-0.5 text-white/60">
+            <ul className="mt-1.5 space-y-0.5 text-soft">
               {hoveredPlaces.map((p) => (
                 <li
                   key={placeKey(p)}
@@ -178,7 +178,7 @@ export function WorldMap({
                   <span className="truncate">{p.name}</span>
                   <span className="shrink-0 tabular-nums">
                     {mode === "score" && (
-                      <span className="text-white/85">
+                      <span className="text-strong">
                         {scores.byPlace.get(placeKey(p))}{" "}
                       </span>
                     )}

@@ -56,12 +56,12 @@ function RemoteLink({ sessionKey }: { sessionKey: string }) {
   if (!url) {
     return (
       <div className="flex h-36 flex-col items-center justify-center gap-3 px-6 text-center">
-        <Spinner className="size-5 text-white/50" />
-        <p className="text-12 text-white/50">
+        <Spinner className="size-5 text-muted" />
+        <p className="text-12 text-muted">
           Waiting for Remote Control to connect…
         </p>
         {slow && (
-          <p className="text-11 leading-relaxed text-white/50">
+          <p className="text-11 leading-relaxed text-muted">
             This is taking a while. Remote Control needs Claude Code signed in
             with a claude.ai Pro or Max account on this machine.
           </p>
@@ -72,7 +72,7 @@ function RemoteLink({ sessionKey }: { sessionKey: string }) {
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <p className="text-12 leading-relaxed text-white/60">
+      <p className="text-12 leading-relaxed text-soft">
         Open it in the Claude app or at claude.ai/code. It keeps running here.
       </p>
       <div className="flex w-full gap-2">
@@ -103,7 +103,7 @@ function RemoteLink({ sessionKey }: { sessionKey: string }) {
       <button
         type="button"
         onClick={() => openSettings("claude")}
-        className="flex items-start gap-2 border-t border-white/[0.07] pt-3 text-left text-11 leading-relaxed text-white/50 transition-colors hover:text-white/80"
+        className="flex items-start gap-2 border-t border-white/[0.07] pt-3 text-left text-11 leading-relaxed text-muted transition-colors hover:text-normal"
       >
         <Smartphone className="mt-0.5 size-3.5 shrink-0" />
         Start new sessions from your phone, and get notified when one needs you

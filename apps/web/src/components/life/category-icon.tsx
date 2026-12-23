@@ -37,8 +37,8 @@ export function CategoryIcon({ category }: { category: MemoryEventCategory }) {
         aria-hidden
         className={
           category === "other"
-            ? "mx-1 size-1.5 fill-current text-white/20"
-            : "size-3.5 text-white/40"
+            ? "mx-1 size-1.5 fill-current text-faint"
+            : "size-3.5 text-faint"
         }
       />
     </span>

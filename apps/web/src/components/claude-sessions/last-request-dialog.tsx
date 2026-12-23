@@ -53,18 +53,18 @@ function Part({
         className="group flex w-full items-center gap-2 py-2 text-left"
       >
         <FoldArrow open={open} />
-        <span className="shrink-0 text-13 text-white/75 transition-colors group-hover:text-white/90">
+        <span className="shrink-0 text-13 text-normal transition-colors group-hover:text-strong">
           {title}
         </span>{" "}
-        <span className="min-w-0 flex-1 truncate text-12 text-white/50">
+        <span className="min-w-0 flex-1 truncate text-12 text-muted">
           {!open && firstLine(text)}
         </span>{" "}
-        <span className="shrink-0 text-11 text-white/50 tabular-nums">
+        <span className="shrink-0 text-11 text-muted tabular-nums">
           {characters(text.length)}
         </span>
       </button>
       {open && (
-        <pre className="whitespace-pre-wrap break-words pb-3 pl-5.5 font-mono text-11 leading-relaxed text-white/65">
+        <pre className="whitespace-pre-wrap break-words pb-3 pl-5.5 font-mono text-11 leading-relaxed text-soft">
           {text}
         </pre>
       )}
@@ -85,13 +85,13 @@ function Group({
   const hidden = parts.length - limit;
   return (
     <section aria-label={title}>
-      <h3 className="text-13 font-semibold text-white/85">
+      <h3 className="text-13 font-semibold text-strong">
         {title}{" "}
-        <span className="font-normal text-white/50 tabular-nums">
+        <span className="font-normal text-muted tabular-nums">
           {parts.length}
         </span>
       </h3>
-      {note && <p className="mt-0.5 text-12 text-white/50">{note}</p>}
+      {note && <p className="mt-0.5 text-12 text-muted">{note}</p>}
       <ul className="mt-1 divide-y divide-white/[0.07]">
         {parts.slice(0, limit).map((part, i) => (
           <Part
@@ -180,7 +180,7 @@ export function LastRequestDialog({
           ) : data ? (
             <Request request={data} />
           ) : (
-            <p className="text-13 text-white/50">
+            <p className="text-13 text-muted">
               Nothing has been sent yet. Write to Claude first.
             </p>
           )}

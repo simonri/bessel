@@ -22,9 +22,7 @@ export function WeekStrip({
       title="This week"
       action={
         usual !== null && (
-          <span className="type-caption text-white/50">
-            usual {fmtDur(usual)}
-          </span>
+          <span className="type-caption text-muted">usual {fmtDur(usual)}</span>
         )
       }
     >
@@ -68,8 +66,8 @@ export function WeekStrip({
               d.isSelected
                 ? "text-primary-300"
                 : d.isToday
-                  ? "text-white/70"
-                  : "text-white/50",
+                  ? "text-normal"
+                  : "text-muted",
             )}
           >
             {d.isToday ? "Today" : format(d.date, "EEE")}

@@ -6,9 +6,9 @@ import { projectDotColor } from "./project-colors";
 const META = "inline-flex items-center gap-1.5 whitespace-nowrap text-12";
 
 const DUE_TONE: Record<DueTone, string> = {
-  overdue: "text-white/75",
+  overdue: "text-normal",
   today: "text-primary-300",
-  upcoming: "text-white/50",
+  upcoming: "text-muted",
 };
 
 export function DueLabel({ due }: { due: Date | string | null | undefined }) {
@@ -19,7 +19,7 @@ export function DueLabel({ due }: { due: Date | string | null | undefined }) {
 
 export function ProjectLabel({ name }: { name: string }) {
   return (
-    <span className={cn(META, "min-w-0 max-w-full text-white/50")}>
+    <span className={cn(META, "min-w-0 max-w-full text-muted")}>
       <span
         aria-hidden
         className="size-1.5 shrink-0 rounded-full"
@@ -32,7 +32,7 @@ export function ProjectLabel({ name }: { name: string }) {
 
 export function RecurrenceLabel({ label }: { label: string }) {
   return (
-    <span className={cn(META, "text-white/50")}>
+    <span className={cn(META, "text-muted")}>
       <Repeat className="size-3" />
       {label}
     </span>

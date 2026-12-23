@@ -33,10 +33,10 @@ export function AppBreakdown({
               </Disc>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-13 text-white/85">{name}</span>
-                  <span className="shrink-0 text-12 tabular-nums text-white/70">
+                  <span className="truncate text-13 text-strong">{name}</span>
+                  <span className="shrink-0 text-12 tabular-nums text-normal">
                     {fmtDur(app.active_secs)}
-                    <span className="ml-2 text-11 text-white/50">
+                    <span className="ml-2 text-11 text-muted">
                       {Math.round(app.percentage)}%
                     </span>
                   </span>

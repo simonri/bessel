@@ -46,7 +46,7 @@ export function AboutPage() {
     <div className="space-y-5">
       <SettingsSection title="Application">
         <SettingsRow label="Version">
-          <span className="font-mono text-13 text-white/80">
+          <span className="font-mono text-13 text-normal">
             {version ?? "—"}
           </span>
         </SettingsRow>
@@ -54,9 +54,9 @@ export function AboutPage() {
           label="Updates"
           description={
             status === "idle" ? (
-              <span className="text-white/50">Not checked yet</span>
+              <span className="text-muted">Not checked yet</span>
             ) : status === "checking" ? (
-              <span className="text-white/50">Checking…</span>
+              <span className="text-muted">Checking…</span>
             ) : status === "up-to-date" ? (
               <span className="text-success">Up to date</span>
             ) : status === "available" ? (

@@ -62,15 +62,15 @@ export function PlaceCard({
         />
       ) : (
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.06]">
-          <Icon className="size-4 text-white/40" />
+          <Icon className="size-4 text-faint" />
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <span className="block truncate text-13 font-medium text-white/85">
+        <span className="block truncate text-13 font-medium text-strong">
           {place.name}
         </span>
         {(place.country || place.category) && (
-          <span className="block truncate text-12 capitalize text-white/50">
+          <span className="block truncate text-12 capitalize text-muted">
             {[place.country, place.category?.replace(/_/g, " ")]
               .filter(Boolean)
               .join(" - ")}
@@ -86,7 +86,7 @@ export function PlaceCard({
         <StatusBadge status={place.status} className="hidden @md:inline-flex" />
       )}
       {isVisited && !!place.visited_at && (
-        <span className="hidden w-20 shrink-0 text-right text-11 tabular-nums text-white/50 @md:block">
+        <span className="hidden w-20 shrink-0 text-right text-11 tabular-nums text-muted @md:block">
           {formatVisitedDate(place.visited_at)}
         </span>
       )}

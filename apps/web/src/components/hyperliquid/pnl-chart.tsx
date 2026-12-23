@@ -22,7 +22,7 @@ import {
 } from "@/routes/_app/-hyperliquid-format";
 
 const LINE = "var(--color-primary-400)";
-const TICK = { fill: "rgb(255 255 255 / 0.38)", fontSize: 11 };
+const TICK = { fill: "var(--text-color-muted)", fontSize: 11 };
 
 export function PnlChart({ points, range }: { points: Point[]; range: Range }) {
   // useId's colons aren't valid inside url(#…).
@@ -30,10 +30,8 @@ export function PnlChart({ points, range }: { points: Point[]; range: Range }) {
   if (points.length < 2) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-1 text-center">
-        <p className="text-13 font-medium text-white/75">
-          Nothing to chart yet
-        </p>
-        <p className="text-12 text-white/50">
+        <p className="text-13 font-medium text-normal">Nothing to chart yet</p>
+        <p className="text-12 text-muted">
           Try a longer range once there's some history.
         </p>
       </div>
@@ -84,7 +82,7 @@ export function PnlChart({ points, range }: { points: Point[]; range: Range }) {
               if (!active || !point) return null;
               return (
                 <div className="rounded-lg border border-white/10 bg-popover px-3 py-2 text-11 shadow-xl">
-                  <p className="text-white/50">
+                  <p className="text-muted">
                     {formatTime(point.ts, range, true)}
                   </p>
                   <p

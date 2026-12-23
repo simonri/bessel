@@ -70,7 +70,7 @@ function Meta({
   since: number;
 }) {
   return (
-    <p className="mt-0.5 truncate text-11 text-white/50">
+    <p className="mt-0.5 truncate text-11 text-muted">
       {status}
       {project ? ` - ${project}` : ""} - {shortenPath(cwd)}
       {since > 0 && ` - ${formatDistanceToNow(since, { addSuffix: true })}`}
@@ -94,7 +94,7 @@ function SessionRow({
     <div className="flex items-center gap-3 px-4 py-3">
       <StatusDot status={toAgentStatus(session.status)} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-13 text-white/85">{session.name}</p>
+        <p className="truncate text-13 text-strong">{session.name}</p>
         <Meta
           status={STATUS_LABEL[session.status]}
           project={project?.name}
@@ -102,7 +102,7 @@ function SessionRow({
           since={session.endedAt ?? session.createdAt}
         />
         {session.prompt && (
-          <p className="mt-0.5 text-11 text-white/55">
+          <p className="mt-0.5 text-11 text-soft">
             {promptChangeText(session.prompt)}
           </p>
         )}
@@ -188,7 +188,7 @@ function ExternalRow({
     <div className="flex items-center gap-3 px-4 py-3">
       <StatusDot status={toAgentStatus(session.status)} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-13 text-white/75">
+        <p className="truncate text-13 text-normal">
           {session.name ?? session.sessionId.slice(0, 8)}
         </p>
         <Meta

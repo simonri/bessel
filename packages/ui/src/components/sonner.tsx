@@ -14,19 +14,19 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 // coloured by kind, so a message never reads as an alarm by itself.
 const CLASS_NAMES: NonNullable<ToasterProps["toastOptions"]>["classNames"] = {
   toast:
-    "flex w-(--width) items-start gap-2.5 rounded-xl border border-white/10 bg-popover px-3.5 py-3 text-13 text-white/85 shadow-2xl",
-  icon: "flex h-5 shrink-0 items-center text-white/50 [&_svg]:size-4",
+    "flex w-(--width) items-start gap-2.5 rounded-xl border border-white/10 bg-popover px-3.5 py-3 text-13 text-strong shadow-2xl",
+  icon: "flex h-5 shrink-0 items-center text-muted [&_svg]:size-4",
   content: "min-w-0 flex-1",
   title: "leading-5 break-words",
-  description: "mt-0.5 text-12 leading-snug text-white/50!",
+  description: "mt-0.5 text-12 leading-snug text-muted!",
   actionButton:
-    "-my-1 h-7 shrink-0 self-center rounded-md bg-white/[0.06] px-2.5 text-12 font-medium text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white/90",
+    "-my-1 h-7 shrink-0 self-center rounded-md bg-white/[0.06] px-2.5 text-12 font-medium text-normal transition-colors duration-150 hover:bg-white/10 hover:text-strong",
   cancelButton:
-    "-my-1 h-7 shrink-0 self-center rounded-md px-2.5 text-12 font-medium text-white/55 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85",
+    "-my-1 h-7 shrink-0 self-center rounded-md px-2.5 text-12 font-medium text-soft transition-colors duration-150 hover:bg-white/[0.06] hover:text-strong",
   // First in the DOM, last on the line. Sonner colours this and the
   // description even when unstyled, hence the "!".
   closeButton:
-    "order-last -my-0.5 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-transparent! text-white/40! outline-none transition-colors duration-150 hover:bg-white/[0.06]! hover:text-white/85! focus-visible:ring-1 focus-visible:ring-white/25 [&_svg]:size-3.5",
+    "order-last -my-0.5 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-transparent! text-faint! outline-none transition-colors duration-150 hover:bg-white/[0.06]! hover:text-strong! focus-visible:ring-1 focus-visible:ring-white/25 [&_svg]:size-3.5",
 };
 
 function Toaster(props: ToasterProps) {

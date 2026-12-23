@@ -96,7 +96,7 @@ function RenameInput({
         else if (e.key === "Escape") onCancel();
       }}
       onBlur={onCommit}
-      className="min-w-0 flex-1 rounded border border-primary-500/50 bg-black/40 px-1 py-0 text-13 text-white/90 outline-none"
+      className="min-w-0 flex-1 rounded border border-primary-500/50 bg-black/40 px-1 py-0 text-13 text-strong outline-none"
     />
   );
 }
@@ -186,13 +186,13 @@ const TreeRow = memo(function TreeRow({
               type="button"
               onClick={() => onToggle(node.rel)}
               style={{ paddingLeft: indent }}
-              className={cn(ROW, "text-white/60 hover:bg-white/[0.06]")}
+              className={cn(ROW, "text-soft hover:bg-white/[0.06]")}
             >
               <FoldArrow open={expanded} className="size-3" />
               {expanded ? (
-                <FolderOpen className="size-3.5 shrink-0 text-white/35" />
+                <FolderOpen className="size-3.5 shrink-0 text-faint" />
               ) : (
-                <Folder className="size-3.5 shrink-0 text-white/35" />
+                <Folder className="size-3.5 shrink-0 text-faint" />
               )}
               {isRenaming ? (
                 <RenameInput
@@ -251,11 +251,11 @@ const TreeRow = memo(function TreeRow({
             className={cn(
               ROW,
               isActive
-                ? "bg-primary/15 text-white/90"
-                : "text-white/55 hover:bg-white/[0.06] hover:text-white/80",
+                ? "bg-primary/15 text-strong"
+                : "text-soft hover:bg-white/[0.06] hover:text-normal",
             )}
           >
-            <Icon className="size-3.5 shrink-0 text-white/35" />
+            <Icon className="size-3.5 shrink-0 text-faint" />
             {isRenaming ? (
               <RenameInput
                 value={renameValue}
@@ -378,7 +378,7 @@ export function FileTree({
         <ContextMenuTrigger asChild>
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-1">
             {displayTree.length === 0 ? (
-              <p className="px-2 py-4 text-center text-12 text-white/50">
+              <p className="px-2 py-4 text-center text-12 text-muted">
                 {filtering ? "No matches" : "Empty vault"}
               </p>
             ) : (

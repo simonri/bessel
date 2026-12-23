@@ -157,10 +157,10 @@ function SleepPage() {
           <SectionLabel>Your rhythm</SectionLabel>
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-13 font-medium text-white/80">
+              <p className="text-13 font-medium text-normal">
                 {consistencyLabel(rhythm.bedtimeSpread)}
               </p>
-              <p className="text-11 text-white/50">
+              <p className="text-11 text-muted">
                 Last {RHYTHM_NIGHTS} nights - usually{" "}
                 {rhythm.avgAsleepSecs !== null &&
                   fmtDur(Math.round(rhythm.avgAsleepSecs))}

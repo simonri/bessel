@@ -65,13 +65,13 @@ function Header({
       <DialogTitle className="flex items-baseline gap-2">
         {title}
         {step && (
-          <span className="text-13 font-normal text-white/50">
+          <span className="text-13 font-normal text-muted">
             Step {step} of 3
           </span>
         )}
       </DialogTitle>
       <DialogDescription
-        className={cn("mt-1 text-13 text-white/50", !description && "sr-only")}
+        className={cn("mt-1 text-13 text-muted", !description && "sr-only")}
       >
         {description ?? title}
       </DialogDescription>
@@ -162,16 +162,16 @@ function StartStep({
             <Laptop className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-13 font-medium text-white/90">
+            <span className="block text-13 font-medium text-strong">
               On this computer
             </span>
-            <span className="block text-12 text-white/50">Choose a folder</span>
+            <span className="block text-12 text-muted">Choose a folder</span>
           </span>
-          <ChevronRight className="size-4 shrink-0 text-white/35" />
+          <ChevronRight className="size-4 shrink-0 text-faint" />
         </button>
 
         <div className="flex flex-col gap-2">
-          <p className="text-12 text-white/50">Or on a server over SSH</p>
+          <p className="text-12 text-muted">Or on a server over SSH</p>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -224,14 +224,12 @@ function StartStep({
                   )}
                 >
                   {recent ? (
-                    <Clock className="size-3.5 shrink-0 text-white/40" />
+                    <Clock className="size-3.5 shrink-0 text-faint" />
                   ) : (
-                    <Bookmark className="size-3.5 shrink-0 text-white/40" />
+                    <Bookmark className="size-3.5 shrink-0 text-faint" />
                   )}
                   <span className="min-w-0 flex-1 truncate">{host}</span>
-                  {recent && (
-                    <span className="text-12 text-white/50">Recent</span>
-                  )}
+                  {recent && <span className="text-12 text-muted">Recent</span>}
                 </button>
               ))}
             </div>
@@ -239,7 +237,7 @@ function StartStep({
         </div>
       </div>
       <Footer>
-        <p className="px-2 text-12 text-white/50">
+        <p className="px-2 text-12 text-muted">
           Signs in with your SSH keys. Password logins aren't supported.
         </p>
         {configExists && (
@@ -291,25 +289,25 @@ function ConnectingStep({
       <div className="min-h-32 px-5 pb-5">
         {error ? (
           <div className="flex flex-col gap-2">
-            <p className="text-13 leading-relaxed text-white/80">
+            <p className="text-13 leading-relaxed text-normal">
               {explainSshError(error, host)}
             </p>
             <button
               type="button"
               onClick={() => setShowDetails((v) => !v)}
-              className="w-fit text-12 text-white/50 transition-colors hover:text-white/75"
+              className="w-fit text-12 text-muted transition-colors hover:text-normal"
             >
               {showDetails ? "Hide details" : "Show details"}
             </button>
             {showDetails && (
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 font-mono text-11 leading-relaxed text-white/60">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-black/40 p-3 font-mono text-11 leading-relaxed text-soft">
                 {rawSshError(error)}
               </pre>
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-3 pt-2 text-13 text-white/60">
-            <Spinner className="size-4 text-white/50" />
+          <div className="flex items-center gap-3 pt-2 text-13 text-soft">
+            <Spinner className="size-4 text-muted" />
             {slow
               ? "Still waiting for an answer. This can take up to 30 seconds."
               : "Signing in…"}
@@ -348,11 +346,11 @@ function Breadcrumb({
       >
         {host}
       </button>
-      <span className="shrink-0 text-white/50">:</span>
+      <span className="shrink-0 text-muted">:</span>
       <button
         type="button"
         onClick={() => onNavigate("/")}
-        className="shrink-0 rounded px-1 text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white/85"
+        className="shrink-0 rounded px-1 text-soft transition-colors hover:bg-white/[0.06] hover:text-strong"
       >
         /
       </button>
@@ -367,13 +365,13 @@ function Breadcrumb({
             className={cn(
               "min-w-0 truncate rounded px-1 transition-colors hover:bg-white/[0.06]",
               i === parts.length - 1
-                ? "text-white/85"
-                : "text-white/55 hover:text-white/85",
+                ? "text-strong"
+                : "text-soft hover:text-strong",
             )}
           >
             {part}
           </button>
-          {i < parts.length - 1 && <span className="text-white/50">/</span>}
+          {i < parts.length - 1 && <span className="text-muted">/</span>}
         </span>
       ))}
     </>
@@ -431,7 +429,7 @@ function BrowseStep({
       <div className="flex flex-col gap-2 px-5">
         <div className="flex min-w-0 items-center gap-0.5 text-13">
           <Breadcrumb host={host} cwd={cwd} onNavigate={onNavigate} />
-          <span className="shrink-0 px-0.5 text-white/50">/</span>
+          <span className="shrink-0 px-0.5 text-muted">/</span>
           <input
             ref={filterRef}
             value={filter}
@@ -447,12 +445,12 @@ function BrowseStep({
             placeholder="Filter, or type a path…"
             aria-label="Filter folders"
             spellCheck={false}
-            className="min-w-24 flex-1 bg-transparent text-white/85 outline-none placeholder:text-white/40"
+            className="min-w-24 flex-1 bg-transparent text-strong outline-none placeholder:text-faint"
           />
         </div>
         <div className="flex items-center justify-between">
           {hiddenCount > 0 ? (
-            <div className="flex items-center gap-2 text-12 text-white/50">
+            <div className="flex items-center gap-2 text-12 text-muted">
               <Checkbox
                 id={hiddenId}
                 checked={showHidden}
@@ -481,7 +479,7 @@ function BrowseStep({
               if (newFolder.trim()) onCreateFolder(newFolder.trim());
             }}
           >
-            <FolderPlus className="size-3.5 shrink-0 text-white/45" />
+            <FolderPlus className="size-3.5 shrink-0 text-faint" />
             <input
               // biome-ignore lint/a11y/noAutofocus: the user just asked for this input
               autoFocus
@@ -490,9 +488,9 @@ function BrowseStep({
               placeholder="Folder name"
               aria-label="New folder name"
               spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent text-white/90 outline-none placeholder:text-white/40"
+              className="min-w-0 flex-1 bg-transparent text-strong outline-none placeholder:text-faint"
             />
-            <span className="text-11 text-white/50">Enter to create</span>
+            <span className="text-11 text-muted">Enter to create</span>
           </form>
         )}
         {error && (
@@ -503,20 +501,20 @@ function BrowseStep({
             key={d}
             type="button"
             onClick={() => onNavigate(join(d))}
-            className={cn(ROW_STYLE, d.startsWith(".") && "text-white/50")}
+            className={cn(ROW_STYLE, d.startsWith(".") && "text-muted")}
           >
-            <Folder className="size-3.5 shrink-0 text-white/40" />
+            <Folder className="size-3.5 shrink-0 text-faint" />
             <span className="min-w-0 flex-1 truncate">{d}</span>
           </button>
         ))}
         {shown.length === 0 && !error && (
-          <p className="px-2.5 py-2 text-13 text-white/50">
+          <p className="px-2.5 py-2 text-13 text-muted">
             {needle ? "No folders match" : "No folders here"}
           </p>
         )}
         {busy && (
           <div className="absolute inset-0 flex items-center justify-center bg-popover/60">
-            <Spinner className="size-4 text-white/50" />
+            <Spinner className="size-4 text-muted" />
           </div>
         )}
       </div>
@@ -526,7 +524,7 @@ function BrowseStep({
           Back <Hint>Esc</Hint>
         </QuietButton>
         <div className="flex min-w-0 items-center gap-3">
-          <span className="min-w-0 truncate text-12 text-white/50">
+          <span className="min-w-0 truncate text-12 text-muted">
             {folderName(cwd) || "/"}
           </span>
           <PrimaryButton onClick={onOpen} disabled={busy}>

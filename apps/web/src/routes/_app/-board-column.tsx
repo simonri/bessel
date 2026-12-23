@@ -29,8 +29,8 @@ export function BoardColumn({
     >
       <div className="flex items-center gap-2 mb-2 px-1.5 shrink-0">
         <Icon className={`size-3.5 ${config.color}`} />
-        <span className="type-section text-white/55">{config.label}</span>
-        <span className="text-10 font-medium text-white/50 tabular-nums">
+        <span className="type-section text-soft">{config.label}</span>
+        <span className="text-10 font-medium text-muted tabular-nums">
           {tasks.length}
         </span>
       </div>
@@ -48,7 +48,7 @@ export function BoardColumn({
             />
           ))}
           {tasks.length === 0 && (
-            <div className="rounded-xl bg-white/[0.03] p-6 text-center text-11 text-white/50">
+            <div className="rounded-xl bg-white/[0.03] p-6 text-center text-11 text-muted">
               {status === "in_progress"
                 ? "Drag a task here when you start it"
                 : status === "in_review"

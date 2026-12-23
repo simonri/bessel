@@ -58,15 +58,13 @@ function QuestionCard({
     <Card
       title={idea ? "An idea" : "A question"}
       action={
-        left > 0 && (
-          <span className="type-caption text-white/50">{left} more</span>
-        )
+        left > 0 && <span className="type-caption text-muted">{left} more</span>
       }
     >
       <div className="mb-3">
-        <p className="text-15 font-medium text-white/90">{question.text}</p>
+        <p className="text-15 font-medium text-strong">{question.text}</p>
         {question.why && (
-          <p className="mt-1 text-13 text-white/50">{question.why}</p>
+          <p className="mt-1 text-13 text-muted">{question.why}</p>
         )}
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">

@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
         >
           <p>Bessel ran into an error it couldn't recover from.</p>
           {this.state.error && (
-            <pre className="mt-3 max-h-32 overflow-auto rounded-lg border border-white/[0.07] bg-white/[0.03] p-3 text-left text-12 text-white/55">
+            <pre className="mt-3 max-h-32 overflow-auto rounded-lg border border-white/[0.07] bg-white/[0.03] p-3 text-left text-12 text-soft">
               {this.state.error.message}
             </pre>
           )}

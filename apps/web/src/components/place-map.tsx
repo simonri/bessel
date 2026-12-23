@@ -190,17 +190,17 @@ export function PlaceMap({
         .leaflet-control-layers-selector { accent-color: #60a5fa; margin-right: 4px; }
         .leaflet-control-attribution {
           background: rgba(0,0,0,.45) !important;
-          color: rgba(255,255,255,.3) !important;
+          color: var(--text-color-muted) !important;
         }
-        .leaflet-control-attribution a { color: rgba(255,255,255,.45) !important; }
+        .leaflet-control-attribution a { color: var(--text-color-muted) !important; }
       `}</style>
       <div ref={mapRef} className="h-full w-full" />
       <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-3 rounded-md bg-black/60 px-2 py-1 backdrop-blur-sm">
-        <span className="flex items-center gap-1.5 text-10 text-white/65">
+        <span className="flex items-center gap-1.5 text-10 text-soft">
           <span className="size-2 rounded-full bg-emerald-400" />
           Visited
         </span>
-        <span className="flex items-center gap-1.5 text-10 text-white/65">
+        <span className="flex items-center gap-1.5 text-10 text-soft">
           <span className="size-2 rounded-full bg-amber-400" />
           Want to go
         </span>

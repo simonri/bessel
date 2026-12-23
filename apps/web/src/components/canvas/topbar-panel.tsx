@@ -15,7 +15,7 @@ export const TOPBAR_PANEL_ROW = `group ${ROW_STYLE}`;
 
 /** Text buttons in a panel header or footer. */
 export const TOPBAR_PANEL_ACTION =
-  "shrink-0 rounded-md px-1.5 py-0.5 text-12 text-white/50 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/80";
+  "shrink-0 rounded-md px-1.5 py-0.5 text-12 text-muted transition-colors duration-150 hover:bg-white/[0.06] hover:text-normal";
 
 /** Icon buttons that appear on a row's hover. */
 export const TOPBAR_PANEL_ROW_ICON =
@@ -62,15 +62,15 @@ export function TopbarPanelHeader({
         href={href}
         target="_blank"
         rel="noreferrer"
-        className="group flex shrink-0 items-center gap-2 px-4 pt-3 pb-1 text-13 text-white/55 transition-colors duration-150 hover:text-white/80"
+        className="group flex shrink-0 items-center gap-2 px-4 pt-3 pb-1 text-13 text-soft transition-colors duration-150 hover:text-normal"
       >
         {content}
-        <ArrowUpRight className="size-3.5 shrink-0 text-white/35 transition-colors duration-150 group-hover:text-white/70" />
+        <ArrowUpRight className="size-3.5 shrink-0 text-faint transition-colors duration-150 group-hover:text-normal" />
       </a>
     );
   }
   return (
-    <div className="flex h-9 shrink-0 items-center gap-2 pt-1 pr-2.5 pl-4 text-13 text-white/55">
+    <div className="flex h-9 shrink-0 items-center gap-2 pt-1 pr-2.5 pl-4 text-13 text-soft">
       {content}
       {action}
     </div>
@@ -92,7 +92,7 @@ export function TopbarPanelBody({
 }
 
 export function TopbarPanelEmpty({ children }: { children: ReactNode }) {
-  return <p className="px-2 pt-1 pb-2 text-13 text-white/50">{children}</p>;
+  return <p className="px-2 pt-1 pb-2 text-13 text-muted">{children}</p>;
 }
 
 export function TopbarPanelFooter({ children }: { children: ReactNode }) {

@@ -178,7 +178,7 @@ export function timeTicks(start: number, end: number, range: Range): number[] {
 
 /** Text tone for a signed amount: soft pastels, never the accent colour. */
 export function pnlTone(value: number | null): string {
-  if (!value) return "text-white/90";
+  if (!value) return "text-strong";
   return value > 0 ? "text-success" : "text-danger";
 }
 

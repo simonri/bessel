@@ -105,7 +105,7 @@ function DeleteCategoryForm({
       </AlertDialogHeader>
 
       {inUse && (
-        <fieldset className="space-y-2.5 text-13 text-white/75">
+        <fieldset className="space-y-2.5 text-13 text-normal">
           <legend className="sr-only">What happens to them</legend>
           <label className="flex items-center gap-2">
             <input

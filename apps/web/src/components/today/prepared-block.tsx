@@ -58,10 +58,10 @@ function PreparedDialog({
           <DialogTitle>{work.title}</DialogTitle>
           <DialogDescription>{work.why}</DialogDescription>
         </DialogHeader>
-        <Prose text={work.result} className="text-13 text-white/80" />
+        <Prose text={work.result} className="text-13 text-normal" />
         {work.unsure && (
-          <div className="rounded-lg bg-white/[0.06] p-3 text-13 text-white/70">
-            <p className="font-medium text-white/85">Not certain</p>
+          <div className="rounded-lg bg-white/[0.06] p-3 text-13 text-normal">
+            <p className="font-medium text-strong">Not certain</p>
             <p className="mt-1">{work.unsure}</p>
           </div>
         )}
@@ -90,7 +90,7 @@ function PreparedDialog({
           </form>
         ) : (
           <div className="flex flex-col gap-2.5">
-            <p className="text-13 text-white/50">
+            <p className="text-13 text-muted">
               {work.task_id
                 ? "Goes into the notes of the task it's for. Nothing is sent, booked or paid."
                 : `Becomes the task "${work.next_step}". Nothing is sent, booked or paid.`}
@@ -194,22 +194,22 @@ export function PreparedBlock() {
               className={ROW_STYLE}
             >
               <span className="min-w-0 flex-1 wrap-break-word">
-                <span className="block text-14 text-white/90">
+                <span className="block text-14 text-strong">
                   {hidden ? "Something private" : work.title}
                 </span>
                 {!hidden && (
-                  <span className="mt-0.5 block text-13 text-white/50">
+                  <span className="mt-0.5 block text-13 text-muted">
                     {work.why}
                   </span>
                 )}
               </span>
-              <ChevronRight className="size-4 shrink-0 text-white/35" />
+              <ChevronRight className="size-4 shrink-0 text-faint" />
             </button>
           );
         })}
       </div>
       {redone > 0 && (
-        <p className="mt-3 text-13 text-white/50">
+        <p className="mt-3 text-13 text-muted">
           {redone} sent back, waiting for a new version
         </p>
       )}

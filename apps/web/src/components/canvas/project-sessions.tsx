@@ -72,10 +72,10 @@ import { ProjectsDropdown } from "./projects-dropdown";
 
 const ROW =
   "flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-12 font-medium transition-[background-color,color] duration-150";
-const ROW_ACTIVE = "bg-white/10 text-white/90";
-const ROW_IDLE = "text-white/55 hover:bg-white/[0.06] hover:text-white/75";
+const ROW_ACTIVE = "bg-white/10 text-strong";
+const ROW_IDLE = "text-soft hover:bg-white/[0.06] hover:text-normal";
 const ICON_BUTTON =
-  "flex size-5 shrink-0 items-center justify-center rounded text-white/35 transition-[background-color,color,opacity] duration-150 hover:bg-white/10 hover:text-white/80";
+  "flex size-5 shrink-0 items-center justify-center rounded text-faint transition-[background-color,color,opacity] duration-150 hover:bg-white/10 hover:text-normal";
 const MENU_SURFACE = "bg-popover min-w-44";
 
 const COLLAPSED_KEY = "bessel:collapsedProjects";
@@ -186,7 +186,7 @@ function RenameInput({
           e.currentTarget.blur();
         }
       }}
-      className="h-5 min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-1 text-12 text-white/90 outline-none placeholder:text-white/40 focus:border-primary-500/50"
+      className="h-5 min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-1 text-12 text-strong outline-none placeholder:text-faint focus:border-primary-500/50"
     />
   );
 }
@@ -361,7 +361,7 @@ function BackgroundSessionRow({
               "group/bg",
               ROW,
               "gap-1 pl-7.5 pr-1",
-              "text-white/50 hover:bg-white/[0.06] hover:text-white/75",
+              "text-muted hover:bg-white/[0.06] hover:text-normal",
             )}
           >
             <button
@@ -371,7 +371,7 @@ function BackgroundSessionRow({
               className="flex h-full min-w-0 flex-1 items-center gap-2 text-left"
             >
               <StatusDot status={status} />
-              <ClaudeIcon className="size-3 shrink-0 text-white/40" />
+              <ClaudeIcon className="size-3 shrink-0 text-faint" />
               <span className="min-w-0 flex-1 truncate">{session.name}</span>
             </button>
             {/* Out of the layout until needed, so the name gets the full width. */}
@@ -488,12 +488,12 @@ function ProjectGroup({
         ROW,
         "pr-1",
         unconfigured
-          ? "text-white/50"
+          ? "text-muted"
           : containsActive && collapsed
-            ? "text-white/80"
-            : "text-white/65",
-        "hover:bg-white/[0.06] hover:text-white/85",
-        quickStartOpen && "bg-white/10 text-white/85",
+            ? "text-normal"
+            : "text-soft",
+        "hover:bg-white/[0.06] hover:text-strong",
+        quickStartOpen && "bg-white/10 text-strong",
       )}
     >
       <button
@@ -630,10 +630,10 @@ function HeaderActions({
 function FirstProjectCard({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="mx-1 mt-1 flex flex-col gap-2 rounded-lg border border-white/10 bg-white/[0.03] p-3">
-      <p className="text-12 font-medium text-white/80">
+      <p className="text-12 font-medium text-normal">
         Add your first code folder
       </p>
-      <p className="text-11 leading-relaxed text-white/50">
+      <p className="text-11 leading-relaxed text-muted">
         Pick a folder you work in. Bessel opens Claude, terminals and git there.
       </p>
       <PrimaryButton size="sm" onClick={onAdd} className="w-fit">
@@ -771,12 +771,12 @@ export function ProjectSessions({
             type="button"
             title="All sessions, ended ones too"
             onClick={onShowAll}
-            className="-ml-1 rounded px-1 text-12 font-medium text-white/50 transition-colors duration-150 hover:text-white/80"
+            className="-ml-1 rounded px-1 text-12 font-medium text-muted transition-colors duration-150 hover:text-normal"
           >
             Code
           </button>
         ) : (
-          <span className="text-12 font-medium text-white/50">Code</span>
+          <span className="text-12 font-medium text-muted">Code</span>
         )}
         <HeaderActions
           newProjectOpen={newProjectOpen}

@@ -68,8 +68,8 @@ describe("hyperliquid formatting", () => {
   it("tones PnL by sign", () => {
     expect(pnlTone(5)).toBe("text-success");
     expect(pnlTone(-5)).toBe("text-danger");
-    expect(pnlTone(0)).toBe("text-white/90");
-    expect(pnlTone(null)).toBe("text-white/90");
+    expect(pnlTone(0)).toBe("text-strong");
+    expect(pnlTone(null)).toBe("text-strong");
   });
 
   it("places axis ticks on distinct calendar boundaries", () => {

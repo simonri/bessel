@@ -48,7 +48,7 @@ const PREVIEW_ROWS = 12;
 // Options are real radio inputs (native arrow-key navigation, form semantics)
 // visually hidden behind a styled label that reacts through the `peer` state.
 const OPTION =
-  "flex cursor-pointer select-none rounded-lg border border-white/10 bg-white/[0.03] text-white/65 transition-[background-color,border-color,color] duration-150 hover:border-white/20 hover:bg-white/[0.06] hover:text-white/85 peer-checked:border-primary-500/70 peer-checked:bg-primary-500/15 peer-checked:text-white/95 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/60";
+  "flex cursor-pointer select-none rounded-lg border border-white/10 bg-white/[0.03] text-soft transition-[background-color,border-color,color] duration-150 hover:border-white/20 hover:bg-white/[0.06] hover:text-strong peer-checked:border-primary-500/70 peer-checked:bg-primary-500/15 peer-checked:text-strong peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/60";
 
 function RadioOption({
   name,
@@ -106,8 +106,8 @@ function Field({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-11 font-medium text-white/50">{label}</span>
-        {hint && <span className="text-11 text-white/50">{hint}</span>}
+        <span className="text-11 font-medium text-muted">{label}</span>
+        {hint && <span className="text-11 text-muted">{hint}</span>}
       </div>
       {children}
     </div>
@@ -143,12 +143,12 @@ function ProjectOption({
       />
       <label
         htmlFor={id}
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-white/70 transition-colors hover:bg-white/[0.06] peer-checked:bg-white/10 peer-checked:text-white/95 peer-focus-visible:bg-white/[0.06] peer-checked:[&>svg]:opacity-100"
+        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-normal transition-colors hover:bg-white/[0.06] peer-checked:bg-white/10 peer-checked:text-strong peer-focus-visible:bg-white/[0.06] peer-checked:[&>svg]:opacity-100"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-13 font-medium">{label}</span>
           {sublabel && (
-            <span className="block truncate text-11 text-white/50">
+            <span className="block truncate text-11 text-muted">
               {sublabel}
             </span>
           )}
@@ -181,7 +181,7 @@ function LayoutPreview({ count, agent }: { count: Count; agent: AgentModule }) {
             height: `calc(${(t.h / PREVIEW_ROWS) * 100}% - 8px)`,
           }}
         >
-          <Icon className="size-4 text-white/50" />
+          <Icon className="size-4 text-muted" />
         </div>
       ))}
     </div>
@@ -268,7 +268,7 @@ function ConversationOption({
       />
       <label
         htmlFor={id}
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-white/70 transition-colors hover:bg-white/[0.06] peer-checked:bg-white/10 peer-checked:text-white/95 peer-focus-visible:bg-white/[0.06] peer-checked:[&>svg]:opacity-100"
+        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-normal transition-colors hover:bg-white/[0.06] peer-checked:bg-white/10 peer-checked:text-strong peer-focus-visible:bg-white/[0.06] peer-checked:[&>svg]:opacity-100"
       >
         <span className="min-w-0 flex-1 truncate text-13">
           {conversation ? conversation.title : "New conversation"}
@@ -279,7 +279,7 @@ function ConversationOption({
           </span>
         )}
         {conversation && (
-          <span className="shrink-0 text-11 tabular-nums text-white/50">
+          <span className="shrink-0 text-11 tabular-nums text-muted">
             {timeAgo(conversation.updatedAt)}
           </span>
         )}
@@ -418,14 +418,14 @@ export function NewSessionPage({
         <button
           type="button"
           onClick={onCancel}
-          className="flex w-fit items-center gap-1 text-12 text-white/50 transition-colors hover:text-white/75"
+          className="flex w-fit items-center gap-1 text-12 text-muted transition-colors hover:text-normal"
         >
           <ArrowLeft className="size-3.5" />
           Back
         </button>
         <div>
-          <h1 className="type-title text-white/90">New session</h1>
-          <p className="mt-0.5 text-12 text-white/50">
+          <h1 className="type-title text-strong">New session</h1>
+          <p className="mt-0.5 text-12 text-muted">
             {localClaude
               ? "Opens a fresh canvas with your agents side by side. Claude keeps going when you close it, and you can carry on from the Claude app."
               : "Opens a fresh canvas with your agents laid out side by side."}
@@ -534,12 +534,12 @@ export function NewSessionPage({
           type="button"
           onClick={() => setShowOptions((v) => !v)}
           aria-expanded={showOptions}
-          className="flex w-fit items-center gap-1.5 text-11 font-medium text-white/50 transition-colors hover:text-white/70"
+          className="flex w-fit items-center gap-1.5 text-11 font-medium text-muted transition-colors hover:text-normal"
         >
           <FoldArrow open={showOptions} className="text-current" />
           Options
           {!showOptions && (
-            <span className="normal-case tracking-normal text-white/50">
+            <span className="normal-case tracking-normal text-muted">
               {optionsSummary}
             </span>
           )}
@@ -568,7 +568,7 @@ export function NewSessionPage({
                       </RadioOption>
                     ))}
                   </fieldset>
-                  <span className="text-12 text-white/50">
+                  <span className="text-12 text-muted">
                     session{effectiveCount > 1 ? "s" : ""}, tiled evenly
                   </span>
                 </div>

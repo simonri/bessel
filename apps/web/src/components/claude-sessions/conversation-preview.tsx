@@ -77,7 +77,7 @@ function usePreview(
 function Prompt({ children }: { children: ReactNode }) {
   return (
     // The clamp sits inside the padding, or the cut line shows through it.
-    <div className="max-w-[88%] self-end rounded-lg rounded-br-sm bg-primary-500/15 px-2.5 py-1.5 text-12 text-white/85">
+    <div className="max-w-[88%] self-end rounded-lg rounded-br-sm bg-primary-500/15 px-2.5 py-1.5 text-12 text-strong">
       <p className="line-clamp-2">{children}</p>
     </div>
   );
@@ -85,7 +85,7 @@ function Prompt({ children }: { children: ReactNode }) {
 
 function Reply({ children }: { children: ReactNode }) {
   return (
-    <p className="line-clamp-4 border-l border-white/10 pl-2.5 text-12 leading-relaxed text-white/55">
+    <p className="line-clamp-4 border-l border-white/10 pl-2.5 text-12 leading-relaxed text-soft">
       {children}
     </p>
   );
@@ -121,7 +121,7 @@ function PreviewBody({ state }: { state: PreviewState }) {
   const preview = state.status === "ready" ? state.preview : null;
   if (!preview || preview.exchanges.length === 0)
     return (
-      <p className="text-12 text-white/50">
+      <p className="text-12 text-muted">
         {state.status === "error"
           ? "Couldn't read this conversation."
           : "Nothing said in this conversation yet."}
@@ -131,13 +131,11 @@ function PreviewBody({ state }: { state: PreviewState }) {
     <div className="flex flex-col gap-3">
       {preview.opening && (
         <div className="flex flex-col gap-1">
-          <span className="type-section text-white/50">Started with</span>
-          <p className="line-clamp-2 text-12 text-white/60">
-            {preview.opening}
-          </p>
+          <span className="type-section text-muted">Started with</span>
+          <p className="line-clamp-2 text-12 text-soft">{preview.opening}</p>
           <span
             aria-hidden
-            className="mt-1 flex items-center gap-2 text-11 text-white/50"
+            className="mt-1 flex items-center gap-2 text-11 text-muted"
           >
             <span className="h-px flex-1 bg-white/10" />
             Latest
@@ -186,10 +184,10 @@ function PreviewCard({
   return (
     <>
       <div className="flex flex-col gap-1 border-b border-white/[0.07] px-3.5 pb-2.5 pt-3">
-        <p className="line-clamp-2 text-13 font-medium text-white/90">
+        <p className="line-clamp-2 text-13 font-medium text-strong">
           {conversation.title}
         </p>
-        <div className="flex items-center gap-1.5 text-11 text-white/50">
+        <div className="flex items-center gap-1.5 text-11 text-muted">
           <span className="tabular-nums">
             {format(latest?.at ?? conversation.updatedAt, "EEE d MMM, HH:mm")}
           </span>
@@ -200,7 +198,7 @@ function PreviewCard({
               <span className="truncate">{conversation.worktree}</span>
             </span>
           )}
-          <span className="ml-auto shrink-0 font-mono text-11 text-white/50">
+          <span className="ml-auto shrink-0 font-mono text-11 text-muted">
             {conversation.sessionId.slice(0, 8)}
           </span>
         </div>

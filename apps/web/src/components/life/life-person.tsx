@@ -53,13 +53,13 @@ function Facts({ facts }: { facts: PersonDossier["facts"] }) {
     <Panel>
       {facts.map((fact) => (
         <div key={fact.id} className="flex items-center gap-4 px-4 py-3">
-          <span className="w-36 shrink-0 break-words text-12 text-white/50">
+          <span className="w-36 shrink-0 break-words text-12 text-muted">
             {fact.attribute}
           </span>
-          <p className="min-w-0 flex-1 break-words text-13 text-white/80">
+          <p className="min-w-0 flex-1 break-words text-13 text-normal">
             {fact.statement}
             {fact.status === "hypothesis" && (
-              <span className="ml-2 text-12 text-white/50">Guess</span>
+              <span className="ml-2 text-12 text-muted">Guess</span>
             )}
           </p>
         </div>
@@ -86,7 +86,7 @@ function Accounts({ socials }: { socials: PersonDetail["socials"] }) {
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-white/90 hover:text-primary-300 hover:underline"
+                className="text-strong hover:text-primary-300 hover:underline"
               >
                 {name}
               </a>
@@ -94,7 +94,7 @@ function Accounts({ socials }: { socials: PersonDetail["socials"] }) {
               name
             )}
             {social.note && (
-              <span className="text-white/50"> - {social.note}</span>
+              <span className="text-muted"> - {social.note}</span>
             )}
           </li>
         );
@@ -126,8 +126,8 @@ function PersonCard({
       <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 text-13">
         {rows.map(([label, value]) => (
           <Fragment key={label}>
-            <dt className="text-12 leading-5 text-white/50">{label}</dt>
-            <dd className="min-w-0 break-words text-white/80">{value}</dd>
+            <dt className="text-12 leading-5 text-muted">{label}</dt>
+            <dd className="min-w-0 break-words text-normal">{value}</dd>
           </Fragment>
         ))}
       </dl>
@@ -192,7 +192,7 @@ export function LifePerson({
       {isError ? (
         <Notice tone="danger">Couldn't load what Claude knows.</Notice>
       ) : !data || !person ? (
-        <Spinner className="mx-auto my-10 size-5 text-white/50" />
+        <Spinner className="mx-auto my-10 size-5 text-muted" />
       ) : (
         <>
           {editingCard ? (
@@ -201,16 +201,16 @@ export function LifePerson({
             <>
               <header className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="type-heading text-white/90">
+                  <h3 className="type-heading text-strong">
                     {inContact ? "In your life" : person.name}
                     {person.aliases.length > 0 && (
-                      <span className="ml-2 text-13 font-normal text-white/50">
+                      <span className="ml-2 text-13 font-normal text-muted">
                         {person.aliases.join(", ")}
                       </span>
                     )}
                   </h3>
                   {person.relation && (
-                    <p className="text-13 text-white/55">{person.relation}</p>
+                    <p className="text-13 text-soft">{person.relation}</p>
                   )}
                 </div>
                 <div className="flex shrink-0 gap-1">
@@ -255,7 +255,7 @@ export function LifePerson({
                 onForget={setForgetting}
               />
             ) : (
-              <p className="text-13 text-white/50">
+              <p className="text-13 text-muted">
                 Nothing yet. Add where they were born, moved or worked, or tell
                 Claude.
               </p>
@@ -284,13 +284,13 @@ export function LifePerson({
                     key={i}
                     className="flex items-center gap-4 px-4 py-3"
                   >
-                    <span className="w-32 shrink-0 text-12 text-white/50 tabular-nums">
+                    <span className="w-32 shrink-0 text-12 text-muted tabular-nums">
                       {format(fromApiDate(moment.on), "EEE d MMM")}
                     </span>
-                    <p className="min-w-0 flex-1 break-words text-13 text-white/80">
+                    <p className="min-w-0 flex-1 break-words text-13 text-normal">
                       {moment.title}
                       {moment.note && (
-                        <span className="text-white/50"> - {moment.note}</span>
+                        <span className="text-muted"> - {moment.note}</span>
                       )}
                     </p>
                   </div>

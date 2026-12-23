@@ -17,12 +17,12 @@ export function MemoryBlock({ now }: { now: Date }) {
         onClick={() => openPage("life")}
         className="w-full text-left"
       >
-        <p className="type-label text-white/55">{memory.when}</p>
-        <p className="mt-1 text-15 font-medium text-white/90">
+        <p className="type-label text-soft">{memory.when}</p>
+        <p className="mt-1 text-15 font-medium text-strong">
           {memory.event.title}
         </p>
         {memory.event.detail && (
-          <p className="mt-1 line-clamp-3 text-13 text-white/55">
+          <p className="mt-1 line-clamp-3 text-13 text-soft">
             {memory.event.detail}
           </p>
         )}

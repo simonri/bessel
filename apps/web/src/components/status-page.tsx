@@ -19,16 +19,16 @@ export function StatusPage({
         role={pending ? "status" : undefined}
         className="flex w-full max-w-md flex-col items-center gap-3 text-center"
       >
-        {pending && <Spinner className="size-5 text-white/60" />}
+        {pending && <Spinner className="size-5 text-soft" />}
         <h1
           className={
-            pending ? "text-13 text-white/50" : "type-heading text-white/90"
+            pending ? "text-13 text-muted" : "type-heading text-strong"
           }
         >
           {title}
         </h1>
         {children && (
-          <div className="w-full text-13 leading-relaxed text-white/50">
+          <div className="w-full text-13 leading-relaxed text-muted">
             {children}
           </div>
         )}

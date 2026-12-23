@@ -125,11 +125,11 @@ const STYLES: Record<string, CalloutStyle> = {
   },
   quote: {
     icon: Quote,
-    className: "text-white/60 border-white/20 bg-white/[0.06]",
+    className: "text-soft border-white/20 bg-white/[0.06]",
   },
   cite: {
     icon: Quote,
-    className: "text-white/60 border-white/20 bg-white/[0.06]",
+    className: "text-soft border-white/20 bg-white/[0.06]",
   },
 };
 

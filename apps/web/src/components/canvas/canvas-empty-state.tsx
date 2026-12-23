@@ -38,14 +38,14 @@ export function CanvasEmptyState() {
         className="pointer-events-auto flex max-w-2xl flex-col items-center gap-4 text-center"
       >
         <div className="flex flex-col gap-1">
-          <h2 className="type-heading text-white/90">
+          <h2 className="type-heading text-strong">
             {!isDesktop
               ? "Nothing on this board yet"
               : project
                 ? `Start something in ${project.name}`
                 : "This session is empty"}
           </h2>
-          <p className="text-12 text-white/50">
+          <p className="text-12 text-muted">
             {isDesktop
               ? "Start an agent here, or add widgets from the dock below."
               : "Add a widget here or from the dock below, then drag and resize it."}

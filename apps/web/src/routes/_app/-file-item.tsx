@@ -52,8 +52,8 @@ export function FileItem({
       <FileTypeDot filename={name} />
 
       <span className="min-w-0 flex-1 truncate text-12">
-        <span className="text-white/80">{name}</span>
-        {dir && <span className="ml-1.5 text-white/50">{dir}</span>}
+        <span className="text-normal">{name}</span>
+        {dir && <span className="ml-1.5 text-muted">{dir}</span>}
       </span>
 
       {onDiscard && (
@@ -65,7 +65,7 @@ export function FileItem({
             onDiscard();
           }}
           title="Discard changes"
-          className="flex size-4 shrink-0 items-center justify-center rounded text-white/35 opacity-0 transition-opacity hover:text-red-400/70 group-hover:opacity-100"
+          className="flex size-4 shrink-0 items-center justify-center rounded text-faint opacity-0 transition-opacity hover:text-red-400/70 group-hover:opacity-100"
         >
           <Trash2 className="size-3" />
         </button>
@@ -78,13 +78,13 @@ export function FileItem({
           e.stopPropagation();
           staged ? onUnstage?.() : onStage?.();
         }}
-        className="flex size-4 shrink-0 items-center justify-center rounded text-white/35 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100"
+        className="flex size-4 shrink-0 items-center justify-center rounded text-faint opacity-0 transition-opacity hover:text-normal group-hover:opacity-100"
       >
         {staged ? <Minus className="size-3" /> : <Plus className="size-3" />}
       </button>
 
       <span
-        className={`w-3 shrink-0 text-center type-badge ${STATUS_COLOR[file.status] ?? "text-white/50"}`}
+        className={`w-3 shrink-0 text-center type-badge ${STATUS_COLOR[file.status] ?? "text-muted"}`}
       >
         {statusBadge}
       </span>
@@ -117,10 +117,10 @@ export function SectionHeader({
       onClick={onToggle}
       className="group flex cursor-pointer items-center gap-1 px-2 py-[5px] hover:bg-white/[0.03]"
     >
-      <Chevron className="size-3 shrink-0 text-white/40" />
-      <span className="flex-1 type-badge text-white/50">{label}</span>
+      <Chevron className="size-3 shrink-0 text-faint" />
+      <span className="flex-1 type-badge text-muted">{label}</span>
       {count > 0 && (
-        <span className="rounded px-1 text-10 text-white/50">{count}</span>
+        <span className="rounded px-1 text-10 text-muted">{count}</span>
       )}
       <div
         className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
@@ -131,7 +131,7 @@ export function SectionHeader({
             type="button"
             onClick={onStageAll}
             title="Stage all"
-            className="flex size-4 items-center justify-center rounded text-white/35 hover:text-white/70"
+            className="flex size-4 items-center justify-center rounded text-faint hover:text-normal"
           >
             <Plus className="size-3" />
           </button>
@@ -141,7 +141,7 @@ export function SectionHeader({
             type="button"
             onClick={onUnstageAll}
             title="Unstage all"
-            className="flex size-4 items-center justify-center rounded text-white/35 hover:text-white/70"
+            className="flex size-4 items-center justify-center rounded text-faint hover:text-normal"
           >
             <Minus className="size-3" />
           </button>
@@ -151,7 +151,7 @@ export function SectionHeader({
             type="button"
             onClick={onDiscardAll}
             title="Discard all changes"
-            className="flex size-4 items-center justify-center rounded text-white/35 hover:text-red-400/70"
+            className="flex size-4 items-center justify-center rounded text-faint hover:text-red-400/70"
           >
             <Trash2 className="size-3" />
           </button>

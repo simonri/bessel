@@ -60,7 +60,7 @@ function FactRow({ fact }: { fact: MemoryFactSchema }) {
 
   return (
     <li className="group flex items-center gap-3 py-2">
-      <span className="w-40 shrink-0 truncate text-12 text-white/50">
+      <span className="w-40 shrink-0 truncate text-12 text-muted">
         {fact.attribute}
       </span>
       {editing ? (
@@ -79,10 +79,10 @@ function FactRow({ fact }: { fact: MemoryFactSchema }) {
           </SoftButton>
         </form>
       ) : (
-        <p className="min-w-0 flex-1 break-words text-13 text-white/80">
+        <p className="min-w-0 flex-1 break-words text-13 text-normal">
           {fact.statement}
           {fact.status === "hypothesis" && (
-            <span className="ml-2 text-12 text-white/50">Guess</span>
+            <span className="ml-2 text-12 text-muted">Guess</span>
           )}
         </p>
       )}
@@ -141,7 +141,7 @@ function FactList({ facts }: { facts: MemoryFactSchema[] }) {
     <div className="space-y-4">
       {[...areas].map(([area, items]) => (
         <section key={area} aria-label={area}>
-          <h4 className="text-12 font-medium text-white/55">{area}</h4>
+          <h4 className="text-12 font-medium text-soft">{area}</h4>
           <ul className="divide-y divide-white/[0.07]">
             {items.map((fact) => (
               <FactRow key={fact.id} fact={fact} />
@@ -181,11 +181,11 @@ function Topics({ facts }: { facts: MemoryFactSchema[] }) {
           <SoftButton
             key={topic}
             aria-expanded={topic === open}
-            className={cn(topic === open && "bg-white/15 text-white/90")}
+            className={cn(topic === open && "bg-white/15 text-strong")}
             onClick={() => setOpen(topic === open ? null : topic)}
           >
             {topic}{" "}
-            <span className="text-white/50 tabular-nums">{items.length}</span>
+            <span className="text-muted tabular-nums">{items.length}</span>
           </SoftButton>
         ))}
       </div>
@@ -227,7 +227,7 @@ export function KnownAboutYou() {
               onChange={(e) => setQuery(e.target.value)}
               className="max-w-64"
             />
-            <span className="text-12 text-white/50 tabular-nums">
+            <span className="text-12 text-muted tabular-nums">
               {found && `${found.length} of `}
               {facts.length} {facts.length === 1 ? "fact" : "facts"}
             </span>
@@ -237,11 +237,11 @@ export function KnownAboutYou() {
           ) : found.length ? (
             <FactList key={words.join(" ")} facts={found} />
           ) : (
-            <p className="text-13 text-white/50">Nothing matches.</p>
+            <p className="text-13 text-muted">Nothing matches.</p>
           )}
         </div>
       ) : (
-        <p className="py-3 text-13 text-white/50">
+        <p className="py-3 text-13 text-muted">
           Nothing yet. Claude adds what it learns here as the reports run and
           you talk to it.
         </p>

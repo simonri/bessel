@@ -53,7 +53,7 @@ function ChangeRow({
 }) {
   return (
     <div className="flex items-center gap-4 px-4 py-3">
-      <span className="w-28 shrink-0 text-12 text-white/50">
+      <span className="w-28 shrink-0 text-12 text-muted">
         {change.undone ? "Undone" : ACTION[change.action]}
       </span>
       <div
@@ -61,14 +61,14 @@ function ChangeRow({
           change.undone ? "min-w-0 flex-1 opacity-50" : "min-w-0 flex-1"
         }
       >
-        <p className="text-12 text-white/50">{change.title}</p>
+        <p className="text-12 text-muted">{change.title}</p>
         {change.before && change.before !== change.after && (
-          <p className="break-words text-13 text-white/50 line-through decoration-white/25">
+          <p className="break-words text-13 text-muted line-through decoration-white/25">
             {change.before}
           </p>
         )}
         {change.after && (
-          <p className="break-words text-13 text-white/85">{change.after}</p>
+          <p className="break-words text-13 text-strong">{change.after}</p>
         )}
       </div>
       {change.can_undo && (
@@ -108,8 +108,7 @@ export function LifeChanges() {
         queryKey: listMemoryChangesQueryKey({ client }),
       }),
   });
-  if (isLoading)
-    return <Spinner className="mx-auto my-10 size-5 text-white/50" />;
+  if (isLoading) return <Spinner className="mx-auto my-10 size-5 text-muted" />;
   if (isError)
     return <Notice tone="danger">Couldn't load what has changed.</Notice>;
   const changes = data?.changes ?? [];

@@ -98,7 +98,7 @@ export function WorkDayHint({ timeZone }: { timeZone: string }) {
   if (toWallClock(now, timeZone).getHours() >= DAY_START_HOUR) return null;
   const dayStart = format(new Date(2000, 0, 1, DAY_START_HOUR), "HH:mm");
   return (
-    <span className="text-12 text-white/50">
+    <span className="text-12 text-muted">
       Before {dayStart} - still counting{" "}
       {format(workDay(timeZone, now), "EEE d")}
     </span>
@@ -175,8 +175,8 @@ function Header({
   return (
     <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pt-3 pb-2">
       <div className="min-w-0">
-        <h2 className="type-title text-white/90">{title}</h2>
-        <p className="mt-0.5 text-13 text-white/50">{summary}</p>
+        <h2 className="type-title text-strong">{title}</h2>
+        <p className="mt-0.5 text-13 text-muted">{summary}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </header>
@@ -403,7 +403,7 @@ function CalendarTime({
             />
             <span className="flex-1 truncate">{project.name}</span>
             {project.id === entry.time_project_id && (
-              <Check className="text-white/60" />
+              <Check className="text-soft" />
             )}
           </ContextMenuItem>
         ))}
@@ -467,7 +467,7 @@ function CalendarTime({
           <SelectTrigger
             size="sm"
             aria-label="Days shown"
-            className="w-auto min-w-24 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10"
+            className="w-auto min-w-24 border-transparent bg-white/[0.06] font-medium text-normal shadow-none hover:border-transparent hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10"
           >
             <SelectValue />
           </SelectTrigger>
@@ -508,7 +508,7 @@ function CalendarTime({
             return (
               <li
                 key={projectId}
-                className="flex items-center gap-1.5 text-12 text-white/70"
+                className="flex items-center gap-1.5 text-12 text-normal"
               >
                 <span
                   aria-hidden
@@ -516,7 +516,7 @@ function CalendarTime({
                   style={{ background: project?.color ?? FALLBACK_COLOR }}
                 />
                 {project?.name ?? "Project"}
-                <span className="tabular-nums text-white/50">
+                <span className="tabular-nums text-muted">
                   {formatHours(seconds)}
                 </span>
               </li>
@@ -640,7 +640,7 @@ function MonthsTime({
             onOpenMonth={onOpenMonth}
           />
         ) : (
-          <p className="py-10 text-center text-13 text-white/50">
+          <p className="py-10 text-center text-13 text-muted">
             Add a project and log some time to see your months here.
           </p>
         )}

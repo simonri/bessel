@@ -160,7 +160,7 @@ function EventForm({
               options={CATEGORIES}
             />
           </Field>
-          <label className="col-span-2 flex items-center gap-2 text-12 text-white/65">
+          <label className="col-span-2 flex items-center gap-2 text-12 text-soft">
             <Checkbox
               checked={approximate}
               onCheckedChange={(checked) => setApproximate(checked === true)}

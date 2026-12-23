@@ -28,8 +28,8 @@ export function TabsBar({ tabs, activeTab, onSelect, onClose }: TabsBarProps) {
             className={cn(
               "group flex shrink-0 items-center gap-1 rounded-t-md border-x border-t py-1.5 pr-1 pl-2.5 text-12 transition-colors",
               active
-                ? "border-white/10 bg-white/[0.06] text-white/85"
-                : "border-transparent text-white/50 hover:bg-white/[0.03] hover:text-white/70",
+                ? "border-white/10 bg-white/[0.06] text-strong"
+                : "border-transparent text-muted hover:bg-white/[0.03] hover:text-normal",
             )}
           >
             <button
@@ -44,7 +44,7 @@ export function TabsBar({ tabs, activeTab, onSelect, onClose }: TabsBarProps) {
               type="button"
               onClick={() => onClose(rel)}
               title="Close"
-              className="shrink-0 rounded p-0.5 text-white/50 opacity-0 transition-opacity hover:bg-white/10 hover:text-white/70 group-hover:opacity-100"
+              className="shrink-0 rounded p-0.5 text-muted opacity-0 transition-opacity hover:bg-white/10 hover:text-normal group-hover:opacity-100"
             >
               <X className="size-3" />
             </button>

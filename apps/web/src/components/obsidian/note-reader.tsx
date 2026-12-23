@@ -208,13 +208,13 @@ function FrontmatterTable({ raw }: { raw: string }) {
   if (!entries.length) return null;
   return (
     <div className="not-prose mb-4 rounded-md border border-white/10 bg-white/[0.06] p-3 text-13">
-      <div className="mb-1.5 text-11 font-medium text-white/50">Properties</div>
+      <div className="mb-1.5 text-11 font-medium text-muted">Properties</div>
       <dl className="space-y-1">
         {entries.map((entry, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: frontmatter lines never reorder
           <div key={i} className="flex gap-2">
-            <dt className="shrink-0 text-white/50">{entry.key || " "}</dt>
-            <dd className="min-w-0 flex-1 text-white/80">
+            <dt className="shrink-0 text-muted">{entry.key || " "}</dt>
+            <dd className="min-w-0 flex-1 text-normal">
               {Array.isArray(entry.value) ? (
                 <span className="flex flex-wrap gap-1">
                   {entry.value.map((v) => (
@@ -227,7 +227,7 @@ function FrontmatterTable({ raw }: { raw: string }) {
                   ))}
                 </span>
               ) : (
-                entry.value || <span className="text-white/50">—</span>
+                entry.value || <span className="text-muted">—</span>
               )}
             </dd>
           </div>
@@ -301,7 +301,7 @@ function NoteEmbed({
   }
   return (
     <div className="not-prose my-2 rounded-md border border-white/10 bg-white/[0.03] p-3">
-      <div className="mb-1.5 truncate text-11 font-medium text-white/50">
+      <div className="mb-1.5 truncate text-11 font-medium text-muted">
         {basenameOf(target)}
       </div>
       <NoteReaderView

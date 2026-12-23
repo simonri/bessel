@@ -105,12 +105,12 @@ function Body({
             transaction={transaction}
             onSuggestions={setSuggestions}
             renderTitle={(title) => (
-              <SheetTitle className="min-w-0 type-heading text-white/90">
+              <SheetTitle className="min-w-0 type-heading text-strong">
                 {title}
               </SheetTitle>
             )}
           />
-          <SheetDescription className="type-caption text-white/50">
+          <SheetDescription className="type-caption text-muted">
             {format(
               fromApiDate(transaction.transaction_date),
               "EEEE d MMMM yyyy",
@@ -139,7 +139,7 @@ function Body({
           exact
           className={cn(
             "block type-display",
-            credit ? "text-income" : "text-white",
+            credit ? "text-income" : "text-strong",
           )}
         />
 
@@ -150,7 +150,7 @@ function Body({
             wide
           >
             {transaction.transfer_id || transaction.investment_kind ? (
-              <span className="text-13 text-white/60">
+              <span className="text-13 text-soft">
                 {filedAs(
                   transaction,
                   categories.find((c) => c.id === transaction.category_id),
@@ -207,8 +207,8 @@ function Body({
 
         {transaction.transfer_id && (
           <Card label="Moved between your accounts">
-            <p className="text-13 text-white/80">Moved between your accounts</p>
-            <p className="mt-0.5 type-caption text-white/50">
+            <p className="text-13 text-normal">Moved between your accounts</p>
+            <p className="mt-0.5 type-caption text-muted">
               It counts as neither money in nor money out.
             </p>
             <SoftButton
@@ -252,8 +252,8 @@ function Detail({
   return (
     <div className="flex min-h-10 items-center justify-between gap-4 py-1.5">
       <dt className="min-w-0 flex-1">
-        <span className="block text-13 text-white/60">{label}</span>
-        {hint && <span className="type-caption text-white/50">{hint}</span>}
+        <span className="block text-13 text-soft">{label}</span>
+        {hint && <span className="type-caption text-muted">{hint}</span>}
       </dt>
       <dd
         className={cn(

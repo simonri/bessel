@@ -86,7 +86,7 @@ export function TaskRow({
             e.stopPropagation();
             onReopen();
           }}
-          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-white/10 text-white/45 transition-colors hover:bg-white/15 hover:text-white/80"
+          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-white/10 text-faint transition-colors hover:bg-white/15 hover:text-normal"
         >
           <RotateCcw className="size-3" />
         </button>
@@ -105,8 +105,8 @@ export function TaskRow({
           className={cn(
             "min-w-0 flex-[1_1_14rem] cursor-pointer text-left text-13 outline-none leading-snug transition-colors duration-300",
             checked
-              ? "text-white/50 line-through decoration-white/30"
-              : "text-white/85",
+              ? "text-muted line-through decoration-white/30"
+              : "text-strong",
           )}
         >
           {task.title}

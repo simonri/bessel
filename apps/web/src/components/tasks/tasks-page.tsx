@@ -14,7 +14,7 @@ export function TasksPage() {
       <Suspense
         fallback={
           <div className="flex h-full items-center justify-center">
-            <Spinner className="size-5 text-white/50" />
+            <Spinner className="size-5 text-muted" />
           </div>
         }
       >

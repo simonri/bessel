@@ -31,12 +31,12 @@ export function WindowTitleBar({
       {...props}
     >
       {leading}
-      <Icon className="size-3.5 shrink-0 text-white/50" />
-      <span className="min-w-0 select-none truncate text-12 font-medium text-white/85">
+      <Icon className="size-3.5 shrink-0 text-muted" />
+      <span className="min-w-0 select-none truncate text-12 font-medium text-strong">
         {title}
       </span>
       {subtitle && (
-        <span className="min-w-0 shrink-[4] select-none truncate text-12 text-white/50">
+        <span className="min-w-0 shrink-[4] select-none truncate text-12 text-muted">
           {subtitle}
         </span>
       )}

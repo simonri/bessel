@@ -96,14 +96,21 @@ looks like a window inside a window:
 | `bg-chrome` | The frame around it: top bar, sidebar, dock |
 | `bg-popover` | What floats: menus, popovers, dialogs |
 
-Text and tints are steps of white:
+Text has five named colours, set in `globals.css`. Size and colour are chosen apart, and there
+is no text component: a class on the right element says the same thing.
+
+| Colour | For |
+|--------|-----|
+| `text-strong` | What you read first |
+| `text-normal` | Body text, and buttons at rest |
+| `text-soft` | Supporting text |
+| `text-muted` | Hints and timestamps, and the weakest any words get (contrast 5) |
+| `text-faint` | Icons at rest and placeholders, never words |
+
+Tints and edges are steps of white:
 
 | Step | For |
 |------|-----|
-| `text-white/85` to `/90` | What you read first |
-| `text-white/55` to `/65` | Supporting text |
-| `text-white/50` | Hints and timestamps, and the weakest any words get (contrast 5) |
-| `text-white/35` to `/45` | Icons at rest and placeholders, never words |
 | `bg-white/[0.03]` | A surface |
 | `bg-white/[0.06]` | Something to press, or a row under the pointer |
 | `bg-white/10` | The one that's picked, or a button under the pointer |

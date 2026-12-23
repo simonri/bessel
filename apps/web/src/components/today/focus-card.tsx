@@ -42,14 +42,12 @@ export function FocusCard({
         type="button"
         onClick={onOpen}
         disabled={!onOpen}
-        className="self-start text-left type-title text-white/95 transition-colors duration-150 hover:text-white"
+        className="self-start text-left type-title text-strong transition-colors duration-150 hover:text-strong"
       >
         {title}
       </button>
       {why && (
-        <p className="max-w-prose text-13 leading-relaxed text-white/60">
-          {why}
-        </p>
+        <p className="max-w-prose text-13 leading-relaxed text-soft">{why}</p>
       )}
       {task && <TaskMeta task={task} />}
       <div className="mt-1 flex flex-wrap items-center gap-2">

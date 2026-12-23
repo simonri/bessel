@@ -21,7 +21,7 @@ export function GridGapPage() {
           onChange={(e) => update({ gridGap: Number(e.target.value) })}
           className="h-1.5 w-52 cursor-pointer accent-primary-500"
         />
-        <span className="w-9 text-right font-mono text-13 text-white/70">
+        <span className="w-9 text-right font-mono text-13 text-normal">
           {settings.gridGap}px
         </span>
       </SettingsRow>

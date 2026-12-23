@@ -46,7 +46,7 @@ export function RhythmChart({
 
   return (
     <div className="flex gap-3">
-      <div className="relative h-44 w-14 shrink-0 text-right text-10 tabular-nums text-white/50">
+      <div className="relative h-44 w-14 shrink-0 text-right text-10 tabular-nums text-muted">
         {avgBedtime !== null && (
           <span
             className="absolute right-0 -translate-y-1/2"
@@ -125,7 +125,7 @@ export function RhythmChart({
                 key={dateKey(d)}
                 className={cn(
                   "flex flex-1 flex-col items-center text-10 leading-tight tabular-nums",
-                  active ? "font-semibold text-white/85" : "text-white/50",
+                  active ? "font-semibold text-strong" : "text-muted",
                 )}
               >
                 <span>{format(d, "EEEEE")}</span>

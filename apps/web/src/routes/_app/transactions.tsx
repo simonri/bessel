@@ -619,7 +619,7 @@ function Transactions() {
         <>
           {selectedCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-auto text-12 tabular-nums text-white/55">
+              <span className="mr-auto text-12 tabular-nums text-soft">
                 {selectedCount} selected
               </span>
 
@@ -629,7 +629,7 @@ function Transactions() {
                   <SoftButton disabled={bulkUpdateMutation.isPending}>
                     <Tag />
                     Categorize
-                    <ChevronDown className="text-white/50" />
+                    <ChevronDown className="text-muted" />
                   </SoftButton>
                 </PopoverTrigger>
                 <PopoverContent
@@ -639,7 +639,7 @@ function Transactions() {
                 >
                   <button
                     type="button"
-                    className={cn(ROW_STYLE, "text-white/50")}
+                    className={cn(ROW_STYLE, "text-muted")}
                     onClick={() =>
                       bulkUpdateMutation.mutate({
                         client,
@@ -812,7 +812,7 @@ function Transactions() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           {bulkSuggestion?.categoryId && (
-            <label className="flex items-center gap-2 text-13 text-white/70">
+            <label className="flex items-center gap-2 text-13 text-normal">
               <Checkbox
                 checked={rememberRule}
                 onCheckedChange={(checked) => setRememberRule(checked === true)}

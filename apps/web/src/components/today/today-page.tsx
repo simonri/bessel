@@ -157,7 +157,7 @@ export function TasksPart({
   return (
     <>
       {done && (
-        <p className="text-13 text-white/60">
+        <p className="text-13 text-soft">
           <span className="text-success">{done.title}</span> - done.{" "}
           {CHEERS[now.getDate() % CHEERS.length]}
         </p>
@@ -187,7 +187,7 @@ export function TasksPart({
       )}
       {goEasy && (byClaude || focus) ? (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-13 text-white/60">
+          <p className="text-13 text-soft">
             That one is enough today, or nothing at all.
           </p>
           {rest.length > 0 && (
@@ -204,11 +204,11 @@ export function TasksPart({
         >
           {tasks.length === 0 ? (
             <div className="flex items-center justify-between gap-3">
-              <p className="text-13 text-white/50">No open tasks.</p>
+              <p className="text-13 text-muted">No open tasks.</p>
               {!onboarding && <AddTaskButton>Add a task</AddTaskButton>}
             </div>
           ) : rest.length === 0 ? (
-            <p className="text-13 text-white/50">
+            <p className="text-13 text-muted">
               {byClaude || focus
                 ? "Nothing else is due. A good day to do something you like."
                 : "Nothing due today. Pick something from your tasks when you're ready."}

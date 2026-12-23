@@ -45,10 +45,10 @@ function Sessions() {
               className={ROW_STYLE}
             >
               <StatusDot status={toAgentStatus(session.status)} />
-              <span className="min-w-0 flex-1 truncate text-13 text-white/85">
+              <span className="min-w-0 flex-1 truncate text-13 text-strong">
                 {session.name}
               </span>
-              <span className="shrink-0 text-12 text-white/50">
+              <span className="shrink-0 text-12 text-muted">
                 {STATUS_LABEL[session.status]}
               </span>
             </button>
@@ -66,8 +66,8 @@ export function SessionsBlock() {
 function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-12 text-white/50">{label}</dt>
-      <dd className="text-13 font-medium text-white/85">{children}</dd>
+      <dt className="text-12 text-muted">{label}</dt>
+      <dd className="text-13 font-medium text-strong">{children}</dd>
     </div>
   );
 }
@@ -106,7 +106,7 @@ export function MoneyBlock({ now }: { now: Date }) {
             <Amount
               value={own.cash}
               currency={own.currency}
-              className="text-15 text-white/90"
+              className="text-15 text-strong"
             />
           </Figure>
         )}
@@ -114,7 +114,7 @@ export function MoneyBlock({ now }: { now: Date }) {
           <Figure label={`Spent in ${format(now, "MMMM")}`}>
             <Amount value={flow.spending} currency={flow.currency} />
             {!!flow.average_spending && (
-              <span className="ml-1.5 font-normal text-white/50">
+              <span className="ml-1.5 font-normal text-muted">
                 of usual{" "}
                 <Amount
                   value={flow.average_spending}
@@ -137,7 +137,7 @@ export function MoneyBlock({ now }: { now: Date }) {
         >
           {stale.map((account) => (
             <li key={account.id} className="text-12">
-              <span className="text-white/80">{account.name}</span>
+              <span className="text-normal">{account.name}</span>
               <span className="block text-warning/85">
                 {account.source.problem}
               </span>

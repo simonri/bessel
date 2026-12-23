@@ -34,15 +34,13 @@ export function UpcomingList({
             <span
               className={cn(
                 "w-20 shrink-0 text-12",
-                p.late ? "text-warning" : "text-white/50",
+                p.late ? "text-warning" : "text-muted",
               )}
             >
               {p.late ? "Late" : dueLabel(p.date, today)}
             </span>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-              <span className="max-w-full truncate text-white/85">
-                {p.name}
-              </span>
+              <span className="max-w-full truncate text-strong">{p.name}</span>
               {p.is_business && <CompanyBadge />}
             </span>
           </span>
@@ -53,7 +51,7 @@ export function UpcomingList({
             exact
             className={cn(
               "shrink-0 text-13",
-              p.direction === "credit" ? "text-income" : "text-white/80",
+              p.direction === "credit" ? "text-income" : "text-normal",
             )}
           />
         </li>

@@ -49,7 +49,7 @@ export const RANGES = [
 export type Range = (typeof RANGES)[number]["value"];
 
 const LINE = "var(--color-primary-400)";
-const TICK = { fill: "rgb(255 255 255 / 0.38)", fontSize: 11 };
+const TICK = { fill: "var(--text-color-muted)", fontSize: 11 };
 const NEUTRAL = "rgb(255 255 255 / 0.28)";
 // The dark categorical steps, in the order checked for telling neighbours apart
 // (validate_palette.js --mode dark --surface #161616): blue, orange, aqua,
@@ -144,7 +144,7 @@ function ValueChart({
   const hidden = useAmountsHidden();
   if (data.length < 2) {
     return (
-      <p className="mt-6 mb-2 type-caption text-white/50">
+      <p className="mt-6 mb-2 type-caption text-muted">
         The chart fills in as your broker reports what you hold, from the first
         sync on.
       </p>
@@ -199,7 +199,7 @@ function ValueChart({
                   <Amount
                     value={point.value}
                     currency={currency}
-                    className="text-white/60"
+                    className="text-soft"
                   />
                 </ChartTooltip>
               );
@@ -241,7 +241,7 @@ function ReturnFigure({
 }) {
   return (
     <div className="min-w-0">
-      <p className="type-caption text-white/50">{label}</p>
+      <p className="type-caption text-muted">{label}</p>
       {value != null ? (
         <>
           <p
@@ -252,7 +252,7 @@ function ReturnFigure({
           >
             {formatReturn(value)}
           </p>
-          <p className="type-caption text-white/50">
+          <p className="type-caption text-muted">
             {perYear != null && formatReturn(perYear) !== formatReturn(value)
               ? `${formatReturn(perYear)} a year - ${explain}`
               : explain}
@@ -260,8 +260,8 @@ function ReturnFigure({
         </>
       ) : (
         <>
-          <p className="mt-0.5 type-metric text-white/50">-</p>
-          <p className="type-caption text-white/50">
+          <p className="mt-0.5 type-metric text-muted">-</p>
+          <p className="type-caption text-muted">
             {unavailable ?? "Not available"}
           </p>
         </>
@@ -308,12 +308,12 @@ function PerformancePanel({
         <Amount
           value={latest.value}
           currency={currency}
-          className="block type-display text-white"
+          className="block type-display text-strong"
         />
       ) : (
-        <p className="type-display text-white/50">-</p>
+        <p className="type-display text-muted">-</p>
       )}
-      <p className="mt-1.5 type-caption text-white/50">
+      <p className="mt-1.5 type-caption text-muted">
         {returns?.gain != null && returns.start && returns.end ? (
           <>
             <Amount
@@ -366,7 +366,7 @@ function PerformancePanel({
         </div>
       )}
       {leftOut.map((l) => (
-        <p key={l.name} className="mt-4 type-caption text-white/50">
+        <p key={l.name} className="mt-4 type-caption text-muted">
           Returns leave out {l.name}. {l.reason}
         </p>
       ))}
@@ -397,9 +397,7 @@ function AccountReturns({
     <Card
       title="Returns by account"
       action={
-        <span className="type-caption text-white/50">
-          Time - money weighted
-        </span>
+        <span className="type-caption text-muted">Time - money weighted</span>
       }
     >
       <ul className="-mx-2 -mb-2">
@@ -414,11 +412,11 @@ function AccountReturns({
                 onClick={() => onScope(row.id)}
                 className={cn(ROW_STYLE, picked && ROW_PICKED)}
               >
-                <span className="min-w-0 flex-1 truncate text-13 font-medium text-white/85">
+                <span className="min-w-0 flex-1 truncate text-13 font-medium text-strong">
                   {row.name}
                 </span>
                 <span
-                  className="shrink-0 text-right text-13 tabular-nums text-white/70"
+                  className="shrink-0 text-right text-13 tabular-nums text-normal"
                   title={
                     found?.time_weighted_unavailable ??
                     found?.money_weighted_unavailable ??
@@ -427,13 +425,13 @@ function AccountReturns({
                 >
                   {found?.time_weighted == null &&
                   found?.money_weighted == null ? (
-                    <span className="text-white/50">Not available</span>
+                    <span className="text-muted">Not available</span>
                   ) : (
                     <>
                       {found.time_weighted != null
                         ? formatReturn(found.time_weighted)
                         : "-"}
-                      <span className="text-white/50"> - </span>
+                      <span className="text-muted"> - </span>
                       {found.money_weighted != null
                         ? formatReturn(found.money_weighted)
                         : "-"}
@@ -463,7 +461,7 @@ function SegmentedBar({
   if (slices.length === 0) return null;
   return (
     <section aria-label={label} className="mt-4 first:mt-0">
-      <p className="mb-2 type-caption text-white/50">{label}</p>
+      <p className="mb-2 type-caption text-muted">{label}</p>
       {/* A 2px gap in the surface colour separates the parts. */}
       <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
         {slices.map((slice) => (
@@ -486,16 +484,16 @@ function SegmentedBar({
               className="size-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: color(slice) }}
             />
-            <span className="min-w-0 flex-1 truncate text-white/75">
+            <span className="min-w-0 flex-1 truncate text-normal">
               {slice.label}
             </span>
-            <span className="shrink-0 tabular-nums text-white/50">
+            <span className="shrink-0 tabular-nums text-muted">
               {formatShare(slice.share)}
             </span>
             <Amount
               value={slice.value}
               currency={currency}
-              className="w-24 shrink-0 text-right tabular-nums text-white/75"
+              className="w-24 shrink-0 text-right tabular-nums text-normal"
             />
           </li>
         ))}
@@ -531,7 +529,7 @@ function AllocationPanel({
         currency={currency}
       />
       {(allocation.borrowed < 0 || allocation.unpriced > 0) && (
-        <p className="mt-4 type-caption text-white/50">
+        <p className="mt-4 type-caption text-muted">
           {allocation.borrowed < 0 && (
             <>
               Borrowed{" "}
