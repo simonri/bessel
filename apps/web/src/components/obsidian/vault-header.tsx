@@ -45,7 +45,7 @@ function IconButton({
       className={cn(
         active
           ? "bg-primary/20 text-primary-300 hover:bg-primary/20"
-          : "text-white/40 hover:bg-white/[0.06] hover:text-white/75",
+          : "text-white/50 hover:bg-white/[0.06] hover:text-white/75",
       )}
     >
       {children}
@@ -67,7 +67,7 @@ export function VaultHeader({
   const others = recentVaults.filter((path) => path !== root);
 
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-white/[0.06] px-2 py-1.5">
+    <div className="flex shrink-0 items-center gap-1 border-b border-white/[0.07] px-2 py-1.5">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -78,7 +78,7 @@ export function VaultHeader({
             <span className="max-w-40 truncate">
               {info?.name ?? "Obsidian"}
             </span>
-            <ChevronDown className="size-3 shrink-0 text-white/30" />
+            <ChevronDown className="size-3 shrink-0 text-white/35" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

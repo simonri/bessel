@@ -204,11 +204,11 @@ export function TasksPart({
         >
           {tasks.length === 0 ? (
             <div className="flex items-center justify-between gap-3">
-              <p className="text-13 text-white/45">No open tasks.</p>
+              <p className="text-13 text-white/50">No open tasks.</p>
               {!onboarding && <AddTaskButton>Add a task</AddTaskButton>}
             </div>
           ) : rest.length === 0 ? (
-            <p className="text-13 text-white/45">
+            <p className="text-13 text-white/50">
               {byClaude || focus
                 ? "Nothing else is due. A good day to do something you like."
                 : "Nothing due today. Pick something from your tasks when you're ready."}

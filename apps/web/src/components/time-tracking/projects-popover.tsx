@@ -71,13 +71,13 @@ export function ProjectsPopover({
       >
         <div className="shrink-0 px-4 pt-3 pb-2">
           <p className="text-13 font-medium text-white/90">Projects</p>
-          <p className="mt-0.5 text-12 text-white/45">
+          <p className="mt-0.5 text-12 text-white/50">
             What you log time against. Separate from your code projects.
           </p>
         </div>
         <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
           {active.length === 0 && (
-            <p className="px-2 py-3 text-12 text-white/40">
+            <p className="px-2 py-3 text-12 text-white/50">
               No projects yet. Add one below.
             </p>
           )}
@@ -88,7 +88,7 @@ export function ProjectsPopover({
                 type="button"
                 onClick={() => setShowArchived((v) => !v)}
                 aria-expanded={showArchived}
-                className="mt-1 flex h-7 items-center gap-1 px-2 text-12 text-white/40 hover:text-white/70"
+                className="mt-1 flex h-7 items-center gap-1 px-2 text-12 text-white/50 hover:text-white/70"
               >
                 <FoldArrow open={showArchived} className="text-current" />
                 Archived ({archived.length})
@@ -98,7 +98,7 @@ export function ProjectsPopover({
           )}
         </div>
         <form
-          className="flex shrink-0 items-center gap-1.5 border-t border-white/[0.06] px-3 py-2.5"
+          className="flex shrink-0 items-center gap-1.5 border-t border-white/[0.07] px-3 py-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -133,15 +133,15 @@ function ProjectRow({
 }) {
   const archived = project.archived_at !== null;
   return (
-    <div className={cn("rounded-lg", open && "bg-white/[0.04]")}>
+    <div className={cn("rounded-lg", open && "bg-white/[0.06]")}>
       <div className="flex items-center">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           className={cn(
-            "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-13 transition-colors duration-150 hover:bg-white/[0.04]",
-            archived ? "text-white/45" : "text-white/85",
+            "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-13 transition-colors duration-150 hover:bg-white/[0.06]",
+            archived ? "text-white/50" : "text-white/85",
           )}
         >
           <span
@@ -152,11 +152,11 @@ function ProjectRow({
           <span className="min-w-0 flex-1 truncate">
             {project.name}
             {project.client && (
-              <span className="text-white/40"> - {project.client}</span>
+              <span className="text-white/50"> - {project.client}</span>
             )}
           </span>
           {project.hourly_rate != null && (
-            <span className="shrink-0 text-11 tabular-nums text-white/35">
+            <span className="shrink-0 text-11 tabular-nums text-white/50">
               {formatAmount(project.hourly_rate, project.currency)}/h
             </span>
           )}

@@ -22,7 +22,7 @@ export function WeekStrip({
       title="This week"
       action={
         usual !== null && (
-          <span className="type-caption text-white/40">
+          <span className="type-caption text-white/50">
             usual {fmtDur(usual)}
           </span>
         )
@@ -50,7 +50,7 @@ export function WeekStrip({
                 "w-full max-w-7 transition-[background-color,height] duration-300 ease-out",
                 d.isSelected
                   ? "bg-primary-400"
-                  : "bg-white/[0.12] group-hover:bg-white/25",
+                  : "bg-white/10 group-hover:bg-white/25",
               )}
               style={{
                 height: `${Math.max((d.secs / max) * 100, d.secs ? 6 : 3)}%`,
@@ -69,7 +69,7 @@ export function WeekStrip({
                 ? "text-primary-300"
                 : d.isToday
                   ? "text-white/70"
-                  : "text-white/35",
+                  : "text-white/50",
             )}
           >
             {d.isToday ? "Today" : format(d.date, "EEE")}

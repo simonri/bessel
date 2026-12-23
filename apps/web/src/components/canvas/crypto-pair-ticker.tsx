@@ -77,8 +77,8 @@ export function CryptoPairTicker({ pair }: { pair: string }) {
   const isPositive = pct !== null && pct >= 0;
 
   return (
-    <div className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 ring-1 ring-white/[0.06]">
-      <span className="type-badge text-white/45">{pair}</span>
+    <div className="flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 ring-1 ring-white/[0.07]">
+      <span className="type-badge text-white/50">{pair}</span>
       {formatted === null ? (
         <span className="h-2 w-12 animate-pulse rounded-full bg-white/10">
           <span className="sr-only">Loading price</span>

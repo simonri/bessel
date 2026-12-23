@@ -457,7 +457,7 @@ export function TimeGrid<E extends GridEvent>({
               type="button"
               title="Double-click to show this day"
               onDoubleClick={() => onSelectDay(day)}
-              className="flex h-8 items-center justify-center gap-1.5 text-12 text-white/40 outline-none @max-xl:h-11 @max-xl:flex-col @max-xl:gap-0.5 @max-xl:text-11"
+              className="flex h-8 items-center justify-center gap-1.5 text-12 text-white/50 outline-none @max-xl:h-11 @max-xl:flex-col @max-xl:gap-0.5 @max-xl:text-11"
             >
               <span>{format(day, "EEE")}</span>
               <span
@@ -474,12 +474,12 @@ export function TimeGrid<E extends GridEvent>({
 
         {showAllDay && (
           <>
-            <div className="flex items-start justify-end border-y border-white/[0.06] pt-1.5 pr-2 text-10 text-white/35">
+            <div className="flex items-start justify-end border-y border-white/[0.07] pt-1.5 pr-2 text-10 text-white/50">
               All-day
             </div>
             <div
               ref={allDayRef}
-              className="relative touch-none border-y border-white/[0.06]"
+              className="relative touch-none border-y border-white/[0.07]"
               style={{
                 gridColumn: `2 / span ${days.length}`,
                 height: allDayRows * ALL_DAY_ROW_HEIGHT + 6,
@@ -552,7 +552,7 @@ export function TimeGrid<E extends GridEvent>({
           {hourLabels.map((h) => (
             <span
               key={h}
-              className="absolute right-2 -translate-y-1/2 text-10 tabular-nums text-white/35"
+              className="absolute right-2 -translate-y-1/2 text-10 tabular-nums text-white/50"
               style={{ top: h * HOUR_HEIGHT }}
             >
               {format(new Date(2000, 0, 1, (h + dayStartHour) % 24), "HH:mm")}
@@ -615,7 +615,7 @@ export function TimeGrid<E extends GridEvent>({
           {HOURS.slice(1).map((h) => (
             <div
               key={h}
-              className="pointer-events-none absolute inset-x-0 h-px bg-white/[0.05]"
+              className="pointer-events-none absolute inset-x-0 h-px bg-white/[0.06]"
               style={{ top: h * HOUR_HEIGHT }}
             />
           ))}
@@ -716,7 +716,7 @@ function DayDividers({ days }: { days: Date[] }) {
   return days.map((day, i) => (
     <div
       key={day.toISOString()}
-      className="pointer-events-none absolute inset-y-0 w-px bg-white/[0.05]"
+      className="pointer-events-none absolute inset-y-0 w-px bg-white/[0.06]"
       style={{ left: `${(i / days.length) * 100}%` }}
     />
   ));
@@ -825,7 +825,7 @@ function EventChip({
           darkText
             ? "text-black/85"
             : (draft && !title) || muted
-              ? "text-white/45"
+              ? "text-white/50"
               : "text-white/90",
         )}
       >
@@ -841,7 +841,7 @@ function EventChip({
               : solid
                 ? "text-white/80"
                 : muted
-                  ? "text-white/35"
+                  ? "text-white/50"
                   : "text-white/55",
           )}
         >

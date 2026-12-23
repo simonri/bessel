@@ -32,7 +32,7 @@ import {
   Field,
   Panel,
   PrimaryButton,
-  SoftButton,
+  QuietButton,
   TextInput,
 } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
@@ -299,9 +299,9 @@ function RuleForm({
       </form.Subscribe>
 
       <DialogFooter>
-        <SoftButton size="default" onClick={onDone}>
+        <QuietButton size="default" onClick={onDone}>
           Cancel
-        </SoftButton>
+        </QuietButton>
         <form.Subscribe
           selector={(s) =>
             s.values.pattern.trim().length >= MIN_PATTERN &&
@@ -353,13 +353,13 @@ function RulePreviewSection({
                   : "Looking…"}
           </p>
           {isFetching && ready && (
-            <span className="type-caption text-white/35">Updating…</span>
+            <span className="type-caption text-white/50">Updating…</span>
           )}
         </div>
         {ready && data && data.items.length > 0 && (
           <PreviewList preview={data} categories={categories} />
         )}
-        <label className="flex items-center gap-2 border-t border-white/[0.06] px-4 py-2.5 text-13 text-white/70">
+        <label className="flex items-center gap-2 border-t border-white/[0.07] px-4 py-2.5 text-13 text-white/70">
           <Checkbox
             checked={applyNow}
             onCheckedChange={(checked) => onApplyNowChange(checked === true)}
@@ -396,7 +396,7 @@ function PreviewList({
   const byId = new Map(categories.map((c) => [c.id, c]));
   const hidden = preview.match_count - preview.items.length;
   return (
-    <ul className="max-h-56 divide-y divide-white/[0.05] overflow-y-auto border-t border-white/[0.06]">
+    <ul className="max-h-56 divide-y divide-white/[0.07] overflow-y-auto border-t border-white/[0.07]">
       {preview.items.map((item) => {
         const category = item.category_id
           ? byId.get(item.category_id)
@@ -406,13 +406,13 @@ function PreviewList({
             key={item.id}
             className="flex min-w-0 items-center gap-3 px-4 py-1.5 text-12"
           >
-            <span className="w-20 shrink-0 tabular-nums text-white/40">
+            <span className="w-20 shrink-0 tabular-nums text-white/50">
               {format(item.transaction_date, "d MMM yyyy")}
             </span>
             <span className="min-w-0 flex-1 truncate text-white/80">
               {item.name ?? item.description}
             </span>
-            <span className="hidden max-w-1/3 shrink-0 truncate text-white/45 sm:inline">
+            <span className="hidden max-w-1/3 shrink-0 truncate text-white/50 sm:inline">
               {item.would_sort
                 ? item.category_id
                   ? "Follows this rule"
@@ -431,7 +431,7 @@ function PreviewList({
         );
       })}
       {hidden > 0 && (
-        <li className="px-4 py-1.5 text-12 text-white/40">
+        <li className="px-4 py-1.5 text-12 text-white/50">
           And {plural(hidden, "older one")}
         </li>
       )}

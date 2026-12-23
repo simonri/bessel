@@ -130,7 +130,7 @@ export function AgendaBlock({
     <Block title="The week ahead" page="calendar">
       {!isLoading && accounts.length === 0 && (
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-13 text-white/45">No calendar connected yet.</p>
+          <p className="text-13 text-white/50">No calendar connected yet.</p>
           {!onboarding && (
             <SoftButton onClick={() => openSettings("integrations", "add")}>
               Connect a calendar
@@ -140,7 +140,7 @@ export function AgendaBlock({
       )}
       {days.length === 0 ? (
         accounts.length > 0 && (
-          <p className="text-13 text-white/45">
+          <p className="text-13 text-white/50">
             Nothing with a date in the next seven days.
           </p>
         )
@@ -152,7 +152,7 @@ export function AgendaBlock({
               aria-label={dayLabel(day, now)}
               className="grid grid-cols-[6rem_1fr] gap-3"
             >
-              <h4 className="text-12 leading-5 text-white/45">
+              <h4 className="text-12 leading-5 text-white/50">
                 {dayLabel(day, now)}
               </h4>
               <ul className="flex min-w-0 flex-col gap-1.5">

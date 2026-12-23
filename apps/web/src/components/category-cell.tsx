@@ -184,7 +184,7 @@ export function CategoryCell({
             <span className="truncate">{currentCategory.name}</span>
           </>
         ) : (
-          <span className="text-white/25">—</span>
+          <span className="text-white/50">—</span>
         )}
       </button>
     );
@@ -212,21 +212,21 @@ export function CategoryCell({
       >
         <ComboboxInput
           placeholder="Search..."
-          className="h-7 w-full max-w-40 rounded-md border-white/10 bg-white/[0.04] text-12"
+          className="h-7 w-full max-w-40 rounded-md border-white/10 bg-white/[0.06] text-12"
           autoFocus
           showTrigger={false}
         />
         <ComboboxContent className="min-w-[220px]">
           <ComboboxList>
             {filtered.length === 0 ? (
-              <div className="py-2 text-center text-12 text-white/40">
+              <div className="py-2 text-center text-12 text-white/50">
                 No categories found
               </div>
             ) : (
               <>
                 {categoryId && !search && (
                   <ComboboxItem value="">
-                    <span className="text-white/45">None</span>
+                    <span className="text-white/50">None</span>
                   </ComboboxItem>
                 )}
                 {filtered.map(({ parent, children }) => (

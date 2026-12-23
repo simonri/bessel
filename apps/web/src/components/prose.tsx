@@ -10,7 +10,7 @@ const Heading = ({ children }: { children?: ReactNode }) => (
 const PROSE: Components = {
   p: ({ children }) => <p className="my-1.5 leading-relaxed">{children}</p>,
   ul: ({ children }) => (
-    <ul className="my-1.5 list-disc space-y-1 pl-5 marker:text-white/30">
+    <ul className="my-1.5 list-disc space-y-1 pl-5 marker:text-white/35">
       {children}
     </ul>
   ),
@@ -36,14 +36,14 @@ const PROSE: Components = {
   h2: Heading,
   h3: Heading,
   h4: Heading,
-  hr: () => <hr className="my-3 border-white/[0.08]" />,
+  hr: () => <hr className="my-3 border-white/[0.07]" />,
   blockquote: ({ children }) => (
     <blockquote className="my-2 border-l-2 border-white/15 pl-3 text-white/70">
       {children}
     </blockquote>
   ),
   pre: ({ children }) => (
-    <pre className="my-2 overflow-x-auto rounded-lg bg-white/[0.04] p-3 text-12">
+    <pre className="my-2 overflow-x-auto rounded-lg bg-white/[0.06] p-3 text-12">
       {children}
     </pre>
   ),
@@ -58,12 +58,12 @@ const PROSE: Components = {
     </th>
   ),
   td: ({ children }) => (
-    <td className="border-b border-white/[0.05] py-1.5 pr-4 align-top">
+    <td className="border-b border-white/[0.07] py-1.5 pr-4 align-top">
       {children}
     </td>
   ),
   code: ({ children }) => (
-    <code className="rounded bg-white/[0.06] px-1 py-px text-primary-300">
+    <code className="rounded bg-white/[0.06] px-1 py-px text-white/80">
       {children}
     </code>
   ),

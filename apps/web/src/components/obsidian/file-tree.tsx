@@ -186,7 +186,7 @@ const TreeRow = memo(function TreeRow({
               type="button"
               onClick={() => onToggle(node.rel)}
               style={{ paddingLeft: indent }}
-              className={cn(ROW, "text-white/60 hover:bg-white/[0.05]")}
+              className={cn(ROW, "text-white/60 hover:bg-white/[0.06]")}
             >
               <FoldArrow open={expanded} className="size-3" />
               {expanded ? (
@@ -252,10 +252,10 @@ const TreeRow = memo(function TreeRow({
               ROW,
               isActive
                 ? "bg-primary/15 text-white/90"
-                : "text-white/55 hover:bg-white/[0.05] hover:text-white/80",
+                : "text-white/55 hover:bg-white/[0.06] hover:text-white/80",
             )}
           >
-            <Icon className="size-3.5 shrink-0 text-white/30" />
+            <Icon className="size-3.5 shrink-0 text-white/35" />
             {isRenaming ? (
               <RenameInput
                 value={renameValue}
@@ -366,7 +366,7 @@ export function FileTree({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="shrink-0 border-b border-white/[0.06] p-1.5">
+      <div className="shrink-0 border-b border-white/[0.07] p-1.5">
         <TextInput
           size="sm"
           value={filter}
@@ -378,7 +378,7 @@ export function FileTree({
         <ContextMenuTrigger asChild>
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-1">
             {displayTree.length === 0 ? (
-              <p className="px-2 py-4 text-center text-12 text-white/35">
+              <p className="px-2 py-4 text-center text-12 text-white/50">
                 {filtering ? "No matches" : "Empty vault"}
               </p>
             ) : (

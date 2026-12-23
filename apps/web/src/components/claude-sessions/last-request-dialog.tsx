@@ -56,10 +56,10 @@ function Part({
         <span className="shrink-0 text-13 text-white/75 transition-colors group-hover:text-white/90">
           {title}
         </span>{" "}
-        <span className="min-w-0 flex-1 truncate text-12 text-white/35">
+        <span className="min-w-0 flex-1 truncate text-12 text-white/50">
           {!open && firstLine(text)}
         </span>{" "}
-        <span className="shrink-0 text-11 text-white/35 tabular-nums">
+        <span className="shrink-0 text-11 text-white/50 tabular-nums">
           {characters(text.length)}
         </span>
       </button>
@@ -87,12 +87,12 @@ function Group({
     <section aria-label={title}>
       <h3 className="text-13 font-semibold text-white/85">
         {title}{" "}
-        <span className="font-normal text-white/40 tabular-nums">
+        <span className="font-normal text-white/50 tabular-nums">
           {parts.length}
         </span>
       </h3>
-      {note && <p className="mt-0.5 text-12 text-white/45">{note}</p>}
-      <ul className="mt-1 divide-y divide-white/[0.05]">
+      {note && <p className="mt-0.5 text-12 text-white/50">{note}</p>}
+      <ul className="mt-1 divide-y divide-white/[0.07]">
         {parts.slice(0, limit).map((part, i) => (
           <Part
             // biome-ignore lint/suspicious/noArrayIndexKey: a request never changes, and nothing else tells two messages apart
@@ -157,7 +157,7 @@ export function LastRequestDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="h-[80vh] w-[min(900px,calc(100vw-2rem))] gap-0 overflow-hidden p-0">
-        <header className="flex items-center justify-between gap-4 border-b border-white/[0.06] py-3.5 pr-14 pl-5">
+        <header className="flex items-center justify-between gap-4 border-b border-white/[0.07] py-3.5 pr-14 pl-5">
           <div className="min-w-0">
             <DialogTitle>Prompt sent to Claude</DialogTitle>
             <DialogDescription className="mt-0.5">
@@ -180,7 +180,7 @@ export function LastRequestDialog({
           ) : data ? (
             <Request request={data} />
           ) : (
-            <p className="text-13 text-white/45">
+            <p className="text-13 text-white/50">
               Nothing has been sent yet. Write to Claude first.
             </p>
           )}

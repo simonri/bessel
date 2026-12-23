@@ -22,15 +22,15 @@ export function MeetingBrief({ eventId }: { eventId: string }) {
           <li key={person.contact.id} className="text-12">
             <p className="text-white/80">
               {person.contact.display_name}
-              {!person.sure && <span className="text-white/40"> (maybe)</span>}
-              <span className="text-white/40">
+              {!person.sure && <span className="text-white/50"> (maybe)</span>}
+              <span className="text-white/50">
                 {" - "}
                 {lowerFirst(describeLastSeen(person.last_seen, today))}
               </span>
             </p>
             {note && <p className="truncate text-white/50">“{note}”</p>}
             {person.upcoming && (
-              <p className="text-primary-300">
+              <p className="text-white/65">
                 {describeDate(person.upcoming.label, person.upcoming.years)} -{" "}
                 {upcomingDay(person.upcoming.on, today)}
               </p>

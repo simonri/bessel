@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import {
   Field,
   PrimaryButton,
-  SoftButton,
+  QuietButton,
   TextInput,
 } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
@@ -253,9 +253,9 @@ function CategoryForm({
       </div>
 
       <DialogFooter>
-        <SoftButton size="default" onClick={onDone}>
+        <QuietButton size="default" onClick={onDone}>
           Cancel
-        </SoftButton>
+        </QuietButton>
         <form.Subscribe
           selector={(s) =>
             s.values.name.trim().length > 0 && (isGroup || s.values.groupId)

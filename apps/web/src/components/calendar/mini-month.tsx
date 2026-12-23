@@ -78,7 +78,7 @@ export function MiniMonth({
 
       <div className="grid grid-cols-7 text-center">
         {WEEKDAY_LABELS.map((label) => (
-          <span key={label} className="py-1 text-10 text-white/40">
+          <span key={label} className="py-1 text-10 text-white/50">
             {label}
           </span>
         ))}
@@ -91,7 +91,7 @@ export function MiniMonth({
             key={week[0].toISOString()}
             className={cn(
               "grid grid-cols-7 rounded-md",
-              weekHighlighted && "bg-white/[0.07]",
+              weekHighlighted && "bg-white/[0.06]",
             )}
           >
             {week.map((day) => {
@@ -109,12 +109,12 @@ export function MiniMonth({
                       "flex size-6 items-center justify-center rounded-md text-11 tabular-nums transition-colors duration-150",
                       isSameMonth(day, shownMonth)
                         ? "text-white/80"
-                        : "text-white/30",
+                        : "text-white/50",
                       isToday
                         ? "bg-red-500 font-semibold text-white"
                         : dayHighlighted
-                          ? "bg-white/[0.1] text-white"
-                          : "hover:bg-white/[0.08]",
+                          ? "bg-white/10 text-white"
+                          : "hover:bg-white/[0.06]",
                     )}
                   >
                     {format(day, "d")}

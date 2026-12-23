@@ -477,7 +477,7 @@ export function GitStatus() {
   if (projects.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-        <GitBranch className="size-8 text-white/15" />
+        <GitBranch className="size-8 text-white/35" />
         {unconfiguredCount > 0 ? (
           <>
             <p className="text-13 text-white/50">
@@ -504,14 +504,14 @@ export function GitStatus() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* ── Top bar: project + branch ── */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] px-3 py-1.5">
+      <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.07] px-3 py-1.5">
         <OptionSelect
           aria-label="Code folder"
           size="sm"
           value={selectedProject?.id ?? ""}
           onChange={selectProject}
           options={projects.map((p) => ({ value: p.id, label: p.name }))}
-          className="min-w-0 flex-1 border-transparent bg-transparent px-1.5 hover:bg-white/[0.04]"
+          className="min-w-0 flex-1 border-transparent bg-transparent px-1.5 hover:bg-white/[0.06]"
         />
 
         {status && (
@@ -538,7 +538,7 @@ export function GitStatus() {
           onClick={() => fetchMutation.mutate()}
           disabled={fetchMutation.isPending || statusQuery.isFetching || isBusy}
           title="Fetch from remote"
-          className="shrink-0 text-white/25 transition-colors hover:text-white/60 disabled:opacity-40"
+          className="shrink-0 text-white/50 transition-colors hover:text-white/80 disabled:opacity-40"
         >
           <RefreshCw
             className={`size-3 ${fetchMutation.isPending || statusQuery.isFetching ? "animate-spin" : ""}`}
@@ -567,7 +567,7 @@ export function GitStatus() {
       )}
 
       {unconfiguredCount > 0 && (
-        <div className="shrink-0 border-b border-white/[0.06] px-3 py-1 text-11 text-white/40">
+        <div className="shrink-0 border-b border-white/[0.07] px-3 py-1 text-11 text-white/50">
           {unconfiguredCount === 1
             ? "1 more code folder isn't set up on this device"
             : `${unconfiguredCount} more code folders aren't set up on this device`}
@@ -582,7 +582,7 @@ export function GitStatus() {
           style={{ width: sidebarWidth }}
         >
           {/* Commit area — at top, like VS Code */}
-          <div className="shrink-0 space-y-1.5 border-b border-white/[0.06] p-2">
+          <div className="shrink-0 space-y-1.5 border-b border-white/[0.07] p-2">
             {error && (
               <p className="truncate text-10 text-danger/80" title={error}>
                 {error}
@@ -624,7 +624,7 @@ export function GitStatus() {
                     ? `Pull ${behind} commit${behind === 1 ? "" : "s"} from remote`
                     : "Nothing to pull"
                 }
-                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-white/40 transition-colors hover:bg-white/[0.08] hover:text-white/70 disabled:cursor-default disabled:opacity-25"
+                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white/70 disabled:cursor-default disabled:opacity-40"
               >
                 {pullMutation.isPending ? (
                   <RefreshCw className="size-3 animate-spin" />
@@ -637,7 +637,7 @@ export function GitStatus() {
                 onClick={() => pushMutation.mutate()}
                 disabled={!canPush}
                 title={`Push ${status?.ahead ?? 0} commit${(status?.ahead ?? 0) === 1 ? "" : "s"} to remote`}
-                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-white/40 transition-colors hover:bg-white/[0.08] hover:text-white/70 disabled:cursor-default disabled:opacity-25"
+                className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.06] px-2.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white/70 disabled:cursor-default disabled:opacity-40"
               >
                 {pushMutation.isPending ? (
                   <RefreshCw className="size-3 animate-spin" />
@@ -781,7 +781,7 @@ export function GitStatus() {
           </div>
 
           {/* History — pinned to bottom */}
-          <div className="shrink-0 border-t border-white/[0.06]">
+          <div className="shrink-0 border-t border-white/[0.07]">
             <SectionHeader
               label="History"
               count={0}
@@ -807,14 +807,14 @@ export function GitStatus() {
         {/* ── Resize handle ── */}
         <div
           onMouseDown={handleResizeMouseDown}
-          className="w-1 shrink-0 cursor-col-resize bg-white/[0.05] transition-colors hover:bg-primary-500/40 active:bg-primary-500/60"
+          className="w-1 shrink-0 cursor-col-resize bg-white/[0.06] transition-colors hover:bg-primary-500/40 active:bg-primary-500/60"
         />
 
         {/* ── Right panel: diff viewer ── */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {selectedFile ? (
             <>
-              <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] px-3 py-1.5">
+              <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.07] px-3 py-1.5">
                 <span className="min-w-0 flex-1 truncate font-mono text-11 text-white/50">
                   {selectedFile.file.originalPath
                     ? `${selectedFile.file.originalPath} → ${selectedFile.file.path}`

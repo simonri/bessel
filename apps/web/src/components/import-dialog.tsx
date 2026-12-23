@@ -405,7 +405,7 @@ export function ImportDialog({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
+            <Button type="button" variant="ghost" onClick={handleClose}>
               {result ? "Done" : "Cancel"}
             </Button>
             {!result && (

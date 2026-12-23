@@ -25,7 +25,7 @@ export function WindowTitleBar({
   return (
     <div
       className={cn(
-        "flex h-8 shrink-0 items-center gap-2 border-b border-white/[0.06] pr-1 pl-3",
+        "flex h-8 shrink-0 items-center gap-2 border-b border-white/[0.07] pr-1 pl-3",
         className,
       )}
       {...props}
@@ -36,7 +36,7 @@ export function WindowTitleBar({
         {title}
       </span>
       {subtitle && (
-        <span className="min-w-0 shrink-[4] select-none truncate text-12 text-white/40">
+        <span className="min-w-0 shrink-[4] select-none truncate text-12 text-white/50">
           {subtitle}
         </span>
       )}

@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEM =
   "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-12 font-medium transition-[background-color,color] duration-150";
-const NAV_ACTIVE = "bg-white/12 text-white/90";
+const NAV_ACTIVE = "bg-white/10 text-white/90";
 const NAV_IDLE = "text-white/55 hover:bg-white/[0.06] hover:text-white/75";
 
 const SIDEBAR_WIDTH_KEY = "bessel:sidebarWidth";
@@ -175,7 +175,7 @@ function NavRow({
         <Icon
           className={cn(
             "size-3.5 shrink-0",
-            within ? "text-white/70" : "text-white/35",
+            within ? "text-white/70" : "text-white/50",
           )}
         />
         <span className="min-w-0 flex-1 truncate">{title}</span>
@@ -240,7 +240,7 @@ export const AppSidebar = memo(function AppSidebar({
       )}
     >
       {/* Code gets all the height the pages leave, and at least half: only then do the pages scroll. */}
-      <div className="flex min-w-0 flex-1 flex-col border-r border-white/[0.06] bg-chrome">
+      <div className="flex min-w-0 flex-1 flex-col border-r border-white/[0.07] bg-chrome">
         <nav aria-label="Pages" className="min-h-24 overflow-y-auto px-2 py-3">
           <div className="flex flex-col gap-0.5">
             <DndContext
@@ -268,7 +268,7 @@ export const AppSidebar = memo(function AppSidebar({
 
         <nav
           aria-label="Code"
-          className="flex min-h-0 shrink-0 grow basis-1/2 flex-col border-t border-white/[0.06] pt-2 pl-2 empty:hidden"
+          className="flex min-h-0 shrink-0 grow basis-1/2 flex-col border-t border-white/[0.07] pt-2 pl-2 empty:hidden"
         >
           <ProjectSessions
             isOnCanvasPage={activePage === "canvas"}

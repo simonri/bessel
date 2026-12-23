@@ -21,7 +21,7 @@ when a page goes its own way.
 |-----|-----|
 | The one thing to do here | `PrimaryButton` (tinted, never a solid fill) |
 | Any other button | `SoftButton`, with `destructive` for deleting |
-| Cancel, "Clear", "Show all" | `QuietButton` |
+| Cancel, always, and "Clear", "Show all" | `QuietButton` |
 | An icon alone | `IconButton`, or `PrimaryButton square` for the main action |
 | A filter or a quick pick | `Chip`; `RemovableChip` for something added to a list |
 | A word about the thing beside it | `Badge` with a tone |
@@ -44,6 +44,9 @@ when a page goes its own way.
 | A heading over a group | `SectionLabel` |
 | Nothing to show | `EmptyState` |
 | A whole window saying one thing | `StatusPage` |
+
+Buttons come in three strengths: tinted with an edge, grey, and bare. There is no version with
+only an outline and none that is solid. What can't be pressed right now is at 40 %.
 
 `Button` and `Input` from `packages/ui` share these looks and fit in forms and dialogs.
 
@@ -98,10 +101,14 @@ Text and tints are steps of white:
 | Step | For |
 |------|-----|
 | `text-white/85` to `/90` | What you read first |
-| `text-white/50` to `/65` | Supporting text |
-| `text-white/35` to `/45` | Hints, timestamps, resting icons |
-| `bg-white/[0.03]` to `/[0.06]` | Surfaces and hover |
-| `border-white/[0.07]` to `/10` | Edges and dividers |
+| `text-white/55` to `/65` | Supporting text |
+| `text-white/50` | Hints and timestamps, and the weakest any words get (contrast 5) |
+| `text-white/35` to `/45` | Icons at rest and placeholders, never words |
+| `bg-white/[0.03]` | A surface |
+| `bg-white/[0.06]` | Something to press, or a row under the pointer |
+| `bg-white/10` | The one that's picked, or a button under the pointer |
+| `border-white/[0.07]` | Dividers and the edge of a card |
+| `border-white/10` to `/15` | The edge of a field or of what floats |
 
 Meaning has one colour each:
 
@@ -112,11 +119,14 @@ Meaning has one colour each:
 | `success` | Done, connected, up |
 | `info` | Neutral facts worth noticing |
 | `income` / `expense` | Money in and out |
-| `primary-*` | Interactive, selected or current |
+| `primary-*` | Interactive, selected or current. Never plain information: a word like "Company" is grey |
 
 Palette names such as `text-red-400` are only for places where the hue itself is the
 information: diffs, tags, callouts, calendars, map layers and brand tints. Those files
 are listed in the test; add one there only for that reason.
+
+On a solid accent, words and ticks are `text-primary-foreground`, which is dark: white on it has
+a contrast under 3.
 
 In a notice, only the icon and surface carry the tone. The words stay readable.
 

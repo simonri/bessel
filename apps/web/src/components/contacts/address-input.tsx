@@ -139,20 +139,20 @@ export function AddressInput({
                 onMouseEnter={() => setHighlighted(i)}
                 className={cn(
                   "flex cursor-pointer items-center gap-2 px-2.5 py-1.5",
-                  i === highlighted && "bg-white/[0.07]",
+                  i === highlighted && "bg-white/[0.06]",
                 )}
               >
                 <MapPin className="size-3.5 shrink-0 text-white/35" />
                 <span className="min-w-0 truncate text-13 text-white/85">
                   {s.main_text}
                   {s.secondary_text && (
-                    <span className="text-white/40"> {s.secondary_text}</span>
+                    <span className="text-white/50"> {s.secondary_text}</span>
                   )}
                 </span>
               </div>
             ))}
           </div>
-          <p className="border-t border-white/[0.06] px-2.5 py-1 text-right text-10 text-white/30">
+          <p className="border-t border-white/[0.07] px-2.5 py-1 text-right text-10 text-white/50">
             Suggestions from Google
           </p>
         </div>

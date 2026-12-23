@@ -243,7 +243,7 @@ function Methods({
     onChange(items.map((m, i) => (i === index ? { ...m, ...patch } : m)));
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1 text-11 text-white/45">{title}</legend>
+      <legend className="mb-1 text-11 text-white/50">{title}</legend>
       {items.map((item, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: rows have no ids; their order is the order saved
         <div key={i} className="flex items-center gap-1.5">
@@ -283,7 +283,7 @@ function Methods({
         onClick={() =>
           onChange([...items, { label: LABELS[field][0], value: "" }])
         }
-        className="flex h-7 w-fit items-center gap-1 rounded-md px-1.5 text-12 text-white/50 hover:bg-white/[0.05] hover:text-white/80"
+        className="flex h-7 w-fit items-center gap-1 rounded-md px-1.5 text-12 text-white/50 hover:bg-white/[0.06] hover:text-white/80"
       >
         <Plus className="size-3.5" />
         {addLabel}
@@ -379,7 +379,7 @@ export function ContactEditor({
         onChange={(v) => set("addresses", v)}
       />
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-11 text-white/45">Birthday</legend>
+        <legend className="mb-1 text-11 text-white/50">Birthday</legend>
         <div className="flex gap-1.5">
           <input
             aria-label="Birthday day"
@@ -445,7 +445,7 @@ export function ContactEditor({
           </QuietButton>
         )}
       </div>
-      <p className="text-11 text-white/35">
+      <p className="text-11 text-white/50">
         Saved to Google Contacts, so it shows on your phone too.
       </p>
     </form>

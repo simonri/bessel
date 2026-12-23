@@ -113,7 +113,7 @@ function LaneLabel({
         <span className="truncate text-12 font-medium text-white/80">
           {lane.title}
         </span>
-        <span className="text-10 tabular-nums text-white/40">
+        <span className="text-10 tabular-nums text-white/50">
           {lane.blocks.length === 0
             ? "Nothing yet"
             : lane.key === "places"
@@ -122,7 +122,7 @@ function LaneLabel({
         </span>
       </div>
       {onOpen && (
-        <ChevronRight className="size-3.5 shrink-0 text-white/30 transition-colors group-hover:text-white/70" />
+        <ChevronRight className="size-3.5 shrink-0 text-white/35 transition-colors group-hover:text-white/70" />
       )}
     </>
   );
@@ -134,7 +134,7 @@ function LaneLabel({
       type="button"
       onClick={onOpen}
       title={`Open ${lane.title}`}
-      className="group -mx-1.5 flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-white/[0.05]"
+      className="group -mx-1.5 flex min-w-0 items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-white/[0.06]"
     >
       {content}
     </button>
@@ -186,7 +186,7 @@ export function DayRibbon({
             <span
               key={hour}
               className={cn(
-                "absolute top-0 text-10 leading-none tabular-nums text-white/35",
+                "absolute top-0 text-10 leading-none tabular-nums text-white/50",
                 !fitsNarrow && "@max-xs:hidden",
               )}
               style={{
@@ -205,7 +205,7 @@ export function DayRibbon({
         })}
         {nowPct !== null && (
           <span
-            className="absolute -top-0.5 z-10 -translate-x-1/2 rounded-full bg-primary-500 px-1.5 type-badge leading-4 text-white shadow-sm"
+            className="absolute -top-0.5 z-10 -translate-x-1/2 rounded-full bg-primary-500 px-1.5 type-badge leading-4 text-primary-foreground shadow-sm"
             style={{ left: `${Math.min(Math.max(nowPct, 3), 97)}%` }}
           >
             now
@@ -259,16 +259,16 @@ function LaneRow({
       <div className={cn("relative", hoveredHere && "z-20")}>
         <div
           data-lane-bar
-          className="relative h-8 w-full overflow-hidden rounded-full bg-white/[0.04] ring-1 ring-white/[0.05]"
+          className="relative h-8 w-full overflow-hidden rounded-full bg-white/[0.06] ring-1 ring-white/[0.07]"
         >
           <div
             aria-hidden
-            className="absolute inset-y-0 left-0 bg-white/[0.025]"
+            className="absolute inset-y-0 left-0 bg-white/[0.03]"
             style={{ width: `${nightEndPct}%` }}
           />
           <div
             aria-hidden
-            className="absolute inset-y-0 right-0 bg-white/[0.025]"
+            className="absolute inset-y-0 right-0 bg-white/[0.03]"
             style={{ left: `${nightStartPct}%` }}
           />
           {lane.blocks.map((block) => (

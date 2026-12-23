@@ -18,7 +18,7 @@ import {
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { SoftButton } from "@/components/ui-kit";
+import { QuietButton, SoftButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { GOOGLE_EVENT_COLORS, MENU_COLORS } from "./event-colors";
 import { SCOPE_LABELS } from "./scope-menu";
@@ -157,7 +157,7 @@ export function DeletePrompt({
           </div>
         ) : null}
         <div className="mt-2 flex justify-end gap-1.5">
-          <SoftButton onClick={onCancel}>Cancel</SoftButton>
+          <QuietButton onClick={onCancel}>Cancel</QuietButton>
           {!recurring && (
             <SoftButton
               autoFocus

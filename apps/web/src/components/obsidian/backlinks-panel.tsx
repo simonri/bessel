@@ -54,12 +54,12 @@ export function BacklinksPanel({
   );
 
   if (groups.length === 0) {
-    return <div className="p-3 text-12 text-white/40">No backlinks</div>;
+    return <div className="p-3 text-12 text-white/50">No backlinks</div>;
   }
 
   return (
     <div className="overflow-y-auto py-2">
-      <p className="px-3 pb-1.5 text-11 font-medium text-white/40">
+      <p className="px-3 pb-1.5 text-11 font-medium text-white/50">
         Backlinks ({count})
       </p>
       {groups.map((group) => (

@@ -120,13 +120,13 @@ function When({ event }: { event: CalendarEvent }) {
     ) : (
       <span className="flex items-center px-1.5 text-white/85">
         {format(start, "EEE d MMM")}
-        <ArrowRight className="mx-2 size-3.5 text-white/30" />
+        <ArrowRight className="mx-2 size-3.5 text-white/35" />
         {format(last, "EEE d MMM")}
       </span>
     );
   }
   const duration = (
-    <span className="ml-2 text-12 text-white/40">
+    <span className="ml-2 text-12 text-white/50">
       {fmtDuration(event.end.getTime() - event.start.getTime())}
     </span>
   );
@@ -135,7 +135,7 @@ function When({ event }: { event: CalendarEvent }) {
     <>
       <span className="flex items-center px-1.5 text-white/85">
         {fmtTime(event.start)}
-        <ArrowRight className="mx-2 size-3.5 text-white/30" />
+        <ArrowRight className="mx-2 size-3.5 text-white/35" />
         {fmtTime(event.end)}
         {duration}
       </span>
@@ -143,7 +143,7 @@ function When({ event }: { event: CalendarEvent }) {
         {format(event.start, "EEE d MMM")}
         {!sameDay && (
           <>
-            <ArrowRight className="mx-2 size-3.5 text-white/30" />
+            <ArrowRight className="mx-2 size-3.5 text-white/35" />
             {format(event.end, "EEE d MMM")}
           </>
         )}
@@ -239,12 +239,12 @@ function EventDetailsView({
         </Row>
         {event.allDay ? (
           <Row>
-            <span className="px-1.5 text-white/45">All-day</span>
+            <span className="px-1.5 text-white/50">All-day</span>
           </Row>
         ) : (
           <Row icon={<Globe />}>
             <span className="px-1.5">
-              <span className="text-white/40">
+              <span className="text-white/50">
                 {shortOffsetLabel(timeZone, event.start)}
               </span>{" "}
               <span className="text-white/85">{cityOf(timeZone)}</span>
@@ -271,7 +271,7 @@ function EventDetailsView({
             <Row icon={<User />}>
               <p className="w-full truncate px-1.5 leading-7 text-white/85">
                 Created by{" "}
-                <span className="text-white/45" title={d.creatorEmail ?? ""}>
+                <span className="text-white/50" title={d.creatorEmail ?? ""}>
                   {d.creatorName ?? d.creatorEmail}
                 </span>
               </p>
@@ -336,7 +336,7 @@ function EventDetailsView({
           </span>
           {account &&
             account.email.toLowerCase() !== calendar?.name.toLowerCase() && (
-              <span className="truncate text-12 text-white/40">
+              <span className="truncate text-12 text-white/50">
                 {account.email}
               </span>
             )}
@@ -531,7 +531,7 @@ export function EventPopover({
             }}
           >
             <div className="flex shrink-0 items-center gap-1 py-2 pr-2 pl-4">
-              <span className="flex-1 text-12 text-white/45">
+              <span className="flex-1 text-12 text-white/50">
                 {event ? "Event" : "New event"}
               </span>
               {(googleLink || canDelete) && (

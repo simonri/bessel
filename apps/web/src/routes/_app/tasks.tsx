@@ -102,7 +102,7 @@ function FirstTaskHint() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-1 pb-10 text-center">
       <p className="text-13 font-medium text-white/80">What's on your mind?</p>
-      <p className="text-12 text-white/45">
+      <p className="text-12 text-white/50">
         Add your first task above - try "Call mom tomorrow".
       </p>
     </div>
@@ -687,7 +687,7 @@ function Tasks() {
                   />
                 ))}
                 {allTasks.length === 0 && (
-                  <p className="py-8 text-center text-12 text-white/40">
+                  <p className="py-8 text-center text-12 text-white/50">
                     {viewTab === "done"
                       ? "Finished tasks land here."
                       : "No tasks yet - add one above."}
@@ -697,7 +697,7 @@ function Tasks() {
               {maxPage > 1 && (
                 <div className="flex items-center justify-end gap-2 mt-4">
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page <= 1}
@@ -709,7 +709,7 @@ function Tasks() {
                     {page} / {maxPage}
                   </span>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => setPage((p) => Math.min(maxPage, p + 1))}
                     disabled={page >= maxPage}
@@ -724,7 +724,7 @@ function Tasks() {
         </div>
 
         {selection.active && (
-          <div className="flex shrink-0 items-center gap-3 border-t border-white/[0.06] bg-white/[0.02] px-3 py-2">
+          <div className="flex shrink-0 items-center gap-3 border-t border-white/[0.07] bg-white/[0.03] px-3 py-2">
             <span className="min-w-0 flex-1 truncate text-13 text-white/70">
               {picked.size === 0
                 ? "Click tasks to pick them. Ctrl+A picks all, Esc stops."

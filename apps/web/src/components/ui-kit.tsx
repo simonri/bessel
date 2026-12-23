@@ -40,7 +40,7 @@ export function Panel({
   return (
     <div
       className={cn(
-        "divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]",
+        "divide-y divide-white/[0.07] overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]",
         className,
       )}
       style={style}
@@ -71,7 +71,7 @@ export function PanelRow({
       onClick={onClick}
       className={cn(
         layout,
-        "transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none",
+        "transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.06] focus-visible:outline-none",
       )}
     >
       {children}
@@ -149,7 +149,7 @@ export function Segmented<T extends string>({
     <fieldset
       aria-label={label}
       className={cn(
-        "flex w-fit min-w-0 shrink-0 rounded-lg bg-white/[0.05] p-0.5",
+        "flex w-fit min-w-0 shrink-0 rounded-lg bg-white/[0.06] p-0.5",
         CONTROL_HEIGHT[size],
         className,
       )}
@@ -165,8 +165,8 @@ export function Segmented<T extends string>({
           className={cn(
             "flex h-full items-center gap-1.5 rounded-md px-2.5 text-12 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:size-3.5",
             value === option.value
-              ? "bg-white/[0.1] text-white/90"
-              : "text-white/45 hover:text-white/75",
+              ? "bg-white/10 text-white/90"
+              : "text-white/50 hover:text-white/75",
           )}
         >
           {option.label}
@@ -228,8 +228,7 @@ export function ChartTooltip({
 }
 
 const BADGE_TONE = {
-  neutral: "border-white/10 bg-white/[0.04] text-white/60",
-  accent: "border-primary-500/25 bg-primary-500/10 text-primary-300",
+  neutral: "border-white/10 bg-white/[0.06] text-white/60",
   success: "border-success/25 bg-success/10 text-success",
   warning: "border-warning/25 bg-warning/10 text-warning",
   danger: "border-danger/25 bg-danger/10 text-danger",
@@ -267,8 +266,8 @@ export function Chip({
       className={cn(
         "inline-flex h-6 max-w-full shrink-0 items-center gap-1 rounded-full px-2.5 text-11 font-medium ring-1 outline-none transition-colors duration-150 focus-visible:ring-white/40 [&_svg]:size-3 [&_svg]:shrink-0",
         pressed
-          ? "bg-white/[0.1] text-white/90 ring-white/15"
-          : "text-white/50 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white/80",
+          ? "bg-white/10 text-white/90 ring-white/15"
+          : "text-white/50 ring-white/[0.07] hover:bg-white/[0.06] hover:text-white/80",
         className,
       )}
       {...props}
@@ -289,7 +288,7 @@ export function RemovableChip({
   onRemove: () => void;
 }) {
   return (
-    <span className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.08]">
+    <span className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.07]">
       <span className="truncate">{children}</span>
       <button
         type="button"
@@ -543,7 +542,7 @@ export function OptionSelect<T extends string>({
 }
 
 const ICON_BUTTON =
-  "flex shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-30 aria-pressed:bg-white/[0.1] aria-pressed:text-white/85 [&_svg]:size-3.5";
+  "flex shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-white/10 aria-pressed:text-white/85 [&_svg]:size-3.5";
 const ICON_BUTTON_HOVER = "hover:bg-white/[0.06] hover:text-white/85";
 
 export function IconLink({ className, ...props }: ComponentProps<"a">) {
@@ -665,7 +664,7 @@ export function PrimaryButton({
 }
 
 const NOTICE_TONE = {
-  info: ["border-white/[0.07] bg-white/[0.03]", "text-white/45"],
+  info: ["border-white/[0.07] bg-white/[0.03]", "text-white/50"],
   accent: ["border-primary-500/20 bg-primary-500/[0.07]", "text-primary-300"],
   warning: ["border-warning/20 bg-warning/[0.07]", "text-warning"],
   danger: ["border-danger/20 bg-danger/[0.08]", "text-danger"],
@@ -753,12 +752,12 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-white/[0.05] text-white/40 [&_svg]:size-4">
+        <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-white/[0.06] text-white/40 [&_svg]:size-4">
           {icon}
         </div>
       )}
       {title && <p className="text-13 font-medium text-white/70">{title}</p>}
-      {children && <div className="text-12 text-white/40">{children}</div>}
+      {children && <div className="text-12 text-white/50">{children}</div>}
     </div>
   );
 }

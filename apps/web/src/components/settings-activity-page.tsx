@@ -54,7 +54,7 @@ export function ActivityPage() {
             placeholder="com.google.Chrome"
             className="flex-1"
           />
-          <ArrowRight className="size-3.5 shrink-0 text-white/30" aria-hidden />
+          <ArrowRight className="size-3.5 shrink-0 text-white/35" aria-hidden />
           <TextInput
             aria-label="Name to show"
             value={m.to}

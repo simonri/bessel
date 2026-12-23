@@ -22,7 +22,7 @@ import {
 import { rememberBoard } from "@/components/claude-sessions/session-boards";
 import { CLAUDE_SESSION_KEY } from "@/components/claude-sessions/use-open-claude-session";
 import { TerminalWidget } from "@/components/terminal-widget";
-import { PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { PrimaryButton, QuietButton, SoftButton } from "@/components/ui-kit";
 import { sshQuote, sshTerminalArgs } from "@/lib/ssh";
 import { decodeCommands } from "@/lib/widget-commands";
 
@@ -55,7 +55,7 @@ function Starting({ label }: { label: string }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3">
       <Spinner className="size-5 text-white/50" />
-      <p className="text-12 text-white/45">{label}</p>
+      <p className="text-12 text-white/50">{label}</p>
     </div>
   );
 }
@@ -243,12 +243,12 @@ function BackgroundClaude() {
         >
           New session
         </SoftButton>
-        <SoftButton
+        <QuietButton
           size="default"
           onClick={() => entry && closeWindow(entry.id)}
         >
           Close
-        </SoftButton>
+        </QuietButton>
       </Panel>
     );
   }
@@ -319,12 +319,12 @@ function BackgroundClaude() {
         >
           Resume
         </PrimaryButton>
-        <SoftButton
+        <QuietButton
           size="default"
           onClick={() => entry && closeWindow(entry.id)}
         >
           Close
-        </SoftButton>
+        </QuietButton>
       </Panel>
     );
   }

@@ -180,7 +180,7 @@ export function AgentUsageDropdown() {
               {["session", "week", "scoped"].map((row) => (
                 <div
                   key={row}
-                  className="h-8 w-full animate-pulse rounded bg-white/5"
+                  className="h-8 w-full animate-pulse rounded bg-white/[0.06]"
                 />
               ))}
             </div>
@@ -202,7 +202,7 @@ export function AgentUsageDropdown() {
                             {limitLabel(limit.window_label)}
                           </span>
                           {limit.resets_at && (
-                            <span className="shrink-0 text-white/45">
+                            <span className="shrink-0 text-white/50">
                               {resetLabel(new Date(limit.resets_at))}
                             </span>
                           )}
@@ -233,7 +233,7 @@ export function AgentUsageDropdown() {
               )}
 
               {entries.length > 0 && (
-                <div className="space-y-2 border-t border-white/[0.06] pt-4">
+                <div className="space-y-2 border-t border-white/[0.07] pt-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <span className="text-13 text-white/55">
                       Last {HISTORY_DAYS} days
@@ -308,7 +308,7 @@ export function AgentUsageDropdown() {
               )}
 
               {todayModels.length > 0 && (
-                <div className="space-y-1.5 border-t border-white/[0.06] pt-4">
+                <div className="space-y-1.5 border-t border-white/[0.07] pt-4">
                   <p className="text-13 text-white/55">
                     <span className="text-15 font-medium tabular-nums text-white/85">
                       {fmtTokens(todayTotal)}
@@ -327,7 +327,7 @@ export function AgentUsageDropdown() {
                       <span className="min-w-0 flex-1 truncate" title={model}>
                         {modelLabel(model)}
                       </span>
-                      <span className="tabular-nums text-white/45">
+                      <span className="tabular-nums text-white/50">
                         {fmtTokens(tokens)}
                       </span>
                     </div>

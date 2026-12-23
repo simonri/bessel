@@ -29,7 +29,7 @@ function EventRow({
   const diary = event.kind === "day";
   return (
     <div className="group flex items-center gap-x-4 gap-y-1 px-4 py-3 @max-lg:flex-wrap">
-      <span className="w-32 shrink-0 text-12 text-white/45 tabular-nums @max-lg:w-full">
+      <span className="w-32 shrink-0 text-12 text-white/50 tabular-nums @max-lg:w-full">
         {eventDays(event, withYear)}
       </span>
       <CategoryIcon category={event.category} />
@@ -60,7 +60,7 @@ function EventRow({
           )
         )}
         {(event.people.length > 0 || event.sensitivity !== "normal") && (
-          <p className="mt-1 text-11 text-white/40">
+          <p className="mt-1 text-11 text-white/50">
             {[event.people.join(", "), SENSITIVITY[event.sensitivity]]
               .filter(Boolean)
               .join(" - ")}

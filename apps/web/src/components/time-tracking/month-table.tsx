@@ -48,7 +48,7 @@ export function MonthTable({
     <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-12 tabular-nums">
         <thead>
-          <tr className="text-white/45">
+          <tr className="text-white/50">
             <th className="px-4 py-2.5 text-left font-medium">Project</th>
             {MONTHS.map((m) => (
               <th key={m} className={cn("px-1 py-1.5 font-medium", column(m))}>
@@ -71,7 +71,7 @@ export function MonthTable({
           {rows.map(({ project, months, total }) => {
             const amount = amountFor(project, total);
             return (
-              <tr key={project.id} className="border-t border-white/[0.05]">
+              <tr key={project.id} className="border-t border-white/[0.07]">
                 <th
                   scope="row"
                   className="max-w-48 px-4 py-2 text-left font-normal"
@@ -85,7 +85,7 @@ export function MonthTable({
                     <span
                       className={cn(
                         "truncate",
-                        project.archived_at ? "text-white/45" : "text-white/85",
+                        project.archived_at ? "text-white/50" : "text-white/85",
                       )}
                     >
                       {project.name}
@@ -110,13 +110,13 @@ export function MonthTable({
                   <span
                     className={cn(
                       "font-medium",
-                      total > 0 ? "text-white/90" : "text-white/30",
+                      total > 0 ? "text-white/90" : "text-white/50",
                     )}
                   >
                     {formatHours(total)}
                   </span>
                   {amount !== null && total > 0 && (
-                    <span className="block text-11 text-white/40">
+                    <span className="block text-11 text-white/50">
                       {formatAmount(amount, project.currency)}
                     </span>
                   )}
@@ -126,7 +126,7 @@ export function MonthTable({
           })}
         </tbody>
         <tfoot>
-          <tr className="border-t border-white/[0.1] text-white/60">
+          <tr className="border-t border-white/10 text-white/60">
             <th scope="row" className="px-4 py-2.5 text-left font-medium">
               Total
             </th>

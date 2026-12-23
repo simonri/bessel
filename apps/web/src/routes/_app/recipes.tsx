@@ -144,7 +144,7 @@ function NewRecipeMenu({
           <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary-300" />
           <span className="flex flex-col gap-0.5">
             <span className="text-13 text-white/85">Paste a recipe</span>
-            <span className="text-11 text-white/40">
+            <span className="text-11 text-white/50">
               From anywhere - it gets sorted for you
             </span>
           </span>
@@ -153,7 +153,7 @@ function NewRecipeMenu({
           <FilePen className="mt-0.5 size-3.5 shrink-0 text-white/50" />
           <span className="flex flex-col gap-0.5">
             <span className="text-13 text-white/85">Write from scratch</span>
-            <span className="text-11 text-white/40">
+            <span className="text-11 text-white/50">
               Start with a blank card
             </span>
           </span>
@@ -421,7 +421,7 @@ function Recipes() {
 
   return (
     <div className="@container -m-4 flex min-h-0 flex-1">
-      <aside className="flex w-44 shrink-0 flex-col border-r border-white/[0.06] bg-white/[0.015] @2xl:w-64 @lg:w-52">
+      <aside className="flex w-44 shrink-0 flex-col border-r border-white/[0.07] bg-white/[0.03] @2xl:w-64 @lg:w-52">
         <div className="flex shrink-0 items-center gap-1.5 p-2.5 pb-2">
           <SearchInput
             className="flex-1"
@@ -476,7 +476,7 @@ function Recipes() {
 
         <div className="flex-1 space-y-0.5 overflow-y-auto px-1.5 pb-2">
           {filtered.length === 0 ? (
-            <p className="px-2 py-6 text-center text-12 text-white/40">
+            <p className="px-2 py-6 text-center text-12 text-white/50">
               {recipes.length === 0 ? "No recipes yet" : "No matches"}
             </p>
           ) : (
@@ -490,8 +490,8 @@ function Recipes() {
                   className={cn(
                     "flex w-full min-w-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-13 transition-colors duration-150",
                     active
-                      ? "bg-white/[0.08] text-white/90"
-                      : "text-white/65 hover:bg-white/[0.05] hover:text-white/85",
+                      ? "bg-white/10 text-white/90"
+                      : "text-white/65 hover:bg-white/[0.06] hover:text-white/85",
                   )}
                   onClick={() => openRecipe(r)}
                 >
@@ -505,7 +505,7 @@ function Recipes() {
                   <span className="min-w-0 flex-1 truncate">
                     {r.title || "Untitled"}
                   </span>
-                  <span className="shrink-0 text-11 text-white/30 tabular-nums">
+                  <span className="shrink-0 text-11 text-white/50 tabular-nums">
                     {cookedShort(lastCookedDay(r), today)}
                   </span>
                 </button>
@@ -526,7 +526,7 @@ function Recipes() {
           />
         ) : (
           <>
-            <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/[0.06] px-3 py-2">
+            <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/[0.07] px-3 py-2">
               <IconButton
                 title="All recipes"
                 aria-label="All recipes"
@@ -539,7 +539,7 @@ function Recipes() {
                   type="text"
                   value={draft.title}
                   onChange={(e) => handleTitleChange(e.target.value)}
-                  className="min-w-32 flex-1 bg-transparent text-15 font-semibold text-white/90 outline-none placeholder:text-white/25"
+                  className="min-w-32 flex-1 bg-transparent text-15 font-semibold text-white/90 outline-none placeholder:text-white/40"
                   placeholder="What's it called?"
                   // biome-ignore lint/a11y/noAutofocus: a brand-new recipe starts by naming it
                   autoFocus={!draft.title}

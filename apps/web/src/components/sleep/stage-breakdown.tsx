@@ -38,14 +38,14 @@ export function StageBreakdown({ stages }: { stages: StageTotal[] }) {
                 <span className="text-13 font-medium text-white/85">
                   {meta.label}
                 </span>
-                <span className="truncate text-11 text-white/40">
+                <span className="truncate text-11 text-white/50">
                   {meta.hint}
                 </span>
               </div>
               <span className="text-13 tabular-nums text-white/80">
                 {fmtDur(stage.secs)}
               </span>
-              <span className="w-10 text-right text-11 tabular-nums text-white/40">
+              <span className="w-10 text-right text-11 tabular-nums text-white/50">
                 {Math.round(stage.percentage)}%
               </span>
             </div>

@@ -47,7 +47,13 @@ import { toast } from "sonner";
 import { useAccountActions } from "@/components/accounts/account-actions";
 import { BankLogo } from "@/components/bank-logo";
 import { FILE_BANKS } from "@/components/import-dialog";
-import { Card, Disc, PrimaryButton, SoftButton } from "@/components/ui-kit";
+import {
+  Card,
+  Disc,
+  PrimaryButton,
+  QuietButton,
+  SoftButton,
+} from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { avanzaErrorMessage, syncAvanzaFromDesktop } from "@/lib/avanza-sync";
 import { client } from "@/lib/client";
@@ -253,7 +259,7 @@ function Choose({ onNext }: { onNext: (state: AddStep) => void }) {
                 <span className="max-w-full text-13 font-medium text-white/85">
                   {provider.name}
                 </span>
-                <span className="type-caption text-white/40">
+                <span className="type-caption text-white/50">
                   {provider.hint}
                 </span>
               </button>
@@ -261,19 +267,19 @@ function Choose({ onNext }: { onNext: (state: AddStep) => void }) {
           ))}
         </ul>
         {shown.length === 0 && (
-          <p className="py-6 text-center text-13 text-white/45">
+          <p className="py-6 text-center text-13 text-white/50">
             No bank called "{query}" yet. Upload a file from it instead.
           </p>
         )}
         {banksClosed && (
-          <p className="mt-3 type-caption text-white/45">
+          <p className="mt-3 type-caption text-white/50">
             Direct bank connections aren't open to everyone yet. You can upload
             a file from your bank below.
           </p>
         )}
       </div>
-      <div className="mt-5 border-t border-white/[0.06] px-6 py-4">
-        <p className="mb-2 type-caption text-white/45">
+      <div className="mt-5 border-t border-white/[0.07] px-6 py-4">
+        <p className="mb-2 type-caption text-white/50">
           Bank not here, or rather not connect?
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -511,7 +517,7 @@ function Details({
                     "h-10 rounded-lg border text-13 transition-colors duration-150",
                     subtype === kind.subtype
                       ? "border-primary-400/60 bg-primary-500/15 text-white"
-                      : "border-white/[0.08] bg-white/[0.03] text-white/65 hover:bg-white/[0.06]",
+                      : "border-white/[0.07] bg-white/[0.03] text-white/65 hover:bg-white/[0.06]",
                   )}
                 >
                   {kind.label}
@@ -553,7 +559,7 @@ function Details({
               <span className="block text-13 text-white/80">
                 It's my company's
               </span>
-              <span className="type-caption text-white/40">
+              <span className="type-caption text-white/50">
                 Kept apart from your own money.
               </span>
             </span>
@@ -761,9 +767,9 @@ function Pick({
         </p>
       )}
       <div className="flex gap-2 px-6 pt-6 pb-6">
-        <SoftButton size="default" className="flex-1" onClick={onClose}>
+        <QuietButton size="default" className="flex-1" onClick={onClose}>
           Not now
-        </SoftButton>
+        </QuietButton>
         <PrimaryButton
           className="flex-1"
           disabled={saving || chosen.length === 0}
@@ -797,7 +803,7 @@ function PickRow({
             {candidate.name}
           </p>
           {candidate.detail && (
-            <p className="type-caption text-white/40">{candidate.detail}</p>
+            <p className="type-caption text-white/50">{candidate.detail}</p>
           )}
         </div>
         <NativeSelect

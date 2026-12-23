@@ -160,7 +160,7 @@ function SleepPage() {
               <p className="text-13 font-medium text-white/80">
                 {consistencyLabel(rhythm.bedtimeSpread)}
               </p>
-              <p className="text-11 text-white/45">
+              <p className="text-11 text-white/50">
                 Last {RHYTHM_NIGHTS} nights - usually{" "}
                 {rhythm.avgAsleepSecs !== null &&
                   fmtDur(Math.round(rhythm.avgAsleepSecs))}

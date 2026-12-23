@@ -15,7 +15,7 @@ export const TOPBAR_PANEL_ROW = `group ${ROW_STYLE}`;
 
 /** Text buttons in a panel header or footer. */
 export const TOPBAR_PANEL_ACTION =
-  "shrink-0 rounded-md px-1.5 py-0.5 text-12 text-white/45 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/80";
+  "shrink-0 rounded-md px-1.5 py-0.5 text-12 text-white/50 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/80";
 
 /** Icon buttons that appear on a row's hover. */
 export const TOPBAR_PANEL_ROW_ICON =
@@ -92,11 +92,11 @@ export function TopbarPanelBody({
 }
 
 export function TopbarPanelEmpty({ children }: { children: ReactNode }) {
-  return <p className="px-2 pt-1 pb-2 text-13 text-white/40">{children}</p>;
+  return <p className="px-2 pt-1 pb-2 text-13 text-white/50">{children}</p>;
 }
 
 export function TopbarPanelFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="shrink-0 border-t border-white/[0.06] p-2">{children}</div>
+    <div className="shrink-0 border-t border-white/[0.07] p-2">{children}</div>
   );
 }

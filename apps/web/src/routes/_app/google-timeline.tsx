@@ -334,7 +334,7 @@ function TimelineDay({
           )}
         >
           {entries.length === 0 ? (
-            <p className="py-8 text-center text-12 text-white/40">
+            <p className="py-8 text-center text-12 text-white/50">
               {data ? "Nothing recorded this day." : "Loading…"}
             </p>
           ) : (
@@ -355,7 +355,7 @@ function TimelineDay({
         </Card>
         <div className="h-80 min-h-0 overflow-hidden rounded-xl border border-white/[0.07] @3xl:h-auto @3xl:min-h-[24rem]">
           <Suspense
-            fallback={<Skeleton className="h-full w-full bg-white/[0.04]" />}
+            fallback={<Skeleton className="h-full w-full bg-white/[0.06]" />}
           >
             <LocationDayMap
               visits={mapVisits}
@@ -394,7 +394,7 @@ function EntryRow({
         aria-pressed={selected}
         className={cn(
           "group flex w-full items-start gap-3 rounded-lg p-2 text-left outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25",
-          selected ? "bg-white/[0.08]" : "hover:bg-white/[0.04]",
+          selected ? "bg-white/10" : "hover:bg-white/[0.06]",
         )}
       >
         {entry.kind === "visit" ? (
@@ -457,20 +457,20 @@ function VisitContent({
               rel="noreferrer"
               title="Open in Google Maps"
               onClick={(e) => e.stopPropagation()}
-              className="shrink-0 text-white/30 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100 focus-visible:opacity-100"
+              className="shrink-0 text-white/50 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100 focus-visible:opacity-100"
             >
               <ExternalLink className="size-3" />
             </a>
           )}
         </span>
         {subtitle && (
-          <span className="block truncate text-11 text-white/40">
+          <span className="block truncate text-11 text-white/50">
             {subtitle}
           </span>
         )}
         <span className="mt-0.5 block text-11 text-white/50">
           <TimeRange segment={visit} day={day} />
-          <span className="text-white/30">
+          <span className="text-white/50">
             {" - "}
             {formatDuration(visit.end_at.getTime() - visit.start_at.getTime())}
           </span>
@@ -480,10 +480,10 @@ function VisitContent({
             {nested.map((child) => (
               <span
                 key={child.id}
-                className="block truncate text-11 text-white/45"
+                className="block truncate text-11 text-white/50"
               >
                 {visitTitle(child)}{" "}
-                <span className="text-white/30">
+                <span className="text-white/50">
                   {localTime(child.start_at, child.utc_offset_minutes, day)}
                 </span>
               </span>
@@ -515,9 +515,9 @@ function ActivityContent({
       <span className="min-w-0 flex-1">
         <span className="block text-12 text-white/70">
           {label}
-          <span className="text-white/40"> - {details.join(", ")}</span>
+          <span className="text-white/50"> - {details.join(", ")}</span>
         </span>
-        <span className="block text-11 text-white/40">
+        <span className="block text-11 text-white/50">
           <TimeRange segment={activity} day={day} />
         </span>
       </span>

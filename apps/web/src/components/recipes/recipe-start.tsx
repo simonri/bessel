@@ -38,7 +38,7 @@ export function RecipeStart({
   }
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-      <p className="text-13 text-white/45">Pick a recipe, or</p>
+      <p className="text-13 text-white/50">Pick a recipe, or</p>
       <SoftButton
         size="default"
         disabled={recipes.length === 0}

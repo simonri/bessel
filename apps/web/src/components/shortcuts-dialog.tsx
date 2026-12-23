@@ -68,7 +68,7 @@ export function ShortcutsDialog({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-5">
           {SHORTCUTS.map(({ area, keys }) => (
             <section key={area}>
-              <h3 className="mb-1.5 text-12 font-medium text-white/45">
+              <h3 className="mb-1.5 text-12 font-medium text-white/50">
                 {area}
               </h3>
               <dl className="space-y-1">
@@ -79,7 +79,7 @@ export function ShortcutsDialog({
                   >
                     <dt className="text-white/75">{does}</dt>
                     <dd>
-                      <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-11 text-white/70">
+                      <kbd className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 font-mono text-11 text-white/70">
                         {combo}
                       </kbd>
                     </dd>

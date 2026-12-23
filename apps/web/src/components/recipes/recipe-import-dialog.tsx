@@ -95,7 +95,7 @@ export function RecipeImportDialog({
         <div className="flex items-start gap-3 pr-8">
           <span
             aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-500/15 text-primary-300 ring-1 ring-primary-400/20"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-white/60"
           >
             <Sparkles className="size-4" />
           </span>
@@ -159,7 +159,7 @@ export function RecipeImportDialog({
 
         <div className="flex items-center justify-between gap-3">
           <span
-            className={cn("text-11", tooLong ? "text-danger" : "text-white/30")}
+            className={cn("text-11", tooLong ? "text-danger" : "text-white/50")}
           >
             {tooLong
               ? "That's a lot - paste just the recipe part"

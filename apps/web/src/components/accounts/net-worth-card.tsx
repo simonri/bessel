@@ -120,7 +120,7 @@ export function NetWorthCard({
       />
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 type-caption">
         {change !== null && <MonthChange change={change} currency={currency} />}
-        <span className="text-white/40">{hint}</span>
+        <span className="text-white/50">{hint}</span>
       </div>
       <NetWorthChart data={data} currency={currency} />
     </Card>
@@ -161,7 +161,7 @@ function NetWorthChart({
   const hidden = useAmountsHidden();
   if (data.length < 2) {
     return (
-      <p className="mt-6 mb-2 type-caption text-white/40">
+      <p className="mt-6 mb-2 type-caption text-white/50">
         The chart fills in as Bessel sees your balances change.
       </p>
     );

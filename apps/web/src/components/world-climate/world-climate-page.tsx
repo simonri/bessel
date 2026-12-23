@@ -41,7 +41,7 @@ function MonthPicker({
   onChange: (month: number) => void;
 }) {
   return (
-    <fieldset className="grid grid-cols-6 gap-0.5 rounded-lg bg-white/[0.05] p-0.5 sm:grid-cols-12">
+    <fieldset className="grid grid-cols-6 gap-0.5 rounded-lg bg-white/[0.06] p-0.5 sm:grid-cols-12">
       <legend className="sr-only">Month</legend>
       {MONTHS.map((name, i) => (
         <button
@@ -53,8 +53,8 @@ function MonthPicker({
           className={cn(
             "h-7 rounded-md text-12 font-medium transition-colors duration-150",
             i === month
-              ? "bg-white/[0.12] text-white/90"
-              : "text-white/50 hover:bg-white/[0.05] hover:text-white/80",
+              ? "bg-white/10 text-white/90"
+              : "text-white/50 hover:bg-white/[0.06] hover:text-white/80",
           )}
         >
           {name.slice(0, 3)}
@@ -82,7 +82,7 @@ function Legend({ mode }: { mode: MapMode }) {
         className="h-2 w-full rounded-full"
         style={{ background: scaleGradient() }}
       />
-      <div className="relative h-4 text-11 tabular-nums text-white/45">
+      <div className="relative h-4 text-11 tabular-nums text-white/50">
         {ticks.map(({ t, wide }) => (
           <span
             key={t}
@@ -110,7 +110,7 @@ function ScoreLegend() {
         className="h-2 w-full rounded-full"
         style={{ background: scoreGradient() }}
       />
-      <div className="flex justify-between text-11 tabular-nums text-white/45">
+      <div className="flex justify-between text-11 tabular-nums text-white/50">
         <span>0</span>
         <span>50</span>
         <span>100</span>
@@ -136,7 +136,7 @@ function CountryTable({ month, query }: { month: number; query: string }) {
     <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-12 tabular-nums">
         <thead>
-          <tr className="text-white/45">
+          <tr className="text-white/50">
             <th className="px-4 py-2.5 text-left font-medium">Country</th>
             {MONTHS.map((name, i) => (
               <th
@@ -153,7 +153,7 @@ function CountryTable({ month, query }: { month: number; query: string }) {
         </thead>
         <tbody>
           {rows.map((c) => (
-            <tr key={c.country} className="border-t border-white/[0.05]">
+            <tr key={c.country} className="border-t border-white/[0.07]">
               <th
                 scope="row"
                 className="max-w-56 truncate px-4 py-1.5 text-left font-normal text-white/80"
@@ -186,7 +186,7 @@ function CountryTable({ month, query }: { month: number; query: string }) {
         </tbody>
       </table>
       {rows.length === 0 && (
-        <p className="px-4 py-6 text-center text-12 text-white/45">
+        <p className="px-4 py-6 text-center text-12 text-white/50">
           No country or city matches that.
         </p>
       )}
@@ -331,17 +331,17 @@ export function WorldClimatePage() {
       </section>
 
       <Collapsible>
-        <CollapsibleTrigger className="group flex items-center gap-1 text-12 text-white/45 transition-colors duration-150 hover:text-white/75">
+        <CollapsibleTrigger className="group flex items-center gap-1 text-12 text-white/50 transition-colors duration-150 hover:text-white/75">
           <FoldArrow className="text-current" />
           Where the numbers come from, and how the score works
         </CollapsibleTrigger>
         <CollapsibleContent className="flex max-w-4xl flex-col gap-3 pt-3">
-          <p className="text-12 text-white/45">
+          <p className="text-12 text-white/50">
             Air: 25-year monthly averages (2001-2025) from NASA POWER, at each
             country's capital and, for big countries, its major cities. Sea: the
             nearest ocean's surface temperature (NOAA, 1991-2020 averages).
           </p>
-          <p className="text-12 text-white/45">
+          <p className="text-12 text-white/50">
             Salary: the country's median monthly pay after tax, in USD, from
             WhereNext's national surveys, or ≈ estimated from ILO median gross
             earnings. Tap water: CDC traveller advice for the country. HDI: UNDP
@@ -366,7 +366,7 @@ export function WorldClimatePage() {
             Population: metro area (Natural Earth); density: the city proper
             (Wikidata), approximate.
           </p>
-          <p className="text-12 text-white/45">
+          <p className="text-12 text-white/50">
             Score (0-100, for the chosen month): weather 40 (60% warmth with
             28-38 °C best, 30% rain with 30 mm or less best, 10% sun with 40%
             cloud or less best), sea 20 (26 °C+ within 10 km is best, down to

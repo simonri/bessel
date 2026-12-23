@@ -178,8 +178,8 @@ function ActivityPage() {
 
       {!sourcesData ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-24 w-full rounded-xl bg-white/[0.05]" />
-          <Skeleton className="h-28 w-full rounded-xl bg-white/[0.05]" />
+          <Skeleton className="h-24 w-full rounded-xl bg-white/[0.06]" />
+          <Skeleton className="h-28 w-full rounded-xl bg-white/[0.06]" />
         </div>
       ) : sources.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 py-12 text-center">
@@ -206,7 +206,7 @@ function ActivityPage() {
                 nowTs={isCurrentDay ? Date.now() / 1000 : null}
               />
             ) : (
-              <p className="py-6 text-center text-12 text-white/45">
+              <p className="py-6 text-center text-12 text-white/50">
                 {isCurrentDay ? "Nothing yet today" : "No screen time this day"}
               </p>
             )}
@@ -220,14 +220,14 @@ function ActivityPage() {
                   {[1, 2, 3, 4, 5].map((row) => (
                     <Skeleton
                       key={row}
-                      className="h-7 w-full bg-white/[0.05]"
+                      className="h-7 w-full bg-white/[0.06]"
                     />
                   ))}
                 </Card>
               ) : daySummary ? (
                 <AppBreakdown apps={daySummary.apps} displayName={mapName} />
               ) : (
-                <Card className="text-center text-12 text-white/45">
+                <Card className="text-center text-12 text-white/50">
                   No apps used this day.
                 </Card>
               )}

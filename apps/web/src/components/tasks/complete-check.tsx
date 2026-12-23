@@ -34,7 +34,11 @@ export function CompleteCheck({
       )}
     >
       {checked ? (
-        <svg viewBox="0 0 16 16" className="size-3 text-white" aria-hidden>
+        <svg
+          viewBox="0 0 16 16"
+          className="size-3 text-primary-foreground"
+          aria-hidden
+        >
           <path
             d="M3.5 8.5l3 3 6-7"
             fill="none"

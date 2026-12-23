@@ -50,7 +50,7 @@ const SAVE_KEYS =
     : "Ctrl+Enter";
 
 const EDITOR =
-  "w-full resize-none rounded-md bg-transparent outline-none field-sizing-content placeholder:text-white/30";
+  "w-full resize-none rounded-md bg-transparent outline-none field-sizing-content placeholder:text-white/40";
 
 /** The title, edited in place: Enter or leaving the field saves, Escape puts it back, an empty one is refused. */
 function TitleField({
@@ -109,14 +109,14 @@ function TitleField({
             }
           }}
           onBlur={commit}
-          className={`${EDITOR} -mx-1 px-1 focus:bg-white/[0.04]`}
+          className={`${EDITOR} -mx-1 px-1 focus:bg-white/[0.06]`}
         />
       ) : (
         <button
           type="button"
           onClick={() => setEditing(true)}
           title="Edit title"
-          className="-mx-1 w-[calc(100%+0.5rem)] cursor-text rounded-md px-1 text-left transition-colors hover:bg-white/[0.04]"
+          className="-mx-1 w-[calc(100%+0.5rem)] cursor-text rounded-md px-1 text-left transition-colors hover:bg-white/[0.06]"
         >
           {title}
         </button>
@@ -203,9 +203,9 @@ function DescriptionField({
           }}
           onBlur={() => void commit()}
           placeholder="Add details, links or paste an image…"
-          className={`${EDITOR} min-h-32 -mx-2 px-2 py-1.5 text-13 leading-relaxed text-white/80 focus:bg-white/[0.04]`}
+          className={`${EDITOR} min-h-32 -mx-2 px-2 py-1.5 text-13 leading-relaxed text-white/80 focus:bg-white/[0.06]`}
         />
-        <p className="mt-1.5 text-11 text-white/35">
+        <p className="mt-1.5 text-11 text-white/50">
           {paste.uploading
             ? "Attaching image…"
             : `${SAVE_KEYS} to save, Esc to cancel`}
@@ -219,7 +219,7 @@ function DescriptionField({
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="-mx-2 flex w-[calc(100%+1rem)] rounded-md px-2 py-1.5 text-left text-13 text-white/35 transition-colors hover:bg-white/[0.04] hover:text-white/55"
+        className="-mx-2 flex w-[calc(100%+1rem)] rounded-md px-2 py-1.5 text-left text-13 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80"
       >
         Add a description…
       </button>
@@ -248,7 +248,7 @@ function DescriptionField({
         type="button"
         onClick={() => setEditing(true)}
         aria-label="Edit description"
-        className="absolute -top-7 right-0 flex h-6 items-center gap-1 rounded-md px-1.5 text-11 text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75"
+        className="absolute -top-7 right-0 flex h-6 items-center gap-1 rounded-md px-1.5 text-11 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/75"
       >
         <Pencil className="size-3" />
         Edit
@@ -274,10 +274,10 @@ function Timestamps({ task }: { task: TaskSchema }) {
       format(new Date(task.completed_at), "d MMM yyyy, HH:mm"),
     ]);
   return (
-    <dl className="space-y-1 border-t border-white/[0.08] pt-3 text-12">
+    <dl className="space-y-1 border-t border-white/[0.07] pt-3 text-12">
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-3">
-          <dt className="text-white/35">{label}</dt>
+          <dt className="text-white/50">{label}</dt>
           <dd className="truncate text-white/55">{value}</dd>
         </div>
       ))}
@@ -333,7 +333,7 @@ export function TaskDetailDialog({
             onSave={(title) => onUpdate({ title })}
           />
           <section className="relative">
-            <h3 className="mb-1.5 text-12 text-white/40">Description</h3>
+            <h3 className="mb-1.5 text-12 text-white/50">Description</h3>
             <DescriptionField
               task={task}
               onSave={(description) => onUpdate({ description })}
@@ -345,7 +345,7 @@ export function TaskDetailDialog({
 
         <aside
           aria-label="Properties"
-          className="space-y-3 border-t border-white/[0.08] bg-white/[0.015] px-5 py-4 md:w-64 md:shrink-0 md:border-t-0 md:border-l md:px-5 md:pt-14 md:pb-6"
+          className="space-y-3 border-t border-white/[0.07] bg-white/[0.03] px-5 py-4 md:w-64 md:shrink-0 md:border-t-0 md:border-l md:px-5 md:pt-14 md:pb-6"
         >
           <PropertyRow label="Status">
             <StatusPicker status={status} onChange={onStatusChange} />
@@ -382,7 +382,7 @@ export function TaskDetailDialog({
         </aside>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.07] px-5 py-3">
         {!isDone ? (
           <Button
             size="sm"
@@ -396,7 +396,7 @@ export function TaskDetailDialog({
         ) : (
           <Button
             size="sm"
-            variant="outline"
+            variant="secondary"
             className="text-12"
             onClick={onReopen}
             disabled={reopenPending}

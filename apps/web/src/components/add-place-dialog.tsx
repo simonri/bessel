@@ -185,7 +185,7 @@ export function AddPlaceDialog() {
                   <button
                     key={result.place_id}
                     type="button"
-                    className="w-full rounded-lg p-2.5 hover:bg-white/[0.04] text-left transition-colors"
+                    className="w-full rounded-lg p-2.5 hover:bg-white/[0.06] text-left transition-colors"
                     onClick={() => handleSelectPlace(result)}
                   >
                     <div className="flex items-start gap-2.5">
@@ -219,7 +219,7 @@ export function AddPlaceDialog() {
 
             <div className="border-t border-white/[0.07] pt-3">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={handleManualEntry}
                 className="w-full"
@@ -436,7 +436,7 @@ export function AddPlaceDialog() {
             <DialogFooter>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 onClick={() => setStep("search")}
               >
                 Back

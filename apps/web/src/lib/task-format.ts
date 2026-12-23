@@ -14,7 +14,7 @@ export const STATUS_CONFIG: Record<
   string,
   { label: string; icon: React.ElementType; color: string }
 > = {
-  todo: { label: "To do", icon: Circle, color: "text-white/35" },
+  todo: { label: "To do", icon: Circle, color: "text-white/50" },
   in_progress: { label: "Doing", icon: Clock, color: "text-sky-300" },
   in_review: { label: "In review", icon: Eye, color: "text-amber-300" },
   scheduled: {
@@ -23,7 +23,7 @@ export const STATUS_CONFIG: Record<
     color: "text-violet-400",
   },
   done: { label: "Done", icon: CheckCircle2, color: "text-emerald-400" },
-  cancelled: { label: "Cancelled", icon: XCircle, color: "text-white/25" },
+  cancelled: { label: "Cancelled", icon: XCircle, color: "text-white/50" },
 };
 
 // Priority never borrows the accent colour: the accent is the user's theme,
@@ -32,10 +32,10 @@ export const PRIORITY_CONFIG: Record<
   number,
   { label: string; color: string; border: string }
 > = {
-  0: { label: "None", color: "text-white/20", border: "" },
+  0: { label: "None", color: "text-white/25", border: "" },
   1: {
     label: "Low",
-    color: "text-white/40",
+    color: "text-white/50",
     border: "border-l-2 border-l-white/20",
   },
   2: {

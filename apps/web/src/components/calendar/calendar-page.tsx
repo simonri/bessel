@@ -546,7 +546,7 @@ export function CalendarView({
                   size="sm"
                   aria-label="View"
                   // Same soft look as the buttons beside it.
-                  className="w-auto min-w-0 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+                  className="w-auto min-w-0 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -578,7 +578,7 @@ export function CalendarView({
             </div>
           </header>
           {!isLoading && accounts.length === 0 && !sidebarOpen && (
-            <p className="shrink-0 px-4 pb-2 text-12 text-white/40">
+            <p className="shrink-0 px-4 pb-2 text-12 text-white/50">
               No calendar connected yet.{" "}
               <button
                 type="button"

@@ -294,7 +294,7 @@ export const DiffViewer = memo(function DiffViewer({
                   {line.newNum}
                 </td>
                 <td className="py-0 pl-1 whitespace-pre">
-                  <span className="select-none text-white/20"> </span>
+                  <span className="select-none text-white/50"> </span>
                   {tokens ? (
                     <HighlightedLine tokens={tokens} />
                   ) : (

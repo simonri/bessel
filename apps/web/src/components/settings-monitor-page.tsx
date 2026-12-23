@@ -180,7 +180,7 @@ export function MonitorPage() {
             )
           }
           disabled={loading}
-          className="w-full text-center text-11 text-white/40 transition-colors duration-150 hover:text-white/60 disabled:opacity-40"
+          className="w-full text-center text-11 text-white/50 transition-colors duration-150 hover:text-white/80 disabled:opacity-40"
         >
           {loading ? "Reinstalling…" : "Reinstall (updates bundled files)"}
         </button>

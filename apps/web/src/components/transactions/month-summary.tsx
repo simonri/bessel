@@ -94,7 +94,7 @@ function Figure({
           !tone && "text-white/90",
         )}
       />
-      <p className="mt-0.5 line-clamp-2 type-caption text-white/40">{hint}</p>
+      <p className="mt-0.5 line-clamp-2 type-caption text-white/50">{hint}</p>
     </div>
   );
 }
@@ -244,7 +244,7 @@ function MonthCard({
         />
       </div>
       <div className="mt-6 mb-2 flex items-center justify-between gap-3">
-        <p className="type-caption text-white/45">The last 12 months</p>
+        <p className="type-caption text-white/50">The last 12 months</p>
         <div className="flex items-center gap-3 type-caption text-white/50">
           <Legend color={INCOME}>In</Legend>
           <Legend color={SPENDING}>Out</Legend>
@@ -276,7 +276,7 @@ function WhereItWent({
   return (
     <Card title="Where it went">
       {shown.length === 0 ? (
-        <p className="type-caption text-white/40">Nothing spent yet.</p>
+        <p className="type-caption text-white/50">Nothing spent yet.</p>
       ) : (
         <ul className="-mx-2 -my-1.5">
           {shown.map((category) => (
@@ -375,7 +375,7 @@ function Biggest({
               <span className="min-w-0 truncate text-13 text-white/75">
                 {merchant.description}
                 {merchant.count > 1 && (
-                  <span className="ml-1.5 type-caption text-white/35">
+                  <span className="ml-1.5 type-caption text-white/50">
                     {merchant.count} times
                   </span>
                 )}
@@ -473,7 +473,7 @@ export function MonthSummary({
             <button
               type="button"
               onClick={actions.onShowTransfers}
-              className="type-caption text-white/40 underline-offset-2 transition-colors hover:text-white/75 hover:underline"
+              className="type-caption text-white/50 underline-offset-2 transition-colors hover:text-white/75 hover:underline"
             >
               {data.transfers} moves between your own accounts left out
             </button>

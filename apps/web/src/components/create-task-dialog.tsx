@@ -621,7 +621,7 @@ export function TaskFormDialog({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
+            <Button type="button" variant="ghost" onClick={handleClose}>
               Cancel
             </Button>
             <form.Subscribe selector={(state) => [state.values.title] as const}>

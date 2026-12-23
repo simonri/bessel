@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { dueLabel } from "./recurring-utils";
 
 export function CompanyBadge() {
-  return <Badge tone="accent">Company</Badge>;
+  return <Badge>Company</Badge>;
 }
 
 export function signedAmount(
@@ -34,7 +34,7 @@ export function UpcomingList({
             <span
               className={cn(
                 "w-20 shrink-0 text-12",
-                p.late ? "text-warning" : "text-white/45",
+                p.late ? "text-warning" : "text-white/50",
               )}
             >
               {p.late ? "Late" : dueLabel(p.date, today)}

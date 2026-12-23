@@ -70,7 +70,7 @@ function Connect() {
             >
               <Disc
                 small
-                className="bg-white/[0.07] text-white/55 tabular-nums"
+                className="bg-white/[0.06] text-white/55 tabular-nums"
               >
                 {i + 1}
               </Disc>
@@ -125,7 +125,7 @@ function Note({
         <span className="min-w-0 flex-1 truncate font-mono text-13 text-white/75 transition-colors group-hover:text-white/90">
           {noteKey}
         </span>{" "}
-        <span className="shrink-0 text-12 text-white/40">
+        <span className="shrink-0 text-12 text-white/50">
           Updated {formatDistanceToNow(updatedAt, { addSuffix: true })}
         </span>
       </button>
@@ -165,7 +165,7 @@ function Memory() {
           ))}
         </ul>
       ) : (
-        <p className="py-3 text-13 text-white/45">
+        <p className="py-3 text-13 text-white/50">
           Nothing yet. Notes show up here once a routine like the morning report
           saves something for next time.
         </p>

@@ -17,7 +17,7 @@ export function MemoryBlock({ now }: { now: Date }) {
         onClick={() => openPage("life")}
         className="w-full text-left"
       >
-        <p className="type-label text-primary-300">{memory.when}</p>
+        <p className="type-label text-white/55">{memory.when}</p>
         <p className="mt-1 text-15 font-medium text-white/90">
           {memory.event.title}
         </p>

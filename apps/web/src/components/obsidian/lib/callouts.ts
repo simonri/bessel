@@ -123,8 +123,14 @@ const STYLES: Record<string, CalloutStyle> = {
     icon: ListChecks,
     className: "text-violet-400 border-violet-400/30 bg-violet-400/10",
   },
-  quote: { icon: Quote, className: "text-white/60 border-white/20 bg-white/5" },
-  cite: { icon: Quote, className: "text-white/60 border-white/20 bg-white/5" },
+  quote: {
+    icon: Quote,
+    className: "text-white/60 border-white/20 bg-white/[0.06]",
+  },
+  cite: {
+    icon: Quote,
+    className: "text-white/60 border-white/20 bg-white/[0.06]",
+  },
 };
 
 /** Icon + accent classes for a callout `type` (case-insensitive), with a sane default. */

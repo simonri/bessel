@@ -137,7 +137,7 @@ function RuleRow({
           <span className="truncate font-medium text-white/85">
             &ldquo;{rule.pattern}&rdquo;
           </span>
-          <ArrowRight className="size-3.5 shrink-0 text-white/30" />
+          <ArrowRight className="size-3.5 shrink-0 text-white/35" />
           <span
             className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: category?.color ?? "#6B7280" }}
@@ -146,7 +146,7 @@ function RuleRow({
             {category?.name ?? "Unknown category"}
           </span>
         </span>
-        <span className="max-w-full truncate type-caption text-white/40">
+        <span className="max-w-full truncate type-caption text-white/50">
           {[...conditions, plural(rule.transaction_count, "transaction")].join(
             " - ",
           )}

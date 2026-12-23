@@ -17,7 +17,7 @@ import { LONG_TEXT, LONG_WORD } from "./text";
 
 const meta = preview.meta({ title: "UI/Small parts" });
 
-const TONES = ["neutral", "accent", "success", "warning", "danger"] as const;
+const TONES = ["neutral", "success", "warning", "danger"] as const;
 const PHOTO =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%2335506b'/%3E%3C/svg%3E";
 

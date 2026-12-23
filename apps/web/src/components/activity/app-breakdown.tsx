@@ -36,7 +36,7 @@ export function AppBreakdown({
                   <span className="truncate text-13 text-white/85">{name}</span>
                   <span className="shrink-0 text-12 tabular-nums text-white/70">
                     {fmtDur(app.active_secs)}
-                    <span className="ml-2 text-11 text-white/35">
+                    <span className="ml-2 text-11 text-white/50">
                       {Math.round(app.percentage)}%
                     </span>
                   </span>

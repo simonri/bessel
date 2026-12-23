@@ -82,7 +82,7 @@ function ConversationItem({
             Running
           </span>
         ) : (
-          <span className="shrink-0 text-11 tabular-nums text-white/35">
+          <span className="shrink-0 text-11 tabular-nums text-white/50">
             {timeAgo(conversation.updatedAt)}
           </span>
         )}
@@ -120,9 +120,9 @@ function ConversationsSubmenu({
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-64">
         {conversations === null ? (
-          <p className="px-2.5 py-1.5 text-12 text-white/40">Loading…</p>
+          <p className="px-2.5 py-1.5 text-12 text-white/50">Loading…</p>
         ) : conversations.length === 0 ? (
-          <p className="px-2.5 py-1.5 text-12 text-white/40">
+          <p className="px-2.5 py-1.5 text-12 text-white/50">
             No conversations yet
           </p>
         ) : (
@@ -263,11 +263,11 @@ export function ProjectQuickStart({
         className="w-60 overflow-hidden rounded-xl border-white/10 bg-popover p-0 shadow-2xl"
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        <div className="border-b border-white/[0.06] px-3 py-2">
+        <div className="border-b border-white/[0.07] px-3 py-2">
           <p className="truncate text-12 font-medium text-white/80">
             {project.name}
           </p>
-          <p className="truncate text-11 text-white/40">
+          <p className="truncate text-11 text-white/50">
             {project.ssh_host
               ? `${project.ssh_host}:${project.path}`
               : shortenPath(project.path)}
@@ -332,7 +332,7 @@ export function ProjectQuickStart({
                     className="flex-col items-start gap-0"
                   >
                     <span className="w-full truncate">{t.name}</span>
-                    <span className="w-full truncate text-11 text-white/40">
+                    <span className="w-full truncate text-11 text-white/50">
                       {widgetSummary(t.widgets)}
                     </span>
                   </DropdownMenuItem>

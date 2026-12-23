@@ -19,7 +19,7 @@ function Figure({
       <dt className="text-12 text-white/50">{label}</dt>
       <dd className="mt-0.5">
         <span className="type-metric text-white/90">{value}</span>
-        {usual && <span className="ml-2 text-12 text-white/40">{usual}</span>}
+        {usual && <span className="ml-2 text-12 text-white/50">{usual}</span>}
       </dd>
     </div>
   );

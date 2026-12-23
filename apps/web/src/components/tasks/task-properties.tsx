@@ -63,7 +63,7 @@ export function PropertyRow({
 }) {
   return (
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-2 md:grid-cols-1 md:gap-1">
-      <span className="text-12 text-white/45">{label}</span>
+      <span className="text-12 text-white/50">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -79,7 +79,7 @@ const PropertyButton = forwardRef<
       type="button"
       className={cn(
         "-mx-2 flex h-7 w-[calc(100%+1rem)] min-w-0 items-center gap-2 rounded-md px-2 text-left text-13 transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none data-[state=open]:bg-white/[0.06]",
-        empty ? "text-white/35" : "text-white/85",
+        empty ? "text-white/50" : "text-white/85",
         className,
       )}
       {...props}
@@ -278,12 +278,12 @@ export function DuePicker({
             className="flex h-8 w-full items-center justify-between rounded-md px-2 text-13 text-white/80 hover:bg-white/[0.06]"
           >
             {label}
-            <span className="text-12 text-white/35">
+            <span className="text-12 text-white/50">
               {format(day, "EEE d MMM")}
             </span>
           </button>
         ))}
-        <div className="my-1 h-px bg-white/[0.08]" />
+        <div className="my-1 h-px bg-white/10" />
         <label className="flex h-8 items-center justify-between gap-2 rounded-md px-2 text-13 text-white/80">
           Pick a day
           <input
@@ -295,7 +295,7 @@ export function DuePicker({
               const [y, m, d] = e.target.value.split("-").map(Number);
               pick(new Date(y, m - 1, d));
             }}
-            className="rounded bg-white/[0.05] px-1.5 py-0.5 text-12 text-white/80 [color-scheme:dark]"
+            className="rounded bg-white/[0.06] px-1.5 py-0.5 text-12 text-white/80 [color-scheme:dark]"
           />
         </label>
         {due && (
@@ -385,7 +385,7 @@ export function RepeatPicker({
               className={cn(
                 "h-7 rounded-md text-12 transition-colors",
                 frequency === f.value
-                  ? "bg-white/[0.12] text-white"
+                  ? "bg-white/10 text-white"
                   : "text-white/60 hover:bg-white/[0.06]",
               )}
             >
@@ -408,7 +408,7 @@ export function RepeatPicker({
                 className={cn(
                   "h-7 rounded-md text-11 transition-colors",
                   task.rrule_day_of_week === i
-                    ? "bg-white/[0.12] text-white"
+                    ? "bg-white/10 text-white"
                     : "text-white/55 hover:bg-white/[0.06]",
                 )}
               >
@@ -436,7 +436,7 @@ export function RepeatPicker({
             />
           </label>
         )}
-        <p className="text-11 leading-relaxed text-white/40">
+        <p className="text-11 leading-relaxed text-white/50">
           {frequency
             ? "When you complete it, the next one is added from its due date."
             : "Pick how often it comes back after you complete it."}
@@ -606,14 +606,14 @@ export function TagsEditor({
             setAdding(false);
           }}
           placeholder="Tag name"
-          className="h-6 w-28 rounded-full bg-white/[0.05] px-2 text-12 text-white/85 outline-none placeholder:text-white/30"
+          className="h-6 w-28 rounded-full bg-white/[0.06] px-2 text-12 text-white/85 outline-none placeholder:text-white/40"
         />
       ) : (
         <button
           type="button"
           onClick={() => setAdding(true)}
           className={cn(
-            "inline-flex h-6 items-center gap-1 rounded-full px-2 text-12 text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75",
+            "inline-flex h-6 items-center gap-1 rounded-full px-2 text-12 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/75",
             tags.length === 0 && "-mx-2",
           )}
         >

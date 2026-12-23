@@ -41,7 +41,7 @@ export function NightChart({ segments }: { segments: TimelineSegment[] }) {
         );
         return (
           <div key={row.key} className="flex items-center gap-3">
-            <span className="w-12 shrink-0 text-11 font-medium text-white/45">
+            <span className="w-12 shrink-0 text-11 font-medium text-white/50">
               {meta.label}
             </span>
             <div className="relative h-6 flex-1 overflow-hidden rounded-full bg-white/[0.03]">
@@ -65,7 +65,7 @@ export function NightChart({ segments }: { segments: TimelineSegment[] }) {
         {hours.map((t) => (
           <span
             key={t}
-            className="absolute -translate-x-1/2 text-10 tabular-nums text-white/35"
+            className="absolute -translate-x-1/2 text-10 tabular-nums text-white/50"
             style={{ left: `${pct(t)}%` }}
           >
             {clock(t)}

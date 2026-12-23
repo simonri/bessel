@@ -283,7 +283,7 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
 
   return (
     <>
-      <div className="flex h-5 min-w-0 items-center rounded-full bg-white/5">
+      <div className="flex h-5 min-w-0 items-center rounded-full bg-white/[0.06]">
         <button
           type="button"
           onClick={() => setDialogOpen(true)}
@@ -302,7 +302,7 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
           shape="pill"
           onClick={() => updateWindowData(entry.id, { attachedTaskId: "" })}
           title="Unassign task"
-          className="shrink-0 text-white/30 hover:bg-white/10 hover:text-white/80"
+          className="shrink-0 text-white/50 hover:bg-white/10 hover:text-white/80"
         >
           <X className="size-3" />
         </Button>

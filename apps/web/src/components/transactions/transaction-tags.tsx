@@ -177,7 +177,7 @@ export function TagChips({
       {tags.slice(0, max).map((tag) => (
         <Tag key={tag} tag={tag} />
       ))}
-      {more > 0 && <span className="type-caption text-white/40">+{more}</span>}
+      {more > 0 && <span className="type-caption text-white/50">+{more}</span>}
     </span>
   );
 }
@@ -242,8 +242,8 @@ export function BulkTags({
           </SoftButton>
         </div>
         {present.length > 0 && (
-          <div className="space-y-1.5 border-t border-white/[0.06] pt-3">
-            <p className="type-caption text-white/45">Take off</p>
+          <div className="space-y-1.5 border-t border-white/[0.07] pt-3">
+            <p className="type-caption text-white/50">Take off</p>
             <div className="flex flex-wrap gap-1">
               {present.map((tag) => (
                 <Tag
@@ -301,7 +301,7 @@ export function TagTotals({
   if (items.length === 0) return null;
   return (
     <Card title="Tags">
-      <p className="-mt-2 mb-3 type-caption text-white/40">
+      <p className="-mt-2 mb-3 type-caption text-white/50">
         Everything tagged this month, company money too
       </p>
       <ul className="-mx-2 -my-1.5">
@@ -314,7 +314,7 @@ export function TagTotals({
             >
               <span className="min-w-0">
                 <Tag tag={summary.tag} />
-                <span className="ml-1.5 type-caption text-white/35">
+                <span className="ml-1.5 type-caption text-white/50">
                   {summary.count}
                 </span>
               </span>
@@ -342,7 +342,7 @@ export function TagFilterSummary({ tags }: { tags: readonly string[] }) {
           >
             <span className="min-w-0">
               <Tag tag={summary.tag} />
-              <span className="ml-1.5 type-caption text-white/40">
+              <span className="ml-1.5 type-caption text-white/50">
                 {summary.count} transaction{summary.count === 1 ? "" : "s"} in
                 all, moves between your accounts left out
               </span>
@@ -365,12 +365,12 @@ export function ToReview({
 }) {
   return (
     <Card label="To review" className="flex items-center gap-3">
-      <Disc className="bg-primary-500/15 text-primary-300">
+      <Disc className="bg-white/[0.06] text-white/60">
         <CheckCheck aria-hidden />
       </Disc>
       <div className="min-w-0 flex-1">
         <p className="text-13 font-medium text-white/85">{count} to review</p>
-        <p className="type-caption text-white/45">
+        <p className="type-caption text-white/50">
           New imports, across every month.
         </p>
       </div>

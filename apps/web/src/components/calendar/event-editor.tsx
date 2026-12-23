@@ -23,7 +23,7 @@ import {
   Video,
 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { PrimaryButton, QuietButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { CalendarPicker } from "./calendar-picker";
 import { shortOffsetLabel } from "./calendar-timezone";
@@ -165,13 +165,13 @@ function TimingFields({
           value={timing.start}
           onChange={(day) => onChange(withStart(timing, day))}
         />
-        <ArrowRight className="mx-1 size-3.5 text-white/30" />
+        <ArrowRight className="mx-1 size-3.5 text-white/35" />
         <DateSelect
           label="End date"
           value={lastDay}
           onChange={(day) => onChange(withEnd(timing, addDays(day, 1)))}
         />
-        <span className="ml-1 text-12 text-white/40">
+        <span className="ml-1 text-12 text-white/50">
           {days === 1 ? "1 day" : `${days} days`}
         </span>
       </>
@@ -187,14 +187,14 @@ function TimingFields({
         options={startTimeOptions(timing.start)}
         onChange={(start) => onChange(withStart(timing, start))}
       />
-      <ArrowRight className="mx-1 size-3.5 text-white/30" />
+      <ArrowRight className="mx-1 size-3.5 text-white/35" />
       <TimeSelect
         label="End time"
         value={timing.end}
         options={endTimeOptions(timing.start, timing.end)}
         onChange={(end) => onChange(withEnd(timing, end))}
       />
-      <span className="ml-1 text-12 text-white/40">
+      <span className="ml-1 text-12 text-white/50">
         {fmtDuration(timing.end.getTime() - timing.start.getTime())}
       </span>
       <div className="flex w-full items-center">
@@ -207,7 +207,7 @@ function TimingFields({
         />
         {multiDay && (
           <>
-            <ArrowRight className="mx-1 size-3.5 text-white/30" />
+            <ArrowRight className="mx-1 size-3.5 text-white/35" />
             <DateSelect
               label="End date"
               value={timing.end}
@@ -315,7 +315,7 @@ export function EventEditor({
       <div className="px-4 pb-3">
         <input
           ref={titleRef}
-          className="w-full bg-transparent text-15 font-medium text-white/90 outline-none placeholder:text-white/30"
+          className="w-full bg-transparent text-15 font-medium text-white/90 outline-none placeholder:text-white/40"
           placeholder={isNew ? "New event" : "Untitled"}
           aria-label="Title"
           value={form.title}
@@ -353,7 +353,7 @@ export function EventEditor({
         {!form.timing.allDay && (
           <Row icon={<Globe />}>
             <span className="px-1.5">
-              <span className="text-white/40">
+              <span className="text-white/50">
                 {shortOffsetLabel(timeZone, form.timing.start)}
               </span>{" "}
               <span className="text-white/85">{cityOf(timeZone)}</span>
@@ -396,7 +396,7 @@ export function EventEditor({
           <Row icon={<User />}>
             <p className="w-full truncate px-1.5 leading-7 text-white/85">
               Created by{" "}
-              <span className="text-white/45" title={details.creatorEmail}>
+              <span className="text-white/50" title={details.creatorEmail}>
                 {details.creatorName ?? details.creatorEmail}
               </span>
             </p>
@@ -412,7 +412,7 @@ export function EventEditor({
           <ParticipantList attendees={details.attendees} />
         ) : (
           <Row icon={<User />}>
-            <p className="px-1.5 leading-7 text-white/35">
+            <p className="px-1.5 leading-7 text-white/50">
               Participants aren't supported for iCloud
             </p>
           </Row>
@@ -449,7 +449,7 @@ export function EventEditor({
               onClick={() => update("addConference", !form.addConference)}
               className={cn(
                 plainControlClass,
-                !form.addConference && "text-white/35",
+                !form.addConference && "text-white/50",
               )}
             >
               {form.addConference
@@ -457,7 +457,7 @@ export function EventEditor({
                 : "Add Google Meet"}
             </button>
           ) : (
-            <span className="px-1.5 text-white/35">Conferencing</span>
+            <span className="px-1.5 text-white/50">Conferencing</span>
           )}
         </Row>
         <Row icon={<MapPin />}>
@@ -524,7 +524,7 @@ export function EventEditor({
               Email guests
             </label>
           )}
-          <SoftButton onClick={onCancel}>Cancel</SoftButton>
+          <QuietButton onClick={onCancel}>Cancel</QuietButton>
           {recurring && !isNew ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

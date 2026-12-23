@@ -120,7 +120,7 @@ export function LifeTimeline() {
         </SoftButton>
       )}
       {data && data.total > events.length && limit >= MAX && (
-        <p className="text-center text-12 text-white/45">
+        <p className="text-center text-12 text-white/50">
           Showing the newest {MAX} of {data.total}. Search to find older ones.
         </p>
       )}

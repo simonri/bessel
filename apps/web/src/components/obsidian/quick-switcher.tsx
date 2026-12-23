@@ -103,8 +103,8 @@ function ModeTab({
       className={cn(
         "rounded-md px-2.5 py-1 text-11 font-medium transition-colors",
         active
-          ? "bg-white/[0.1] text-white/90"
-          : "text-white/40 hover:text-white/70",
+          ? "bg-white/10 text-white/90"
+          : "text-white/50 hover:text-white/70",
       )}
     >
       {label}
@@ -240,7 +240,7 @@ export function QuickSwitcher({
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{basenameOf(rel)}</p>
                         {folder && (
-                          <p className="truncate text-11 text-white/40">
+                          <p className="truncate text-11 text-white/50">
                             {folder}
                           </p>
                         )}

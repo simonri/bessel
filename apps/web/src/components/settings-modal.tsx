@@ -201,13 +201,13 @@ export function SettingsModal({
             />
 
             {groups.length === 0 && (
-              <p className="px-2.5 text-12 text-white/40">
+              <p className="px-2.5 text-12 text-white/50">
                 No settings match &ldquo;{query.trim()}&rdquo;.
               </p>
             )}
             {groups.map((group) => (
               <nav key={group.label} aria-label={group.label}>
-                <p className="mb-1 px-2.5 text-12 text-white/40 max-md:hidden">
+                <p className="mb-1 px-2.5 text-12 text-white/50 max-md:hidden">
                   {group.label}
                 </p>
                 <ul className="flex flex-wrap gap-1 md:flex-col md:gap-0.5">
@@ -223,13 +223,13 @@ export function SettingsModal({
                             "flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-13 transition-colors duration-150",
                             current
                               ? "bg-white/10 text-white/90"
-                              : "text-white/60 hover:bg-white/[0.05] hover:text-white/85",
+                              : "text-white/60 hover:bg-white/[0.06] hover:text-white/85",
                           )}
                         >
                           <Icon
                             className={cn(
                               "size-4 shrink-0",
-                              current ? "text-white/80" : "text-white/40",
+                              current ? "text-white/80" : "text-white/50",
                             )}
                           />
                           <span className="truncate">{label}</span>

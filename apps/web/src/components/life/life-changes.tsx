@@ -53,7 +53,7 @@ function ChangeRow({
 }) {
   return (
     <div className="flex items-center gap-4 px-4 py-3">
-      <span className="w-28 shrink-0 text-12 text-white/45">
+      <span className="w-28 shrink-0 text-12 text-white/50">
         {change.undone ? "Undone" : ACTION[change.action]}
       </span>
       <div
@@ -63,7 +63,7 @@ function ChangeRow({
       >
         <p className="text-12 text-white/50">{change.title}</p>
         {change.before && change.before !== change.after && (
-          <p className="break-words text-13 text-white/45 line-through decoration-white/25">
+          <p className="break-words text-13 text-white/50 line-through decoration-white/25">
             {change.before}
           </p>
         )}

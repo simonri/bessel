@@ -40,7 +40,7 @@ export function PageTabs({
   return (
     <nav
       aria-label={group.title}
-      className="flex shrink-0 gap-5 overflow-x-auto border-b border-white/[0.06] px-6 max-md:px-4"
+      className="flex shrink-0 gap-5 overflow-x-auto border-b border-white/[0.07] px-6 max-md:px-4"
     >
       {pages.map((p) => (
         <button
@@ -52,7 +52,7 @@ export function PageTabs({
             "shrink-0 border-b py-2.5 text-13 font-medium outline-none transition-colors duration-150 focus-visible:text-white",
             p === page
               ? "border-white/70 text-white/90"
-              : "border-transparent text-white/45 hover:text-white/75",
+              : "border-transparent text-white/50 hover:text-white/75",
           )}
         >
           {PAGE_REGISTRY[p].title}

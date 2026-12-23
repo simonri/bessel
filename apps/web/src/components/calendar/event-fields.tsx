@@ -81,10 +81,10 @@ export function Row({
 
 /** Text that turns into a soft button on hover, like Notion's property values. */
 export const plainControlClass =
-  "inline-flex h-7 items-center rounded-md px-1.5 text-13 text-white/85 outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] data-[state=open]:bg-white/[0.08] disabled:pointer-events-none";
+  "inline-flex h-7 items-center rounded-md px-1.5 text-13 text-white/85 outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/10 data-[state=open]:bg-white/10 disabled:pointer-events-none";
 
 export const plainFieldClass =
-  "h-7 w-full rounded-md bg-transparent px-1.5 text-13 text-white/85 outline-none placeholder:text-white/35 hover:bg-white/[0.04] focus-visible:bg-white/[0.06]";
+  "h-7 w-full rounded-md bg-transparent px-1.5 text-13 text-white/85 outline-none placeholder:text-white/40 hover:bg-white/[0.06] focus-visible:bg-white/[0.06]";
 
 interface TimeOption {
   value: Date;
@@ -183,7 +183,7 @@ export function TimeSelect({
               >
                 {fmtTime(option.value)}
                 {option.hint && (
-                  <span className="text-12 text-white/40">{option.hint}</span>
+                  <span className="text-12 text-white/50">{option.hint}</span>
                 )}
               </button>
             );
@@ -236,7 +236,7 @@ function MonthPicker({
       </div>
       <div className="grid grid-cols-7 text-center">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-          <span key={d} className="py-1 text-11 text-white/35">
+          <span key={d} className="py-1 text-11 text-white/50">
             {d}
           </span>
         ))}
@@ -250,10 +250,11 @@ function MonthPicker({
               aria-pressed={selected}
               onClick={() => onSelect(day)}
               className={cn(
-                "mx-auto flex size-7 items-center justify-center rounded-md text-12 tabular-nums outline-none hover:bg-white/[0.08] focus-visible:bg-white/[0.1]",
-                isSameMonth(day, month) ? "text-white/80" : "text-white/25",
+                "mx-auto flex size-7 items-center justify-center rounded-md text-12 tabular-nums outline-none hover:bg-white/10 focus-visible:bg-white/10",
+                isSameMonth(day, month) ? "text-white/80" : "text-white/50",
                 isSameDay(day, today) && "font-semibold text-red-400",
-                selected && "bg-primary-500 text-white hover:bg-primary-500",
+                selected &&
+                  "bg-primary-500 text-primary-foreground hover:bg-primary-500",
               )}
             >
               {day.getDate()}

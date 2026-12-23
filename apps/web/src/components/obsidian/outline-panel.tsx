@@ -11,7 +11,7 @@ export function OutlinePanel({ rel, index, onJump }: OutlinePanelProps) {
   const headings = index?.files[rel]?.headings ?? [];
 
   if (headings.length === 0) {
-    return <div className="p-3 text-12 text-white/40">No headings</div>;
+    return <div className="p-3 text-12 text-white/50">No headings</div>;
   }
 
   return (

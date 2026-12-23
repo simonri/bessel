@@ -24,13 +24,13 @@ export function UpcomingRoutines({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="mb-1 flex h-8 w-full items-center gap-2 rounded-lg bg-white/[0.035] px-2.5 text-left transition-colors duration-150 hover:bg-white/[0.06]"
+        className="mb-1 flex h-8 w-full items-center gap-2 rounded-lg bg-white/[0.03] px-2.5 text-left transition-colors duration-150 hover:bg-white/[0.06]"
       >
         <Repeat className="size-4 shrink-0 text-white/40" />
         <span className="text-13 font-medium text-white/70">
           Routines coming up
         </span>
-        <span className="text-12 tabular-nums text-white/40">
+        <span className="text-12 tabular-nums text-white/50">
           {routines.length}
         </span>
         <FoldArrow open={open} className="ml-auto" />

@@ -629,7 +629,7 @@ function Transactions() {
                   <SoftButton disabled={bulkUpdateMutation.isPending}>
                     <Tag />
                     Categorize
-                    <ChevronDown className="text-white/45" />
+                    <ChevronDown className="text-white/50" />
                   </SoftButton>
                 </PopoverTrigger>
                 <PopoverContent

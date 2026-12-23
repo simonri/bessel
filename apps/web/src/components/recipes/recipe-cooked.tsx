@@ -109,13 +109,13 @@ export function CookedMenu({
           </button>
         </form>
         {days.length > 0 && (
-          <div className="mt-1 border-t border-white/[0.08] pt-1.5">
-            <p className="px-2 pb-1 text-11 text-white/40">Cooked on</p>
+          <div className="mt-1 border-t border-white/[0.07] pt-1.5">
+            <p className="px-2 pb-1 text-11 text-white/50">Cooked on</p>
             <ul>
               {days.slice(0, HISTORY_SHOWN).map((day) => (
                 <li
                   key={day}
-                  className="group flex h-7 items-center justify-between rounded-md px-2 text-12 text-white/70 hover:bg-white/[0.04]"
+                  className="group flex h-7 items-center justify-between rounded-md px-2 text-12 text-white/70 hover:bg-white/[0.06]"
                 >
                   {formatDay(day)}
                   <IconButton
@@ -129,7 +129,7 @@ export function CookedMenu({
               ))}
             </ul>
             {days.length > HISTORY_SHOWN && (
-              <p className="px-2 pt-1 text-11 text-white/35">
+              <p className="px-2 pt-1 text-11 text-white/50">
                 and {days.length - HISTORY_SHOWN} more
               </p>
             )}
@@ -159,7 +159,7 @@ export function CookedButton({
         {done ? <Check className="size-4" /> : <ChefHat className="size-4" />}
         {done ? "Cooked today" : "I cooked this"}
       </PrimaryButton>
-      <p className="text-11 text-white/40">
+      <p className="text-11 text-white/50">
         {done
           ? "Logged - it shows up as cooked in your list"
           : "Keeps track of what you haven't made in a while"}

@@ -9,7 +9,7 @@ import {
 import { Input } from "@bessel/ui/components/input";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
-import { Field, PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { Field, PrimaryButton, QuietButton } from "@/components/ui-kit";
 import { desktopAvanza } from "@/lib/avanza-sync";
 
 export interface AvanzaLogin {
@@ -137,9 +137,9 @@ export function AvanzaConnectDialog({
             {error && <p className="text-12 text-danger">{error}</p>}
 
             <DialogFooter>
-              <SoftButton onClick={() => onOpenChange(false)}>
+              <QuietButton onClick={() => onOpenChange(false)}>
                 Cancel
-              </SoftButton>
+              </QuietButton>
               <form.Subscribe selector={(state) => state.isSubmitting}>
                 {(isSubmitting) => (
                   <PrimaryButton type="submit" disabled={isSubmitting}>
