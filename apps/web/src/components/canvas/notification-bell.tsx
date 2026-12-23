@@ -99,7 +99,7 @@ export function NotificationBell() {
           </button>
         </TopbarTooltip>
       </PopoverTrigger>
-      <TopbarPanel>
+      <TopbarPanel aria-label="Notifications">
         <TopbarPanelHeader
           title="Notifications"
           action={

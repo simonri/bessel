@@ -145,6 +145,7 @@ export function TagInput({
           ))}
           <input
             ref={inputRef}
+            aria-label="Add a tag"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

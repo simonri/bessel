@@ -215,7 +215,11 @@ export function BulkTags({
           Tag
         </SoftButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 space-y-3 p-3">
+      <PopoverContent
+        aria-label="Tags"
+        align="start"
+        className="w-72 space-y-3 p-3"
+      >
         <div className="space-y-2">
           <TagInput
             tags={adding}

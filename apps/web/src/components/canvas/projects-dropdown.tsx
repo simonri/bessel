@@ -317,7 +317,7 @@ export function ProjectsDropdown({
             <FolderOpen className="size-3" />
           </button>
         </PopoverTrigger>
-        <TopbarPanel side="right" align="start">
+        <TopbarPanel aria-label="Code folders" side="right" align="start">
           <TopbarPanelHeader title="Code folders" />
 
           <TopbarPanelBody>

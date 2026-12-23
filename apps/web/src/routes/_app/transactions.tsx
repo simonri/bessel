@@ -631,6 +631,7 @@ function Transactions() {
                   </SoftButton>
                 </PopoverTrigger>
                 <PopoverContent
+                  aria-label="Categorize"
                   align="start"
                   className="max-h-72 w-56 overflow-y-auto p-1.5"
                 >

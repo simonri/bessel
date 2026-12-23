@@ -150,9 +150,9 @@ describe("EventPopover", () => {
     const onSave = vi.fn();
     render(popover(event("a", "First"), { onSave }));
 
-    fireEvent.click(screen.getByLabelText("End time"));
+    fireEvent.click(screen.getByLabelText(/^End time: /));
     fireEvent.click(screen.getByRole("option", { name: /12:30/ }));
-    expect(screen.getByLabelText("End time").textContent).toBe("12:30");
+    expect(screen.getByLabelText(/^End time: /).textContent).toBe("12:30");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).toHaveBeenCalledWith({
@@ -173,7 +173,9 @@ describe("EventPopover", () => {
     render(popover(event("a", "First")));
     fireEvent.click(screen.getByRole("switch", { name: "All-day" }));
 
-    expect(screen.getByLabelText("Start date").textContent).toBe("Tue 6 Oct");
+    expect(screen.getByLabelText(/^Start date: /).textContent).toBe(
+      "Tue 6 Oct",
+    );
     expect(screen.queryByLabelText("Start time")).toBeNull();
     expect(screen.getByText("1 day")).toBeTruthy();
   });

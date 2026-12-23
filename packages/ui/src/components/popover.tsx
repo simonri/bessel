@@ -15,12 +15,18 @@ function PopoverTrigger({
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
+/** It opens as a dialog, and a screen reader says its name. */
+type PopoverContentProps = React.ComponentProps<
+  typeof PopoverPrimitive.Content
+> &
+  ({ "aria-label": string } | { "aria-labelledby": string });
+
 function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: PopoverContentProps) {
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content

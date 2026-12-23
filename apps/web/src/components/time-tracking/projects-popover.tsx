@@ -69,6 +69,7 @@ export function ProjectsPopover({
         </SoftButton>
       </PopoverTrigger>
       <PopoverContent
+        aria-label="Projects"
         align="end"
         className="flex max-h-[min(560px,calc(100vh-6rem))] w-[340px] flex-col overflow-hidden p-0"
       >

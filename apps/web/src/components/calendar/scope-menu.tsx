@@ -99,6 +99,7 @@ export function MovePrompt({
     >
       {anchor && <PopoverAnchor virtualRef={{ current: anchor }} />}
       <PopoverContent
+        aria-label="Move the event"
         side="right"
         align="start"
         sideOffset={8}

@@ -134,6 +134,7 @@ function ProjectInput({ value, onChange, projects }: ProjectInputProps) {
         />
       </PopoverAnchor>
       <PopoverContent
+        aria-label="Projects"
         className="w-[var(--radix-popover-trigger-width)] p-1"
         align="start"
         onOpenAutoFocus={(e) => e.preventDefault()}
@@ -468,7 +469,7 @@ export function TaskFormDialog({
                     value={field.state.value}
                     onValueChange={field.handleChange}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger aria-label="Priority" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -517,7 +518,7 @@ export function TaskFormDialog({
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger aria-label="Recurrence" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -551,7 +552,10 @@ export function TaskFormDialog({
                             );
                           }}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger
+                            aria-label="Day of the week"
+                            className="w-full"
+                          >
                             <SelectValue placeholder="Select day" />
                           </SelectTrigger>
                           <SelectContent>

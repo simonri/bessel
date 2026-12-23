@@ -64,7 +64,11 @@ export function CookedMenu({
           {recipe.cook_count > 1 && ` - ${recipe.cook_count} times`}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-1.5">
+      <PopoverContent
+        aria-label="Days cooked"
+        align="start"
+        className="w-64 p-1.5"
+      >
         {quick.map(({ day, label }) => (
           <button
             key={day}

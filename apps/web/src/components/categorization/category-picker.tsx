@@ -37,6 +37,7 @@ export function CategoryPicker({
     <div className="[&>div]:w-full">
       <NativeSelect
         id={id}
+        aria-label={id ? undefined : placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="w-full"

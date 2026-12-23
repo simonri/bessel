@@ -496,6 +496,7 @@ export function EventPopover({
       {anchor && <PopoverAnchor virtualRef={{ current: anchor }} />}
       {subject && (
         <PopoverContent
+          aria-label="Event"
           side={placement?.side ?? "right"}
           align="start"
           sideOffset={placement?.sideOffset ?? PLACEMENT_GAP}

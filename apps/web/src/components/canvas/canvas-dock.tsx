@@ -69,6 +69,7 @@ function ProjectPicker({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        aria-label={`Open ${config.title} in a project`}
         side="top"
         align="center"
         sideOffset={8}

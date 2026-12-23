@@ -131,6 +131,7 @@ function TimelinePage() {
             >
               <SelectTrigger
                 size="default"
+                aria-label="Computer"
                 className="w-auto min-w-0 gap-1.5 rounded-full border-0 bg-white/[0.04] px-3 text-12 ring-1 ring-white/[0.06] dark:bg-white/[0.04]"
               >
                 <SelectValue placeholder="Select machine" />

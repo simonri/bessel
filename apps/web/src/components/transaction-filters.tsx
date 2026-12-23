@@ -146,7 +146,11 @@ function AccountDropdown({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 p-1.5">
+      <PopoverContent
+        aria-label="Accounts"
+        align="start"
+        className="w-56 p-1.5"
+      >
         {accounts.length === 0 ? (
           <p className="py-2 text-center text-12 text-white/40">No accounts</p>
         ) : (
@@ -229,6 +233,7 @@ function CategoryDropdown({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        aria-label="Categories"
         align="start"
         className="max-h-72 w-60 overflow-y-auto p-1.5"
       >
@@ -375,6 +380,7 @@ function MoreFilters({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        aria-label="More filters"
         align="start"
         className="max-h-96 w-64 overflow-y-auto p-1.5"
       >

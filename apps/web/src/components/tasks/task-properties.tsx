@@ -251,7 +251,11 @@ export function DuePicker({
           </span>
         </PropertyButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-60 p-1.5">
+      <PopoverContent
+        aria-label="Due date"
+        align="start"
+        className="w-60 p-1.5"
+      >
         <TextInput
           aria-label="Type a due date"
           value={typed}
@@ -342,13 +346,17 @@ export function RepeatPicker({
       <PopoverTrigger asChild>
         <PropertyButton
           empty={!label}
-          aria-label={label ? `Repeats: ${label}` : "Add repeat"}
+          aria-label={label ? `Repeats: ${label}` : "Doesn't repeat"}
         >
           <Repeat className="size-3.5 shrink-0" />
           <span className="truncate">{label ?? "Doesn't repeat"}</span>
         </PropertyButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 space-y-3 p-3">
+      <PopoverContent
+        aria-label="Repeat"
+        align="start"
+        className="w-64 space-y-3 p-3"
+      >
         <div className="flex items-center gap-2 text-13 text-white/70">
           Every
           <TextInput
@@ -498,7 +506,7 @@ export function ProjectPicker({
           <span className="truncate">{project ?? "No project"}</span>
         </PropertyButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 p-1.5">
+      <PopoverContent aria-label="Project" align="start" className="w-56 p-1.5">
         <TextInput
           aria-label="Find or create a project"
           value={query}

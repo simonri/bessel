@@ -31,7 +31,7 @@ export function TaskMeta({ task }: { task: TaskSchema }) {
   );
 }
 
-/** One task in a list: light, rounded, and satisfying to tick off. */
+/** One task in a list: light, rounded, and satisfying to tick off. The whole row is a larger target for the title's button. */
 export function TaskRow({
   task,
   onSelect,
@@ -54,20 +54,8 @@ export function TaskRow({
   const activate = selecting ? () => selection.toggle(task.id) : onSelect;
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a row holding its own checkbox button can't itself be a <button>
     <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={selecting ? picked : undefined}
       onClick={activate}
-      onKeyDown={(e) => {
-        // Keys on the check or Reopen button inside are theirs.
-        if (e.target !== e.currentTarget) return;
-        if (e.key === "Enter" || (selecting && e.key === " ")) {
-          e.preventDefault();
-          activate();
-        }
-      }}
       draggable={draggableToClaude && !selecting}
       onDragStart={
         draggableToClaude
@@ -82,7 +70,7 @@ export function TaskRow({
           : undefined
       }
       className={cn(
-        "group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.05] focus-visible:bg-white/[0.06]",
+        "group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.05] has-[button:focus-visible]:bg-white/[0.06]",
         phase === "leaving" && "pointer-events-none -translate-x-1 opacity-0",
         picked && "bg-primary-500/[0.08] hover:bg-primary-500/[0.12]",
       )}
@@ -111,16 +99,18 @@ export function TaskRow({
       )}
       {/* On one line, with the details at the end; below the title when there isn't room. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5">
-        <span
+        <button
+          type="button"
+          aria-pressed={selecting ? picked : undefined}
           className={cn(
-            "min-w-0 flex-[1_1_14rem] text-13 leading-snug transition-colors duration-300",
+            "min-w-0 flex-[1_1_14rem] cursor-pointer text-left text-13 outline-none leading-snug transition-colors duration-300",
             checked
               ? "text-white/40 line-through decoration-white/30"
               : "text-white/85",
           )}
         >
           {task.title}
-        </span>
+        </button>
         <TaskMeta task={task} />
       </div>
     </div>

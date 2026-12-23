@@ -756,12 +756,12 @@ function Pick({
             }
           />
         ))}
-        {candidates.length === 0 && (
-          <p className="text-13 text-white/50">
-            Every account from {name} is already in Bessel.
-          </p>
-        )}
       </ul>
+      {candidates.length === 0 && (
+        <p className="px-6 text-13 text-white/50">
+          Every account from {name} is already in Bessel.
+        </p>
+      )}
       <div className="flex gap-2 px-6 pt-6 pb-6">
         <SoftButton size="default" className="flex-1" onClick={onClose}>
           Not now

@@ -149,10 +149,14 @@ export function TimeSelect({
   }, [open]);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={label} className={plainControlClass}>
+      <PopoverTrigger
+        aria-label={`${label}: ${fmtTime(value)}`}
+        className={plainControlClass}
+      >
         {fmtTime(value)}
       </PopoverTrigger>
       <PopoverContent
+        aria-label={label}
         align="start"
         className="max-h-64 w-44 overflow-y-auto rounded-lg p-1"
       >
@@ -271,10 +275,17 @@ export function DateSelect({
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={label} className={plainControlClass}>
+      <PopoverTrigger
+        aria-label={`${label}: ${format(value, "EEE d MMM")}`}
+        className={plainControlClass}
+      >
         {format(value, "EEE d MMM")}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto rounded-lg p-0">
+      <PopoverContent
+        aria-label={label}
+        align="start"
+        className="w-auto rounded-lg p-0"
+      >
         <MonthPicker
           value={value}
           onSelect={(day) => {

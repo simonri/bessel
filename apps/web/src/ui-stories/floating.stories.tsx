@@ -118,7 +118,7 @@ const popover = (side: string, open: string) => (
     <PopoverTrigger asChild>
       <Button size="sm">{side}</Button>
     </PopoverTrigger>
-    <PopoverContent>
+    <PopoverContent aria-label="Details">
       <p>{LONG_TEXT}</p>
       <p>{LONG_WORD}</p>
     </PopoverContent>

@@ -15,25 +15,23 @@ function task(extra: Partial<TaskSchema> = {}): TaskSchema {
   } as TaskSchema;
 }
 
-describe("TaskRow keyboard", () => {
-  it("opens the task on Enter", () => {
+describe("TaskRow", () => {
+  it("opens the task once from its title, a button Enter reaches", () => {
     const onSelect = vi.fn();
     render(<TaskRow task={task()} onSelect={onSelect} onComplete={vi.fn()} />);
-    const row = screen.getByText("Water plants").closest("[role=button]");
-    fireEvent.keyDown(row as Element, { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Water plants" }));
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
-  it("leaves Enter on the check to the check", () => {
+  it("leaves a click on the check to the check", () => {
     const onSelect = vi.fn();
     render(<TaskRow task={task()} onSelect={onSelect} onComplete={vi.fn()} />);
     const check = screen.getByRole("button", { name: "Complete Water plants" });
-    // Not cancelled, so the browser goes on to click the check.
-    expect(fireEvent.keyDown(check, { key: "Enter" })).toBe(true);
+    fireEvent.click(check);
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("leaves Enter on Reopen to Reopen", () => {
+  it("leaves a click on Reopen to Reopen", () => {
     const onSelect = vi.fn();
     render(
       <TaskRow
@@ -44,7 +42,7 @@ describe("TaskRow keyboard", () => {
       />,
     );
     const reopen = screen.getByRole("button", { name: "Reopen" });
-    expect(fireEvent.keyDown(reopen, { key: "Enter" })).toBe(true);
+    fireEvent.click(reopen);
     expect(onSelect).not.toHaveBeenCalled();
   });
 });

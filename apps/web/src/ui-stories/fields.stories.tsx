@@ -101,6 +101,8 @@ export const OnAndOff = meta.story({
 });
 
 export const OpenSelect = meta.story({
+  // Radix hides the page behind an open list, with the closed control still in it.
+  parameters: { a11y: { test: "todo" } },
   render: () => (
     <Select defaultOpen defaultValue="short">
       <SelectTrigger aria-label="Choose" className="w-40">

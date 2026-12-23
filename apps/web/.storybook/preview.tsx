@@ -78,8 +78,22 @@ export default definePreview({
         ]),
       ),
     },
-    // Warnings only, for whoever has Storybook open. In a test run they would be slow and unread.
-    a11y: { test: testedWidth ? "off" : "todo" },
+    // One width is enough, and the check is slow. Colours only warn, for whoever has Storybook open.
+    a11y: {
+      test: !testedWidth ? "todo" : testedWidth === 1280 ? "error" : "off",
+      config: {
+        rules: [
+          { id: "color-contrast", enabled: !testedWidth },
+          { id: "link-in-text-block", enabled: !testedWidth },
+          // Chromium lets the keyboard into a scrolling box by itself.
+          { id: "scrollable-region-focusable", enabled: false },
+          // "Apr" said as "April", or "9+" as the real number, is meant to differ.
+          { id: "label-content-name-mismatch", enabled: false },
+          // The page around a component decides its heading level.
+          { id: "heading-order", enabled: false },
+        ],
+      },
+    },
   },
   decorators: [
     (Story, { parameters }) => (

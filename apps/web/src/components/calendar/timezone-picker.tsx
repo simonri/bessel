@@ -251,7 +251,11 @@ export function TimeZonePicker({
           {shortOffsetLabel(timeZone, new Date())}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[400px] overflow-hidden p-0">
+      <PopoverContent
+        aria-label="Time zone"
+        align="start"
+        className="w-[400px] overflow-hidden p-0"
+      >
         {/* Mounted per open: starts at the current zone with an empty search. */}
         {open && <ZoneList timeZone={timeZone} onPick={pick} />}
       </PopoverContent>

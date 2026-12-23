@@ -121,6 +121,7 @@ export function DeletePrompt({
     >
       {anchor && <PopoverAnchor virtualRef={{ current: anchor }} />}
       <PopoverContent
+        aria-label="Delete the event"
         side="right"
         align="start"
         sideOffset={8}

@@ -76,7 +76,7 @@ describe("CalendarPicker", () => {
         onChange={onChange}
       />,
     );
-    const trigger = screen.getByRole("button", { name: "Calendar" });
+    const trigger = screen.getByRole("button", { name: /^Calendar: / });
     expect(trigger.textContent).toContain("Familjen");
 
     fireEvent.keyDown(trigger, { key: "Enter" });

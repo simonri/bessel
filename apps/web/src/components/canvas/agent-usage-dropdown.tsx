@@ -167,7 +167,7 @@ export function AgentUsageDropdown() {
           </button>
         </TopbarTooltip>
       </PopoverTrigger>
-      <TopbarPanel width="lg">
+      <TopbarPanel aria-label="Agent usage" width="lg">
         <TopbarPanelHeader
           title={`Plan usage limits${plan ? ` - ${plan}` : ""}`}
           href={USAGE_SETTINGS_URL}

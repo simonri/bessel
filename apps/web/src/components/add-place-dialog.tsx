@@ -169,6 +169,7 @@ export function AddPlaceDialog() {
               <Button
                 type="submit"
                 size="icon"
+                aria-label="Search"
                 disabled={searchQuery.length < 2}
               >
                 {isSearching ? (

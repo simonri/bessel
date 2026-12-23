@@ -19,7 +19,7 @@ export function TimeSinceDropdown() {
           </button>
         </TopbarTooltip>
       </PopoverTrigger>
-      <TopbarPanel>
+      <TopbarPanel aria-label="Time since">
         <Counters />
       </TopbarPanel>
     </Popover>

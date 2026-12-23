@@ -20,7 +20,7 @@ it("still opens the popover it sits inside", () => {
             <button type="button">Avatar</button>
           </TopbarTooltip>
         </PopoverTrigger>
-        <PopoverContent>Log out</PopoverContent>
+        <PopoverContent aria-label="Account">Log out</PopoverContent>
       </Popover>
     </TooltipProvider>,
   );

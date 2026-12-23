@@ -125,6 +125,7 @@ export function RemoteLinkPopoverContent({
 }: Placement & { sessionKey: string }) {
   return (
     <PopoverContent
+      aria-label="Open on phone"
       side={side}
       align={align}
       sideOffset={8}

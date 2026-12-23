@@ -76,7 +76,7 @@ export function CalendarPicker({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="Calendar"
+          aria-label={`Calendar: ${selected?.name ?? "none"}`}
           className="flex h-8 w-full items-center gap-1 rounded-md pr-2.5 text-left text-13 text-white/85 outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/[0.08] data-[state=open]:bg-white/[0.08]"
         >
           {/* Lines up with the icon column of the rows around it. */}

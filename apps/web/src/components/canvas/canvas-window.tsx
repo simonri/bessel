@@ -230,6 +230,7 @@ function WindowMenu({
         )}
         {panel === "project" && (
           <PopoverContent
+            aria-label="Change project"
             side="bottom"
             align="end"
             sideOffset={8}
