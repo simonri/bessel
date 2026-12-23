@@ -118,7 +118,7 @@ export default definePreview({
     }
     if (!mustStickOut && overflow.length > 0) {
       throw new Error(
-        `Outside a ${window.innerWidth} px screen: ${overflow.slice(0, 3).join("; ")}`,
+        `Doesn't fit at ${window.innerWidth} px: ${overflow.slice(0, 3).join("; ")}`,
       );
     }
   },

@@ -22,6 +22,21 @@ export const WordInDialog = meta.story({
   ),
 });
 
+export const CutOffWord = meta.story({
+  parameters: { sticksOutBelow: 5000 },
+  render: () => (
+    <div className="w-20 overflow-hidden whitespace-nowrap">
+      Longer than the box it is in
+    </div>
+  ),
+});
+
+export const Truncated = meta.story({
+  render: () => (
+    <div className="w-20 truncate">Longer than the box it is in</div>
+  ),
+});
+
 export const Scrollable = meta.story({
   render: () => (
     <div className="overflow-x-auto">

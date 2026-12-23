@@ -24,6 +24,24 @@ function isContained(element: Element | null): boolean {
   return false;
 }
 
+/** Text its box cuts off mid-letter, with no "…" to say there's more. */
+function isCutOff(text: DOMRect, parent: Element): boolean {
+  if (text.width === 0 || text.height === 0) return false;
+  for (
+    let el: Element | null = parent;
+    el && el !== document.body;
+    el = el.parentElement
+  ) {
+    const { overflowX, textOverflow, webkitLineClamp } = getComputedStyle(el);
+    if (overflowX === "visible") continue;
+    if (overflowX === "auto" || overflowX === "scroll") return false;
+    if (textOverflow === "ellipsis" || webkitLineClamp !== "none") return false;
+    const box = el.getBoundingClientRect();
+    return box.width > 0 && text.right > box.right + 1 && text.left < box.right;
+  }
+  return false;
+}
+
 /** Dialogs and popovers scroll down but never sideways; one that does hides text past its edge. */
 function scrollsSideways(element: Element): boolean {
   return (
@@ -38,7 +56,7 @@ function sticksOut({ width, height, left, right }: DOMRect): boolean {
   return width > 0 && height > 0 && (right > screen + 1 || left < -1);
 }
 
-/** What reaches outside the left or right edge of the screen, described for whoever reads the failure. */
+/** What reaches outside the screen or is cut off at the side, described for whoever reads the failure. */
 export async function findOverflow(): Promise<string[]> {
   await settle();
   const found: string[] = [];
@@ -58,6 +76,9 @@ export async function findOverflow(): Promise<string[]> {
     }
     if (isText) range.selectNodeContents(node);
     const rect = (isText ? range : element).getBoundingClientRect();
+    if (isText && node.textContent?.trim() && isCutOff(rect, element)) {
+      found.push(`"${node.textContent.trim().slice(0, 40)}" is cut off`);
+    }
     if (!sticksOut(rect)) continue;
     if (isContained(isText ? element : element.parentElement)) continue;
     const text = node.textContent?.trim().slice(0, 40);
