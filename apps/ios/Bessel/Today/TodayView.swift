@@ -23,12 +23,12 @@ struct TodayView: View {
         return formatter
     }()
 
-    init(auth: AuthSession, services: AppServices, tasks: TasksStore, isActive: Bool, onOpen: @escaping (AppTab) -> Void) {
+    init(auth: AuthSession, services: AppServices, tasks: TasksStore, isActive: Bool, store: TodayStore? = nil, onOpen: @escaping (AppTab) -> Void) {
         self.auth = auth
         self.tasks = tasks
         self.isActive = isActive
         self.onOpen = onOpen
-        _store = State(initialValue: TodayStore(services: services))
+        _store = State(initialValue: store ?? TodayStore(services: services))
     }
 
     private var hasLoaded: Bool { store.hasLoaded && tasks.hasLoaded }
@@ -38,11 +38,15 @@ struct TodayView: View {
             // Every minute, so what's over drops off.
             TimelineView(.everyMinute) { context in
                 ScrollView {
-                    if hasLoaded {
-                        content(now: context.date)
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 24)
+                    // As wide as the page while it loads too, or the page shrinks to nothing.
+                    VStack(spacing: 0) {
+                        if hasLoaded {
+                            content(now: Clock.at(context.date))
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 24)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
                 .refreshable { await refresh() }
                 .contentMargins(.bottom, 80, for: .scrollContent)

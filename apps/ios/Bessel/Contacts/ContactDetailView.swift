@@ -162,8 +162,8 @@ struct ContactDetailView: View {
                     .font(.caption.weight(.medium))
             }
             .foregroundStyle(url == nil ? Theme.faintForeground : Theme.primary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 64)
+            .dynamicTypeSize(...Chip.largestText)
+            .frame(maxWidth: .infinity, minHeight: 64)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contentShape(Rectangle())
         }

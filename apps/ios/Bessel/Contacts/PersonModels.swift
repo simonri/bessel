@@ -27,7 +27,7 @@ extension LifeEvent {
         return (approximate ? "Around " : "") + (from == to ? from : "\(from) - \(to)")
     }
 
-    func isComing(today: Date = .now, calendar: Calendar = .current) -> Bool {
+    func isComing(today: Date = Clock.now, calendar: Calendar = .current) -> Bool {
         ContactText.daysBetween(today, and: happenedOn, calendar: calendar) > 0
     }
 
@@ -77,7 +77,7 @@ struct PersonLine: Equatable {
 
 enum PersonText {
     /// What Claude knows about someone: their card, then the facts, most important first.
-    static func lines(_ dossier: PersonDossier, contactHasBirthday: Bool, today: Date = .now) -> [PersonLine] {
+    static func lines(_ dossier: PersonDossier, contactHasBirthday: Bool, today: Date = Clock.now) -> [PersonLine] {
         var lines: [PersonLine] = []
         if let person = dossier.person {
             if let relation = person.relation, !relation.isEmpty { lines.append(PersonLine(label: "In your life", text: relation)) }

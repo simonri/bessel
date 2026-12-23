@@ -28,7 +28,7 @@ struct TodayPlan {
 
     /// `skipped` are the ones put off today: they step back in the queue, and
     /// the first of them returns when all are.
-    init(tasks: [TaskItem], chosen: DayFocus?, skipped: [UUID], now: Date = .now) {
+    init(tasks: [TaskItem], chosen: DayFocus?, skipped: [UUID], now: Date = Clock.now) {
         let queue = Self.queue(tasks, now: now)
         let review = tasks.filter { $0.status == .inReview && Self.isShown($0, now: now) }.sorted(by: Self.isMorePressing)
         let first = Self.first(in: queue, skipped: skipped)
@@ -52,7 +52,7 @@ struct TodayPlan {
 
     /// What's put off after putting off `more` too. Once round with nothing
     /// left, it starts over from the top.
-    static func skipping(_ more: [UUID], after skipped: [UUID], tasks: [TaskItem], now: Date = .now) -> [UUID] {
+    static func skipping(_ more: [UUID], after skipped: [UUID], tasks: [TaskItem], now: Date = Clock.now) -> [UUID] {
         let all = skipped + more
         guard let next = first(in: queue(tasks, now: now), skipped: all) else { return all }
         return all.contains(next.id) ? [] : all

@@ -66,17 +66,17 @@ final class TodayStore {
 
     // MARK: - Derived
 
-    func plan(tasks: [TaskItem], now: Date = .now) -> TodayPlan {
+    func plan(tasks: [TaskItem], now: Date = Clock.now) -> TodayPlan {
         TodayPlan(tasks: tasks, chosen: chosen(now), skipped: skippedIDs(now), now: now)
     }
 
     /// What you said you feel right now, or nil for as usual.
-    func mood(now: Date = .now) -> MoodEntry? {
+    func mood(now: Date = Clock.now) -> MoodEntry? {
         moods.first.flatMap { now.timeIntervalSince($0.at) < Self.moodLasts ? $0 : nil }
     }
 
     /// What's left of today, all-day events first.
-    func agenda(now: Date = .now) -> [CalendarEvent] {
+    func agenda(now: Date = Clock.now) -> [CalendarEvent] {
         let dayStart = Calendar.current.startOfDay(for: now)
         let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart)!
         return events
@@ -101,7 +101,7 @@ final class TodayStore {
     }
 
     /// Each part lands on its own, so one that fails doesn't hide the others.
-    func load(now: Date = .now) async {
+    func load(now: Date = Clock.now) async {
         let ticket = loads.begin()
         defer { hasLoaded = true }
         let dayStart = Calendar.current.startOfDay(for: now)
@@ -214,7 +214,7 @@ final class TodayStore {
         }
     }
 
-    func skip(_ plan: TodayPlan, tasks: [TaskItem], now: Date = .now) {
+    func skip(_ plan: TodayPlan, tasks: [TaskItem], now: Date = Clock.now) {
         let ids = TodayPlan.skipping(plan.skippable, after: skippedIDs(now), tasks: tasks, now: now)
         let value = Skipped(day: DateParsing.dateOnly.string(from: now), ids: ids)
         withAnimation(.snappy) { skipped = value }

@@ -119,7 +119,7 @@ struct ContactsView<Header: View>: View {
 
     private func emoji(for reminder: ContactDateReminder) -> String {
         guard reminder.label == ContactText.birthdayLabel else { return "📅" }
-        return Calendar.current.isDateInToday(reminder.on) ? "🎉" : "🎂"
+        return Calendar.current.isDate(reminder.on, inSameDayAs: Clock.now) ? "🎉" : "🎂"
     }
 
     // MARK: - Header and footer
@@ -145,7 +145,7 @@ struct ContactsView<Header: View>: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .background(Theme.fill, in: Capsule())
     }
 
@@ -193,6 +193,10 @@ private struct ContactRow: View {
     let detail: String?
     var emoji: String?
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private var lines: Int { textSize.isAccessibilitySize ? 3 : 1 }
+
     var body: some View {
         HStack(spacing: 12) {
             ContactAvatar(name: name, photoURL: photoURL, size: 40)
@@ -200,12 +204,12 @@ private struct ContactRow: View {
                 Text(name.isEmpty ? "No name" : name)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.foreground)
-                    .lineLimit(1)
+                    .lineLimit(lines)
                 if let detail, !detail.isEmpty {
                     Text(detail)
                         .font(.subheadline)
                         .foregroundStyle(Theme.mutedForeground)
-                        .lineLimit(1)
+                        .lineLimit(lines)
                 }
             }
             Spacer(minLength: 0)

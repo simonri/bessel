@@ -20,7 +20,7 @@ struct QuickTask: Equatable {
     var priority: Int
     var tokens: [Token]
 
-    static func parse(_ input: String, projects: [String], now: Date = .now, calendar: Calendar = .current) -> QuickTask {
+    static func parse(_ input: String, projects: [String], now: Date = Clock.now, calendar: Calendar = .current) -> QuickTask {
         let today = calendar.startOfDay(for: now)
         let words = input.split(whereSeparator: \.isWhitespace).map(String.init)
         var kept: [String] = []
@@ -72,7 +72,7 @@ struct QuickTask: Equatable {
         )
     }
 
-    static func dueLabel(_ due: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+    static func dueLabel(_ due: Date, now: Date = Clock.now, calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: due)).day ?? 0
         if days == 0 { return "Today" }
         if days == 1 { return "Tomorrow" }
