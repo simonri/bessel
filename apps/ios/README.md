@@ -49,13 +49,13 @@ A picture that differs fails the test, and the result in Xcode shows both. When
 the change is meant to be seen, record new ones, look at them, and commit them:
 
 ```bash
-TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed xcodebuild test -project Bessel.xcodeproj -scheme Bessel \
-  -destination "platform=iOS Simulator,name=iPhone 17 Pro,OS=26.0.1" -only-testing:BesselTests/SnapshotTests
+TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed scripts/test.sh -only-testing:BesselTests/SnapshotTests
 ```
 
-They are only compared on the iOS version they were recorded on, and skipped on
-others. To move to a new one, change `recordedOn` in the test and the Xcode and
-iOS versions in `.github/workflows/ios.yml`, and record them all again.
+`scripts/test.sh` runs all the tests, and `scripts/land.sh` runs it before pushing a
+change to the app. The pictures are only compared on the iOS version they were
+recorded on. CI has a newer one, so it skips them and runs the rest. To move to a new
+version, change `recordedOn` in the test and record them all again.
 
 A new page gets its states in `PreviewData` and `PreviewPages`, its previews, and
 a snapshot test of the whole page. Its small parts don't need their own.

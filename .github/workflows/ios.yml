@@ -19,13 +19,8 @@ concurrency:
 jobs:
   test:
     name: Build & Test
-    # The snapshot tests compare pictures from this iOS version, so it only
-    # changes together with them (BesselTests/SnapshotTests.swift).
-    runs-on: macos-26
-    timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
-      IOS_VERSION: "26.0"
+    runs-on: macos-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/ios
@@ -49,18 +44,14 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Make a simulator
+      - name: Pick a simulator
         id: simulator
         run: |
-          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${IOS_VERSION//./-}"
-          xcrun simctl list runtimes | grep -qF "$runtime" || xcodebuild -downloadPlatform iOS -buildVersion "$IOS_VERSION"
-          id=$(xcrun simctl create Snapshots com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro "$runtime")
+          id=$(xcrun simctl list devices available --json \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
       - name: Build and test
-        env:
-          TEST_RUNNER_CI: "true"
-          TEST_RUNNER_SNAPSHOT_ARTIFACTS: ${{ runner.temp }}/snapshots
         run: |
           set -o pipefail
           xcodebuild test \
@@ -71,11 +62,3 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             | xcbeautify --renderer github-actions
-
-      - name: Keep the pictures that differ
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: snapshots
-          path: ${{ runner.temp }}/snapshots
-          if-no-files-found: ignore
