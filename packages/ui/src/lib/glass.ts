@@ -1,14 +1,2 @@
-import { cva } from "class-variance-authority";
-
-export const glassSurface = cva("backdrop-blur-xl", {
-  variants: {
-    weight: {
-      light: "bg-black/40",
-      medium: "bg-black/60",
-      heavy: "bg-black/80",
-    },
-  },
-  defaultVariants: {
-    weight: "medium",
-  },
-});
+/** Lets the wallpaper through. Anything that floats uses FLOATING_SURFACE instead. */
+export const GLASS_SURFACE = "bg-black/40 backdrop-blur-xl";

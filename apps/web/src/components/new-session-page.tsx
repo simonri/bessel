@@ -1,4 +1,4 @@
-import { glassSurface } from "@bessel/ui/lib/glass";
+import { GLASS_SURFACE } from "@bessel/ui/lib/glass";
 import {
   ArrowLeft,
   Check,
@@ -441,7 +441,7 @@ export function NewSessionPage({
       <Field label="Folder">
         <fieldset
           className={cn(
-            glassSurface({ weight: "light" }),
+            GLASS_SURFACE,
             "max-h-56 divide-y divide-white/[0.06] overflow-y-auto rounded-lg border border-white/10",
           )}
         >
@@ -503,7 +503,7 @@ export function NewSessionPage({
         >
           <fieldset
             className={cn(
-              glassSurface({ weight: "light" }),
+              GLASS_SURFACE,
               "max-h-56 divide-y divide-white/[0.06] overflow-y-auto rounded-lg border border-white/10",
             )}
           >

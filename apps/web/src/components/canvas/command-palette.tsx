@@ -3,7 +3,7 @@ import {
   type ProjectSchema,
   searchEverythingOptions,
 } from "@bessel/client";
-import { glassSurface } from "@bessel/ui/lib/glass";
+import { FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
@@ -502,8 +502,8 @@ function CommandPaletteContent({
         aria-modal="true"
         aria-label="Search and commands"
         className={cn(
-          glassSurface({ weight: "heavy" }),
-          "relative w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 shadow-2xl",
+          FLOATING_SURFACE,
+          "relative w-full max-w-xl overflow-hidden",
         )}
         onPointerDown={(e) => e.stopPropagation()}
       >
