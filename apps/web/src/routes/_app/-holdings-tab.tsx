@@ -16,7 +16,8 @@ import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { AccountLogo } from "@/components/accounts/accounts-overview";
 import { BankLogo } from "@/components/bank-logo";
-import { Badge, Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
+import { CompanyBadge } from "@/components/recurring/upcoming-list";
+import { Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { formatQuantity } from "@/lib/money";
@@ -309,7 +310,7 @@ function AccountPicker({
                     <span className="truncate text-13 font-medium text-white/85">
                       {account.name}
                     </span>
-                    {account.is_business && <Badge>Company</Badge>}
+                    {account.is_business && <CompanyBadge />}
                   </span>
                   <span className="block truncate type-caption text-white/45">
                     {account.net_deposits >= 0 ? "Put in" : "Taken out"}{" "}
