@@ -79,6 +79,7 @@ AUDITED: set[str] = {
   "POST /v1/prepared/{work_id}/approve",
   "PATCH /v1/prepared/{work_id}",
   "POST /v1/questions/{question_id}/answer",
+  "POST /v1/questions/{question_id}/reopen",
   "POST /v1/questions/{question_id}/skip",
   "GET /v1/focus",
   "PATCH /v1/focus/{focus_id}",
