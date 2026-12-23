@@ -161,10 +161,10 @@ func TestProgressAsJSONIsALineEach(t *testing.T) {
 	if err := tell.code("a code"); err != nil {
 		t.Fatal(err)
 	}
-	tell.history(12)
+	tell.history(12, true)
 	tell.done()
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	if len(lines) != 3 || lines[1] != `{"messages":12,"step":"history"}` || lines[2] != `{"step":"done"}` {
+	if len(lines) != 3 || lines[1] != `{"messages":12,"quiet":true,"step":"history"}` || lines[2] != `{"step":"done"}` {
 		t.Fatalf("got %q", lines)
 	}
 	var code struct{ PNG []byte }
@@ -217,4 +217,37 @@ func TestOnePersonIsOneChatOnceTheirNumberIsKnown(t *testing.T) {
 	if got := n.named(ctx, before).ChatID; got != anna.String() {
 		t.Errorf("sent as %s", got)
 	}
+}
+
+func TestHistoryIsOverWhenThePhoneHasSentItAll(t *testing.T) {
+	start := time.Now()
+	at := func(d time.Duration) time.Time { return start.Add(d) }
+	part := func(kind waHistorySync.HistorySync_HistorySyncType, progress uint32) *waHistorySync.HistorySync {
+		return &waHistorySync.HistorySync{SyncType: kind.Enum(), Progress: proto.Uint32(progress)}
+	}
+	expect := func(h *history, d time.Duration, quiet, over bool) {
+		t.Helper()
+		if q, o := h.state(at(d)); q != quiet || o != over {
+			t.Errorf("after %s: quiet %v and over %v, want %v and %v", d, q, o, quiet, over)
+		}
+	}
+
+	told := &history{}
+	told.start(start)
+	told.part(part(waHistorySync.HistorySync_RECENT, 100), at(time.Second))
+	expect(told, 22*time.Second, true, false)
+	told.part(part(waHistorySync.HistorySync_FULL, 100), at(30*time.Second))
+	expect(told, 40*time.Second, false, false)
+	expect(told, 50*time.Second, true, true)
+
+	untold := &history{}
+	untold.start(start)
+	untold.part(part(waHistorySync.HistorySync_FULL, 60), at(0))
+	expect(untold, 119*time.Second, true, false)
+	expect(untold, 2*time.Minute, true, true)
+
+	silent := &history{}
+	silent.start(start)
+	expect(silent, 4*time.Minute, false, false)
+	expect(silent, 5*time.Minute, false, true)
 }

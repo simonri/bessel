@@ -12,7 +12,8 @@ import (
 // progress is told how linking goes, for whoever is waiting for it.
 type progress interface {
 	code(code string) error
-	history(messages int)
+	// quiet is when nothing more has come for a moment, so this may be all.
+	history(messages int, quiet bool)
 	done()
 }
 
@@ -24,9 +25,13 @@ func (asText) code(code string) error {
 	return nil
 }
 
-func (asText) history(messages int) {
+func (asText) history(messages int, quiet bool) {
 	if messages == 0 {
 		fmt.Println("Linked. Getting the earlier messages from your phone; keep WhatsApp open there.")
+		return
+	}
+	if quiet {
+		fmt.Printf("%d messages. Checking that no more are coming.\n", messages)
 		return
 	}
 	fmt.Printf("%d messages\n", messages)
@@ -48,8 +53,8 @@ func (j asJSON) code(code string) error {
 	return j.out.Encode(map[string]any{"step": "code", "png": image.PNG()})
 }
 
-func (j asJSON) history(messages int) {
-	_ = j.out.Encode(map[string]any{"step": "history", "messages": messages})
+func (j asJSON) history(messages int, quiet bool) {
+	_ = j.out.Encode(map[string]any{"step": "history", "messages": messages, "quiet": quiet})
 }
 
 func (j asJSON) done() { _ = j.out.Encode(map[string]any{"step": "done"}) }

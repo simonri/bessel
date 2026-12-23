@@ -232,6 +232,26 @@ export const Confirm = meta.story(() => (
 export const Shortcuts = meta.story(() => <ShortcutsDialog {...shown} />);
 export const LinkWhatsApp = meta.story(() => <WhatsAppLinkDialog {...shown} />);
 
+export const LinkingWhatsApp = meta.story({
+  render: () => <WhatsAppLinkDialog {...shown} />,
+  beforeEach: () => {
+    window.electron = {
+      platform: "linux",
+      whatsapp: {
+        onStep: () => nothing,
+        status: async () => ({
+          linked: false,
+          active: false,
+          step: { step: "history", messages: 2486, quiet: true },
+        }),
+      },
+    } as unknown as typeof window.electron;
+    return () => {
+      window.electron = undefined;
+    };
+  },
+});
+
 /** Opened by its own button, as when used. */
 const opened = {
   play: async () => {

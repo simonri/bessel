@@ -2,7 +2,7 @@
 export type LinkStep =
   | { step: "starting" }
   | { step: "code"; png: string }
-  | { step: "history"; messages: number }
+  | { step: "history"; messages: number; quiet: boolean }
   | { step: "done" }
   | { step: "failed"; error: string };
 
@@ -14,10 +14,10 @@ function parseLine(line: string): LinkStep | null {
     return null;
   }
   if (typeof said !== "object" || said === null) return null;
-  const { step, png, messages } = said as Record<string, unknown>;
+  const { step, png, messages, quiet } = said as Record<string, unknown>;
   if (step === "code" && typeof png === "string") return { step, png };
   if (step === "history" && typeof messages === "number")
-    return { step, messages };
+    return { step, messages, quiet: quiet === true };
   if (step === "done") return { step };
   return null;
 }

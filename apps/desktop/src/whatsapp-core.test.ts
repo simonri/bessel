@@ -6,11 +6,14 @@ describe("stepReader", () => {
     const steps: LinkStep[] = [];
     const read = stepReader((step) => steps.push(step));
     read('{"step":"co');
-    read('de","png":"abc"}\nnot json\n{"step":"history","messages":3}\n');
+    read(
+      'de","png":"abc"}\nnot json\n{"step":"history","messages":3}\n{"step":"history","messages":4,"quiet":true}\n',
+    );
     read('{"step":"history"}\n{"step":"other"}\nnull\n{"step":"done"}');
     expect(steps).toEqual([
       { step: "code", png: "abc" },
-      { step: "history", messages: 3 },
+      { step: "history", messages: 3, quiet: false },
+      { step: "history", messages: 4, quiet: true },
     ]);
     read("\n");
     expect(steps.at(-1)).toEqual({ step: "done" });

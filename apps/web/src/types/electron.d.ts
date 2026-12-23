@@ -94,7 +94,8 @@ declare global {
   type WhatsAppLinkStep =
     | { step: "starting" }
     | { step: "code"; png: string }
-    | { step: "history"; messages: number }
+    /** `quiet` is when nothing more has come for a moment. Older apps leave it out. */
+    | { step: "history"; messages: number; quiet?: boolean }
     | { step: "done" }
     | { step: "failed"; error: string };
 

@@ -68,6 +68,11 @@ describe("WhatsAppLinkDialog", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "1,200 messages so far",
     );
+    act(() => say({ step: "history", messages: 1300, quiet: true }));
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^1,300 messages\. That seems to be all/,
+    );
+    expect(screen.getByText(/you get a notification/)).toBeTruthy();
     act(() => say({ step: "done" }));
     expect(screen.getByText("WhatsApp is linked")).toBeTruthy();
   });
@@ -75,7 +80,8 @@ describe("WhatsAppLinkDialog", () => {
   it("gives up the code when closed, but not the messages coming in", async () => {
     await mount();
     act(() => say({ step: "history", messages: 5 }));
-    click("Close");
+    expect(screen.queryByText(/you get a notification/)).toBeNull();
+    click("Close window");
     expect(reader.cancel).not.toHaveBeenCalled();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
 

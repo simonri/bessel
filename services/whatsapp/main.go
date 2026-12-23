@@ -118,7 +118,7 @@ func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
 }
 
 // listen puts every message in the outbox, and reports on lost when WhatsApp ends the link.
-func listen(ctx context.Context, client *whatsmeow.Client, box *outbox) <-chan error {
+func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier *history) <-chan error {
 	lost := make(chan error, 1)
 	end := func(why string) {
 		select {
@@ -148,6 +148,7 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox) <-chan e
 					}
 				}
 			}
+			earlier.part(evt.Data, time.Now())
 		case events.PermanentDisconnect:
 			end(evt.PermanentDisconnectDescription())
 		}
@@ -163,7 +164,8 @@ func link(ctx context.Context, tell progress) error {
 	if client.Store.ID != nil {
 		return errors.New("already linked: unlink first to link again")
 	}
-	lost := listen(ctx, client, box)
+	earlier := &history{}
+	lost := listen(ctx, client, box, earlier)
 	codes, err := client.GetQRChannel(ctx)
 	if err != nil {
 		return err
@@ -188,26 +190,26 @@ func link(ctx context.Context, tell progress) error {
 	if !linked {
 		return errors.New("not linked")
 	}
-	tell.history(0)
-	// History comes in parts. Done when nothing new has come for a while.
-	last, quiet := -1, 0
-	for quiet < 12 {
+	earlier.start(time.Now())
+	tell.history(0, false)
+	told, toldQuiet := 0, false
+	for over := false; !over; {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case err := <-lost:
 			return err
-		case <-time.After(10 * time.Second):
+		case <-time.After(5 * time.Second):
 		}
-		waiting, err := box.count()
+		messages, err := box.count()
 		if err != nil {
 			return err
 		}
-		if waiting == last {
-			quiet++
-		} else {
-			last, quiet = waiting, 0
-			tell.history(waiting)
+		var quiet bool
+		quiet, over = earlier.state(time.Now())
+		if messages != told || quiet != toldQuiet {
+			told, toldQuiet = messages, quiet
+			tell.history(messages, quiet)
 		}
 	}
 	tell.done()
@@ -234,7 +236,7 @@ func run(ctx context.Context) error {
 	if client.Store.ID == nil {
 		return fmt.Errorf("%w: link it with `whatsapp-reader link`", errLinkLost)
 	}
-	lost := listen(ctx, client, box)
+	lost := listen(ctx, client, box, &history{})
 	// Started before the network is up, it waits for it instead of giving up.
 	client.InitialAutoReconnect = true
 	if err := client.Connect(); err != nil {
