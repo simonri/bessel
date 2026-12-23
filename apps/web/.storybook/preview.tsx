@@ -117,9 +117,10 @@ export default definePreview({
       throw new Error("This sticks out, but the overflow check missed it.");
     }
     if (!mustStickOut && overflow.length > 0) {
-      throw new Error(
-        `Doesn't fit at ${window.innerWidth} px: ${overflow.slice(0, 3).join("; ")}`,
-      );
+      const message = `Doesn't fit at ${window.innerWidth} px: ${overflow.slice(0, 6).join("; ")}`;
+      if (testedWidth) throw new Error(message);
+      // Storybook would show the error in place of the component someone opened to look at.
+      console.error(message);
     }
   },
 });

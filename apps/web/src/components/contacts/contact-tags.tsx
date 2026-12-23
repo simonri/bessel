@@ -29,14 +29,14 @@ export function ContactTags({
           {contact.tags.map((tag) => (
             <span
               key={tag}
-              className="flex h-6 items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.08]"
+              className="flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.08]"
             >
-              {tag}
+              <span className="truncate">{tag}</span>
               <button
                 type="button"
                 aria-label={`Remove ${tag}`}
                 onClick={() => onTags(contact.tags.filter((t) => t !== tag))}
-                className="flex size-4 items-center justify-center rounded-full text-white/40 hover:bg-white/10 hover:text-white/80"
+                className="flex size-4 shrink-0 items-center justify-center rounded-full text-white/40 hover:bg-white/10 hover:text-white/80"
               >
                 <X className="size-3" />
               </button>

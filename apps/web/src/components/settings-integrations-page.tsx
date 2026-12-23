@@ -79,9 +79,9 @@ import { cn } from "@/lib/utils";
 
 export type IntegrationsTab = "connected" | "add";
 
-/** Name, what it brings in, status, and the row's menu. */
+/** Name, what it brings in, status, and the row's menu. On a phone, the status goes under the name. */
 const COLUMNS =
-  "grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,12rem)_1.75rem] items-center gap-4";
+  "grid grid-cols-[minmax(0,1fr)_1.75rem] items-center gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,12rem)_1.75rem]";
 
 interface Item {
   key: string;
@@ -151,7 +151,7 @@ function Row({ item }: { item: Item }) {
         COLUMNS,
         // A hovered row becomes one rounded highlight: its own divider and the
         // one above it (the previous row's) step aside.
-        "h-14 rounded-lg border-b border-white/[0.06] px-2 transition-colors duration-150 hover:border-transparent hover:bg-white/[0.06] [&:has(+tr:hover)]:border-transparent",
+        "min-h-14 rounded-lg max-md:py-2.5 border-b border-white/[0.06] px-2 transition-colors duration-150 hover:border-transparent hover:bg-white/[0.06] [&:has(+tr:hover)]:border-transparent",
       )}
     >
       <td className="flex min-w-0 items-center gap-3">
@@ -163,9 +163,13 @@ function Row({ item }: { item: Item }) {
           )}
         </div>
       </td>
-      <td className="truncate text-13 text-white/60">{item.brings}</td>
-      <td className="flex min-w-0 items-center">{item.status}</td>
-      <td className="flex justify-end">
+      <td className="truncate text-13 text-white/60 max-md:hidden">
+        {item.brings}
+      </td>
+      <td className="flex min-w-0 items-center max-md:col-span-2 max-md:pl-11">
+        {item.status}
+      </td>
+      <td className="flex justify-end max-md:col-start-2 max-md:row-start-1">
         {item.menu && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -194,8 +198,8 @@ function Table({ items, empty }: { items: Item[]; empty: ReactNode }) {
             )}
           >
             <th className="text-left font-normal">Integration</th>
-            <th className="text-left font-normal">Brings in</th>
-            <th className="text-left font-normal">Status</th>
+            <th className="text-left font-normal max-md:hidden">Brings in</th>
+            <th className="text-left font-normal max-md:hidden">Status</th>
             <th className="sr-only">Actions</th>
           </tr>
         </thead>

@@ -223,10 +223,15 @@ const LABELLED_BUTTON =
 
 export function SoftButton({
   destructive,
+  wraps,
   size = "sm",
   className,
   ...props
-}: LabelledButtonProps & { destructive?: boolean }) {
+}: LabelledButtonProps & {
+  destructive?: boolean;
+  /** For text someone else wrote: the button grows taller instead of too wide. */
+  wraps?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -234,6 +239,8 @@ export function SoftButton({
         LABELLED_BUTTON,
         CONTROL_HEIGHT[size],
         "px-2.5",
+        wraps &&
+          "h-auto min-h-8 max-w-full shrink py-1.5 text-left wrap-anywhere",
         destructive ? BUTTON_STYLE.danger : BUTTON_STYLE.soft,
         className,
       )}

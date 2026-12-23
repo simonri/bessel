@@ -10,7 +10,11 @@ export const TooWide = meta.story({
 
 export const LongWord = meta.story({
   parameters: { sticksOutBelow: 500 },
-  render: () => <p style={{ width: 200 }}>{"unbroken".repeat(9)}</p>,
+  render: () => (
+    <p className="wrap-normal" style={{ width: 200 }}>
+      {"unbroken".repeat(9)}
+    </p>
+  ),
 });
 
 export const WordInDialog = meta.story({
@@ -29,6 +33,11 @@ export const CutOffWord = meta.story({
       Longer than the box it is in
     </div>
   ),
+});
+
+export const Squashed = meta.story({
+  parameters: { sticksOutBelow: 5000 },
+  render: () => <div className="w-6 truncate">Nearly all of it is gone</div>,
 });
 
 export const Truncated = meta.story({

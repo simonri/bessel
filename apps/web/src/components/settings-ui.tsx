@@ -63,8 +63,8 @@ export function SettingsRow({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-14 items-center justify-between gap-6 py-3">
-      <div className="min-w-0">
+    <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+      <div className="min-w-0 flex-[1_1_12rem]">
         <label htmlFor={htmlFor} className="block text-13 text-white/85">
           {label}
         </label>
@@ -73,7 +73,7 @@ export function SettingsRow({
         )}
       </div>
       {children && (
-        <div className="flex shrink-0 items-center gap-2">{children}</div>
+        <div className="flex max-w-full items-center gap-2">{children}</div>
       )}
     </div>
   );

@@ -441,7 +441,7 @@ export function TimeGrid<E extends GridEvent>({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="@container flex min-h-0 flex-1 flex-col">
       <div
         className={cn(COLUMNS_CLASS, "shrink-0 overflow-hidden")}
         style={{ gridTemplateColumns }}
@@ -457,7 +457,7 @@ export function TimeGrid<E extends GridEvent>({
               type="button"
               title="Double-click to show this day"
               onDoubleClick={() => onSelectDay(day)}
-              className="flex h-8 items-center justify-center gap-1.5 text-12 text-white/40 outline-none"
+              className="flex h-8 items-center justify-center gap-1.5 text-12 text-white/40 outline-none @max-xl:h-11 @max-xl:flex-col @max-xl:gap-0.5 @max-xl:text-11"
             >
               <span>{format(day, "EEE")}</span>
               <span
@@ -834,7 +834,8 @@ function EventChip({
       {subtitle && (
         <span
           className={cn(
-            "shrink-0 truncate text-10",
+            // Beside the name, the time is what gives way.
+            "min-w-0 shrink-[99] truncate text-10",
             darkText
               ? "text-black/60"
               : solid

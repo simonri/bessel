@@ -4,7 +4,9 @@
   "type": "module",
   "imports": {
     "#.storybook/api": "./.storybook/api.ts",
-    "#.storybook/preview": "./.storybook/preview.tsx"
+    "#.storybook/preview": "./.storybook/preview.tsx",
+    "#.storybook/ready": "./.storybook/ready.ts",
+    "#.storybook/schema-api": "./.storybook/schema-api.ts"
   },
   "scripts": {
     "dev": "vp dev --port 3001 --strictPort",

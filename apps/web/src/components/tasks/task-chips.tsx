@@ -19,13 +19,13 @@ export function DueLabel({ due }: { due: Date | string | null | undefined }) {
 
 export function ProjectLabel({ name }: { name: string }) {
   return (
-    <span className={cn(META, "text-white/45")}>
+    <span className={cn(META, "min-w-0 max-w-full text-white/45")}>
       <span
         aria-hidden
-        className="size-1.5 rounded-full"
+        className="size-1.5 shrink-0 rounded-full"
         style={{ backgroundColor: projectDotColor(name) }}
       />
-      {name}
+      <span className="truncate">{name}</span>
     </span>
   );
 }

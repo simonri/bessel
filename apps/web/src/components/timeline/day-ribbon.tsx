@@ -180,15 +180,20 @@ export function DayRibbon({
   return (
     <div className="grid grid-cols-[minmax(5.5rem,8rem)_1fr] items-center gap-x-4 gap-y-3">
       <span />
-      <div className="relative h-4 select-none">
+      <div className="@container relative h-4 select-none">
         {axisHours.map((hour, i) => {
           const pct = pctOf(hourTs(date, hour), startTs, endTs);
           // Make room for the "now" pill.
-          if (nowPct !== null && Math.abs(pct - nowPct) < 4) return null;
+          const fromNow = nowPct === null ? 100 : Math.abs(pct - nowPct);
+          if (fromNow < 4) return null;
+          const fitsNarrow = i % 4 === 0 && fromNow > 22;
           return (
             <span
               key={hour}
-              className="absolute top-0 text-10 leading-none tabular-nums text-white/35"
+              className={cn(
+                "absolute top-0 text-10 leading-none tabular-nums text-white/35",
+                !fitsNarrow && "@max-xs:hidden",
+              )}
               style={{
                 left: `${pct}%`,
                 transform:

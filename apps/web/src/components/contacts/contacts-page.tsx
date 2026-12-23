@@ -9,6 +9,7 @@ import { Spinner } from "@bessel/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import {
+  ArrowLeft,
   Cake,
   CalendarHeart,
   Camera,
@@ -30,6 +31,7 @@ import { LifePerson } from "@/components/life/life-person";
 import {
   IconButton,
   PrimaryButton,
+  QuietButton,
   SearchInput,
   SoftButton,
 } from "@/components/ui-kit";
@@ -188,7 +190,10 @@ function MethodRows({
   return (
     <ul className="flex flex-col gap-1">
       {methods.map((m) => (
-        <li key={`${m.label}-${m.value}`} className="flex items-baseline gap-2">
+        <li
+          key={`${m.label}-${m.value}`}
+          className="flex flex-wrap items-baseline gap-x-2"
+        >
           <a
             href={href(m.value)}
             target={href(m.value).startsWith("http") ? "_blank" : undefined}
@@ -198,7 +203,7 @@ function MethodRows({
             {m.display}
           </a>
           {m.label && (
-            <span className="shrink-0 text-11 text-white/35">{m.label}</span>
+            <span className="min-w-0 text-11 text-white/35">{m.label}</span>
           )}
         </li>
       ))}
@@ -475,6 +480,9 @@ export function ContactsPage() {
     setSelectedId(id);
     setMode("view");
   };
+  const unconnected = rows.length === 0 && sources.length === 0 && !isLoading;
+  // Side by side when there's room; on a phone, one or the other.
+  const showsDetail = mode !== "view" || selectedRow !== null || unconnected;
   const lastSynced = sources
     .map((s) => s.synced_at)
     .filter((d): d is Date => !!d)
@@ -483,7 +491,12 @@ export function ContactsPage() {
 
   return (
     <div className="@container -m-4 flex min-h-0 flex-1">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-white/[0.06] bg-white/[0.015] @2xl:w-72">
+      <aside
+        className={cn(
+          "flex w-60 shrink-0 flex-col border-r border-white/[0.06] bg-white/[0.015] @max-xl:w-full @max-xl:border-r-0 @2xl:w-72",
+          showsDetail && "@max-xl:hidden",
+        )}
+      >
         <div className="flex shrink-0 items-center gap-1.5 p-2.5 pb-1.5">
           <SearchInput
             className="flex-1"
@@ -555,7 +568,7 @@ export function ContactsPage() {
                   aria-pressed={pressed}
                   onClick={() => setFilter(chip.filter)}
                   className={cn(
-                    "h-6 rounded-full px-2.5 text-11 font-medium ring-1 transition-colors duration-150",
+                    "h-6 max-w-full truncate rounded-full px-2.5 text-11 font-medium ring-1 transition-colors duration-150",
                     pressed
                       ? "bg-white/[0.1] text-white/90 ring-white/15"
                       : "text-white/50 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white/80",
@@ -620,7 +633,21 @@ export function ContactsPage() {
         </div>
       </aside>
 
-      <section className="min-w-0 flex-1 overflow-y-auto">
+      <section
+        className={cn(
+          "min-w-0 flex-1 overflow-y-auto",
+          !showsDetail && "@max-xl:hidden",
+        )}
+      >
+        {mode === "view" && selectedRow && (
+          <QuietButton
+            className="mt-3 ml-3 @xl:hidden"
+            onClick={() => open(null)}
+          >
+            <ArrowLeft />
+            All people
+          </QuietButton>
+        )}
         {mode === "new" && editable ? (
           <ContactEditor
             key="new"
@@ -690,7 +717,7 @@ export function ContactsPage() {
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
             <Users className="size-8 text-white/25" />
-            {rows.length === 0 && sources.length === 0 && !isLoading ? (
+            {unconnected ? (
               <>
                 <p className="text-13 font-medium text-white/80">
                   No address book connected

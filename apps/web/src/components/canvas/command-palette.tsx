@@ -493,11 +493,14 @@ function CommandPaletteContent({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-[18vh]"
+      className="fixed inset-0 z-[100] flex items-start justify-center px-3 pt-[18vh]"
       onPointerDown={onClose}
     >
       <div className="absolute inset-0 bg-black/50" />
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search and commands"
         className={cn(
           glassSurface({ weight: "heavy" }),
           "relative w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 shadow-2xl",

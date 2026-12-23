@@ -548,7 +548,7 @@ function Tasks() {
       <div className="flex h-full flex-col overflow-hidden">
         {/* Header: views, project filter, today's progress, quick add */}
         <div className="flex shrink-0 flex-col gap-3 px-3 pt-3 pb-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex shrink-0 items-center rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
               {VIEW_TABS.map((tab) => (
                 <button

@@ -273,8 +273,10 @@ function AccountRow({
         <p className="truncate text-13 font-medium text-white/85">
           {account.name}
         </p>
-        <p className="flex items-center gap-1.5 truncate type-caption text-white/45">
-          <span className="truncate">{accountTypeLabel(account)}</span>
+        <p className="flex flex-wrap items-center gap-x-1.5 type-caption text-white/45">
+          <span className="max-w-full truncate">
+            {accountTypeLabel(account)}
+          </span>
           {needsYou && (
             <span className="shrink-0 text-warning/85">- Needs you</span>
           )}

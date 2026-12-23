@@ -191,9 +191,9 @@ export function YearGrid<T>({
             {monthMarkers.map(({ col, label }) => (
               <span
                 key={label}
-                className="absolute select-none text-10 font-medium leading-none text-white/40"
+                className="absolute select-none text-10 font-medium leading-none text-white/40 @max-sm:even:hidden"
                 style={{
-                  left: `${(col / Math.max(yearGrid.length, 1)) * 100}%`,
+                  left: `min(${(col / Math.max(yearGrid.length, 1)) * 100}%, calc(100% - 1.5rem))`,
                 }}
               >
                 {label}

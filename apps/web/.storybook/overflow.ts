@@ -42,10 +42,27 @@ function isCutOff(text: DOMRect, parent: Element): boolean {
   return false;
 }
 
-/** Dialogs and popovers scroll down but never sideways; one that does hides text past its edge. */
+/** The narrowest a shortened text can be and still say something. */
+const READABLE = 40;
+
+/** A box so narrow that "…" replaces nearly all of its text. */
+function isSquashed(element: Element): boolean {
+  // A calendar event is as wide as its day; the whole name is a tap away.
+  if (element.closest("[data-event-chip]")) return false;
+  return (
+    getComputedStyle(element).textOverflow === "ellipsis" &&
+    element.clientHeight > 0 &&
+    element.clientWidth < READABLE &&
+    element.scrollWidth > element.clientWidth + 1
+  );
+}
+
+/** What is meant to scroll down shouldn't scroll sideways too; that hides text past its edge. */
 function scrollsSideways(element: Element): boolean {
   return (
-    element.matches("[role=dialog], [role=alertdialog]") &&
+    element.matches(
+      "[role=dialog], [role=alertdialog], [class*=overflow-y-auto]:not([class*=overflow-x-])",
+    ) &&
     getComputedStyle(element).overflowX !== "hidden" &&
     element.scrollWidth > element.clientWidth + 1
   );
@@ -71,7 +88,12 @@ export async function findOverflow(): Promise<string[]> {
     const isText = node.nodeType === Node.TEXT_NODE;
     if (!isText && scrollsSideways(element)) {
       found.push(
-        `a dialog that scrolls sideways, ${element.scrollWidth} px in ${element.clientWidth}`,
+        `something that scrolls sideways, ${element.scrollWidth} px in ${element.clientWidth}`,
+      );
+    }
+    if (!isText && isSquashed(element)) {
+      found.push(
+        `"${element.textContent?.trim().slice(0, 40)}" has only ${element.clientWidth} px`,
       );
     }
     if (isText) range.selectNodeContents(node);

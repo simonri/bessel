@@ -321,8 +321,8 @@ function SeriesRow({
         logo={series.logo_url}
       />
       <div className="min-w-0 flex-1">
-        <p className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-13 font-medium text-white/85">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="max-w-full truncate text-13 font-medium text-white/85">
             {series.name}
           </span>
           {series.is_business && <CompanyBadge />}

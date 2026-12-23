@@ -78,6 +78,7 @@ function QuestionCard({
               <SoftButton
                 key={option}
                 size="default"
+                wraps
                 disabled={pending}
                 aria-pressed={
                   question.multiple || writing
@@ -86,7 +87,6 @@ function QuestionCard({
                 }
                 onClick={() => pick(option)}
                 className={cn(
-                  "whitespace-normal text-left",
                   chosen.includes(option) &&
                     "bg-primary-500/15 text-primary-200 hover:bg-primary-500/20",
                 )}

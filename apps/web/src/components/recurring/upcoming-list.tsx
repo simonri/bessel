@@ -49,8 +49,12 @@ export function UpcomingList({
             >
               {p.late ? "Late" : dueLabel(p.date, today)}
             </span>
-            <span className="truncate text-white/85">{p.name}</span>
-            {p.is_business && <CompanyBadge />}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <span className="max-w-full truncate text-white/85">
+                {p.name}
+              </span>
+              {p.is_business && <CompanyBadge />}
+            </span>
           </span>
           <Amount
             value={signedAmount(p.direction, p.amount)}

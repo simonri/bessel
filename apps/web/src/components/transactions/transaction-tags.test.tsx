@@ -259,8 +259,9 @@ describe("BulkTags", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Tag" }));
-    const lisbon = (await screen.findByText("Lisbon")).closest("span");
-    fireEvent.click(lisbon?.querySelector("button") as HTMLElement);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove Lisbon" }),
+    );
     await waitFor(() => expect(api.bulk).toHaveBeenCalledTimes(2));
     expect(api.bulk.mock.calls[1][0].body).toEqual({
       ids: ["a", "b"],

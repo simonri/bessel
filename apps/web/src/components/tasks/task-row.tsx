@@ -22,7 +22,7 @@ export function TaskMeta({ task }: { task: TaskSchema }) {
     task.due_date || recurrence || task.project || (task.priority ?? 0) >= 3;
   if (!hasMeta) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-0.5">
       <PriorityFlag priority={task.priority ?? 0} />
       {recurrence && <RecurrenceLabel label={recurrence} />}
       {task.project && <ProjectLabel name={task.project} />}

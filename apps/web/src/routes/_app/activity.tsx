@@ -140,7 +140,7 @@ function ActivityPage() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-5">
       <PageHeader
         title={isCurrentDay ? "Today" : format(date, "EEEE d MMMM")}
         summary={
@@ -221,7 +221,7 @@ function ActivityPage() {
             )}
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section className="min-w-0">
               <SectionTitle>Where the time went</SectionTitle>
               {isLoading && !summary ? (

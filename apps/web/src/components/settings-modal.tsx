@@ -186,9 +186,10 @@ export function SettingsModal({
           </DialogClose>
         </div>
 
-        <div className="flex min-h-0 flex-1">
-          <aside className="flex w-60 shrink-0 flex-col gap-5 overflow-y-auto border-r border-white/10 bg-chrome p-3 pt-5">
+        <div className="flex min-h-0 flex-1 max-md:flex-col">
+          <aside className="flex shrink-0 border-white/10 bg-chrome p-3 max-md:flex-wrap max-md:gap-1 max-md:border-b md:w-60 md:flex-col md:gap-5 md:overflow-y-auto md:border-r md:pt-5">
             <SearchInput
+              className="max-md:hidden"
               aria-label="Search settings"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -207,10 +208,10 @@ export function SettingsModal({
             )}
             {groups.map((group) => (
               <nav key={group.label} aria-label={group.label}>
-                <p className="mb-1 px-2.5 text-12 text-white/40">
+                <p className="mb-1 px-2.5 text-12 text-white/40 max-md:hidden">
                   {group.label}
                 </p>
-                <ul className="space-y-0.5">
+                <ul className="flex flex-wrap gap-1 md:flex-col md:gap-0.5">
                   {group.items.map(({ key, label, icon: Icon }) => {
                     const current = key === page;
                     return (
@@ -242,7 +243,7 @@ export function SettingsModal({
             ))}
           </aside>
 
-          <div className="min-w-0 flex-1 overflow-y-auto px-6 pt-5 pb-6">
+          <div className="min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-6 md:px-6">
             {page === "integrations" ? (
               <IntegrationsPage
                 tab={integrationsTab}

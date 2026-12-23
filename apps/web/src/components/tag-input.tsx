@@ -46,14 +46,15 @@ function getTagColor(tag: string) {
 export function Tag({ tag, onRemove }: { tag: string; onRemove?: () => void }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-12 font-medium ${getTagColor(tag)}`}
+      className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-12 font-medium ${getTagColor(tag)}`}
     >
-      {tag}
+      <span className="truncate">{tag}</span>
       {onRemove && (
         <button
           type="button"
+          aria-label={`Remove ${tag}`}
           onClick={onRemove}
-          className="hover:opacity-70 -mr-0.5"
+          className="shrink-0 hover:opacity-70 -mr-0.5"
         >
           <X className="size-3" />
         </button>

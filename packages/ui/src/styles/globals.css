@@ -353,7 +353,7 @@
   }
   body {
     /* Unstyled text gets the body size, not the browser's 16px. */
-    @apply bg-background text-foreground text-13;
+    @apply bg-background text-foreground text-13 wrap-break-word;
   }
   /* The browser never lets a fieldset be narrower than its longest unbroken line. */
   fieldset {

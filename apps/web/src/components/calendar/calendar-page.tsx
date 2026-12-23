@@ -527,52 +527,54 @@ export function CalendarView({
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
+          <header className="flex shrink-0 flex-wrap items-center gap-2 px-3 pt-3 pb-2">
             <IconButton
               title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
               onClick={() => setSidebarPinned(!sidebarOpen)}
             >
               <PanelLeft />
             </IconButton>
-            <h2 className="min-w-0 flex-1 truncate type-title text-white/90">
+            <h2 className="min-w-36 flex-1 truncate type-title text-white/90">
               {title}
             </h2>
-            <Select
-              value={view}
-              onValueChange={(v) => setView(v as CalendarViewMode)}
-            >
-              <SelectTrigger
-                size="sm"
-                aria-label="View"
-                // Same soft look as the buttons beside it.
-                className="w-auto min-w-24 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+            <div className="flex items-center gap-2">
+              <Select
+                value={view}
+                onValueChange={(v) => setView(v as CalendarViewMode)}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="week">Week</SelectItem>
-                <SelectItem value="centered">Today in middle</SelectItem>
-                <SelectItem value="day">Day</SelectItem>
-              </SelectContent>
-            </Select>
-            <SoftButton
-              onClick={() => setDate(toWallClock(new Date(), timeZone))}
-            >
-              Today
-            </SoftButton>
-            <div className="flex">
-              <IconButton
-                title={`Previous ${unit}`}
-                onClick={() => setDate((d) => addDays(d, -step))}
+                <SelectTrigger
+                  size="sm"
+                  aria-label="View"
+                  // Same soft look as the buttons beside it.
+                  className="w-auto min-w-0 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="week">Week</SelectItem>
+                  <SelectItem value="centered">Today in middle</SelectItem>
+                  <SelectItem value="day">Day</SelectItem>
+                </SelectContent>
+              </Select>
+              <SoftButton
+                onClick={() => setDate(toWallClock(new Date(), timeZone))}
               >
-                <ChevronLeft />
-              </IconButton>
-              <IconButton
-                title={`Next ${unit}`}
-                onClick={() => setDate((d) => addDays(d, step))}
-              >
-                <ChevronRight />
-              </IconButton>
+                Today
+              </SoftButton>
+              <div className="flex">
+                <IconButton
+                  title={`Previous ${unit}`}
+                  onClick={() => setDate((d) => addDays(d, -step))}
+                >
+                  <ChevronLeft />
+                </IconButton>
+                <IconButton
+                  title={`Next ${unit}`}
+                  onClick={() => setDate((d) => addDays(d, step))}
+                >
+                  <ChevronRight />
+                </IconButton>
+              </div>
             </div>
           </header>
           {!isLoading && accounts.length === 0 && !sidebarOpen && (
