@@ -192,9 +192,9 @@ describe("TransactionList", () => {
       fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
       return labels;
     };
-    expect(items("ICA")).toContain("Company expense");
-    expect(items("Hetzner")).not.toContain("Company expense");
-    expect(items("Hetzner")).toContain("Delete");
+    expect(items("ICA")).toContain("Mark as company expense");
+    expect(items("Hetzner")).not.toContain("Mark as company expense");
+    expect(items("Hetzner")).toContain("Delete transaction");
   });
 
   it("shows amounts with their sign and öre, and transfers without a category", () => {

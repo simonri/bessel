@@ -58,15 +58,13 @@ function QuestionCard({
     <Card
       title={idea ? "An idea" : "A question"}
       action={
-        left > 0 && (
-          <span className="type-caption text-white/50">{left} more</span>
-        )
+        left > 0 && <span className="type-caption text-muted">{left} more</span>
       }
     >
       <div className="mb-3">
-        <p className="text-15 font-medium text-white/90">{question.text}</p>
+        <p className="text-15 font-medium text-strong">{question.text}</p>
         {question.why && (
-          <p className="mt-1 text-13 text-white/50">{question.why}</p>
+          <p className="mt-1 text-13 text-muted">{question.why}</p>
         )}
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">
@@ -103,23 +101,23 @@ function QuestionCard({
             onChange={(e) => setNote(e.target.value)}
           />
         )}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {(writing || question.multiple) && (
             <PrimaryButton
               type="submit"
               size="sm"
               disabled={pending || (chosen.length === 0 && !note.trim())}
             >
-              Answer
+              Send answer
             </PrimaryButton>
           )}
           {!writing && (
             <QuietButton onClick={() => setWriting(true)}>
-              Something else
+              Write my own answer
             </QuietButton>
           )}
           <QuietButton disabled={pending} onClick={onSkip}>
-            {idea ? "Not for me" : "Skip"}
+            {idea ? "Don't suggest this" : "Don't ask again"}
           </QuietButton>
         </div>
       </form>

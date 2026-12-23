@@ -29,7 +29,7 @@ function EventRow({
   const diary = event.kind === "day";
   return (
     <div className="group flex items-center gap-x-4 gap-y-1 px-4 py-3 @max-lg:flex-wrap">
-      <span className="w-32 shrink-0 text-12 text-white/50 tabular-nums @max-lg:w-full">
+      <span className="w-32 shrink-0 text-12 text-muted tabular-nums @max-lg:w-full">
         {eventDays(event, withYear)}
       </span>
       <CategoryIcon category={event.category} />
@@ -37,30 +37,30 @@ function EventRow({
         <p
           className={cn(
             "break-words text-13",
-            diary ? "text-white/60" : "text-white/85",
+            diary ? "text-soft" : "text-strong",
             event.importance >= 4 && "font-medium",
           )}
         >
           {event.title}
         </p>
         {event.detail && (
-          <p className="mt-0.5 whitespace-pre-line break-words text-12 text-white/50">
+          <p className="mt-0.5 whitespace-pre-line break-words text-12 text-muted">
             {event.detail}
           </p>
         )}
         {event.outcome ? (
-          <p className="mt-1 whitespace-pre-line text-12 text-white/70">
+          <p className="mt-1 whitespace-pre-line text-12 text-normal">
             How it turned out: {event.outcome}
           </p>
         ) : (
           event.review_on && (
-            <p className="mt-1 text-12 text-white/50">
+            <p className="mt-1 text-12 text-muted">
               Look back {format(fromApiDate(event.review_on), "d MMM yyyy")}
             </p>
           )
         )}
         {(event.people.length > 0 || event.sensitivity !== "normal") && (
-          <p className="mt-1 text-11 text-white/50">
+          <p className="mt-1 text-11 text-muted">
             {[event.people.join(", "), SENSITIVITY[event.sensitivity]]
               .filter(Boolean)
               .join(" - ")}

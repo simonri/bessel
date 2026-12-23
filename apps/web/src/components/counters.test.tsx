@@ -122,7 +122,7 @@ describe("Counters", () => {
     fireEvent.change(screen.getByLabelText("Day it was done"), {
       target: { value: "2026-10-20" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add this day" }));
 
     await waitFor(() =>
       expect(api.resets).toEqual([
@@ -139,7 +139,7 @@ describe("Counters", () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Gym" }));
 
-    const add = await screen.findByRole("button", { name: "Add" });
+    const add = await screen.findByRole("button", { name: "Add this day" });
     expect((add as HTMLButtonElement).disabled).toBe(true);
     expect(
       (screen.getByLabelText("Day it was done") as HTMLInputElement).max,

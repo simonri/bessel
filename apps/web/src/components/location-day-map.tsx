@@ -198,9 +198,9 @@ export function LocationDayMap({
         .location-day-map .leaflet-control-attribution {
           font-size: 10px;
           background: rgba(0,0,0,.45) !important;
-          color: rgba(255,255,255,.3) !important;
+          color: var(--text-color-muted) !important;
         }
-        .location-day-map .leaflet-control-attribution a { color: rgba(255,255,255,.45) !important; }
+        .location-day-map .leaflet-control-attribution a { color: var(--text-color-muted) !important; }
       `}</style>
       <div ref={containerRef} className="location-day-map h-full w-full" />
     </div>

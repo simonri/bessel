@@ -63,7 +63,7 @@ export function PropertyRow({
 }) {
   return (
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-2 md:grid-cols-1 md:gap-1">
-      <span className="text-12 text-white/50">{label}</span>
+      <span className="text-12 text-muted">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -79,7 +79,7 @@ const PropertyButton = forwardRef<
       type="button"
       className={cn(
         "-mx-2 flex h-7 w-[calc(100%+1rem)] min-w-0 items-center gap-2 rounded-md px-2 text-left text-13 transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/[0.06] focus-visible:outline-none data-[state=open]:bg-white/[0.06]",
-        empty ? "text-white/50" : "text-white/85",
+        empty ? "text-muted" : "text-strong",
         className,
       )}
       {...props}
@@ -123,7 +123,7 @@ export function StatusPicker({
             <StatusIcon status={value} />
             {STATUS_CONFIG[value].label}
             {value === status && (
-              <Check className="ml-auto size-3.5 text-white/60" />
+              <Check className="ml-auto size-3.5 text-soft" />
             )}
           </DropdownMenuItem>
         ))}
@@ -176,7 +176,7 @@ export function PriorityPicker({
             <PriorityIcon priority={value} />
             {value === 0 ? "No priority" : PRIORITY_CONFIG[value].label}
             {value === priority && (
-              <Check className="ml-auto size-3.5 text-white/60" />
+              <Check className="ml-auto size-3.5 text-soft" />
             )}
           </DropdownMenuItem>
         ))}
@@ -188,7 +188,7 @@ export function PriorityPicker({
 const DUE_TONE = {
   overdue: "text-danger",
   today: "text-primary-300",
-  upcoming: "text-white/85",
+  upcoming: "text-strong",
 } as const;
 
 export function DuePicker({
@@ -265,7 +265,7 @@ export function DuePicker({
             type="button"
             disabled={!typedDay}
             onClick={() => typedDay && pick(typedDay)}
-            className="mb-1 flex h-8 w-full items-center rounded-md px-2 text-left text-13 text-white/80 hover:bg-white/[0.06] disabled:text-white/30 disabled:hover:bg-transparent"
+            className="mb-1 flex h-8 w-full items-center rounded-md px-2 text-left text-13 text-normal hover:bg-white/[0.06] disabled:text-faint disabled:hover:bg-transparent"
           >
             {typedDay ? format(typedDay, "EEEE d MMMM") : "Not a date I know"}
           </button>
@@ -275,16 +275,16 @@ export function DuePicker({
             key={label}
             type="button"
             onClick={() => pick(day)}
-            className="flex h-8 w-full items-center justify-between rounded-md px-2 text-13 text-white/80 hover:bg-white/[0.06]"
+            className="flex h-8 w-full items-center justify-between rounded-md px-2 text-13 text-normal hover:bg-white/[0.06]"
           >
             {label}
-            <span className="text-12 text-white/50">
+            <span className="text-12 text-muted">
               {format(day, "EEE d MMM")}
             </span>
           </button>
         ))}
         <div className="my-1 h-px bg-white/10" />
-        <label className="flex h-8 items-center justify-between gap-2 rounded-md px-2 text-13 text-white/80">
+        <label className="flex h-8 items-center justify-between gap-2 rounded-md px-2 text-13 text-normal">
           Pick a day
           <input
             type="date"
@@ -295,14 +295,14 @@ export function DuePicker({
               const [y, m, d] = e.target.value.split("-").map(Number);
               pick(new Date(y, m - 1, d));
             }}
-            className="rounded bg-white/[0.06] px-1.5 py-0.5 text-12 text-white/80 [color-scheme:dark]"
+            className="rounded bg-white/[0.06] px-1.5 py-0.5 text-12 text-normal [color-scheme:dark]"
           />
         </label>
         {due && (
           <button
             type="button"
             onClick={() => pick(null)}
-            className="flex h-8 w-full items-center rounded-md px-2 text-13 text-white/55 hover:bg-white/[0.06] hover:text-white/80"
+            className="flex h-8 w-full items-center rounded-md px-2 text-13 text-soft hover:bg-white/[0.06] hover:text-normal"
           >
             Remove due date
           </button>
@@ -348,7 +348,7 @@ export function RepeatPicker({
         align="start"
         className="w-64 space-y-3 p-3"
       >
-        <div className="flex items-center gap-2 text-13 text-white/70">
+        <div className="flex items-center gap-2 text-13 text-normal">
           Every
           <TextInput
             size="sm"
@@ -385,8 +385,8 @@ export function RepeatPicker({
               className={cn(
                 "h-7 rounded-md text-12 transition-colors",
                 frequency === f.value
-                  ? "bg-white/10 text-white"
-                  : "text-white/60 hover:bg-white/[0.06]",
+                  ? "bg-white/10 text-strong"
+                  : "text-soft hover:bg-white/[0.06]",
               )}
             >
               {interval > 1 && frequency === f.value ? `${f.label}s` : f.label}
@@ -408,8 +408,8 @@ export function RepeatPicker({
                 className={cn(
                   "h-7 rounded-md text-11 transition-colors",
                   task.rrule_day_of_week === i
-                    ? "bg-white/10 text-white"
-                    : "text-white/55 hover:bg-white/[0.06]",
+                    ? "bg-white/10 text-strong"
+                    : "text-soft hover:bg-white/[0.06]",
                 )}
               >
                 {day}
@@ -418,7 +418,7 @@ export function RepeatPicker({
           </div>
         )}
         {frequency === "monthly" && (
-          <label className="flex items-center gap-2 text-13 text-white/70">
+          <label className="flex items-center gap-2 text-13 text-normal">
             On day
             <TextInput
               size="sm"
@@ -436,7 +436,7 @@ export function RepeatPicker({
             />
           </label>
         )}
-        <p className="text-11 leading-relaxed text-white/50">
+        <p className="text-11 leading-relaxed text-muted">
           {frequency
             ? "When you complete it, the next one is added from its due date."
             : "Pick how often it comes back after you complete it."}
@@ -453,7 +453,7 @@ export function RepeatPicker({
                 rrule_day_of_month: null,
               })
             }
-            className="text-12 text-white/55 hover:text-white/85"
+            className="text-12 text-soft hover:text-strong"
           >
             Stop repeating
           </button>
@@ -519,11 +519,11 @@ export function ProjectPicker({
               key={p}
               type="button"
               onClick={() => pick(p)}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-13 text-white/80 hover:bg-white/[0.06]"
+              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-13 text-normal hover:bg-white/[0.06]"
             >
               <span className="truncate">{p}</span>
               {p === project && (
-                <Check className="ml-auto size-3.5 shrink-0 text-white/60" />
+                <Check className="ml-auto size-3.5 shrink-0 text-soft" />
               )}
             </button>
           ))}
@@ -531,7 +531,7 @@ export function ProjectPicker({
             <button
               type="button"
               onClick={() => pick(wanted)}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-13 text-white/80 hover:bg-white/[0.06]"
+              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-13 text-normal hover:bg-white/[0.06]"
             >
               <Plus className="size-3.5 shrink-0" />
               <span className="truncate">Create “{wanted}”</span>
@@ -541,7 +541,7 @@ export function ProjectPicker({
             <button
               type="button"
               onClick={() => pick(null)}
-              className="flex h-8 w-full items-center rounded-md px-2 text-left text-13 text-white/55 hover:bg-white/[0.06] hover:text-white/80"
+              className="flex h-8 w-full items-center rounded-md px-2 text-left text-13 text-soft hover:bg-white/[0.06] hover:text-normal"
             >
               Remove from project
             </button>
@@ -606,14 +606,14 @@ export function TagsEditor({
             setAdding(false);
           }}
           placeholder="Tag name"
-          className="h-6 w-28 rounded-full bg-white/[0.06] px-2 text-12 text-white/85 outline-none placeholder:text-white/40"
+          className="h-6 w-28 rounded-full bg-white/[0.06] px-2 text-12 text-strong outline-none placeholder:text-faint"
         />
       ) : (
         <button
           type="button"
           onClick={() => setAdding(true)}
           className={cn(
-            "inline-flex h-6 items-center gap-1 rounded-full px-2 text-12 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/75",
+            "inline-flex h-6 items-center gap-1 rounded-full px-2 text-12 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal",
             tags.length === 0 && "-mx-2",
           )}
         >

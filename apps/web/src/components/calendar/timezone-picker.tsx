@@ -66,17 +66,17 @@ const ZoneRow = memo(function ZoneRow({
       onClick={() => onPick(option.id)}
       className={cn(rowClass, active && "bg-white/10")}
     >
-      <span className="w-[4.75rem] shrink-0 tabular-nums text-white/50">
+      <span className="w-[4.75rem] shrink-0 tabular-nums text-muted">
         {option.offset}
       </span>
       <span
         className={cn(
           "min-w-0 flex-1 truncate",
-          current ? "text-white" : "text-white/80",
+          current ? "text-strong" : "text-normal",
         )}
       >
         {option.name}
-        <span className="text-white/50"> – </span>
+        <span className="text-muted"> – </span>
         {option.city}
       </span>
       {current && (
@@ -147,7 +147,7 @@ function ZoneList({
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-2 border-b border-white/[0.07] px-3">
-        <Search className="size-3.5 shrink-0 text-white/35" />
+        <Search className="size-3.5 shrink-0 text-faint" />
         <input
           // biome-ignore lint/a11y/noAutofocus: the picker opens to search
           autoFocus
@@ -164,7 +164,7 @@ function ZoneList({
             listRef.current?.scrollTo({ top: 0 });
           }}
           onKeyDown={onKeyDown}
-          className="h-10 min-w-0 flex-1 bg-transparent text-13 text-white/85 outline-none placeholder:text-white/40"
+          className="h-10 min-w-0 flex-1 bg-transparent text-13 text-strong outline-none placeholder:text-faint"
         />
       </div>
       <div
@@ -185,12 +185,12 @@ function ZoneList({
             onClick={() => onPick(system)}
             className={cn(
               rowClass,
-              "gap-2 text-white/75",
+              "gap-2 text-normal",
               active === 0 && "bg-white/10",
             )}
           >
             Use system time zone
-            <span className="text-white/50">
+            <span className="text-muted">
               {system.split("/").at(-1)?.replaceAll("_", " ")}
             </span>
           </button>
@@ -207,7 +207,7 @@ function ZoneList({
           />
         ))}
         {visible.length === 0 && (
-          <p className="py-6 text-center text-12 text-white/50">
+          <p className="py-6 text-center text-12 text-muted">
             No time zone found.
           </p>
         )}
@@ -243,8 +243,8 @@ export function TimeZonePicker({
           onPointerEnter={() => currentTimeZoneOptions()}
           onFocus={() => currentTimeZoneOptions()}
           className={cn(
-            "rounded px-1 py-0.5 text-10 text-white/50 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25",
-            open && "bg-white/10 text-white/80",
+            "rounded px-1 py-0.5 text-10 text-muted outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-normal focus-visible:ring-1 focus-visible:ring-white/25",
+            open && "bg-white/10 text-normal",
             timeZone !== system && "text-primary-300/80",
           )}
         >

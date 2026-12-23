@@ -18,7 +18,7 @@ export function SettingsPageHeader({
   return (
     <header className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="flex items-center gap-4">
-        <h2 className="type-title text-white/90">{title}</h2>
+        <h2 className="type-title text-strong">{title}</h2>
         {beside}
       </div>
       {children && (
@@ -40,10 +40,8 @@ export function SettingsSection({
 }) {
   return (
     <section>
-      <h3 className="text-15 font-semibold text-white/90">{title}</h3>
-      {description && (
-        <p className="mt-1 text-12 text-white/50">{description}</p>
-      )}
+      <h3 className="text-15 font-semibold text-strong">{title}</h3>
+      {description && <p className="mt-1 text-12 text-muted">{description}</p>}
       <div className="mt-2 divide-y divide-white/[0.07]">{children}</div>
     </section>
   );
@@ -65,11 +63,11 @@ export function SettingsRow({
   return (
     <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
       <div className="min-w-0 flex-[1_1_12rem]">
-        <label htmlFor={htmlFor} className="block text-13 text-white/85">
+        <label htmlFor={htmlFor} className="block text-13 text-strong">
           {label}
         </label>
         {description && (
-          <p className="mt-0.5 text-12 text-white/50">{description}</p>
+          <p className="mt-0.5 text-12 text-muted">{description}</p>
         )}
       </div>
       {children && (
@@ -121,7 +119,7 @@ export function StatusDot({ tone = "neutral" }: { tone?: StatusTone }) {
 }
 
 export function SettingsHint({ children }: { children: ReactNode }) {
-  return <p className="mt-2.5 text-center text-11 text-white/50">{children}</p>;
+  return <p className="mt-2.5 text-center text-11 text-muted">{children}</p>;
 }
 
 export function SettingsError({ children }: { children?: ReactNode }) {
@@ -155,7 +153,7 @@ export function SettingsInstallCta({
 export function SettingsLoading() {
   return (
     <div className="flex items-center justify-center py-10">
-      <Spinner className="size-4 text-white/40" />
+      <Spinner className="size-4 text-faint" />
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { TOPBAR_ICON_BUTTON } from "./topbar-styles";
 const SPOTIFY_STATUS_QUERY_KEY = ["spotify-status"];
 const SPOTIFY_BUTTON = cn(
   TOPBAR_ICON_BUTTON,
-  "size-6 rounded-full text-white/60 [&_svg]:size-3",
+  "size-6 rounded-full text-soft [&_svg]:size-3",
 );
 
 // Only the fields this widget renders. MPRIS emits several duplicate
@@ -222,16 +222,17 @@ export function SpotifyWidget() {
       <Equalizer playing={isPlaying} />
       <div
         title={data.artist ? `${data.title} - ${data.artist}` : data.title}
-        className="min-w-0 flex-1 truncate text-12 text-white/85 max-sm:hidden"
+        className="min-w-0 flex-1 truncate text-12 text-strong max-sm:hidden"
       >
         {data.title}
-        {data.artist && <span className="text-white/50"> - {data.artist}</span>}
+        {data.artist && <span className="text-muted"> - {data.artist}</span>}
       </div>
       <div className="flex shrink-0 items-center">
         <button
           type="button"
           onClick={togglePlayPause}
           aria-label={isPlaying ? "Pause" : "Play"}
+          title={isPlaying ? "Pause" : "Play"}
           className={SPOTIFY_BUTTON}
         >
           {isPlaying ? (
@@ -243,7 +244,8 @@ export function SpotifyWidget() {
         <button
           type="button"
           onClick={skip}
-          aria-label="Skip"
+          aria-label="Next song"
+          title="Next song"
           className={SPOTIFY_BUTTON}
         >
           <SkipForward className="fill-current" />

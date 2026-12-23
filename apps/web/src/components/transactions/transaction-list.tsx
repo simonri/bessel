@@ -170,17 +170,15 @@ export function TransactionList({
           }
           aria-label="Select all"
         />
-        <span className="type-caption text-white/50">
+        <span className="type-caption text-muted">
           {selecting ? `${selected.size} selected` : "Select all"}
         </span>
       </div>
       {groups.map((group) => (
         <section key={group.key} aria-label={dayLabel(group.day)}>
           <div className="flex items-baseline justify-between gap-3 bg-white/[0.03] px-4 pt-3 pb-2">
-            <h3 className="type-section text-white/50">
-              {dayLabel(group.day)}
-            </h3>
-            <span className="type-caption text-white/50">
+            <h3 className="type-section text-muted">{dayLabel(group.day)}</h3>
+            <span className="type-caption text-muted">
               {[...dayTotal(group.transactions)].map(([currency, total]) => (
                 <Amount
                   key={currency}
@@ -273,13 +271,13 @@ const TransactionRow = memo(function TransactionRow({
         className="min-w-0 flex-1 text-left focus-visible:outline-none"
       >
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="max-w-full truncate text-13 font-medium text-white/85">
+          <span className="max-w-full truncate text-13 font-medium text-strong">
             {description}
           </span>
           {isCompanyMoney(transaction) && <CompanyBadge />}
           {!!transaction.document_count && (
             <Paperclip
-              className="size-3.5 shrink-0 text-white/40"
+              className="size-3.5 shrink-0 text-faint"
               aria-label={
                 transaction.document_count === 1
                   ? "Has an invoice or receipt"
@@ -291,7 +289,7 @@ const TransactionRow = memo(function TransactionRow({
             <TagChips tags={transaction.tags} />
           </span>
         </span>
-        <span className="block truncate type-caption text-white/50">
+        <span className="block truncate type-caption text-muted">
           {account ?? "Unknown account"}
           <span className="@2xl:hidden">
             {" - "}
@@ -301,7 +299,7 @@ const TransactionRow = memo(function TransactionRow({
       </button>
       <div className="hidden w-44 shrink-0 items-center @2xl:flex">
         {transaction.transfer_id || transaction.investment_kind ? (
-          <span className="type-caption text-white/50">
+          <span className="type-caption text-muted">
             {filedAs(transaction, category)}
           </span>
         ) : (
@@ -321,7 +319,7 @@ const TransactionRow = memo(function TransactionRow({
         exact
         className={cn(
           "w-28 shrink-0 text-right text-13 font-medium",
-          credit ? "text-income" : "text-white/80",
+          credit ? "text-income" : "text-normal",
         )}
       />
       {reviewing && (
@@ -356,14 +354,14 @@ export function TransactionIcon({
   const KindIcon = kind ? INVESTMENT_KINDS[kind].icon : null;
   if (KindIcon && !transfer) {
     return (
-      <Disc logo={logo} className="bg-white/[0.06] text-white/55">
+      <Disc logo={logo} className="bg-white/[0.06] text-soft">
         <KindIcon aria-hidden />
       </Disc>
     );
   }
   if (transfer) {
     return (
-      <Disc logo={logo} className="bg-white/[0.06] text-white/50">
+      <Disc logo={logo} className="bg-white/[0.06] text-muted">
         <ArrowLeftRight aria-hidden />
       </Disc>
     );
@@ -410,7 +408,7 @@ export function RowMenu({
           <DropdownMenuItem
             onClick={() => handlers.onToggleBusiness(transaction.id, !business)}
           >
-            {business ? "Not a company expense" : "Company expense"}
+            {business ? "Mark as personal" : "Mark as company expense"}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -418,11 +416,13 @@ export function RowMenu({
             handlers.onReview([transaction.id], !(transaction.reviewed ?? true))
           }
         >
-          {(transaction.reviewed ?? true) ? "Back to review" : "Mark reviewed"}
+          {(transaction.reviewed ?? true)
+            ? "Mark as not reviewed"
+            : "Mark as reviewed"}
         </DropdownMenuItem>
         {transaction.transfer_id && (
           <DropdownMenuItem onClick={() => handlers.onUnpair(transaction.id)}>
-            Not a transfer
+            Not a transfer between my accounts
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -430,7 +430,7 @@ export function RowMenu({
           onClick={() => handlers.onDelete([transaction.id])}
         >
           <Trash2 className="size-4" />
-          Delete
+          Delete transaction
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

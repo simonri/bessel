@@ -144,7 +144,7 @@ export function TagsField({ transaction }: { transaction: TransactionSchema }) {
   }));
   return (
     <div>
-      <span className="mb-1.5 block type-section text-white/55">Tags</span>
+      <span className="mb-1.5 block type-section text-soft">Tags</span>
       <TagInput
         tags={transaction.tags ?? []}
         suggestions={names}
@@ -177,7 +177,7 @@ export function TagChips({
       {tags.slice(0, max).map((tag) => (
         <Tag key={tag} tag={tag} />
       ))}
-      {more > 0 && <span className="type-caption text-white/50">+{more}</span>}
+      {more > 0 && <span className="type-caption text-muted">+{more}</span>}
     </span>
   );
 }
@@ -243,7 +243,7 @@ export function BulkTags({
         </div>
         {present.length > 0 && (
           <div className="space-y-1.5 border-t border-white/[0.07] pt-3">
-            <p className="type-caption text-white/50">Take off</p>
+            <p className="type-caption text-muted">Take off</p>
             <div className="flex flex-wrap gap-1">
               {present.map((tag) => (
                 <Tag
@@ -266,7 +266,7 @@ function Totals({ summary }: { summary: TagSummary }) {
   return (
     <span className="flex flex-col items-end">
       {summary.totals.map((total) => (
-        <span key={total.currency} className="text-13 text-white/80">
+        <span key={total.currency} className="text-13 text-normal">
           {(total.spent > 0 || total.received === 0) && (
             <Amount value={total.spent} currency={total.currency} />
           )}
@@ -301,7 +301,7 @@ export function TagTotals({
   if (items.length === 0) return null;
   return (
     <Card title="Tags">
-      <p className="-mt-2 mb-3 type-caption text-white/50">
+      <p className="-mt-2 mb-3 type-caption text-muted">
         Everything tagged this month, company money too
       </p>
       <ul className="-mx-2 -my-1.5">
@@ -314,7 +314,7 @@ export function TagTotals({
             >
               <span className="min-w-0">
                 <Tag tag={summary.tag} />
-                <span className="ml-1.5 type-caption text-white/50">
+                <span className="ml-1.5 type-caption text-muted">
                   {summary.count}
                 </span>
               </span>
@@ -342,7 +342,7 @@ export function TagFilterSummary({ tags }: { tags: readonly string[] }) {
           >
             <span className="min-w-0">
               <Tag tag={summary.tag} />
-              <span className="ml-1.5 type-caption text-white/50">
+              <span className="ml-1.5 type-caption text-muted">
                 {summary.count} transaction{summary.count === 1 ? "" : "s"} in
                 all, moves between your accounts left out
               </span>
@@ -365,12 +365,12 @@ export function ToReview({
 }) {
   return (
     <Card label="To review" className="flex items-center gap-3">
-      <Disc className="bg-white/[0.06] text-white/60">
+      <Disc className="bg-white/[0.06] text-soft">
         <CheckCheck aria-hidden />
       </Disc>
       <div className="min-w-0 flex-1">
-        <p className="text-13 font-medium text-white/85">{count} to review</p>
-        <p className="type-caption text-white/50">
+        <p className="text-13 font-medium text-strong">{count} to review</p>
+        <p className="type-caption text-muted">
           New imports, across every month.
         </p>
       </div>

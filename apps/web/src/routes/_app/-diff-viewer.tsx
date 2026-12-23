@@ -169,7 +169,7 @@ export const DiffViewer = memo(function DiffViewer({
   );
   if (!hasContent) {
     return (
-      <div className="flex h-full items-center justify-center text-12 text-white/50">
+      <div className="flex h-full items-center justify-center text-12 text-muted">
         No diff available
       </div>
     );
@@ -207,7 +207,7 @@ export const DiffViewer = memo(function DiffViewer({
                 <tr key={i} style={{ height: ROW_HEIGHT }}>
                   <td
                     colSpan={3}
-                    className="select-none border-l-2 border-transparent px-2 py-0 italic text-white/50 whitespace-pre"
+                    className="select-none border-l-2 border-transparent px-2 py-0 italic text-muted whitespace-pre"
                   >
                     {line.content}
                   </td>
@@ -277,7 +277,7 @@ export const DiffViewer = memo(function DiffViewer({
                 <tr key={i}>
                   <td
                     colSpan={3}
-                    className="border-l-2 border-transparent py-0 pl-2 text-white/50 whitespace-pre"
+                    className="border-l-2 border-transparent py-0 pl-2 text-muted whitespace-pre"
                   >
                     {line.content}
                   </td>
@@ -287,18 +287,18 @@ export const DiffViewer = memo(function DiffViewer({
             // context
             return (
               <tr key={i} className="hover:bg-white/[0.03]">
-                <td className="select-none border-l-2 border-transparent py-0 pl-2 pr-1 text-right text-white/50">
+                <td className="select-none border-l-2 border-transparent py-0 pl-2 pr-1 text-right text-muted">
                   {line.oldNum}
                 </td>
-                <td className="select-none py-0 pl-2 pr-1 text-right text-white/50">
+                <td className="select-none py-0 pl-2 pr-1 text-right text-muted">
                   {line.newNum}
                 </td>
                 <td className="py-0 pl-1 whitespace-pre">
-                  <span className="select-none text-white/50"> </span>
+                  <span className="select-none text-muted"> </span>
                   {tokens ? (
                     <HighlightedLine tokens={tokens} />
                   ) : (
-                    <span className="text-white/70">{line.content}</span>
+                    <span className="text-normal">{line.content}</span>
                   )}
                 </td>
               </tr>

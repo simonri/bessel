@@ -166,10 +166,10 @@ function EntryForm({
     >
       <div className="flex shrink-0 items-start gap-2 pt-3 pr-2 pl-4">
         <div className="min-w-0 flex-1">
-          <p className="text-13 font-medium text-white/90">
+          <p className="text-13 font-medium text-strong">
             {subject.entryId ? "Time entry" : "Log time"}
           </p>
-          <p className="mt-0.5 text-12 tabular-nums text-white/50">
+          <p className="mt-0.5 text-12 tabular-nums text-muted">
             {timeRange(subject.start, subject.end)} - {formatHours(seconds)}
           </p>
         </div>
@@ -180,7 +180,7 @@ function EntryForm({
 
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-3">
         <fieldset className="flex flex-col gap-0.5">
-          <legend className="mb-1 text-12 text-white/50">Project</legend>
+          <legend className="mb-1 text-12 text-muted">Project</legend>
           {projects.map((project, i) => {
             const picked = project.id === projectId;
             return (
@@ -192,8 +192,8 @@ function EntryForm({
                 className={cn(
                   "flex h-8 items-center gap-2 rounded-md px-2 text-left text-13 transition-colors duration-150",
                   picked
-                    ? "bg-white/10 text-white/90"
-                    : "text-white/70 hover:bg-white/[0.06]",
+                    ? "bg-white/10 text-strong"
+                    : "text-normal hover:bg-white/[0.06]",
                 )}
               >
                 <span
@@ -204,14 +204,14 @@ function EntryForm({
                 <span className="min-w-0 flex-1 truncate">
                   {project.name}
                   {project.client && (
-                    <span className="text-white/50"> - {project.client}</span>
+                    <span className="text-muted"> - {project.client}</span>
                   )}
                 </span>
                 {picked ? (
-                  <Check className="size-3.5 text-white/70" />
+                  <Check className="size-3.5 text-normal" />
                 ) : (
                   i < 9 && (
-                    <span className="text-11 tabular-nums text-white/50">
+                    <span className="text-11 tabular-nums text-muted">
                       {i + 1}
                     </span>
                   )

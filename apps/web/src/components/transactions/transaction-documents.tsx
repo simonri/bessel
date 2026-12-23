@@ -82,7 +82,7 @@ export function TransactionDocuments({
     ...removeTransactionDocumentMutation({ client }),
     onSuccess: () => {
       setOpen(null);
-      toast.success("Removed");
+      toast.success("File removed");
     },
     onError: (error) => toast.error(errorDetail(error, "Couldn't remove it")),
     onSettled: refresh,
@@ -137,9 +137,9 @@ export function TransactionDocuments({
       )}
     >
       <div className="mb-2 flex items-baseline justify-between">
-        <h3 className="type-section text-white/55">Invoices and receipts</h3>
+        <h3 className="type-section text-soft">Invoices and receipts</h3>
         {documents.length > 0 && (
-          <span className="type-caption text-white/50">{documents.length}</span>
+          <span className="type-caption text-muted">{documents.length}</span>
         )}
       </div>
 
@@ -153,10 +153,7 @@ export function TransactionDocuments({
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders have nothing else to tell them apart.
           <li key={`uploading-${i}`}>
             <div className="flex aspect-[3/4] items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03]">
-              <Spinner
-                className="size-4 text-white/50"
-                aria-label="Uploading"
-              />
+              <Spinner className="size-4 text-muted" aria-label="Uploading" />
             </div>
           </li>
         ))}
@@ -164,15 +161,15 @@ export function TransactionDocuments({
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
-            className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/15 text-white/50 transition-colors duration-150 hover:border-white/30 hover:text-white/80"
+            className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/15 text-muted transition-colors duration-150 hover:border-white/30 hover:text-normal"
           >
             <Plus className="size-4" aria-hidden />
-            <span className="type-caption">Add</span>
+            <span className="type-caption">Add file</span>
           </button>
         </li>
       </ul>
       {!isLoading && documents.length === 0 && uploading === 0 && (
-        <p className="mt-2 type-caption text-white/50">
+        <p className="mt-2 type-caption text-muted">
           Drop a PDF or photo here, paste one, or add it from your files.
         </p>
       )}
@@ -262,7 +259,7 @@ function Thumbnail({
         />
       )}
       {document.content_type === "application/pdf" && (
-        <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 type-badge text-white/85">
+        <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 type-badge text-strong">
           PDF
         </span>
       )}
@@ -308,10 +305,10 @@ function DocumentViewer({
           <>
             <div className="flex items-center gap-3 border-b border-white/[0.07] px-5 py-3 pr-12">
               <div className="min-w-0 flex-1">
-                <DialogTitle className="truncate type-heading text-white/90">
+                <DialogTitle className="truncate type-heading text-strong">
                   {document.filename}
                 </DialogTitle>
-                <DialogDescription className="type-caption text-white/50">
+                <DialogDescription className="type-caption text-muted">
                   {document.content_type === "application/pdf"
                     ? `PDF - ${document.page_count} page${document.page_count === 1 ? "" : "s"}`
                     : "Photo"}
@@ -334,7 +331,7 @@ function DocumentViewer({
                 <Page key={page} documentId={document.id} page={page} />
               ))}
               {document.page_count > document.preview_pages && (
-                <p className="py-2 text-center type-caption text-white/50">
+                <p className="py-2 text-center type-caption text-muted">
                   Showing the first {document.preview_pages} of{" "}
                   {document.page_count} pages. Download it for the rest.
                 </p>
@@ -344,9 +341,9 @@ function DocumentViewer({
               size="sm"
               open={confirming}
               onOpenChange={setConfirming}
-              title="Remove it from this transaction?"
+              title="Remove the file from this transaction?"
               description="If no other transaction has it, the file is deleted."
-              confirmLabel="Remove"
+              confirmLabel="Remove file"
               pendingLabel="Removing…"
               isPending={removing}
               onConfirm={() => {
@@ -374,12 +371,12 @@ function Page({ documentId, page }: { documentId: string; page: number }) {
     return (
       <div className="flex aspect-[3/4] items-center justify-center rounded-md bg-white/[0.06]">
         {failed ? (
-          <p className="px-6 text-center type-caption text-white/50">
+          <p className="px-6 text-center type-caption text-muted">
             Page {page} couldn't be shown. Download the file to see it.
           </p>
         ) : (
           <Spinner
-            className="size-5 text-white/40"
+            className="size-5 text-faint"
             aria-label={`Loading page ${page}`}
           />
         )}

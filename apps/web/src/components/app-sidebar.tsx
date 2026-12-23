@@ -31,8 +31,8 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEM =
   "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-12 font-medium transition-[background-color,color] duration-150";
-const NAV_ACTIVE = "bg-white/10 text-white/90";
-const NAV_IDLE = "text-white/55 hover:bg-white/[0.06] hover:text-white/75";
+const NAV_ACTIVE = "bg-white/10 text-strong";
+const NAV_IDLE = "text-soft hover:bg-white/[0.06] hover:text-normal";
 
 const SIDEBAR_WIDTH_KEY = "bessel:sidebarWidth";
 const MIN_SIDEBAR_WIDTH = 180;
@@ -166,7 +166,7 @@ function NavRow({
         className={cn(
           NAV_ITEM,
           within ? NAV_ACTIVE : NAV_IDLE,
-          isDragging && "bg-white/10 text-white/85 shadow-lg",
+          isDragging && "bg-white/10 text-strong shadow-lg",
         )}
         // Pointer-only reordering: dnd-kit's ARIA attributes would turn the
         // button into a "sortable" and steal Enter/Space from navigation.
@@ -175,7 +175,7 @@ function NavRow({
         <Icon
           className={cn(
             "size-3.5 shrink-0",
-            within ? "text-white/70" : "text-white/50",
+            within ? "text-normal" : "text-muted",
           )}
         />
         <span className="min-w-0 flex-1 truncate">{title}</span>

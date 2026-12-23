@@ -24,7 +24,7 @@ export function Block({
         <button
           type="button"
           onClick={() => openPage(page)}
-          className="group -mx-1.5 -my-0.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:text-white/90"
+          className="group -mx-1.5 -my-0.5 flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors duration-150 hover:text-strong"
         >
           {title}
           <ArrowRight className="size-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />

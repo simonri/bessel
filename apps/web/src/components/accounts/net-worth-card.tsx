@@ -25,7 +25,7 @@ import { Amount, useAmountsHidden } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
 
 const LINE = "var(--color-primary-400)";
-const TICK = { fill: "rgb(255 255 255 / 0.38)", fontSize: 11 };
+const TICK = { fill: "var(--text-color-muted)", fontSize: 11 };
 
 export const RANGES = [
   { value: "3m", label: "3M" },
@@ -116,11 +116,11 @@ export function NetWorthCard({
       <Amount
         value={total}
         currency={currency}
-        className="block type-display text-white"
+        className="block type-display text-strong"
       />
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 type-caption">
         {change !== null && <MonthChange change={change} currency={currency} />}
-        <span className="text-white/50">{hint}</span>
+        <span className="text-muted">{hint}</span>
       </div>
       <NetWorthChart data={data} currency={currency} />
     </Card>
@@ -161,7 +161,7 @@ function NetWorthChart({
   const hidden = useAmountsHidden();
   if (data.length < 2) {
     return (
-      <p className="mt-6 mb-2 type-caption text-white/50">
+      <p className="mt-6 mb-2 type-caption text-muted">
         The chart fills in as Bessel sees your balances change.
       </p>
     );
@@ -215,7 +215,7 @@ function NetWorthChart({
                   <Amount
                     value={point.value}
                     currency={currency}
-                    className="text-white/60"
+                    className="text-soft"
                   />
                 </ChartTooltip>
               );

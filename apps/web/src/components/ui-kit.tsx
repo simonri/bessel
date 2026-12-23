@@ -108,7 +108,7 @@ export function Card({
     >
       {(title || action) && (
         <div className="mb-3 flex min-h-4 items-center justify-between gap-3">
-          <h3 className="flex min-w-0 items-center gap-2 type-label text-white/55">
+          <h3 className="flex min-w-0 items-center gap-2 type-label text-soft">
             {title}
           </h3>
           {action && (
@@ -165,8 +165,8 @@ export function Segmented<T extends string>({
           className={cn(
             "flex h-full items-center gap-1.5 rounded-md px-2.5 text-12 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:size-3.5",
             value === option.value
-              ? "bg-white/10 text-white/90"
-              : "text-white/50 hover:text-white/75",
+              ? "bg-white/10 text-strong"
+              : "text-muted hover:text-normal",
           )}
         >
           {option.label}
@@ -221,14 +221,14 @@ export function ChartTooltip({
 }) {
   return (
     <div className="rounded-lg border border-white/10 bg-popover px-3 py-2 text-12 shadow-lg">
-      <p className="font-medium text-white/85">{title}</p>
+      <p className="font-medium text-strong">{title}</p>
       {children}
     </div>
   );
 }
 
 const BADGE_TONE = {
-  neutral: "border-white/10 bg-white/[0.06] text-white/60",
+  neutral: "border-white/10 bg-white/[0.06] text-soft",
   success: "border-success/25 bg-success/10 text-success",
   warning: "border-warning/25 bg-warning/10 text-warning",
   danger: "border-danger/25 bg-danger/10 text-danger",
@@ -266,8 +266,8 @@ export function Chip({
       className={cn(
         "inline-flex h-6 max-w-full shrink-0 items-center gap-1 rounded-full px-2.5 text-11 font-medium ring-1 outline-none transition-colors duration-150 focus-visible:ring-white/40 [&_svg]:size-3 [&_svg]:shrink-0",
         pressed
-          ? "bg-white/10 text-white/90 ring-white/15"
-          : "text-white/50 ring-white/[0.07] hover:bg-white/[0.06] hover:text-white/80",
+          ? "bg-white/10 text-strong ring-white/15"
+          : "text-muted ring-white/[0.07] hover:bg-white/[0.06] hover:text-normal",
         className,
       )}
       {...props}
@@ -288,13 +288,14 @@ export function RemovableChip({
   onRemove: () => void;
 }) {
   return (
-    <span className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.07]">
+    <span className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-normal ring-1 ring-white/[0.07]">
       <span className="truncate">{children}</span>
       <button
         type="button"
         aria-label={removeLabel}
+        title={removeLabel}
         onClick={onRemove}
-        className="flex size-4 shrink-0 items-center justify-center rounded-full text-white/40 outline-none hover:bg-white/10 hover:text-white/80 focus-visible:ring-1 focus-visible:ring-white/25"
+        className="flex size-4 shrink-0 items-center justify-center rounded-full text-faint outline-none hover:bg-white/10 hover:text-normal focus-visible:ring-1 focus-visible:ring-white/25"
       >
         <X className="size-3" />
       </button>
@@ -364,7 +365,7 @@ export function FoldArrow({
     <ChevronRight
       aria-hidden
       className={cn(
-        "size-3.5 shrink-0 text-white/40 transition-transform duration-150",
+        "size-3.5 shrink-0 text-faint transition-transform duration-150",
         open === undefined
           ? "group-data-[state=open]:rotate-90"
           : open && "rotate-90",
@@ -416,7 +417,7 @@ export function SectionLabel({
         className,
       )}
     >
-      <p className="type-section text-white/50">{children}</p>
+      <p className="type-section text-muted">{children}</p>
       {action}
     </div>
   );
@@ -447,9 +448,9 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h2 className="type-title text-white/90">{title}</h2>
+        <h2 className="type-title text-strong">{title}</h2>
         {summary !== undefined && (
-          <p className="mt-0.5 text-13 text-white/50">{summary || "\u00a0"}</p>
+          <p className="mt-0.5 text-13 text-muted">{summary || "\u00a0"}</p>
         )}
       </div>
       {/* Controls up to 32px tall, centred on the title's 28px line. */}
@@ -495,7 +496,7 @@ export function SearchInput({
     <div className={cn("relative min-w-0", className)}>
       <Search
         aria-hidden
-        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-white/35"
+        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-faint"
       />
       <TextInput type="search" className="pr-2.5 pl-8" {...props} />
     </div>
@@ -542,8 +543,8 @@ export function OptionSelect<T extends string>({
 }
 
 const ICON_BUTTON =
-  "flex shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-white/10 aria-pressed:text-white/85 [&_svg]:size-3.5";
-const ICON_BUTTON_HOVER = "hover:bg-white/[0.06] hover:text-white/85";
+  "flex shrink-0 items-center justify-center rounded-md text-faint outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-white/10 aria-pressed:text-strong [&_svg]:size-3.5";
+const ICON_BUTTON_HOVER = "hover:bg-white/[0.06] hover:text-strong";
 
 export function IconLink({ className, ...props }: ComponentProps<"a">) {
   return (
@@ -579,6 +580,7 @@ export function IconButton({
           : ICON_BUTTON_HOVER,
         className,
       )}
+      title={props["aria-label"]}
       {...props}
     />
   );
@@ -664,7 +666,7 @@ export function PrimaryButton({
 }
 
 const NOTICE_TONE = {
-  info: ["border-white/[0.07] bg-white/[0.03]", "text-white/50"],
+  info: ["border-white/[0.07] bg-white/[0.03]", "text-muted"],
   accent: ["border-primary-500/20 bg-primary-500/[0.07]", "text-primary-300"],
   warning: ["border-warning/20 bg-warning/[0.07]", "text-warning"],
   danger: ["border-danger/20 bg-danger/[0.08]", "text-danger"],
@@ -696,7 +698,7 @@ export function Notice({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-12 text-white/65",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-12 text-soft",
         surface,
         flush ? "shrink-0 border-b" : "rounded-lg border",
         className,
@@ -722,7 +724,7 @@ export function Notice({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          {title && <p className="text-13 text-white/85">{title}</p>}
+          {title && <p className="text-13 text-strong">{title}</p>}
           {children}
         </div>
       </div>
@@ -752,12 +754,12 @@ export function EmptyState({
       )}
     >
       {icon && (
-        <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-white/[0.06] text-white/40 [&_svg]:size-4">
+        <div className="mb-1 flex size-8 items-center justify-center rounded-lg bg-white/[0.06] text-faint [&_svg]:size-4">
           {icon}
         </div>
       )}
-      {title && <p className="text-13 font-medium text-white/70">{title}</p>}
-      {children && <div className="text-12 text-white/50">{children}</div>}
+      {title && <p className="text-13 font-medium text-normal">{title}</p>}
+      {children && <div className="text-12 text-muted">{children}</div>}
     </div>
   );
 }
@@ -798,7 +800,7 @@ export function PeriodNav({
       >
         <ChevronLeft />
       </IconButton>
-      <span className="min-w-28 px-1 text-center text-12 font-medium tabular-nums text-white/80">
+      <span className="min-w-28 px-1 text-center text-12 font-medium tabular-nums text-normal">
         {label}
       </span>
       <IconButton

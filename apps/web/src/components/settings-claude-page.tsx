@@ -66,12 +66,9 @@ function Connect() {
           {STEPS.map((step, i) => (
             <li
               key={step}
-              className="flex items-center gap-3 text-13 text-white/75"
+              className="flex items-center gap-3 text-13 text-normal"
             >
-              <Disc
-                small
-                className="bg-white/[0.06] text-white/55 tabular-nums"
-              >
+              <Disc small className="bg-white/[0.06] text-soft tabular-nums">
                 {i + 1}
               </Disc>
               {step}
@@ -122,15 +119,15 @@ function Note({
         className="group flex w-full items-center gap-2 py-3 text-left"
       >
         <FoldArrow open={open} />
-        <span className="min-w-0 flex-1 truncate font-mono text-13 text-white/75 transition-colors group-hover:text-white/90">
+        <span className="min-w-0 flex-1 truncate font-mono text-13 text-normal transition-colors group-hover:text-strong">
           {noteKey}
         </span>{" "}
-        <span className="shrink-0 text-12 text-white/50">
+        <span className="shrink-0 text-12 text-muted">
           Updated {formatDistanceToNow(updatedAt, { addSuffix: true })}
         </span>
       </button>
       {open && (
-        <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words pb-3 pl-5.5 text-12 leading-relaxed text-white/60">
+        <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words pb-3 pl-5.5 text-12 leading-relaxed text-soft">
           {content}
         </p>
       )}
@@ -165,7 +162,7 @@ function Memory() {
           ))}
         </ul>
       ) : (
-        <p className="py-3 text-13 text-white/50">
+        <p className="py-3 text-13 text-muted">
           Nothing yet. Notes show up here once a routine like the morning report
           saves something for next time.
         </p>

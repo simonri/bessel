@@ -56,6 +56,7 @@ import {
   TransactionFiltersBar,
   transactionFilterQuery,
 } from "@/components/transaction-filters";
+import { DeleteTransactionsDialog } from "@/components/transactions/delete-transactions-dialog";
 import { MonthSummary } from "@/components/transactions/month-summary";
 import { refreshTransactions } from "@/components/transactions/refresh";
 import {
@@ -485,13 +486,10 @@ function Transactions() {
     [unpairMutation.mutate],
   );
 
-  const handleDeleteRows = useCallback(
-    (ids: string[]) => {
-      if (ids.length === 0) return;
-      deleteMutation.mutate({ body: { ids } });
-    },
-    [deleteMutation.mutate],
-  );
+  const [deleting, setDeleting] = useState<string[] | null>(null);
+  const handleDeleteRows = useCallback((ids: string[]) => {
+    if (ids.length > 0) setDeleting(ids);
+  }, []);
 
   const handleBulkSuggestion = useCallback((info: BulkSuggestion) => {
     setBulkSuggestion(info);
@@ -619,7 +617,7 @@ function Transactions() {
         <>
           {selectedCount > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-auto text-12 tabular-nums text-white/55">
+              <span className="mr-auto text-12 tabular-nums text-soft">
                 {selectedCount} selected
               </span>
 
@@ -629,7 +627,7 @@ function Transactions() {
                   <SoftButton disabled={bulkUpdateMutation.isPending}>
                     <Tag />
                     Categorize
-                    <ChevronDown className="text-white/50" />
+                    <ChevronDown className="text-muted" />
                   </SoftButton>
                 </PopoverTrigger>
                 <PopoverContent
@@ -639,7 +637,7 @@ function Transactions() {
                 >
                   <button
                     type="button"
-                    className={cn(ROW_STYLE, "text-white/50")}
+                    className={cn(ROW_STYLE, "text-muted")}
                     onClick={() =>
                       bulkUpdateMutation.mutate({
                         client,
@@ -688,7 +686,7 @@ function Transactions() {
                 disabled={reviewMutation.isPending}
               >
                 <CheckCheck />
-                Mark reviewed
+                Mark as reviewed
               </SoftButton>
 
               <SoftButton
@@ -697,7 +695,7 @@ function Transactions() {
                 destructive
               >
                 <Trash2 />
-                Delete
+                Delete {selectedCount}
               </SoftButton>
             </div>
           )}
@@ -794,6 +792,12 @@ function Transactions() {
         onOpenChange={(isOpen) => !isOpen && setOpenId(null)}
       />
 
+      <DeleteTransactionsDialog
+        ids={deleting}
+        onConfirm={(ids) => deleteMutation.mutate({ body: { ids } })}
+        onClose={() => setDeleting(null)}
+      />
+
       {/* Bulk categorize suggestion dialog */}
       <AlertDialog
         open={!!bulkSuggestion}
@@ -812,7 +816,7 @@ function Transactions() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           {bulkSuggestion?.categoryId && (
-            <label className="flex items-center gap-2 text-13 text-white/70">
+            <label className="flex items-center gap-2 text-13 text-normal">
               <Checkbox
                 checked={rememberRule}
                 onCheckedChange={(checked) => setRememberRule(checked === true)}

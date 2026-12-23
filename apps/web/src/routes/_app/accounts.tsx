@@ -295,8 +295,8 @@ function without(set: ReadonlySet<string>, id: string): Set<string> {
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <Card className="flex flex-col items-center py-12 text-center">
-      <p className="type-heading text-white/90">All your money in one place</p>
-      <p className="mt-1 max-w-sm text-13 text-white/50">
+      <p className="type-heading text-strong">All your money in one place</p>
+      <p className="mt-1 max-w-sm text-13 text-muted">
         Add your accounts to see your balances, spending and net worth together.
         Bessel only reads - it never moves money.
       </p>

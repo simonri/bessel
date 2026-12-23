@@ -36,7 +36,7 @@ function AppLayout() {
   if (isLoading || isUserLoading || !isAuthenticated || !user?.sub) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <Spinner className="size-6 text-white" />
+        <Spinner className="size-6 text-strong" />
       </div>
     );
   }

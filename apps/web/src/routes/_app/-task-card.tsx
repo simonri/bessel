@@ -21,7 +21,7 @@ function CardBody({
     <div className="flex items-start gap-2.5">
       {check}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="text-13 leading-snug text-white/85">{task.title}</span>
+        <span className="text-13 leading-snug text-strong">{task.title}</span>
         <TaskMeta task={task} />
       </div>
     </div>

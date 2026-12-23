@@ -63,7 +63,7 @@ export function LogsDialog({
               onClick={load}
               disabled={loading}
               title="Refresh"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75 disabled:opacity-40"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-white/[0.06] hover:text-normal disabled:opacity-40"
             >
               <RefreshCw
                 className={`size-3.5 ${loading ? "animate-spin" : ""}`}
@@ -74,7 +74,7 @@ export function LogsDialog({
               onClick={copy}
               disabled={!logs}
               title="Copy to clipboard"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75 disabled:opacity-40"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-white/[0.06] hover:text-normal disabled:opacity-40"
             >
               <Copy className="size-3.5" />
             </button>
@@ -82,22 +82,26 @@ export function LogsDialog({
               type="button"
               onClick={() => window.electron!.logs.reveal()}
               title="Reveal log file"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-white/[0.06] hover:text-normal"
             >
               <FolderOpen className="size-3.5" />
             </button>
-            <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/35 transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-white/60">
+            <DialogClose
+              aria-label="Close"
+              title="Close"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-soft"
+            >
               <X className="size-3.5" />
             </DialogClose>
           </div>
         </div>
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto px-5 py-4">
           {logs ? (
-            <pre className="whitespace-pre-wrap break-all font-mono text-11 leading-relaxed text-white/60">
+            <pre className="whitespace-pre-wrap break-all font-mono text-11 leading-relaxed text-soft">
               {logs}
             </pre>
           ) : (
-            <p className="text-13 text-white/50">
+            <p className="text-13 text-muted">
               {loading ? "Loading…" : "No logs yet."}
             </p>
           )}

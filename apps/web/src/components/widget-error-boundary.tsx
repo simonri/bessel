@@ -34,8 +34,8 @@ export class WidgetErrorBoundary extends Component<Props, State> {
           className="flex h-full flex-col items-center justify-center gap-1 p-6 text-center"
         >
           <AlertTriangle className="mb-1 size-4 text-warning" />
-          <p className="text-13 text-white/80">Couldn't show this view</p>
-          <p className="text-12 text-white/50">
+          <p className="text-13 text-normal">Couldn't show this view</p>
+          <p className="text-12 text-muted">
             Something in it went wrong. The rest of Bessel keeps running.
           </p>
           <SoftButton

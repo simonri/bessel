@@ -50,7 +50,7 @@ const SAVE_KEYS =
     : "Ctrl+Enter";
 
 const EDITOR =
-  "w-full resize-none rounded-md bg-transparent outline-none field-sizing-content placeholder:text-white/40";
+  "w-full resize-none rounded-md bg-transparent outline-none field-sizing-content placeholder:text-faint";
 
 /** The title, edited in place: Enter or leaving the field saves, Escape puts it back, an empty one is refused. */
 function TitleField({
@@ -203,9 +203,9 @@ function DescriptionField({
           }}
           onBlur={() => void commit()}
           placeholder="Add details, links or paste an image…"
-          className={`${EDITOR} min-h-32 -mx-2 px-2 py-1.5 text-13 leading-relaxed text-white/80 focus:bg-white/[0.06]`}
+          className={`${EDITOR} min-h-32 -mx-2 px-2 py-1.5 text-13 leading-relaxed text-normal focus:bg-white/[0.06]`}
         />
-        <p className="mt-1.5 text-11 text-white/50">
+        <p className="mt-1.5 text-11 text-muted">
           {paste.uploading
             ? "Attaching image…"
             : `${SAVE_KEYS} to save, Esc to cancel`}
@@ -219,7 +219,7 @@ function DescriptionField({
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="-mx-2 flex w-[calc(100%+1rem)] rounded-md px-2 py-1.5 text-left text-13 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80"
+        className="-mx-2 flex w-[calc(100%+1rem)] rounded-md px-2 py-1.5 text-left text-13 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal"
       >
         Add a description…
       </button>
@@ -235,7 +235,7 @@ function DescriptionField({
           if (window.getSelection()?.toString()) return;
           setEditing(true);
         }}
-        className="-mx-2 cursor-text rounded-md px-2 py-1.5 transition-colors hover:bg-white/[0.03] [&_p]:text-white/75"
+        className="-mx-2 cursor-text rounded-md px-2 py-1.5 transition-colors hover:bg-white/[0.03] [&_p]:text-normal"
       >
         <DescriptionWithAttachments
           description={saved}
@@ -248,7 +248,7 @@ function DescriptionField({
         type="button"
         onClick={() => setEditing(true)}
         aria-label="Edit description"
-        className="absolute -top-7 right-0 flex h-6 items-center gap-1 rounded-md px-1.5 text-11 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/75"
+        className="absolute -top-7 right-0 flex h-6 items-center gap-1 rounded-md px-1.5 text-11 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal"
       >
         <Pencil className="size-3" />
         Edit
@@ -277,8 +277,8 @@ function Timestamps({ task }: { task: TaskSchema }) {
     <dl className="space-y-1 border-t border-white/[0.07] pt-3 text-12">
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-3">
-          <dt className="text-white/50">{label}</dt>
-          <dd className="truncate text-white/55">{value}</dd>
+          <dt className="text-muted">{label}</dt>
+          <dd className="truncate text-soft">{value}</dd>
         </div>
       ))}
     </dl>
@@ -333,7 +333,7 @@ export function TaskDetailDialog({
             onSave={(title) => onUpdate({ title })}
           />
           <section className="relative">
-            <h3 className="mb-1.5 text-12 text-white/50">Description</h3>
+            <h3 className="mb-1.5 text-12 text-muted">Description</h3>
             <DescriptionField
               task={task}
               onSave={(description) => onUpdate({ description })}
@@ -391,7 +391,7 @@ export function TaskDetailDialog({
             disabled={completePending}
           >
             <CheckCircle2 className="mr-1.5 size-3.5" />
-            Complete
+            Mark as done
           </Button>
         ) : (
           <Button
@@ -402,7 +402,7 @@ export function TaskDetailDialog({
             disabled={reopenPending}
           >
             <RotateCcw className="mr-1.5 size-3.5" />
-            Reopen
+            Reopen task
           </Button>
         )}
         <Button
@@ -421,11 +421,11 @@ export function TaskDetailDialog({
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto text-12 text-white/50 hover:text-danger"
+          className="ml-auto text-12 text-muted hover:text-danger"
           onClick={onDelete}
         >
           <Trash2 className="mr-1.5 size-3.5" />
-          Delete
+          Delete task
         </Button>
       </div>
     </DialogContent>
@@ -627,6 +627,7 @@ export function TaskDetailDialogController({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete task?"
+        confirmLabel="Delete task"
         description={
           <>
             &ldquo;{task?.title}&rdquo; will be permanently removed. This

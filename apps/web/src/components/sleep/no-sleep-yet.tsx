@@ -8,8 +8,8 @@ export function NoSleepYet({ className }: { className?: string }) {
         className,
       )}
     >
-      <p className="text-13 font-medium text-white/80">No sleep here yet</p>
-      <p className="max-w-sm text-12 leading-relaxed text-white/50">
+      <p className="text-13 font-medium text-normal">No sleep here yet</p>
+      <p className="max-w-sm text-12 leading-relaxed text-muted">
         Sleep comes from Apple Health via the Bessel iPhone app, which isn't
         public yet.
       </p>

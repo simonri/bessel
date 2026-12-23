@@ -76,7 +76,7 @@ export function WhatsAppLinkDialog({
       description =
         "Claude can then read and search all your chats when you ask, and on its own in the routines you've told to.";
       body = (
-        <ul className="list-disc space-y-1.5 pl-4 text-13 text-white/65">
+        <ul className="list-disc space-y-1.5 pl-4 text-13 text-soft">
           <li>It only reads. It never sends or marks anything as read.</li>
           <li>
             A small program on this computer does the reading, also when the app
@@ -112,7 +112,7 @@ export function WhatsAppLinkDialog({
             alt="Code to scan with WhatsApp"
             className="size-56 shrink-0 rounded-lg bg-white [image-rendering:pixelated]"
           />
-          <ol className="list-decimal space-y-2 pl-4 text-13 text-white/75">
+          <ol className="list-decimal space-y-2 pl-4 text-13 text-normal">
             {PHONE_STEPS.map((text) => (
               <li key={text}>{text}</li>
             ))}
@@ -126,7 +126,7 @@ export function WhatsAppLinkDialog({
       description =
         "Getting your earlier messages. Keep WhatsApp open on your phone. You can close this, but not the app.";
       body = (
-        <p role="status" className="text-13 text-white/75 tabular-nums">
+        <p role="status" className="text-13 text-normal tabular-nums">
           {step.messages === 0
             ? "Waiting for your phone…"
             : `${step.messages.toLocaleString("en")} messages so far`}

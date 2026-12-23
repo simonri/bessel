@@ -252,7 +252,9 @@ describe("IntegrationsPage", () => {
     choose("me@gmail.com", "Disconnect");
     expect(state.actions.disconnectAccount).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Disconnect account" }),
+    );
 
     expect(state.actions.disconnectAccount).toHaveBeenCalledWith("g");
   });
@@ -335,7 +337,7 @@ describe("IntegrationsPage", () => {
     state.settings.hyperliquidAddress = `0x${"cd".repeat(20)}`;
     mount();
 
-    choose("Hyperliquid", "Remove");
+    choose("Hyperliquid", "Remove wallet");
 
     await waitFor(() =>
       expect(state.update).toHaveBeenCalledWith({ hyperliquidAddress: null }),
@@ -455,7 +457,7 @@ describe("IntegrationsPage", () => {
 
     choose("WhatsApp", "Delete the messages");
     expect(state.deleteMessages).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete messages" }));
     await waitFor(() => expect(state.deleteMessages).toHaveBeenCalledTimes(1));
   });
 
@@ -509,7 +511,7 @@ describe("IntegrationsPage", () => {
       on(true, false);
       mount();
       await screen.findByText("Linked, but not reading");
-      choose("WhatsApp", "Start reading");
+      choose("WhatsApp", "Start reading messages");
       await waitFor(() => expect(reader.start).toHaveBeenCalledTimes(1));
     });
 

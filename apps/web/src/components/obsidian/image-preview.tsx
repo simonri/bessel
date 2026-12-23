@@ -24,7 +24,7 @@ export function ImagePreview({ root, rel }: ImagePreviewProps) {
     return (
       <Empty className="h-full">
         <EmptyHeader>
-          <ImageOff className="mx-auto size-8 text-white/35" />
+          <ImageOff className="mx-auto size-8 text-faint" />
           <EmptyTitle>Image unavailable</EmptyTitle>
           <EmptyDescription>
             {basenameOf(rel)} couldn&apos;t be previewed.
@@ -36,7 +36,7 @@ export function ImagePreview({ root, rel }: ImagePreviewProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 px-5 pt-4 pb-3 type-heading text-white/90">
+      <div className="shrink-0 px-5 pt-4 pb-3 type-heading text-strong">
         {basenameOf(rel)}
       </div>
       <div className="min-h-0 flex-1 p-5 pt-0">

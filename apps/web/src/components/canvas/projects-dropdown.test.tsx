@@ -59,7 +59,7 @@ describe("deleting a project", () => {
 
   it("deletes the one that was picked on a yes", async () => {
     openDelete("Robot");
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete project" }));
     await waitFor(() => expect(api.remove).toHaveBeenCalledTimes(1));
     expect(api.remove.mock.calls[0][0].path).toEqual({ project_id: "p2" });
   });
@@ -67,7 +67,7 @@ describe("deleting a project", () => {
   it("says so when it fails", async () => {
     api.remove.mockRejectedValue(new Error("no"));
     openDelete("Garden");
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete project" }));
     await waitFor(() => expect(api.toastError).toHaveBeenCalledTimes(1));
   });
 });

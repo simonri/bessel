@@ -10,8 +10,8 @@ function clock(ts: number): string {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 text-12">
-      <dt className="text-white/50">{label}</dt>
-      <dd className="font-medium tabular-nums text-white/85">{value}</dd>
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium tabular-nums text-strong">{value}</dd>
     </div>
   );
 }

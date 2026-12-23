@@ -183,9 +183,9 @@ function Header({
   return (
     <div className="px-6 pt-6 pb-4">
       {onBack && <BackButton onClick={onBack} className="mb-3" />}
-      <DialogTitle className="type-title text-white">{title}</DialogTitle>
+      <DialogTitle className="type-title text-strong">{title}</DialogTitle>
       {description && (
-        <DialogDescription className="mt-1 text-13 text-white/55">
+        <DialogDescription className="mt-1 text-13 text-soft">
           {description}
         </DialogDescription>
       )}
@@ -205,7 +205,7 @@ function BackButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1 type-caption text-white/50 transition-colors hover:text-white/80",
+        "inline-flex items-center gap-1 type-caption text-muted transition-colors hover:text-normal",
         className,
       )}
     >
@@ -230,7 +230,7 @@ function Choose({ onNext }: { onNext: (state: AddStep) => void }) {
       <div className="px-6">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/35"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
             aria-hidden
           />
           <Input
@@ -256,30 +256,28 @@ function Choose({ onNext }: { onNext: (state: AddStep) => void }) {
                 className="flex h-full w-full flex-col items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-4 text-center transition-colors duration-150 hover:border-white/15 hover:bg-white/[0.06] focus-visible:border-white/25 focus-visible:outline-none"
               >
                 <BankLogo name={provider.name} logo={provider.logo} size="lg" />
-                <span className="max-w-full text-13 font-medium text-white/85">
+                <span className="max-w-full text-13 font-medium text-strong">
                   {provider.name}
                 </span>
-                <span className="type-caption text-white/50">
-                  {provider.hint}
-                </span>
+                <span className="type-caption text-muted">{provider.hint}</span>
               </button>
             </li>
           ))}
         </ul>
         {shown.length === 0 && (
-          <p className="py-6 text-center text-13 text-white/50">
+          <p className="py-6 text-center text-13 text-muted">
             No bank called "{query}" yet. Upload a file from it instead.
           </p>
         )}
         {banksClosed && (
-          <p className="mt-3 type-caption text-white/50">
+          <p className="mt-3 type-caption text-muted">
             Direct bank connections aren't open to everyone yet. You can upload
             a file from your bank below.
           </p>
         )}
       </div>
       <div className="mt-5 border-t border-white/[0.07] px-6 py-4">
-        <p className="mb-2 type-caption text-white/50">
+        <p className="mb-2 type-caption text-muted">
           Bank not here, or rather not connect?
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -313,7 +311,7 @@ function Assurance({
   return (
     <li className="flex items-center gap-3">
       <Disc className="bg-success/10 text-success">{icon}</Disc>
-      <span className="text-13 text-white/75">{children}</span>
+      <span className="text-13 text-normal">{children}</span>
     </li>
   );
 }
@@ -516,8 +514,8 @@ function Details({
                   className={cn(
                     "h-10 rounded-lg border text-13 transition-colors duration-150",
                     subtype === kind.subtype
-                      ? "border-primary-400/60 bg-primary-500/15 text-white"
-                      : "border-white/[0.07] bg-white/[0.03] text-white/65 hover:bg-white/[0.06]",
+                      ? "border-primary-400/60 bg-primary-500/15 text-strong"
+                      : "border-white/[0.07] bg-white/[0.03] text-soft hover:bg-white/[0.06]",
                   )}
                 >
                   {kind.label}
@@ -556,10 +554,10 @@ function Details({
         {via !== "klarna" && (
           <div className="flex items-center justify-between gap-3 py-1">
             <span>
-              <span className="block text-13 text-white/80">
+              <span className="block text-13 text-normal">
                 It's my company's
               </span>
-              <span className="type-caption text-white/50">
+              <span className="type-caption text-muted">
                 Kept apart from your own money.
               </span>
             </span>
@@ -591,7 +589,7 @@ function Details({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <p className="type-label text-white/60">{label}</p>
+      <p className="type-label text-soft">{label}</p>
       {children}
     </div>
   );
@@ -762,7 +760,7 @@ function Pick({
         ))}
       </ul>
       {candidates.length === 0 && (
-        <p className="px-6 text-13 text-white/50">
+        <p className="px-6 text-13 text-muted">
           Every account from {name} is already in Bessel.
         </p>
       )}
@@ -799,11 +797,11 @@ function PickRow({
     <li>
       <Card className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-13 font-medium text-white/85">
+          <p className="truncate text-13 font-medium text-strong">
             {candidate.name}
           </p>
           {candidate.detail && (
-            <p className="type-caption text-white/50">{candidate.detail}</p>
+            <p className="type-caption text-muted">{candidate.detail}</p>
           )}
         </div>
         <NativeSelect

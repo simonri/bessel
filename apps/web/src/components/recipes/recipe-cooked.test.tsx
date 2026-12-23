@@ -122,7 +122,7 @@ describe("CookedMenu", () => {
     fireEvent.change(screen.getByLabelText("Another day"), {
       target: { value: "2026-10-03" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log this day" }));
 
     expect(onLog).toHaveBeenCalledWith("2026-10-03");
   });

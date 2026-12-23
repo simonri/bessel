@@ -45,7 +45,7 @@ function SelectTrigger({
       data-size={size}
       className={cn(
         FIELD_STYLE,
-        "data-[placeholder]:text-white/35 [&_svg:not([class*='text-'])]:text-white/40 flex w-full items-center justify-between gap-2 whitespace-nowrap *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "data-[placeholder]:text-faint [&_svg:not([class*='text-'])]:text-faint flex w-full items-center justify-between gap-2 whitespace-nowrap *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         CONTROL_HEIGHT[size],
         TRIGGER_SIZE[size],
         className,
@@ -108,7 +108,7 @@ function SelectLabel({
     <SelectPrimitive.Label
       data-slot="select-label"
       className={cn(
-        "px-2.5 pt-2 pb-1 text-10 font-semibold tracking-wide text-white/50",
+        "px-2.5 pt-2 pb-1 text-10 font-semibold tracking-wide text-muted",
         className,
       )}
       {...props}
@@ -125,7 +125,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-13 text-white/75 outline-hidden select-none focus:bg-white/[0.06] focus:text-white/95 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-white/50",
+        "relative flex w-full cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-13 text-normal outline-hidden select-none focus:bg-white/[0.06] focus:text-strong data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted",
         className,
       )}
       {...props}

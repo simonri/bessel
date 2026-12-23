@@ -4,23 +4,23 @@ import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 
 const Heading = ({ children }: { children?: ReactNode }) => (
-  <h3 className="mt-4 mb-1.5 font-semibold text-white/90">{children}</h3>
+  <h3 className="mt-4 mb-1.5 font-semibold text-strong">{children}</h3>
 );
 
 const PROSE: Components = {
   p: ({ children }) => <p className="my-1.5 leading-relaxed">{children}</p>,
   ul: ({ children }) => (
-    <ul className="my-1.5 list-disc space-y-1 pl-5 marker:text-white/35">
+    <ul className="my-1.5 list-disc space-y-1 pl-5 marker:text-faint">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="my-1.5 list-decimal space-y-1 pl-5 marker:text-white/40">
+    <ol className="my-1.5 list-decimal space-y-1 pl-5 marker:text-faint">
       {children}
     </ol>
   ),
   strong: ({ children }) => (
-    <strong className="font-semibold text-white/90">{children}</strong>
+    <strong className="font-semibold text-strong">{children}</strong>
   ),
   a: ({ children, href }) => (
     <a
@@ -38,7 +38,7 @@ const PROSE: Components = {
   h4: Heading,
   hr: () => <hr className="my-3 border-white/[0.07]" />,
   blockquote: ({ children }) => (
-    <blockquote className="my-2 border-l-2 border-white/15 pl-3 text-white/70">
+    <blockquote className="my-2 border-l-2 border-white/15 pl-3 text-normal">
       {children}
     </blockquote>
   ),
@@ -53,7 +53,7 @@ const PROSE: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border-b border-white/10 py-1.5 pr-4 font-medium text-white/60">
+    <th className="border-b border-white/10 py-1.5 pr-4 font-medium text-soft">
       {children}
     </th>
   ),
@@ -63,7 +63,7 @@ const PROSE: Components = {
     </td>
   ),
   code: ({ children }) => (
-    <code className="rounded bg-white/[0.06] px-1 py-px text-white/80">
+    <code className="rounded bg-white/[0.06] px-1 py-px text-normal">
       {children}
     </code>
   ),

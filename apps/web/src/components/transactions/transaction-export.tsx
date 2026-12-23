@@ -98,19 +98,19 @@ export function TransactionsMenu({
           className={item}
           onSelect={() => void download(false)}
         >
-          <Sheet className="mt-0.5 size-3.5 shrink-0 text-white/50" />
+          <Sheet className="mt-0.5 size-3.5 shrink-0 text-muted" />
           <span className="flex flex-col gap-0.5">
-            <span className="text-13 text-white/85">Export spreadsheet</span>
-            <span className="text-11 text-white/50">
+            <span className="text-13 text-strong">Export spreadsheet</span>
+            <span className="text-11 text-muted">
               A CSV of what's listed - opens in Excel and Google Sheets
             </span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem className={item} onSelect={() => void download(true)}>
-          <FileArchive className="mt-0.5 size-3.5 shrink-0 text-white/50" />
+          <FileArchive className="mt-0.5 size-3.5 shrink-0 text-muted" />
           <span className="flex flex-col gap-0.5">
-            <span className="text-13 text-white/85">Export with receipts</span>
-            <span className="text-11 text-white/50">
+            <span className="text-13 text-strong">Export with receipts</span>
+            <span className="text-11 text-muted">
               A zip of the CSV and every invoice and receipt, for your
               bookkeeper
             </span>
@@ -118,10 +118,10 @@ export function TransactionsMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem className={item} onSelect={onManageRules}>
-          <ListFilter className="mt-0.5 size-3.5 shrink-0 text-white/50" />
+          <ListFilter className="mt-0.5 size-3.5 shrink-0 text-muted" />
           <span className="flex flex-col gap-0.5">
-            <span className="text-13 text-white/85">Rules and categories</span>
-            <span className="text-11 text-white/50">
+            <span className="text-13 text-strong">Rules and categories</span>
+            <span className="text-11 text-muted">
               How new transactions are sorted by themselves
             </span>
           </span>

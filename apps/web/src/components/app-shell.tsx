@@ -111,7 +111,7 @@ function ContentPage({ page }: { page: PageKey }) {
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center">
-              <Spinner className="size-5 text-white/60" />
+              <Spinner className="size-5 text-soft" />
             </div>
           }
         >

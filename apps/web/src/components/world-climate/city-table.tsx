@@ -109,15 +109,15 @@ const AIRBNB_ORDER: AirbnbRule["status"][] = [
 ];
 
 const AIRBNB_TONE: Record<AirbnbRule["status"], string> = {
-  allowed: "text-white/60",
+  allowed: "text-soft",
   restricted: "text-warning",
   banned: "text-danger",
-  unavailable: "text-white/50",
+  unavailable: "text-muted",
 };
 
 const ADVISORY_TONE: Record<AdvisoryLevel, string> = {
-  1: "text-white/60",
-  2: "text-white/60",
+  1: "text-soft",
+  2: "text-soft",
   3: "text-warning",
   4: "text-danger",
 };
@@ -126,23 +126,23 @@ const VISA_ORDER: VisaEntry[] = ["free", "arrival", "eta", "evisa", "required"];
 
 const VISA_TONE: Record<VisaEntry, string> = {
   free: "text-success",
-  arrival: "text-white/60",
-  eta: "text-white/60",
-  evisa: "text-white/60",
+  arrival: "text-soft",
+  eta: "text-soft",
+  evisa: "text-soft",
   required: "text-warning",
 };
 
 const RIDES_ORDER: Rides["status"][] = ["yes", "limited", "no"];
 
 const RIDES_TONE: Record<Rides["status"], string> = {
-  yes: "text-white/70",
+  yes: "text-normal",
   limited: "text-warning",
   no: "text-danger",
 };
 
 const MALARIA_TONE: Record<MalariaRisk, string> = {
-  none: "text-white/60",
-  low: "text-white/60",
+  none: "text-soft",
+  low: "text-soft",
   moderate: "text-warning",
   high: "text-danger",
 };
@@ -290,7 +290,7 @@ export function CityTable({
     <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[2520px] border-collapse text-12 tabular-nums">
         <thead>
-          <tr className="text-white/50">
+          <tr className="text-muted">
             {COLUMNS.map(({ key, label, numeric }) => {
               const active = sort.key === key;
               const Arrow = sort.descending ? ArrowDown : ArrowUp;
@@ -313,8 +313,8 @@ export function CityTable({
                     type="button"
                     onClick={() => sortBy(key)}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1 rounded-md transition-colors duration-150 hover:text-white/80",
-                      active && "text-white/85",
+                      "inline-flex h-7 items-center gap-1 rounded-md transition-colors duration-150 hover:text-normal",
+                      active && "text-strong",
                     )}
                   >
                     {label}
@@ -332,8 +332,8 @@ export function CityTable({
             return (
               <tr key={placeKey(p)} className="border-t border-white/[0.07]">
                 <th scope="row" className="px-4 py-1.5 text-left font-normal">
-                  <span className="text-white/85">{p.name}</span>
-                  <span className="text-white/50"> - {p.country}</span>
+                  <span className="text-strong">{p.name}</span>
+                  <span className="text-muted"> - {p.country}</span>
                 </th>
                 <td className="px-4 py-1 text-right">
                   {score && (
@@ -352,13 +352,13 @@ export function CityTable({
                 <td className="px-4 py-1 text-right">
                   <TempChip celsius={p.seaTemps[month]} />
                 </td>
-                <td className="px-4 py-1.5 text-right text-white/70">
+                <td className="px-4 py-1.5 text-right text-normal">
                   {p.rainMm[month]} mm
                 </td>
-                <td className="px-4 py-1.5 text-right text-white/70">
+                <td className="px-4 py-1.5 text-right text-normal">
                   {p.humidity[month]}%
                 </td>
-                <td className="px-4 py-1.5 text-right text-white/70">
+                <td className="px-4 py-1.5 text-right text-normal">
                   {p.cloud[month]}%
                 </td>
                 <td
@@ -367,20 +367,20 @@ export function CityTable({
                     p.storms[month] >= 0.2
                       ? "text-warning"
                       : p.storms[month] > 0
-                        ? "text-white/70"
-                        : "text-white/50",
+                        ? "text-normal"
+                        : "text-muted",
                   )}
                   title="Share of years with a tropical storm within 150 km this month"
                 >
                   {Math.round(p.storms[month] * 100)}%
                 </td>
-                <td className="px-4 py-1.5 text-right text-white/70">
+                <td className="px-4 py-1.5 text-right text-normal">
                   {formatSeaDistance(p.seaKm)}
                 </td>
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    p.population ? "text-white/70" : "text-white/50",
+                    p.population ? "text-normal" : "text-muted",
                   )}
                 >
                   {p.population ? formatPopulation(p.population) : "No data"}
@@ -388,7 +388,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    p.densityKm2 ? "text-white/70" : "text-white/50",
+                    p.densityKm2 ? "text-normal" : "text-muted",
                   )}
                 >
                   {p.densityKm2
@@ -398,7 +398,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    facts.salary ? "text-white/80" : "text-white/50",
+                    facts.salary ? "text-normal" : "text-muted",
                   )}
                   title={
                     facts.salary
@@ -411,7 +411,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    p.rent ? "text-white/80" : "text-white/50",
+                    p.rent ? "text-normal" : "text-muted",
                   )}
                   title={
                     p.rent?.basis === "estimate"
@@ -427,11 +427,11 @@ export function CityTable({
                   className={cn(
                     "px-4 py-1.5 text-right",
                     !p.internet
-                      ? "text-white/50"
+                      ? "text-muted"
                       : Math.min(p.internet.downMbps, p.internet.upMbps * 4) <
                           50
                         ? "text-warning"
-                        : "text-white/70",
+                        : "text-normal",
                   )}
                   title={
                     p.internet
@@ -444,7 +444,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    p.scene ? "text-white/70" : "text-white/50",
+                    p.scene ? "text-normal" : "text-muted",
                   )}
                   title={
                     p.scene
@@ -458,10 +458,10 @@ export function CityTable({
                   className={cn(
                     "px-4 py-1.5 text-right",
                     p.beaches === null
-                      ? "text-white/50"
+                      ? "text-muted"
                       : p.beaches === 0
                         ? "text-warning"
-                        : "text-white/70",
+                        : "text-normal",
                   )}
                   title={
                     p.beaches === null ? undefined : "Beaches within 15 km"
@@ -472,7 +472,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    facts.tourism === null ? "text-white/50" : "text-white/70",
+                    facts.tourism === null ? "text-muted" : "text-normal",
                   )}
                   title={
                     facts.tourism
@@ -485,7 +485,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5",
-                    p.rides ? RIDES_TONE[p.rides.status] : "text-white/50",
+                    p.rides ? RIDES_TONE[p.rides.status] : "text-muted",
                   )}
                   title={p.rides?.note}
                 >
@@ -501,8 +501,8 @@ export function CityTable({
                     facts.tapWater === "safe"
                       ? "text-success"
                       : facts.tapWater === "unsafe"
-                        ? "text-white/60"
-                        : "text-white/50",
+                        ? "text-soft"
+                        : "text-muted",
                   )}
                 >
                   {facts.tapWater ? TAP_WATER_LABEL[facts.tapWater] : "No data"}
@@ -510,7 +510,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    facts.hdi === null ? "text-white/50" : "text-white/70",
+                    facts.hdi === null ? "text-muted" : "text-normal",
                   )}
                   title={facts.hdi === null ? undefined : hdiTier(facts.hdi)}
                 >
@@ -520,7 +520,7 @@ export function CityTable({
                   className={cn(
                     "px-4 py-1.5",
                     facts.malaria === null
-                      ? "text-white/50"
+                      ? "text-muted"
                       : MALARIA_TONE[malariaRisk(facts.malaria)],
                   )}
                   title={
@@ -537,7 +537,7 @@ export function CityTable({
                   className={cn(
                     "px-4 py-1.5",
                     facts.advisory === null
-                      ? "text-white/50"
+                      ? "text-muted"
                       : ADVISORY_TONE[facts.advisory],
                   )}
                   title={
@@ -553,9 +553,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5 text-right",
-                    facts.homicides === null
-                      ? "text-white/50"
-                      : "text-white/70",
+                    facts.homicides === null ? "text-muted" : "text-normal",
                   )}
                   title={
                     facts.homicides === null
@@ -568,7 +566,7 @@ export function CityTable({
                 <td
                   className={cn(
                     "px-4 py-1.5",
-                    facts.visa ? VISA_TONE[facts.visa.entry] : "text-white/50",
+                    facts.visa ? VISA_TONE[facts.visa.entry] : "text-muted",
                   )}
                   title={
                     facts.visa?.days
@@ -590,7 +588,7 @@ export function CityTable({
         </tbody>
       </table>
       {rows.length === 0 && (
-        <p className="px-4 py-6 text-center text-12 text-white/50">
+        <p className="px-4 py-6 text-center text-12 text-muted">
           No city matches that.
         </p>
       )}

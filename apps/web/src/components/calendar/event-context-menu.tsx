@@ -128,11 +128,11 @@ export function DeletePrompt({
         // Opened from a closing menu; only a click elsewhere dismisses it.
         onFocusOutside={(e) => e.preventDefault()}
       >
-        <p className="px-2 pt-1 pb-2 text-12 text-white/55">
+        <p className="px-2 pt-1 pb-2 text-12 text-soft">
           {recurring ? "Delete this repeating event:" : "Delete this event?"}
         </p>
         {hasGuests && (
-          <label className="mx-2 mb-2 flex cursor-pointer items-center gap-1.5 text-12 text-white/60">
+          <label className="mx-2 mb-2 flex cursor-pointer items-center gap-1.5 text-12 text-soft">
             <input
               type="checkbox"
               className="accent-primary-500"
@@ -164,7 +164,7 @@ export function DeletePrompt({
               onClick={() => onConfirm("this", hasGuests && notify)}
               destructive
             >
-              Delete
+              Delete event
             </SoftButton>
           )}
         </div>

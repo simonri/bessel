@@ -162,7 +162,7 @@ describe("MonthSummary", () => {
       screen.getByText("7 moves between your own accounts left out"),
     );
     expect(screen.getByText("3 without a category")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sort them" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose categories" }));
     expect(handlers.onShowTransfers).toHaveBeenCalledOnce();
     expect(handlers.onPickCategory).toHaveBeenCalledWith(null);
   });

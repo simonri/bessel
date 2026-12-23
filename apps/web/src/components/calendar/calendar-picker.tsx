@@ -77,7 +77,7 @@ export function CalendarPicker({
         <button
           type="button"
           aria-label={`Calendar: ${selected?.name ?? "none"}`}
-          className="flex h-8 w-full items-center gap-1 rounded-md pr-2.5 text-left text-13 text-white/85 outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/10 data-[state=open]:bg-white/10"
+          className="flex h-8 w-full items-center gap-1 rounded-md pr-2.5 text-left text-13 text-strong outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/10 data-[state=open]:bg-white/10"
         >
           {/* Lines up with the icon column of the rows around it. */}
           <span className="flex w-8 shrink-0 justify-center">
@@ -86,7 +86,7 @@ export function CalendarPicker({
           <span className="min-w-0 flex-1 truncate pl-1.5">
             {selected?.name ?? "Choose a calendar"}
           </span>
-          <ChevronDown className="size-3.5 shrink-0 text-white/40" />
+          <ChevronDown className="size-3.5 shrink-0 text-faint" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -100,10 +100,10 @@ export function CalendarPicker({
           <DropdownMenuGroup key={group.account.id}>
             {i > 0 && <DropdownMenuSeparator />}
             {!namesItsAccount(group) && (
-              <DropdownMenuLabel className="flex items-center gap-2 pl-8 text-12 font-normal tracking-normal text-white/50">
+              <DropdownMenuLabel className="flex items-center gap-2 pl-8 text-12 font-normal tracking-normal text-muted">
                 <span className="truncate">{group.account.email}</span>
                 {group.provider && (
-                  <span className="ml-auto text-11 text-white/50">
+                  <span className="ml-auto text-11 text-muted">
                     {group.provider}
                   </span>
                 )}
@@ -119,13 +119,13 @@ export function CalendarPicker({
               >
                 <span className="flex size-3.5 shrink-0 items-center justify-center">
                   {calendar.id === value && (
-                    <Check className="size-3.5 text-white/85" />
+                    <Check className="size-3.5 text-strong" />
                   )}
                 </span>
                 <Swatch color={calendar.color} />
                 <span className="truncate">{calendar.name}</span>
                 {namesItsAccount(group) && group.provider && (
-                  <span className="ml-auto pl-2 text-11 text-white/50">
+                  <span className="ml-auto pl-2 text-11 text-muted">
                     {group.provider}
                   </span>
                 )}

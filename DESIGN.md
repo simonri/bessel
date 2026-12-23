@@ -96,14 +96,21 @@ looks like a window inside a window:
 | `bg-chrome` | The frame around it: top bar, sidebar, dock |
 | `bg-popover` | What floats: menus, popovers, dialogs |
 
-Text and tints are steps of white:
+Text has five named colours, set in `globals.css`. Size and colour are chosen apart, and there
+is no text component: a class on the right element says the same thing.
+
+| Colour | For |
+|--------|-----|
+| `text-strong` | What you read first |
+| `text-normal` | Body text, and buttons at rest |
+| `text-soft` | Supporting text |
+| `text-muted` | Hints and timestamps, and the weakest any words get (contrast 5) |
+| `text-faint` | Icons at rest and placeholders, never words |
+
+Tints and edges are steps of white:
 
 | Step | For |
 |------|-----|
-| `text-white/85` to `/90` | What you read first |
-| `text-white/55` to `/65` | Supporting text |
-| `text-white/50` | Hints and timestamps, and the weakest any words get (contrast 5) |
-| `text-white/35` to `/45` | Icons at rest and placeholders, never words |
 | `bg-white/[0.03]` | A surface |
 | `bg-white/[0.06]` | Something to press, or a row under the pointer |
 | `bg-white/10` | The one that's picked, or a button under the pointer |
@@ -142,8 +149,33 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 - Sentence case everywhere, including headings and buttons. No all-caps.
 - "-" between parts, never a middle dot or an em dash.
 - Say what happened and what to do: "Couldn't create folder", not "Error".
-- Buttons say what they do: "Discard", not "OK".
 - No emoji in the app's own words.
+
+### Buttons
+
+Someone who reads only the button should know what happens when they press it.
+
+- A verb and a thing: "Save rule", "Delete recipe". A verb alone is fine when the thing is right
+  there: "Edit" in the heading of a contact, "Save" in a small form with a title.
+- Say the result, not the mood: "Make it a recipe", not "Sort it out".
+- What's unexpected is said before the press: that it's for good, that it covers several, or
+  that someone gets an email. "Don't ask again", not "Skip".
+- The button answers the title: "Delete this recipe?" gets "Delete recipe" and "Cancel".
+- What can't be undone asks first. Anything else happens at once and offers "Undo".
+- "…" at the end means there's one more step before anything happens.
+- An icon without words shows its name under the pointer. `IconButton` takes it from `aria-label`.
+
+One word for one thing:
+
+| Word | Means |
+|------|-------|
+| Delete | Gone for good |
+| Remove | Taken away from here, still there where it came from |
+| Discard | Changes or a draft that were never saved |
+| Disconnect | Bessel stops reading from a service |
+| Forget | Claude no longer knows it |
+| Mark as done | A task is finished |
+| Cancel | Close without changing anything |
 
 ## Dates, times and money
 

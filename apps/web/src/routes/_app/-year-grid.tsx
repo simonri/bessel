@@ -120,8 +120,8 @@ function YearGridCell({
       }}
     >
       {visible && (
-        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-popover px-2 py-1 text-11 tabular-nums text-white/85 shadow-lg">
-          <span className="text-white/50">{format(day.d, "d MMM")} - </span>
+        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/10 bg-popover px-2 py-1 text-11 tabular-nums text-strong shadow-lg">
+          <span className="text-muted">{format(day.d, "d MMM")} - </span>
           {day.secs > 0 ? fmtDur(day.secs) : emptyLabel}
         </div>
       )}
@@ -177,7 +177,7 @@ export function YearGrid<T>({
           {DAY_LABELS.map(({ key, label }) => (
             <div
               key={key}
-              className="flex flex-1 items-center justify-end pr-0.5 text-9 leading-none text-white/50"
+              className="flex flex-1 items-center justify-end pr-0.5 text-9 leading-none text-muted"
             >
               {label}
             </div>
@@ -191,7 +191,7 @@ export function YearGrid<T>({
             {monthMarkers.map(({ col, label }) => (
               <span
                 key={label}
-                className="absolute select-none text-10 font-medium leading-none text-white/50 @max-sm:even:hidden"
+                className="absolute select-none text-10 font-medium leading-none text-muted @max-sm:even:hidden"
                 style={{
                   left: `min(${(col / Math.max(yearGrid.length, 1)) * 100}%, calc(100% - 1.5rem))`,
                 }}

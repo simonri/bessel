@@ -85,17 +85,15 @@ function Item({ item, brief }: { item: AgendaItem; brief: boolean }) {
   return (
     <li>
       <div className="flex items-center justify-between gap-3 text-13">
-        <span className="min-w-0 text-white/85">{item.title}</span>
+        <span className="min-w-0 text-strong">{item.title}</span>
         {item.time && (
-          <span className="shrink-0 tabular-nums text-white/60">
-            {item.time}
-          </span>
+          <span className="shrink-0 tabular-nums text-soft">{item.time}</span>
         )}
         {item.bill && (
           <Amount
             value={-item.bill.amount}
             currency={item.bill.currency}
-            className="shrink-0 text-white/60"
+            className="shrink-0 text-soft"
           />
         )}
       </div>
@@ -130,7 +128,7 @@ export function AgendaBlock({
     <Block title="The week ahead" page="calendar">
       {!isLoading && accounts.length === 0 && (
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-13 text-white/50">No calendar connected yet.</p>
+          <p className="text-13 text-muted">No calendar connected yet.</p>
           {!onboarding && (
             <SoftButton onClick={() => openSettings("integrations", "add")}>
               Connect a calendar
@@ -140,7 +138,7 @@ export function AgendaBlock({
       )}
       {days.length === 0 ? (
         accounts.length > 0 && (
-          <p className="text-13 text-white/50">
+          <p className="text-13 text-muted">
             Nothing with a date in the next seven days.
           </p>
         )
@@ -152,7 +150,7 @@ export function AgendaBlock({
               aria-label={dayLabel(day, now)}
               className="grid grid-cols-[6rem_1fr] gap-3"
             >
-              <h4 className="text-12 leading-5 text-white/50">
+              <h4 className="text-12 leading-5 text-muted">
                 {dayLabel(day, now)}
               </h4>
               <ul className="flex min-w-0 flex-col gap-1.5">

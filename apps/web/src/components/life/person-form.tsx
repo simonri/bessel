@@ -178,7 +178,7 @@ export function PersonForm({
         </Field>
       </div>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-12 text-white/50">Social media</legend>
+        <legend className="mb-1 text-12 text-muted">Social media</legend>
         {socials.map((social) => (
           <div key={social.key} className="flex items-center gap-2">
             <TextInput

@@ -39,6 +39,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog";
 import { TaskDetailDialog } from "./task-detail-dialog";
 import { SendToClaudeDialog } from "./tasks/send-to-claude";
 import { ProjectsPopover } from "./time-tracking/projects-popover";
+import { DeleteTransactionsDialog } from "./transactions/delete-transactions-dialog";
 import { TransactionPanel } from "./transactions/transaction-panel";
 import { TagsField } from "./transactions/transaction-tags";
 import { WhatsAppLinkDialog } from "./whatsapp-link-dialog";
@@ -220,6 +221,7 @@ export const ImportRecipe = meta.story(() => (
 
 export const Confirm = meta.story(() => (
   <ConfirmDeleteDialog
+    confirmLabel="Delete recipe"
     {...shown}
     title={`Delete ${"Unbroken".repeat(9)}?`}
     description="It can't be brought back."
@@ -281,3 +283,10 @@ export const RecipeCooked = meta.story({
   ),
   ...opened,
 });
+export const DeleteTransactions = meta.story(() => (
+  <DeleteTransactionsDialog
+    ids={["t1", "t2", "t3"]}
+    onConfirm={nothing}
+    onClose={nothing}
+  />
+));

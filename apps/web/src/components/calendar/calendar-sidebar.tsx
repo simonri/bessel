@@ -89,7 +89,7 @@ export function CalendarSidebar({
 
       <div className="mt-5 space-y-4">
         {accounts.length === 0 && (
-          <p className="px-2 text-11 leading-relaxed text-white/50">
+          <p className="px-2 text-11 leading-relaxed text-muted">
             Your calendars show up here once a Google or iCloud account is
             connected.
           </p>
@@ -125,7 +125,7 @@ export function CalendarSidebar({
         onClick={() =>
           openSettings("integrations", accounts.length ? "connected" : "add")
         }
-        className="mt-3 flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-12 text-white/50 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/75 focus-visible:ring-1 focus-visible:ring-white/25"
+        className="mt-3 flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-12 text-muted outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-normal focus-visible:ring-1 focus-visible:ring-white/25"
       >
         <Plug className="size-3.5" />
         {accounts.length ? "Manage accounts" : "Connect an account"}
@@ -160,7 +160,7 @@ function ReminderToggle() {
 
   return (
     <div className="mt-auto pt-3">
-      <div className="flex h-7 items-center gap-2.5 rounded-md px-2 text-12 text-white/55">
+      <div className="flex h-7 items-center gap-2.5 rounded-md px-2 text-12 text-soft">
         <Bell className="size-3.5 shrink-0" />
         <label
           htmlFor="event-reminders"
@@ -213,7 +213,7 @@ function AccountHeader({
           aria-expanded={expanded}
           onClick={onToggle}
           title={status}
-          className="flex h-6 w-full min-w-0 items-center gap-1 rounded-md pr-1 pl-2 text-left text-11 text-white/50 outline-none transition-colors duration-150 hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25"
+          className="flex h-6 w-full min-w-0 items-center gap-1 rounded-md pr-1 pl-2 text-left text-11 text-muted outline-none transition-colors duration-150 hover:text-normal focus-visible:ring-1 focus-visible:ring-white/25"
         >
           <span className="truncate">{account.email}</span>
           <FoldArrow
@@ -242,7 +242,7 @@ function AccountHeader({
         </Tooltip>
       ) : (
         !account.lastSyncedAt && (
-          <span className="shrink-0 text-10 text-white/50">Syncing…</span>
+          <span className="shrink-0 text-10 text-muted">Syncing…</span>
         )
       )}
       <DropdownMenu>
@@ -256,13 +256,11 @@ function AccountHeader({
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <p className="max-w-56 px-2.5 py-1.5 text-11 text-white/50">
-            {status}
-          </p>
+          <p className="max-w-56 px-2.5 py-1.5 text-11 text-muted">{status}</p>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onSync}>Sync now</DropdownMenuItem>
           {account.provider === "google" && !account.canReadPeople && (
-            <p className="max-w-56 px-2.5 pb-1.5 text-11 text-white/50">
+            <p className="max-w-56 px-2.5 pb-1.5 text-11 text-muted">
               Reconnect in Settings to show guests' names and photos.
             </p>
           )}
@@ -302,9 +300,7 @@ function CalendarToggle({
         )}
       </span>
       <span
-        className={
-          visible ? "truncate text-white/80" : "truncate text-white/50"
-        }
+        className={visible ? "truncate text-normal" : "truncate text-muted"}
       >
         {calendar.name}
       </span>

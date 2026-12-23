@@ -49,10 +49,10 @@ export function PageTabs({
           aria-current={p === page ? "page" : undefined}
           onClick={() => onSelectPage(p)}
           className={cn(
-            "shrink-0 border-b py-2.5 text-13 font-medium outline-none transition-colors duration-150 focus-visible:text-white",
+            "shrink-0 border-b py-2.5 text-13 font-medium outline-none transition-colors duration-150 focus-visible:text-strong",
             p === page
-              ? "border-white/70 text-white/90"
-              : "border-transparent text-white/50 hover:text-white/75",
+              ? "border-white/70 text-strong"
+              : "border-transparent text-muted hover:text-normal",
           )}
         >
           {PAGE_REGISTRY[p].title}

@@ -102,23 +102,23 @@ function SshFolderPicker({
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-popover">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-        <span className="truncate text-12 font-medium text-white/70">
-          {host}
-        </span>
+        <span className="truncate text-12 font-medium text-normal">{host}</span>
         <button
           type="button"
           onClick={onCancel}
-          className="shrink-0 text-white/50 transition-colors hover:text-white/70"
+          aria-label="Close"
+          title="Close"
+          className="shrink-0 text-muted transition-colors hover:text-normal"
         >
           <X className="size-3.5" />
         </button>
       </div>
-      <div className="truncate border-b border-white/[0.07] px-3 py-1.5 text-11 text-white/50">
+      <div className="truncate border-b border-white/[0.07] px-3 py-1.5 text-11 text-muted">
         {cwd ?? (initialPath || "~")}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading && (
-          <div className="px-3 py-4 text-center text-12 text-white/50">
+          <div className="px-3 py-4 text-center text-12 text-muted">
             Loading…
           </div>
         )}
@@ -128,7 +128,7 @@ function SshFolderPicker({
             <button
               type="button"
               onClick={() => load("~")}
-              className="rounded border border-white/10 bg-white/[0.06] px-2 py-1 text-11 text-white/60 transition-colors hover:bg-white/10 hover:text-white/80"
+              className="rounded border border-white/10 bg-white/[0.06] px-2 py-1 text-11 text-soft transition-colors hover:bg-white/10 hover:text-normal"
             >
               Go to home directory
             </button>
@@ -140,13 +140,13 @@ function SshFolderPicker({
               <button
                 type="button"
                 onClick={() => cwd && load(parentDir(cwd))}
-                className="px-3 py-1.5 text-left text-12 text-white/50 transition-colors hover:bg-white/[0.06]"
+                className="px-3 py-1.5 text-left text-12 text-muted transition-colors hover:bg-white/[0.06]"
               >
                 ../
               </button>
             )}
             {dirs.length === 0 && (
-              <div className="px-3 py-4 text-center text-12 text-white/50">
+              <div className="px-3 py-4 text-center text-12 text-muted">
                 No subfolders
               </div>
             )}
@@ -155,7 +155,7 @@ function SshFolderPicker({
                 type="button"
                 key={d}
                 onClick={() => cwd && load(joinDir(cwd, d))}
-                className="truncate px-3 py-1.5 text-left text-12 text-white/70 transition-colors hover:bg-white/[0.06]"
+                className="truncate px-3 py-1.5 text-left text-12 text-normal transition-colors hover:bg-white/[0.06]"
               >
                 {d}/
               </button>
@@ -336,7 +336,7 @@ export function ProjectsDropdown({
                       placeholder="Name"
                       ref={focusOnMount}
                     />
-                    <p className="text-11 text-white/50">
+                    <p className="text-11 text-muted">
                       Location on this device
                     </p>
                     <TextInput
@@ -385,8 +385,8 @@ export function ProjectsDropdown({
                 ) : (
                   <div className={TOPBAR_PANEL_ROW}>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-white/85">{p.name}</p>
-                      <p className="truncate text-12 text-white/50">
+                      <p className="truncate text-strong">{p.name}</p>
+                      <p className="truncate text-12 text-muted">
                         {p.path
                           ? p.ssh_host
                             ? `${p.ssh_host}:${p.path}`
@@ -397,7 +397,7 @@ export function ProjectsDropdown({
                     <IconButton
                       size="xs"
                       onClick={() => startEdit(p)}
-                      title="Edit"
+                      title="Edit project"
                       aria-label={`Edit ${p.name}`}
                       className={TOPBAR_PANEL_ROW_ICON}
                     >
@@ -407,7 +407,7 @@ export function ProjectsDropdown({
                       size="xs"
                       destructive
                       onClick={() => setDeleting(p)}
-                      title="Delete"
+                      title="Delete project"
                       aria-label={`Delete ${p.name}`}
                       className={TOPBAR_PANEL_ROW_ICON}
                     >
@@ -429,7 +429,7 @@ export function ProjectsDropdown({
               }}
               className={cn(
                 TOPBAR_PANEL_ROW,
-                "w-full text-white/55 hover:text-white/85",
+                "w-full text-soft hover:text-strong",
               )}
             >
               <Plus className="size-3.5" />
@@ -456,6 +456,7 @@ export function ProjectsDropdown({
         onOpenChange={(next) => !next && setDeleting(null)}
         title={`Delete ${deleting?.name}?`}
         description="The project is removed from Bessel and its tasks are left without one. The files in the folder stay. This can't be undone."
+        confirmLabel="Delete project"
         onConfirm={deleteProject}
       />
       <NewProjectDialog

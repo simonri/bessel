@@ -172,7 +172,7 @@ export function SettingsModal({
         className="h-[min(800px,calc(100vh-2rem))] w-[min(1040px,calc(100vw-2rem))] max-w-none gap-0 overflow-hidden p-0"
       >
         <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/10 pr-3 pl-5">
-          <DialogTitle className="text-15 font-semibold text-white/90">
+          <DialogTitle className="text-15 font-semibold text-strong">
             Settings
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -201,13 +201,13 @@ export function SettingsModal({
             />
 
             {groups.length === 0 && (
-              <p className="px-2.5 text-12 text-white/50">
+              <p className="px-2.5 text-12 text-muted">
                 No settings match &ldquo;{query.trim()}&rdquo;.
               </p>
             )}
             {groups.map((group) => (
               <nav key={group.label} aria-label={group.label}>
-                <p className="mb-1 px-2.5 text-12 text-white/50 max-md:hidden">
+                <p className="mb-1 px-2.5 text-12 text-muted max-md:hidden">
                   {group.label}
                 </p>
                 <ul className="flex flex-wrap gap-1 md:flex-col md:gap-0.5">
@@ -222,14 +222,14 @@ export function SettingsModal({
                           className={cn(
                             "flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-13 transition-colors duration-150",
                             current
-                              ? "bg-white/10 text-white/90"
-                              : "text-white/60 hover:bg-white/[0.06] hover:text-white/85",
+                              ? "bg-white/10 text-strong"
+                              : "text-soft hover:bg-white/[0.06] hover:text-strong",
                           )}
                         >
                           <Icon
                             className={cn(
                               "size-4 shrink-0",
-                              current ? "text-white/80" : "text-white/50",
+                              current ? "text-normal" : "text-muted",
                             )}
                           />
                           <span className="truncate">{label}</span>

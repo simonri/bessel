@@ -97,12 +97,12 @@ export function StartFromPhone() {
       description="Lets you start a new session in a folder from the Claude app or claude.ai. It runs here, with your files and tools, and keeps going after Bessel closes."
     >
       {window.electron.platform !== "linux" ? (
-        <p className="py-3 text-13 text-white/50">
+        <p className="py-3 text-13 text-muted">
           This needs Linux for now. Sessions you start in Bessel can still be
           continued on your phone.
         </p>
       ) : folders.length === 0 ? (
-        <p className="py-3 text-13 text-white/50">
+        <p className="py-3 text-13 text-muted">
           Add a code folder in the sidebar first.
         </p>
       ) : (

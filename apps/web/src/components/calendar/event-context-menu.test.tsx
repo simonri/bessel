@@ -97,7 +97,7 @@ describe("DeletePrompt", () => {
       />,
     );
     fireEvent.click(screen.getByLabelText(/Email guests/));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete event" }));
     expect(onConfirm).toHaveBeenCalledWith("this", false);
   });
 
@@ -115,7 +115,7 @@ describe("DeletePrompt", () => {
     expect(
       (screen.getByLabelText(/Email guests/) as HTMLInputElement).checked,
     ).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete event" }));
     expect(onConfirm).toHaveBeenCalledWith("this", true);
   });
 

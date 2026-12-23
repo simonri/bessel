@@ -116,34 +116,34 @@ function When({ event }: { event: CalendarEvent }) {
     const start = parseISO(event.startDate);
     const last = addDays(parseISO(event.endDate), -1);
     return isSameDay(start, last) ? (
-      <span className="px-1.5 text-white/85">{format(start, "EEE d MMM")}</span>
+      <span className="px-1.5 text-strong">{format(start, "EEE d MMM")}</span>
     ) : (
-      <span className="flex items-center px-1.5 text-white/85">
+      <span className="flex items-center px-1.5 text-strong">
         {format(start, "EEE d MMM")}
-        <ArrowRight className="mx-2 size-3.5 text-white/35" />
+        <ArrowRight className="mx-2 size-3.5 text-faint" />
         {format(last, "EEE d MMM")}
       </span>
     );
   }
   const duration = (
-    <span className="ml-2 text-12 text-white/50">
+    <span className="ml-2 text-12 text-muted">
       {fmtDuration(event.end.getTime() - event.start.getTime())}
     </span>
   );
   const sameDay = isSameDay(event.start, event.end);
   return (
     <>
-      <span className="flex items-center px-1.5 text-white/85">
+      <span className="flex items-center px-1.5 text-strong">
         {fmtTime(event.start)}
-        <ArrowRight className="mx-2 size-3.5 text-white/35" />
+        <ArrowRight className="mx-2 size-3.5 text-faint" />
         {fmtTime(event.end)}
         {duration}
       </span>
-      <span className="flex w-full items-center px-1.5 leading-7 text-white/85">
+      <span className="flex w-full items-center px-1.5 leading-7 text-strong">
         {format(event.start, "EEE d MMM")}
         {!sameDay && (
           <>
-            <ArrowRight className="mx-2 size-3.5 text-white/35" />
+            <ArrowRight className="mx-2 size-3.5 text-faint" />
             {format(event.end, "EEE d MMM")}
           </>
         )}
@@ -163,7 +163,7 @@ function Location({ location }: { location: string }) {
   return (
     <ExternalAnchor
       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
-      className="break-words px-1.5 leading-7 text-white/85 decoration-white/30 hover:underline"
+      className="break-words px-1.5 leading-7 text-strong decoration-white/30 hover:underline"
     >
       {location}
     </ExternalAnchor>
@@ -229,7 +229,7 @@ function EventDetailsView({
   const conferenceHost = conferenceUrl ? hostOf(conferenceUrl) : null;
   return (
     <>
-      <h2 className="px-4 pb-3 text-15 font-medium break-words text-white/90">
+      <h2 className="px-4 pb-3 text-15 font-medium break-words text-strong">
         {event.title}
       </h2>
 
@@ -239,21 +239,21 @@ function EventDetailsView({
         </Row>
         {event.allDay ? (
           <Row>
-            <span className="px-1.5 text-white/50">All-day</span>
+            <span className="px-1.5 text-muted">All-day</span>
           </Row>
         ) : (
           <Row icon={<Globe />}>
             <span className="px-1.5">
-              <span className="text-white/50">
+              <span className="text-muted">
                 {shortOffsetLabel(timeZone, event.start)}
               </span>{" "}
-              <span className="text-white/85">{cityOf(timeZone)}</span>
+              <span className="text-strong">{cityOf(timeZone)}</span>
             </span>
           </Row>
         )}
         {d.recurring && (
           <Row icon={<Repeat />}>
-            <span className="px-1.5 text-white/85">
+            <span className="px-1.5 text-strong">
               {describeRecurrence(
                 d.recurrence,
                 event.allDay ? parseISO(event.startDate) : event.start,
@@ -269,9 +269,9 @@ function EventDetailsView({
             <ParticipantList attendees={d.attendees} />
           ) : (
             <Row icon={<User />}>
-              <p className="w-full truncate px-1.5 leading-7 text-white/85">
+              <p className="w-full truncate px-1.5 leading-7 text-strong">
                 Created by{" "}
-                <span className="text-white/50" title={d.creatorEmail ?? ""}>
+                <span className="text-muted" title={d.creatorEmail ?? ""}>
                   {d.creatorName ?? d.creatorEmail}
                 </span>
               </p>
@@ -316,7 +316,7 @@ function EventDetailsView({
 
       {d.description && (
         <Section>
-          <p className="max-h-56 overflow-y-auto px-2.5 py-1.5 text-13 leading-relaxed break-words whitespace-pre-wrap text-white/70">
+          <p className="max-h-56 overflow-y-auto px-2.5 py-1.5 text-13 leading-relaxed break-words whitespace-pre-wrap text-normal">
             <Linkified text={d.description} />
           </p>
         </Section>
@@ -331,22 +331,20 @@ function EventDetailsView({
             />
           }
         >
-          <span className="truncate px-1.5 text-white/85">
+          <span className="truncate px-1.5 text-strong">
             {calendar?.name ?? "Calendar"}
           </span>
           {account &&
             account.email.toLowerCase() !== calendar?.name.toLowerCase() && (
-              <span className="truncate text-12 text-white/50">
+              <span className="truncate text-12 text-muted">
                 {account.email}
               </span>
             )}
         </Row>
         <Row>
-          <span className="px-1.5 text-white/85">
-            {d.busy ? "Busy" : "Free"}
-          </span>
+          <span className="px-1.5 text-strong">{d.busy ? "Busy" : "Free"}</span>
           {d.visibility && d.visibility !== "public" && (
-            <span className="ml-4 flex items-center gap-1 text-white/55 capitalize">
+            <span className="ml-4 flex items-center gap-1 text-soft capitalize">
               <Lock className="size-3" />
               {d.visibility}
             </span>
@@ -531,7 +529,7 @@ export function EventPopover({
             }}
           >
             <div className="flex shrink-0 items-center gap-1 py-2 pr-2 pl-4">
-              <span className="flex-1 text-12 text-white/50">
+              <span className="flex-1 text-12 text-muted">
                 {event ? "Event" : "New event"}
               </span>
               {(googleLink || canDelete) && (
@@ -602,7 +600,7 @@ export function EventPopover({
                         onClose();
                       }}
                     >
-                      Discard
+                      Discard changes
                     </SoftButton>
                     <QuietButton onClick={() => setConfirmDiscard(false)}>
                       Keep editing

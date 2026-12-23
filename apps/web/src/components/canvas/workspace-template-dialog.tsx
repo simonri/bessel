@@ -90,7 +90,7 @@ function WidgetRow({
   return (
     <div className="space-y-2 rounded-lg border p-3">
       <div className="flex items-center gap-2">
-        <Icon className="size-4 shrink-0 text-white/50" />
+        <Icon className="size-4 shrink-0 text-muted" />
         <Select
           value={widget.module}
           onValueChange={(v) => {
@@ -117,7 +117,14 @@ function WidgetRow({
             ))}
           </SelectContent>
         </Select>
-        <Button type="button" variant="ghost" size="icon" onClick={onRemove}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Remove widget"
+          title="Remove widget"
+          onClick={onRemove}
+        >
           <X className="size-4" />
         </Button>
       </div>
@@ -299,12 +306,12 @@ function UnsavedChangesDialog({
         </AlertDialogHeader>
         <div className="flex items-center justify-between gap-2">
           <AlertDialogAction variant="ghost" size="sm" onClick={onDiscard}>
-            Discard
+            Discard changes
           </AlertDialogAction>
           <div className="flex gap-2">
             <AlertDialogCancel size="sm">Keep editing</AlertDialogCancel>
             <AlertDialogAction size="sm" disabled={!canSave} onClick={onSave}>
-              Save
+              Save template
             </AlertDialogAction>
           </div>
         </div>
@@ -320,7 +327,7 @@ function TemplateList({
   onEdit: (template: WorkspaceTemplate) => void;
   onCreate: () => void;
 }) {
-  const { templates, deleteTemplate } = useWorkspaceTemplates();
+  const { templates, upsertTemplate, deleteTemplate } = useWorkspaceTemplates();
   const { applyTemplate } = useWindowManager();
 
   const apply = (template: WorkspaceTemplate, target: "current" | "new") => {
@@ -334,8 +341,8 @@ function TemplateList({
     <div className="space-y-4">
       {templates.length === 0 ? (
         <div className="rounded-xl border border-dashed py-10 text-center">
-          <LayoutTemplate className="mx-auto mb-2 size-6 text-white/50" />
-          <p className="text-13 text-white/50">No templates yet</p>
+          <LayoutTemplate className="mx-auto mb-2 size-6 text-muted" />
+          <p className="text-13 text-muted">No templates yet</p>
         </div>
       ) : (
         <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
@@ -346,7 +353,7 @@ function TemplateList({
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-13 font-medium">{t.name}</p>
-                <p className="truncate text-12 text-white/50">
+                <p className="truncate text-12 text-muted">
                   {widgetSummary(t.widgets)}
                 </p>
               </div>
@@ -381,10 +388,12 @@ function TemplateList({
                 type="button"
                 variant="ghost"
                 size="iconSm"
-                title="Delete"
+                title="Delete template"
                 onClick={() => {
                   deleteTemplate(t.id);
-                  toast.success(`Deleted "${t.name}"`);
+                  toast.success(`Deleted "${t.name}"`, {
+                    action: { label: "Undo", onClick: () => upsertTemplate(t) },
+                  });
                 }}
               >
                 <Trash2 className="size-3.5" />

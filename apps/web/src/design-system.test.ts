@@ -115,8 +115,8 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
   },
   {
     pattern:
-      /\b(?:(?:text|bg|border)-(?:muted|muted-foreground|accent|accent-foreground|destructive|input|border|card|secondary))\b(?!-)/,
-    use: "the white/opacity steps in DESIGN.md, or danger",
+      /\b(?:(?:bg|border)-muted|(?:text|bg|border)-(?:muted-foreground|accent|accent-foreground|destructive|input|border|card|secondary))\b(?!-)/,
+    use: "the text colours in DESIGN.md, or danger",
   },
   { pattern: /\brounded-\[\d/, use: "a radius from the scale" },
   { pattern: /[\s"'`]uppercase[\s"'`]/, use: "sentence case" },
@@ -184,11 +184,14 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     except: OWN_ROW,
   },
   {
-    // Below 50 % white, words fall under a contrast of 4.5. An icon has its size on the same line.
-    pattern:
-      /^(?!.*(?:\bsize-|\bh-\d+ w-\d)).*(?<![\w-]:)\btext-white\/(?:[1-9]|[1-3]\d|4\d)\b.*$/,
-    use: "text-white/50 or stronger for words",
+    pattern: /\btext-white\/\S+/,
+    use: "text-strong, -normal, -soft, -muted, or -faint for icons",
     except: OWN_FAINT,
+  },
+  {
+    // An icon has its size on the same line.
+    pattern: /^(?!.*(?:\bsize-|\bh-\d+ w-\d)).*(?<![\w\])]:)\btext-faint\b.*$/,
+    use: "text-muted or stronger for words",
   },
   {
     pattern:
@@ -240,6 +243,27 @@ function sourceFiles(dir: string, extension = /\.tsx$/): string[] {
   });
 }
 
+const VAGUE =
+  "OK|Okay|Yes|No|Submit|Here|Click here|Proceed|Skip|Something else|Sort it out|Sort them|Tidy up";
+const VAGUE_LABEL = new RegExp(
+  `<(\\w*Button|button|AlertDialogAction|\\w+MenuItem)\\b(?:[^<>]|=>|<[^<>]*/>)*?>\\s*(?:<[^<>]*/>\\s*)*(?:\\{[^{}]*"(${VAGUE})"[^{}]*\\}|(${VAGUE}))\\s*</\\1>`,
+  "g",
+);
+const BARE_CONFIRM =
+  /confirmLabel[=:]\s*"(Delete|Remove|Discard|Disconnect|Forget|Forget it)"/g;
+
+/** Buttons that don't say what happens when pressed. */
+export function vagueLabels(source: string): string[] {
+  return [
+    ...source.matchAll(VAGUE_LABEL),
+    ...source.matchAll(BARE_CONFIRM),
+  ].map((match) => {
+    const line = source.slice(0, match.index).split("\n").length;
+    const label = match[3] ?? match[2] ?? match[1];
+    return `line ${line}: "${label}" - say what happens, see Words in DESIGN.md`;
+  });
+}
+
 export function heightOverrides(source: string): string[] {
   const tag = new RegExp(
     `<(${SIZED_CONTROLS.join("|")})\\b([^>]*?(?:\\{[^}]*\\}[^>]*?)*)/?>`,
@@ -258,6 +282,35 @@ export function heightOverrides(source: string): string[] {
 }
 
 describe("design system", () => {
+  it.each([
+    "<SoftButton onClick={skip}>\n  <X />\n  Something else\n</SoftButton>",
+    '<QuietButton onClick={() => go()}>{idea ? "Not for me" : "Skip"}</QuietButton>',
+    "<AlertDialogAction>OK</AlertDialogAction>",
+    "<DropdownMenuItem onSelect={tidy}>Tidy up</DropdownMenuItem>",
+    '<ConfirmDeleteDialog confirmLabel="Delete" />',
+    '{ confirmLabel: "Discard" }',
+  ])("asks what %s does", (source) => {
+    expect(vagueLabels(source)).toHaveLength(1);
+  });
+
+  it.each([
+    "<SoftButton>Show another task</SoftButton>",
+    "<QuietButton>Skip this month</QuietButton>",
+    '<NativeSelectOption value="skip">Skip</NativeSelectOption>',
+    '<ConfirmDeleteDialog confirmLabel="Delete recipe" />',
+  ])("knows what %s does", (source) => {
+    expect(vagueLabels(source)).toEqual([]);
+  });
+
+  it("has buttons that say what they do", () => {
+    const offenders = sourceFiles(SRC).flatMap((path) =>
+      vagueLabels(readFileSync(path, "utf8")).map(
+        (issue) => `${relative(SRC, path)} ${issue}`,
+      ),
+    );
+    expect(offenders, "See Words in DESIGN.md").toEqual([]);
+  });
+
   it("detects height classes on sized controls", () => {
     expect(
       heightOverrides('<SoftButton className="h-7 px-2">x</SoftButton>'),
@@ -323,7 +376,9 @@ describe("design system", () => {
     'className="flex rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.06]"',
     'className={cn("size-3", open && "rotate-90")}',
     '<Label htmlFor="name">Name</Label>',
-    'className="text-12 text-white/45"',
+    'className="text-12 text-white/60"',
+    'className="hover:text-white/80"',
+    'className="text-12 text-faint"',
     'className="p-2 hover:bg-white/[0.05]"',
     'className="bg-primary-500 px-1 text-white"',
     'className="disabled:opacity-50"',
@@ -334,14 +389,14 @@ describe("design system", () => {
 
   it.each([
     'className="text-danger bg-warning/10 rounded-md"',
-    'className="text-white/50 border-white/10"',
+    'className="text-muted border-white/10"',
     'format(date, "EEE d MMM, HH:mm")',
     'variant="destructive"',
     "<SelectTrigger>",
     'className="rounded-lg bg-white/[0.03] p-3"',
     'className="size-2 rounded-full"',
-    'className="size-3.5 text-white/40"',
-    'className="placeholder:text-white/40 disabled:text-white/25"',
+    'className="size-3.5 text-faint"',
+    'className="placeholder:text-faint disabled:text-faint"',
     'className="bg-white/[0.06] hover:bg-white/10"',
     "<QuietButton onClick={close}>Cancel</QuietButton>",
     'className="truncate type-badge"',

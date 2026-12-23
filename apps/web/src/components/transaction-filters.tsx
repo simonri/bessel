@@ -95,9 +95,8 @@ function hasActiveFilters(filters: TransactionFilters): boolean {
 const CHIP_CLASS =
   "flex h-8 shrink-0 items-center whitespace-nowrap gap-1.5 rounded-lg border px-3 text-12 font-medium transition-colors duration-150";
 const CHIP_IDLE_CLASS =
-  "border-white/10 bg-white/[0.03] text-white/55 hover:bg-white/[0.06] hover:text-white/85";
-const CHIP_ACTIVE_CLASS =
-  "border-primary-500/40 bg-primary-500/10 text-white/90";
+  "border-white/10 bg-white/[0.03] text-soft hover:bg-white/[0.06] hover:text-strong";
+const CHIP_ACTIVE_CLASS = "border-primary-500/40 bg-primary-500/10 text-strong";
 const OPTION_CLASS = `${ROW_STYLE} cursor-pointer`;
 
 // ─── Account multi-select ────────────────────────────────────────────────────
@@ -137,7 +136,7 @@ function AccountDropdown({
                 e.stopPropagation();
                 onClear();
               }}
-              className="-mr-1 rounded p-0.5 text-white/50 transition-colors duration-150 hover:bg-white/10 hover:text-white/90"
+              className="-mr-1 rounded p-0.5 text-muted transition-colors duration-150 hover:bg-white/10 hover:text-strong"
             >
               <X className="size-3" />
             </span>
@@ -152,7 +151,7 @@ function AccountDropdown({
         className="w-56 p-1.5"
       >
         {accounts.length === 0 ? (
-          <p className="py-2 text-center text-12 text-white/50">No accounts</p>
+          <p className="py-2 text-center text-12 text-muted">No accounts</p>
         ) : (
           accounts.map((acc) => (
             <label key={acc.id} className={OPTION_CLASS}>
@@ -223,7 +222,7 @@ function CategoryDropdown({
                 e.stopPropagation();
                 onClear();
               }}
-              className="-mr-1 rounded p-0.5 text-white/50 transition-colors duration-150 hover:bg-white/10 hover:text-white/90"
+              className="-mr-1 rounded p-0.5 text-muted transition-colors duration-150 hover:bg-white/10 hover:text-strong"
             >
               <X className="size-3" />
             </span>
@@ -242,14 +241,14 @@ function CategoryDropdown({
             checked={uncategorized}
             onCheckedChange={onToggleUncategorized}
           />
-          <span className="text-white/50">Uncategorized</span>
+          <span className="text-muted">Uncategorized</span>
         </label>
         {parents.map((parent) => {
           const kids = childrenByParent.get(parent.id) ?? [];
           if (kids.length === 0) return null;
           return (
             <div key={parent.id}>
-              <div className="px-2 pt-2.5 pb-1 type-section text-white/50">
+              <div className="px-2 pt-2.5 pb-1 type-section text-muted">
                 {parent.name}
               </div>
               {kids.map((cat) => (
@@ -380,13 +379,11 @@ function MoreFilters({
             />
             <span className="flex-1">{label}</span>
             {detail && (
-              <span className="text-12 tabular-nums text-white/50">
-                {detail}
-              </span>
+              <span className="text-12 tabular-nums text-muted">{detail}</span>
             )}
           </label>
         ))}
-        <div className="flex items-center gap-2.5 px-2 py-1.5 text-13 text-white/80">
+        <div className="flex items-center gap-2.5 px-2 py-1.5 text-13 text-normal">
           <span className="flex-1">Own transfers</span>
           <OptionSelect
             aria-label="Own transfers"
@@ -401,7 +398,7 @@ function MoreFilters({
         </div>
         {tagOptions.length > 0 && (
           <fieldset>
-            <legend className="px-2 pt-2.5 pb-1 type-section text-white/50">
+            <legend className="px-2 pt-2.5 pb-1 type-section text-muted">
               Tags
             </legend>
             {tagOptions.map((tag) => (
@@ -436,7 +433,7 @@ function SearchInput({
 }) {
   return (
     <div className="relative w-full min-w-0 @2xl:w-48 @2xl:shrink-0">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-white/35" />
+      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
       <TextInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -448,7 +445,8 @@ function SearchInput({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-white/50 transition-colors duration-150 hover:bg-white/10 hover:text-white/85"
+          title="Clear search"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted transition-colors duration-150 hover:bg-white/10 hover:text-strong"
         >
           <X className="size-3" />
         </button>
@@ -551,7 +549,7 @@ export function TransactionFiltersBar({
         {active && (
           <button
             type="button"
-            className="flex h-8 items-center gap-1 rounded-md px-2 text-12 font-medium text-white/50 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85"
+            className="flex h-8 items-center gap-1 rounded-md px-2 text-12 font-medium text-muted transition-colors duration-150 hover:bg-white/[0.06] hover:text-strong"
             onClick={() => {
               setSearchValue("");
               onFiltersChange({});

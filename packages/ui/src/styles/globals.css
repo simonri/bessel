@@ -170,6 +170,17 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
+/* Text colours, by how much the words matter. `faint` is for icons at rest and
+   placeholders: words in it are too weak to read. Anything else is a meaning
+   (danger, success...) or the accent. */
+@theme static {
+  --text-color-strong: rgb(255 255 255 / 0.9);
+  --text-color-normal: rgb(255 255 255 / 0.75);
+  --text-color-soft: rgb(255 255 255 / 0.6);
+  --text-color-muted: rgb(255 255 255 / 0.5);
+  --text-color-faint: rgb(255 255 255 / 0.4);
+}
+
 /* App surfaces: `chrome` is the frame around content (top bar, sidebar, dock);
    `surface` is what content sits on (pages, widgets and terminals alike);
    `panel` is a solid content surface inside a dialog. `static` so the
@@ -263,7 +274,7 @@
   --secondary: oklch(0.235 0 0);
   --secondary-foreground: oklch(0.96 0 0);
   --muted: oklch(0.22 0 0);
-  --muted-foreground: oklch(0.645 0 0);
+  --muted-foreground: var(--text-color-muted);
   --accent: oklch(0.235 0 0);
   --accent-foreground: oklch(0.96 0 0);
   /* Feedback */

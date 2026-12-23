@@ -20,10 +20,10 @@ function Beat({ event }: { event: EventBrief }) {
           turning ? "bg-white/90" : chapter ? "bg-white/50" : "bg-white/20",
         )}
       />
-      <p className="text-12 text-white/50">{eventDays(event)}</p>
+      <p className="text-12 text-muted">{eventDays(event)}</p>
       <h4
         className={cn(
-          "text-white/90",
+          "text-strong",
           turning
             ? "type-title"
             : chapter
@@ -37,7 +37,7 @@ function Beat({ event }: { event: EventBrief }) {
         <p
           className={cn(
             "mt-1 max-w-prose whitespace-pre-line leading-relaxed",
-            chapter ? "text-13 text-white/70" : "text-13 text-white/50",
+            chapter ? "text-13 text-normal" : "text-13 text-muted",
           )}
         >
           {event.detail}
@@ -53,8 +53,7 @@ export function LifeStory() {
   const { data, isLoading, isError } = useQuery(
     listMemoryEventsOptions({ client, query: { diary: true, limit: 200 } }),
   );
-  if (isLoading)
-    return <Spinner className="mx-auto my-10 size-5 text-white/50" />;
+  if (isLoading) return <Spinner className="mx-auto my-10 size-5 text-muted" />;
   if (isError) return <Notice tone="danger">Couldn't load your story.</Notice>;
   const years = storyYears(data?.events ?? [], today);
   if (years.length === 0)
@@ -72,7 +71,7 @@ export function LifeStory() {
           aria-label={String(year)}
           className="grid gap-x-10 gap-y-4 @2xl:grid-cols-[7rem_1fr]"
         >
-          <h3 className="type-display text-white/50 tabular-nums @2xl:sticky @2xl:top-0 @2xl:self-start">
+          <h3 className="type-display text-muted tabular-nums @2xl:sticky @2xl:top-0 @2xl:self-start">
             {year}
           </h3>
           <ol className="ml-2 flex flex-col gap-7 border-l border-white/[0.07] pl-8">
@@ -83,7 +82,7 @@ export function LifeStory() {
         </section>
       ))}
       {first && data && data.total <= data.events.length && (
-        <p className="text-center text-12 text-white/50">
+        <p className="text-center text-12 text-muted">
           And that's how it began, in{" "}
           {fromApiDate(first.happened_on).getFullYear()}.
         </p>

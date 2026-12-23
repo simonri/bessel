@@ -50,7 +50,7 @@ export function ContactTags({
               }
             }}
             onBlur={addTag}
-            className="h-6 w-24 rounded-full bg-transparent px-2 text-12 text-white/80 outline-none placeholder:text-white/40 focus:bg-white/[0.06]"
+            className="h-6 w-24 rounded-full bg-transparent px-2 text-12 text-normal outline-none placeholder:text-faint focus:bg-white/[0.06]"
           />
           <datalist id={listId}>
             {knownTags

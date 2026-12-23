@@ -142,12 +142,12 @@ function Share({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-13 text-white/75">{label}</span>
+        <span className="text-13 text-normal">{label}</span>
         <Amount
           value={value}
           currency={currency}
           compact
-          className="text-13 font-medium text-white/85"
+          className="text-13 font-medium text-strong"
         />
       </div>
       <Meter
@@ -155,7 +155,7 @@ function Share({
         tone={owed ? "danger" : "primary"}
         className="my-1.5"
       />
-      <p className="type-caption text-white/50">{detail}</p>
+      <p className="type-caption text-muted">{detail}</p>
     </div>
   );
 }
@@ -186,7 +186,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
           <li key={account.id} className="flex items-center gap-3">
             <AccountLogo account={account} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-13 font-medium text-white/85">
+              <p className="truncate text-13 font-medium text-strong">
                 {account.name}
               </p>
               <p className="type-caption text-warning/80">{copy.title}</p>
@@ -232,8 +232,8 @@ export function AccountList({
         return (
           <section key={kind} aria-label={label}>
             <div className="mb-2 flex items-baseline justify-between gap-3 pr-11">
-              <h2 className="type-section text-white/55">{label}</h2>
-              <p className="type-caption text-white/50">
+              <h2 className="type-section text-soft">{label}</h2>
+              <p className="type-caption text-muted">
                 {[...groupTotals(inGroup)].map(([currency, total], i) => (
                   <span key={currency}>
                     {i > 0 && " + "}
@@ -270,10 +270,10 @@ function AccountRow({
     <PanelRow onClick={onOpen} className="group">
       <AccountLogo account={account} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-13 font-medium text-white/85">
+        <p className="truncate text-13 font-medium text-strong">
           {account.name}
         </p>
-        <p className="flex flex-wrap items-center gap-x-1.5 type-caption text-white/50">
+        <p className="flex flex-wrap items-center gap-x-1.5 type-caption text-muted">
           <span className="max-w-full truncate">
             {accountTypeLabel(account)}
           </span>
@@ -288,14 +288,14 @@ function AccountRow({
           currency={account.currency}
           className={cn(
             "text-13 font-medium",
-            account.include_in_net_worth ? "text-white/85" : "text-white/50",
+            account.include_in_net_worth ? "text-strong" : "text-muted",
           )}
         />
         {!account.include_in_net_worth && (
-          <p className="type-caption text-white/50">Not in net worth</p>
+          <p className="type-caption text-muted">Not in net worth</p>
         )}
       </div>
-      <ChevronRight className="size-4 shrink-0 text-white/35 transition-colors group-hover:text-white/55" />
+      <ChevronRight className="size-4 shrink-0 text-faint transition-colors group-hover:text-soft" />
     </PanelRow>
   );
 }

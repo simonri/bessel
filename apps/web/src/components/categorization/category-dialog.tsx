@@ -188,7 +188,7 @@ function CategoryForm({
       <form.Field name="color">
         {(field) => (
           <fieldset className="space-y-1.5">
-            <legend className="mb-1.5 text-12 leading-none font-medium text-white/60">
+            <legend className="mb-1.5 text-12 leading-none font-medium text-soft">
               Color
             </legend>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -222,7 +222,7 @@ function CategoryForm({
       <div className="space-y-2">
         <form.Field name="excluded">
           {(field) => (
-            <label className="flex items-center gap-2 text-13 text-white/70">
+            <label className="flex items-center gap-2 text-13 text-normal">
               <Checkbox
                 checked={field.state.value}
                 onCheckedChange={(checked) =>
@@ -238,7 +238,7 @@ function CategoryForm({
         {!isGroup && (
           <form.Field name="income">
             {(field) => (
-              <label className="flex items-center gap-2 text-13 text-white/70">
+              <label className="flex items-center gap-2 text-13 text-normal">
                 <Checkbox
                   checked={field.state.value}
                   onCheckedChange={(checked) =>

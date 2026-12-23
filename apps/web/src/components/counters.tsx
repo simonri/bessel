@@ -217,7 +217,7 @@ export function Counters() {
               onBlur={handleAddSubmit}
               placeholder="Counter name…"
               aria-label="Counter name"
-              className="min-w-0 flex-1 bg-transparent text-white/85 outline-none placeholder:text-white/40"
+              className="min-w-0 flex-1 bg-transparent text-strong outline-none placeholder:text-faint"
             />
           </div>
         )}
@@ -227,7 +227,7 @@ export function Counters() {
             No counters yet.{" "}
             <button
               type="button"
-              className="text-white/60 underline-offset-2 hover:text-white/85 hover:underline"
+              className="text-soft underline-offset-2 hover:text-strong hover:underline"
               onClick={startAdding}
             >
               Add one
@@ -300,19 +300,19 @@ function CounterRow({
     <div className={TOPBAR_PANEL_ROW}>
       <button
         type="button"
-        className="min-w-0 flex-1 truncate text-left text-white/85"
+        className="min-w-0 flex-1 truncate text-left text-strong"
         onClick={onClick}
       >
         {counter.name}
       </button>
-      <span className="shrink-0 tabular-nums text-white/50">
+      <span className="shrink-0 tabular-nums text-muted">
         {formatTimeSince(counter.last_reset_at)}
       </span>
       <IconButton
         size="xs"
         title="Mark as done"
         aria-label={`Mark ${counter.name} as done`}
-        className="text-white/50 hover:text-success"
+        className="text-muted hover:text-success"
         onClick={onReset}
       >
         <CheckCircle2 />
@@ -383,22 +383,22 @@ function CounterDetailDialog({
           </DialogHeader>
 
           {/* Stats */}
-          <div className="flex gap-4 border-b border-white/10 pb-4 text-12 text-white/50">
+          <div className="flex gap-4 border-b border-white/10 pb-4 text-12 text-muted">
             <span>
-              <span className="text-white/60">Last: </span>
+              <span className="text-soft">Last: </span>
               {counter.last_reset_at
                 ? `${formatTimeSince(counter.last_reset_at)} ago`
                 : "Never"}
             </span>
             <span>
-              <span className="text-white/60">Total: </span>
+              <span className="text-soft">Total: </span>
               {counter.reset_count}
             </span>
           </div>
 
           {/* Done on an earlier day */}
           <div className="space-y-2 border-b border-white/10 pb-4">
-            <p className="text-12 text-white/60">Done earlier</p>
+            <p className="text-12 text-soft">Done earlier</p>
             <div className="flex flex-wrap gap-1.5">
               {EARLIER_DAYS.map(({ days, label }) => (
                 <SoftButton
@@ -431,9 +431,9 @@ function CounterDetailDialog({
               <button
                 type="submit"
                 disabled={!pickedDay}
-                className="h-7 rounded-md bg-white/[0.06] px-2 text-12 text-white/70 transition-colors hover:bg-white/10 hover:text-white/90 disabled:opacity-40"
+                className="h-7 rounded-md bg-white/[0.06] px-2 text-12 text-normal transition-colors hover:bg-white/10 hover:text-strong disabled:opacity-40"
               >
-                Add
+                Add this day
               </button>
             </form>
           </div>
@@ -441,7 +441,7 @@ function CounterDetailDialog({
           {/* Reset history */}
           <div className="max-h-56 overflow-y-auto">
             {resets.length === 0 ? (
-              <p className="py-4 text-center text-12 text-white/50">
+              <p className="py-4 text-center text-12 text-muted">
                 No resets recorded yet
               </p>
             ) : (
@@ -451,14 +451,14 @@ function CounterDetailDialog({
                     key={reset.id}
                     className="group flex items-center gap-2 rounded px-1 py-1.5"
                   >
-                    <Clock className="size-3 shrink-0 text-white/35" />
-                    <span className="flex-1 text-12 text-white/55">
+                    <Clock className="size-3 shrink-0 text-faint" />
+                    <span className="flex-1 text-12 text-soft">
                       {formatDateTime(reset.occurred_at)}
                     </span>
                     <button
                       type="button"
                       title="Undo this reset"
-                      className="shrink-0 text-white/50 opacity-0 transition-[opacity,color] hover:text-warning group-hover:opacity-100"
+                      className="shrink-0 text-muted opacity-0 transition-[opacity,color] hover:text-warning group-hover:opacity-100"
                       onClick={() => onUndo(reset.id)}
                     >
                       <RotateCcw className="size-3" />
@@ -473,7 +473,7 @@ function CounterDetailDialog({
           <div className="border-t border-white/10 pt-3">
             <button
               type="button"
-              className="flex items-center gap-1.5 text-12 text-white/50 transition-colors hover:text-danger"
+              className="flex items-center gap-1.5 text-12 text-muted transition-colors hover:text-danger"
               onClick={() => setDeleteOpen(true)}
             >
               <Trash2 className="size-3" />
@@ -488,6 +488,7 @@ function CounterDetailDialog({
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete counter?"
+        confirmLabel="Delete counter"
         description={`"${counter.name}" and all its history will be deleted.`}
         onConfirm={() => {
           setDeleteOpen(false);

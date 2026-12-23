@@ -35,17 +35,15 @@ export function StageBreakdown({ stages }: { stages: StageTotal[] }) {
                 style={{ backgroundColor: meta.color }}
               />
               <div className="flex min-w-0 flex-1 items-baseline gap-2">
-                <span className="text-13 font-medium text-white/85">
+                <span className="text-13 font-medium text-strong">
                   {meta.label}
                 </span>
-                <span className="truncate text-11 text-white/50">
-                  {meta.hint}
-                </span>
+                <span className="truncate text-11 text-muted">{meta.hint}</span>
               </div>
-              <span className="text-13 tabular-nums text-white/80">
+              <span className="text-13 tabular-nums text-normal">
                 {fmtDur(stage.secs)}
               </span>
-              <span className="w-10 text-right text-11 tabular-nums text-white/50">
+              <span className="w-10 text-right text-11 tabular-nums text-muted">
                 {Math.round(stage.percentage)}%
               </span>
             </div>

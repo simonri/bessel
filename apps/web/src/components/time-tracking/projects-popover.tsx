@@ -70,14 +70,14 @@ export function ProjectsPopover({
         className="flex max-h-[min(560px,calc(100vh-6rem))] w-[340px] flex-col overflow-hidden p-0"
       >
         <div className="shrink-0 px-4 pt-3 pb-2">
-          <p className="text-13 font-medium text-white/90">Projects</p>
-          <p className="mt-0.5 text-12 text-white/50">
+          <p className="text-13 font-medium text-strong">Projects</p>
+          <p className="mt-0.5 text-12 text-muted">
             What you log time against. Separate from your code projects.
           </p>
         </div>
         <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
           {active.length === 0 && (
-            <p className="px-2 py-3 text-12 text-white/50">
+            <p className="px-2 py-3 text-12 text-muted">
               No projects yet. Add one below.
             </p>
           )}
@@ -88,7 +88,7 @@ export function ProjectsPopover({
                 type="button"
                 onClick={() => setShowArchived((v) => !v)}
                 aria-expanded={showArchived}
-                className="mt-1 flex h-7 items-center gap-1 px-2 text-12 text-white/50 hover:text-white/70"
+                className="mt-1 flex h-7 items-center gap-1 px-2 text-12 text-muted hover:text-normal"
               >
                 <FoldArrow open={showArchived} className="text-current" />
                 Archived ({archived.length})
@@ -112,7 +112,7 @@ export function ProjectsPopover({
             maxLength={200}
           />
           <PrimaryButton size="sm" type="submit" disabled={!newName.trim()}>
-            Add
+            Add project
           </PrimaryButton>
         </form>
       </PopoverContent>
@@ -141,7 +141,7 @@ function ProjectRow({
           aria-expanded={open}
           className={cn(
             "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left text-13 transition-colors duration-150 hover:bg-white/[0.06]",
-            archived ? "text-white/50" : "text-white/85",
+            archived ? "text-muted" : "text-strong",
           )}
         >
           <span
@@ -152,11 +152,11 @@ function ProjectRow({
           <span className="min-w-0 flex-1 truncate">
             {project.name}
             {project.client && (
-              <span className="text-white/50"> - {project.client}</span>
+              <span className="text-muted"> - {project.client}</span>
             )}
           </span>
           {project.hourly_rate != null && (
-            <span className="shrink-0 text-11 tabular-nums text-white/50">
+            <span className="shrink-0 text-11 tabular-nums text-muted">
               {formatAmount(project.hourly_rate, project.currency)}/h
             </span>
           )}
@@ -268,7 +268,7 @@ function ProjectEditor({
         disabled={!valid || !dirty}
         className="self-end"
       >
-        Save
+        Save project
       </PrimaryButton>
     </form>
   );

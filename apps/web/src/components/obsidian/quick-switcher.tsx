@@ -102,9 +102,7 @@ function ModeTab({
       onClick={onClick}
       className={cn(
         "rounded-md px-2.5 py-1 text-11 font-medium transition-colors",
-        active
-          ? "bg-white/10 text-white/90"
-          : "text-white/50 hover:text-white/70",
+        active ? "bg-white/10 text-strong" : "text-muted hover:text-normal",
       )}
     >
       {label}
@@ -240,7 +238,7 @@ export function QuickSwitcher({
                       <div className="min-w-0 flex-1">
                         <p className="truncate">{basenameOf(rel)}</p>
                         {folder && (
-                          <p className="truncate text-11 text-white/50">
+                          <p className="truncate text-11 text-muted">
                             {folder}
                           </p>
                         )}
@@ -254,7 +252,7 @@ export function QuickSwitcher({
                     value={`__create__:${query}`}
                     onSelect={createFromQuery}
                   >
-                    <FilePlus className="size-4 text-white/40" />
+                    <FilePlus className="size-4 text-faint" />
                     Create note &ldquo;{query.trim()}&rdquo;
                   </CommandItem>
                 )}
@@ -274,7 +272,7 @@ export function QuickSwitcher({
                         value={`${rel}:${hit.line}`}
                         onSelect={() => selectHit(rel, hit.line)}
                       >
-                        <span className="truncate text-white/70">
+                        <span className="truncate text-normal">
                           {highlightMatch(hit.text, debouncedQuery)}
                         </span>
                       </CommandItem>

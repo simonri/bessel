@@ -59,10 +59,10 @@ export function MoodBlock({ now }: { now: Date }) {
       {current ? (
         <>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-13 text-white/85">
+            <p className="text-13 text-strong">
               {label}
               {current.why && (
-                <span className="text-white/50"> - {current.why}</span>
+                <span className="text-muted"> - {current.why}</span>
               )}
             </p>
             <QuietButton
@@ -94,7 +94,7 @@ export function MoodBlock({ now }: { now: Date }) {
         </>
       ) : (
         <>
-          <p className="mb-3 type-label text-white/55">Not quite as usual?</p>
+          <p className="mb-3 type-label text-soft">Not quite as usual?</p>
           <div className="flex flex-wrap gap-1.5">
             {MOODS.map(({ mood, label }) => (
               <SoftButton

@@ -60,7 +60,7 @@ export function ICloudConnectDialog({
               href={APP_PASSWORDS_URL}
               target="_blank"
               rel="noreferrer"
-              className="text-white/75 underline underline-offset-2 hover:text-white"
+              className="text-normal underline underline-offset-2 hover:text-strong"
             >
               account.apple.com
             </a>

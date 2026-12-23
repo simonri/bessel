@@ -19,10 +19,10 @@ export function CommitItem({ commit }: { commit: GitCommit }) {
   return (
     <div className="cursor-default px-3 py-1.5 hover:bg-white/[0.06]">
       <div className="flex items-baseline gap-2">
-        <span className="flex-1 truncate text-12 leading-tight text-white/70">
+        <span className="flex-1 truncate text-12 leading-tight text-normal">
           {commit.subject}
         </span>
-        <span className="shrink-0 whitespace-nowrap text-10 text-white/50">
+        <span className="shrink-0 whitespace-nowrap text-10 text-muted">
           {shortenRelDate(commit.date)}
         </span>
       </div>
@@ -42,7 +42,7 @@ export function CommitItem({ commit }: { commit: GitCommit }) {
                       ? "bg-sky-500/15 text-sky-400/70"
                       : isTag
                         ? "bg-purple-500/15 text-purple-400/70"
-                        : "bg-white/10 text-white/50"
+                        : "bg-white/10 text-muted"
                 }`}
               >
                 {isTag ? ref.slice(5) : ref}

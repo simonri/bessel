@@ -28,7 +28,7 @@ export function CategoriesTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-12 text-white/50">
+        <p className="min-w-0 flex-1 text-12 text-muted">
           Transactions are filed under categories; groups keep them apart, like
           your company's money from your own.
         </p>
@@ -59,10 +59,10 @@ export function CategoriesTab({
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: group.color }}
               />
-              <h3 className="min-w-0 flex-1 truncate text-13 font-medium text-white/80">
+              <h3 className="min-w-0 flex-1 truncate text-13 font-medium text-normal">
                 {group.name}
                 {group.excluded && (
-                  <span className="ml-2 type-caption font-normal text-white/50">
+                  <span className="ml-2 type-caption font-normal text-muted">
                     Kept out of reports
                   </span>
                 )}
@@ -94,7 +94,7 @@ export function CategoriesTab({
               </PrimaryButton>
             </div>
             {members.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-white/10 px-4 py-3 text-12 text-white/50">
+              <p className="rounded-xl border border-dashed border-white/10 px-4 py-3 text-12 text-muted">
                 No categories in this group yet.
               </p>
             ) : (
@@ -154,10 +154,8 @@ function CategoryRow({
           style={{ backgroundColor: category.color }}
         />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-13 text-white/85">
-            {category.name}
-          </span>
-          <span className="truncate type-caption tabular-nums text-white/50">
+          <span className="truncate text-13 text-strong">{category.name}</span>
+          <span className="truncate type-caption tabular-nums text-muted">
             {details.join(" - ")}
           </span>
         </span>

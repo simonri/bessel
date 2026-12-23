@@ -145,7 +145,7 @@ const BrowserToolbar = memo(function BrowserToolbar({
         aria-label="Back"
         onClick={onBack}
         disabled={!canGoBack}
-        className="text-white/60"
+        className="text-soft"
       >
         <ArrowLeft className="size-3.5" />
       </IconButton>
@@ -155,7 +155,7 @@ const BrowserToolbar = memo(function BrowserToolbar({
         aria-label="Forward"
         onClick={onForward}
         disabled={!canGoForward}
-        className="text-white/60"
+        className="text-soft"
       >
         <ArrowRight className="size-3.5" />
       </IconButton>
@@ -164,7 +164,7 @@ const BrowserToolbar = memo(function BrowserToolbar({
         title={loading ? "Stop" : "Reload"}
         aria-label={loading ? "Stop" : "Reload"}
         onClick={onReloadOrStop}
-        className="text-white/60"
+        className="text-soft"
       >
         {loading ? (
           <X className="size-3.5" />
@@ -177,7 +177,7 @@ const BrowserToolbar = memo(function BrowserToolbar({
         title="Home"
         aria-label="Home"
         onClick={onHome}
-        className="text-white/60"
+        className="text-soft"
       >
         <Home className="size-3.5" />
       </IconButton>
@@ -190,16 +190,16 @@ const BrowserToolbar = memo(function BrowserToolbar({
         }}
       >
         {isSecure ? (
-          <Lock className="size-3 shrink-0 text-white/35" />
+          <Lock className="size-3 shrink-0 text-faint" />
         ) : (
-          <Search className="size-3 shrink-0 text-white/35" />
+          <Search className="size-3 shrink-0 text-faint" />
         )}
         <input
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           onFocus={(e) => e.target.select()}
           placeholder="Search or enter address"
-          className="min-w-0 flex-1 bg-transparent text-12 text-white/80 placeholder:text-white/40 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-12 text-normal placeholder:text-faint focus:outline-none"
           spellCheck={false}
         />
       </form>
@@ -400,7 +400,7 @@ export function BrowserWidget({ initialUrl, onUrlChange }: BrowserWidgetProps) {
                   >
                     <Icon className="size-4" />
                   </span>
-                  <span className="text-11 text-white/50">{label}</span>
+                  <span className="text-11 text-muted">{label}</span>
                 </button>
               ))}
             </div>
@@ -409,12 +409,12 @@ export function BrowserWidget({ initialUrl, onUrlChange }: BrowserWidgetProps) {
 
         {failed && !showHome && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-950 px-6 text-center">
-            <ShieldAlert className="size-6 text-white/35" />
+            <ShieldAlert className="size-6 text-faint" />
             <div>
-              <div className="text-13 text-white/70">
+              <div className="text-13 text-normal">
                 Couldn't load {hostOf(currentUrl)}
               </div>
-              <div className="mt-0.5 text-12 text-white/50">
+              <div className="mt-0.5 text-12 text-muted">
                 {failed.description}
               </div>
             </div>

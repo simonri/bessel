@@ -534,7 +534,7 @@ export function CalendarView({
             >
               <PanelLeft />
             </IconButton>
-            <h2 className="min-w-36 flex-1 truncate type-title text-white/90">
+            <h2 className="min-w-36 flex-1 truncate type-title text-strong">
               {title}
             </h2>
             <div className="flex items-center gap-2">
@@ -546,7 +546,7 @@ export function CalendarView({
                   size="sm"
                   aria-label="View"
                   // Same soft look as the buttons beside it.
-                  className="w-auto min-w-0 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10"
+                  className="w-auto min-w-0 border-transparent bg-white/[0.06] font-medium text-normal shadow-none hover:border-transparent hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -578,12 +578,12 @@ export function CalendarView({
             </div>
           </header>
           {!isLoading && accounts.length === 0 && !sidebarOpen && (
-            <p className="shrink-0 px-4 pb-2 text-12 text-white/50">
+            <p className="shrink-0 px-4 pb-2 text-12 text-muted">
               No calendar connected yet.{" "}
               <button
                 type="button"
                 onClick={() => openSettings("integrations", "add")}
-                className="text-white/65 underline-offset-2 outline-none hover:text-white/90 hover:underline focus-visible:underline"
+                className="text-soft underline-offset-2 outline-none hover:text-strong hover:underline focus-visible:underline"
               >
                 Connect one
               </button>{" "}

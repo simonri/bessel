@@ -99,7 +99,7 @@ function AgentStatusIndicator({ status }: { status: AgentStatus }) {
 function WindowSpinner() {
   return (
     <div className="flex h-full items-center justify-center">
-      <Spinner className="size-5 text-white/60" />
+      <Spinner className="size-5 text-soft" />
     </div>
   );
 }
@@ -290,7 +290,7 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
           title={task.title}
           className={cn(
             buttonVariants({ variant: "ghost", shape: "pill" }),
-            "h-5 min-w-0 max-w-32 gap-1 pl-2 pr-1 text-11 leading-none text-white/50 hover:bg-transparent hover:text-white/80",
+            "h-5 min-w-0 max-w-32 gap-1 pl-2 pr-1 text-11 leading-none text-muted hover:bg-transparent hover:text-normal",
           )}
         >
           <CheckSquare className="size-3 shrink-0 text-primary-400" />
@@ -302,7 +302,7 @@ function AttachedTaskButton({ entry }: { entry: WindowEntry }) {
           shape="pill"
           onClick={() => updateWindowData(entry.id, { attachedTaskId: "" })}
           title="Unassign task"
-          className="shrink-0 text-white/50 hover:bg-white/10 hover:text-white/80"
+          className="shrink-0 text-muted hover:bg-white/10 hover:text-normal"
         >
           <X className="size-3" />
         </Button>

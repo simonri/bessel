@@ -69,7 +69,7 @@ export function Row({
 }) {
   return (
     <div className={cn("flex min-h-8 items-start gap-1 text-13", className)}>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center text-white/40 [&_svg]:size-4">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center text-faint [&_svg]:size-4">
         {icon}
       </span>
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center">
@@ -81,10 +81,10 @@ export function Row({
 
 /** Text that turns into a soft button on hover, like Notion's property values. */
 export const plainControlClass =
-  "inline-flex h-7 items-center rounded-md px-1.5 text-13 text-white/85 outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/10 data-[state=open]:bg-white/10 disabled:pointer-events-none";
+  "inline-flex h-7 items-center rounded-md px-1.5 text-13 text-strong outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/10 data-[state=open]:bg-white/10 disabled:pointer-events-none";
 
 export const plainFieldClass =
-  "h-7 w-full rounded-md bg-transparent px-1.5 text-13 text-white/85 outline-none placeholder:text-white/40 hover:bg-white/[0.06] focus-visible:bg-white/[0.06]";
+  "h-7 w-full rounded-md bg-transparent px-1.5 text-13 text-strong outline-none placeholder:text-faint hover:bg-white/[0.06] focus-visible:bg-white/[0.06]";
 
 interface TimeOption {
   value: Date;
@@ -183,7 +183,7 @@ export function TimeSelect({
               >
                 {fmtTime(option.value)}
                 {option.hint && (
-                  <span className="text-12 text-white/50">{option.hint}</span>
+                  <span className="text-12 text-muted">{option.hint}</span>
                 )}
               </button>
             );
@@ -212,23 +212,25 @@ function MonthPicker({
   return (
     <div className="w-60 p-2">
       <div className="mb-1 flex items-center justify-between pl-2">
-        <span className="text-13 font-medium text-white/85">
+        <span className="text-13 font-medium text-strong">
           {format(month, "MMMM yyyy")}
         </span>
         <span className="flex">
           <button
             type="button"
             aria-label="Previous month"
+            title="Previous month"
             onClick={() => setMonth((m) => addMonths(m, -1))}
-            className="rounded-md p-1 text-white/50 hover:bg-white/[0.06] hover:text-white/85"
+            className="rounded-md p-1 text-muted hover:bg-white/[0.06] hover:text-strong"
           >
             <ChevronLeft className="size-4" />
           </button>
           <button
             type="button"
             aria-label="Next month"
+            title="Next month"
             onClick={() => setMonth((m) => addMonths(m, 1))}
-            className="rounded-md p-1 text-white/50 hover:bg-white/[0.06] hover:text-white/85"
+            className="rounded-md p-1 text-muted hover:bg-white/[0.06] hover:text-strong"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -236,7 +238,7 @@ function MonthPicker({
       </div>
       <div className="grid grid-cols-7 text-center">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-          <span key={d} className="py-1 text-11 text-white/50">
+          <span key={d} className="py-1 text-11 text-muted">
             {d}
           </span>
         ))}
@@ -251,7 +253,7 @@ function MonthPicker({
               onClick={() => onSelect(day)}
               className={cn(
                 "mx-auto flex size-7 items-center justify-center rounded-md text-12 tabular-nums outline-none hover:bg-white/10 focus-visible:bg-white/10",
-                isSameMonth(day, month) ? "text-white/80" : "text-white/50",
+                isSameMonth(day, month) ? "text-normal" : "text-muted",
                 isSameDay(day, today) && "font-semibold text-red-400",
                 selected &&
                   "bg-primary-500 text-primary-foreground hover:bg-primary-500",

@@ -90,7 +90,7 @@ function SeriesIcon({
       className={cn(
         kind === "income"
           ? "bg-income/15 text-income"
-          : "bg-white/[0.06] text-white/60",
+          : "bg-white/[0.06] text-soft",
       )}
     >
       {name.slice(0, 1).toUpperCase()}
@@ -121,15 +121,15 @@ function Totals({ totals }: { totals: RecurringTotal[] }) {
             className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3"
           >
             {rows.length > 1 && (
-              <span className="w-16 text-13 text-white/60">{owner}</span>
+              <span className="w-16 text-13 text-soft">{owner}</span>
             )}
             {figures.map((figure) => (
-              <span key={figure.label} className="text-12 text-white/50">
+              <span key={figure.label} className="text-12 text-muted">
                 {figure.label}{" "}
                 <Amount
                   value={figure.value}
                   currency={total.currency}
-                  className="ml-1 text-15 font-medium text-white/90"
+                  className="ml-1 text-15 font-medium text-strong"
                 />
               </span>
             ))}
@@ -303,7 +303,7 @@ function SeriesRow({
       />
       <div className="min-w-0 flex-1">
         <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="max-w-full truncate text-13 font-medium text-white/85">
+          <span className="max-w-full truncate text-13 font-medium text-strong">
             {series.name}
           </span>
           {series.is_business && <CompanyBadge />}
@@ -319,7 +319,7 @@ function SeriesRow({
             </Badge>
           )}
         </p>
-        <p className="truncate type-caption text-white/50">
+        <p className="truncate type-caption text-muted">
           {seriesCaption(series, account, today)}
         </p>
       </div>
@@ -331,11 +331,11 @@ function SeriesRow({
           exact
           className={cn(
             "block text-13 font-medium",
-            credit ? "text-income" : "text-white/80",
+            credit ? "text-income" : "text-normal",
           )}
         />
         {(series.variable || series.cadence !== "monthly") && (
-          <span className="type-caption text-white/50">
+          <span className="type-caption text-muted">
             {series.variable ? (
               "Varies"
             ) : (
@@ -401,7 +401,7 @@ function SeriesList({
 function Folded({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Collapsible>
-      <CollapsibleTrigger className="group flex items-center gap-1 text-13 text-white/50 hover:text-white/80">
+      <CollapsibleTrigger className="group flex items-center gap-1 text-13 text-muted hover:text-normal">
         <FoldArrow className="text-current" />
         {title}
       </CollapsibleTrigger>
@@ -450,9 +450,7 @@ function RecurringBody({
             <UpcomingList payments={upcoming} today={today} />
           </Card>
         ) : (
-          <p className="text-13 text-white/50">
-            Nothing due in the next 30 days.
-          </p>
+          <p className="text-13 text-muted">Nothing due in the next 30 days.</p>
         )}
       </section>
       <SeriesList

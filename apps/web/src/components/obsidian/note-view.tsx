@@ -559,7 +559,7 @@ export const NoteView = forwardRef<NoteViewHandle, NoteViewProps>(
                 e.currentTarget.blur();
               }
             }}
-            className="min-w-0 flex-1 truncate border-none bg-transparent type-title text-white/90 outline-none"
+            className="min-w-0 flex-1 truncate border-none bg-transparent type-title text-strong outline-none"
           />
           <ToggleGroup
             type="single"
@@ -573,7 +573,7 @@ export const NoteView = forwardRef<NoteViewHandle, NoteViewProps>(
           </ToggleGroup>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 px-5 pt-1 pb-2 text-11 text-white/50">
+        <div className="flex shrink-0 items-center gap-1.5 px-5 pt-1 pb-2 text-11 text-muted">
           <span>{statusLabel}</span>
           <span>-</span>
           <span>

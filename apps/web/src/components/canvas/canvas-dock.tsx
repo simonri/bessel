@@ -17,8 +17,8 @@ import { useWindowActions, useWindowState } from "./window-manager";
 const DOCK_ITEM =
   "flex h-7 shrink-0 items-center gap-2 rounded-md px-2.5 text-12 font-medium transition-[background-color,color] duration-150 pointer-fine:hover:bg-white/[0.06]";
 // Open on this canvas: the icon alone carries the accent.
-const DOCK_OPEN = "text-white/85 [&_svg]:text-primary-400";
-const DOCK_IDLE = "text-white/50 pointer-fine:hover:text-white/75";
+const DOCK_OPEN = "text-strong [&_svg]:text-primary-400";
+const DOCK_IDLE = "text-muted pointer-fine:hover:text-normal";
 
 function ProjectPicker({
   moduleKey,

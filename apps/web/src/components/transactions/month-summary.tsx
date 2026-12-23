@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 
 const INCOME = "var(--color-income)";
 const SPENDING = "var(--color-primary-400)";
-const TICK = { fill: "rgb(255 255 255 / 0.38)", fontSize: 11 };
+const TICK = { fill: "var(--text-color-muted)", fontSize: 11 };
 const TOP_CATEGORIES = 6;
 const TOP_MERCHANTS = 5;
 
@@ -82,7 +82,7 @@ function Figure({
 }) {
   return (
     <div className="min-w-0">
-      <p className="type-label text-white/55">{label}</p>
+      <p className="type-label text-soft">{label}</p>
       <Amount
         value={value}
         currency={currency}
@@ -91,10 +91,10 @@ function Figure({
           "mt-1 block type-metric",
           tone === "good" && "text-income",
           tone === "bad" && "text-expense",
-          !tone && "text-white/90",
+          !tone && "text-strong",
         )}
       />
-      <p className="mt-0.5 line-clamp-2 type-caption text-white/50">{hint}</p>
+      <p className="mt-0.5 line-clamp-2 type-caption text-muted">{hint}</p>
     </div>
   );
 }
@@ -154,11 +154,11 @@ function MonthBars({
                     "MMMM yyyy",
                   )}
                 >
-                  <p className="text-white/60">
+                  <p className="text-soft">
                     In{" "}
                     <Amount value={point.income} currency={summary.currency} />
                   </p>
-                  <p className="text-white/60">
+                  <p className="text-soft">
                     Out{" "}
                     <Amount
                       value={point.spending}
@@ -244,8 +244,8 @@ function MonthCard({
         />
       </div>
       <div className="mt-6 mb-2 flex items-center justify-between gap-3">
-        <p className="type-caption text-white/50">The last 12 months</p>
-        <div className="flex items-center gap-3 type-caption text-white/50">
+        <p className="type-caption text-muted">The last 12 months</p>
+        <div className="flex items-center gap-3 type-caption text-muted">
           <Legend color={INCOME}>In</Legend>
           <Legend color={SPENDING}>Out</Legend>
         </div>
@@ -276,7 +276,7 @@ function WhereItWent({
   return (
     <Card title="Where it went">
       {shown.length === 0 ? (
-        <p className="type-caption text-white/50">Nothing spent yet.</p>
+        <p className="type-caption text-muted">Nothing spent yet.</p>
       ) : (
         <ul className="-mx-2 -my-1.5">
           {shown.map((category) => (
@@ -334,7 +334,7 @@ function Share({
   return (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2 text-13 text-white/75">
+        <span className="flex min-w-0 items-center gap-2 text-13 text-normal">
           <span
             className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: color }}
@@ -344,7 +344,7 @@ function Share({
         <Amount
           value={value}
           currency={currency}
-          className="text-13 text-white/80"
+          className="text-13 text-normal"
         />
       </span>
       <Meter fraction={fraction} color={color} className="mt-1.5" />
@@ -372,10 +372,10 @@ function Biggest({
               onClick={() => onPickMerchant(merchant.description)}
               className={cn(ROW_STYLE, "items-baseline justify-between")}
             >
-              <span className="min-w-0 truncate text-13 text-white/75">
+              <span className="min-w-0 truncate text-13 text-normal">
                 {merchant.description}
                 {merchant.count > 1 && (
-                  <span className="ml-1.5 type-caption text-white/50">
+                  <span className="ml-1.5 type-caption text-muted">
                     {merchant.count} times
                   </span>
                 )}
@@ -383,7 +383,7 @@ function Biggest({
               <Amount
                 value={merchant.total}
                 currency={currency}
-                className="text-13 text-white/80"
+                className="text-13 text-normal"
               />
             </button>
           </li>
@@ -399,7 +399,7 @@ function ToSort({ count, onSort }: { count: number; onSort: () => void }) {
       tone="warning"
       icon={<Tag />}
       title={`${count} without a category`}
-      actions={<SoftButton onClick={onSort}>Sort them</SoftButton>}
+      actions={<SoftButton onClick={onSort}>Choose categories</SoftButton>}
     >
       Sorted ones show up in where it went.
     </Notice>
@@ -473,7 +473,7 @@ export function MonthSummary({
             <button
               type="button"
               onClick={actions.onShowTransfers}
-              className="type-caption text-white/50 underline-offset-2 transition-colors hover:text-white/75 hover:underline"
+              className="type-caption text-muted underline-offset-2 transition-colors hover:text-normal hover:underline"
             >
               {data.transfers} moves between your own accounts left out
             </button>

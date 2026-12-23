@@ -183,10 +183,8 @@ function ActivityPage() {
         </div>
       ) : sources.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 py-12 text-center">
-          <p className="text-13 font-medium text-white/85">
-            No screen time yet
-          </p>
-          <p className="max-w-sm text-12 leading-relaxed text-white/50">
+          <p className="text-13 font-medium text-strong">No screen time yet</p>
+          <p className="max-w-sm text-12 leading-relaxed text-muted">
             Turn on the activity monitor in the Bessel desktop app, and Bessel
             will show where your hours go.
           </p>
@@ -206,7 +204,7 @@ function ActivityPage() {
                 nowTs={isCurrentDay ? Date.now() / 1000 : null}
               />
             ) : (
-              <p className="py-6 text-center text-12 text-white/50">
+              <p className="py-6 text-center text-12 text-muted">
                 {isCurrentDay ? "Nothing yet today" : "No screen time this day"}
               </p>
             )}
@@ -227,7 +225,7 @@ function ActivityPage() {
               ) : daySummary ? (
                 <AppBreakdown apps={daySummary.apps} displayName={mapName} />
               ) : (
-                <Card className="text-center text-12 text-white/50">
+                <Card className="text-center text-12 text-muted">
                   No apps used this day.
                 </Card>
               )}

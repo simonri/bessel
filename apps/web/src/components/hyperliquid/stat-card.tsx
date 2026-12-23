@@ -21,13 +21,11 @@ export function StatCard({
         <Disc small hue={hue}>
           <Icon />
         </Disc>
-        <span className="truncate text-11 font-medium text-white/50">
-          {label}
-        </span>
+        <span className="truncate text-11 font-medium text-muted">{label}</span>
       </div>
       <div className="min-w-0">
-        <p className="truncate type-metric text-white/90">{value}</p>
-        <p className="truncate text-11 text-white/50">{detail ?? " "}</p>
+        <p className="truncate type-metric text-strong">{value}</p>
+        <p className="truncate text-11 text-muted">{detail ?? " "}</p>
       </div>
     </Card>
   );

@@ -95,7 +95,7 @@ export function RecipeImportDialog({
         <div className="flex items-start gap-3 pr-8">
           <span
             aria-hidden
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-white/60"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-soft"
           >
             <Sparkles className="size-4" />
           </span>
@@ -138,7 +138,7 @@ export function RecipeImportDialog({
               role="status"
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
-              <span className="flex items-center gap-2 rounded-full bg-panel/90 px-3.5 py-1.5 text-12 font-medium text-white/80 ring-1 ring-white/10 shadow-lg">
+              <span className="flex items-center gap-2 rounded-full bg-panel/90 px-3.5 py-1.5 text-12 font-medium text-normal ring-1 ring-white/10 shadow-lg">
                 <Sparkles className="size-3.5 text-primary-300 motion-safe:animate-pulse" />
                 {phrase}
               </span>
@@ -157,15 +157,15 @@ export function RecipeImportDialog({
           </Notice>
         )}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span
-            className={cn("text-11", tooLong ? "text-danger" : "text-white/50")}
+            className={cn("text-11", tooLong ? "text-danger" : "text-muted")}
           >
             {tooLong
               ? "That's a lot - paste just the recipe part"
-              : "Ctrl/⌘ + Enter to sort it"}
+              : "Ctrl/⌘ + Enter works too"}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-1.5">
             <QuietButton
               size="default"
               onClick={() => onOpenChange(false)}
@@ -179,7 +179,7 @@ export function RecipeImportDialog({
               ) : (
                 <Sparkles className="size-3.5" />
               )}
-              {structure.isPending ? "Sorting…" : "Sort it out"}
+              {structure.isPending ? "Making the recipe…" : "Make it a recipe"}
             </PrimaryButton>
           </div>
         </div>

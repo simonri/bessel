@@ -511,7 +511,7 @@ function CommandPaletteContent({
           {mode === "add-task" ? (
             <Plus className="size-4 shrink-0 text-primary-300" />
           ) : (
-            <Search className="size-4 shrink-0 text-white/35" />
+            <Search className="size-4 shrink-0 text-faint" />
           )}
           <input
             ref={inputRef}
@@ -524,18 +524,18 @@ function CommandPaletteContent({
                 ? "New task, e.g. Call the bank fri #Home !"
                 : "Search tasks, events, recipes, places, notes - or jump to a page"
             }
-            className="flex-1 bg-transparent text-13 text-white/90 outline-none placeholder:text-white/40"
+            className="flex-1 bg-transparent text-13 text-strong outline-none placeholder:text-faint"
           />
-          <kbd className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-10 text-white/50">
+          <kbd className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-10 text-muted">
             esc
           </kbd>
         </div>
 
         {mode === "add-task" ? (
-          <div className="px-4 py-3 text-13 text-white/55">
+          <div className="px-4 py-3 text-13 text-soft">
             {parsed?.title ? (
               <>
-                Adds <span className="text-white/85">“{parsed.title}”</span>
+                Adds <span className="text-strong">“{parsed.title}”</span>
                 {parsed.dueDate
                   ? `, due ${format(parsed.dueDate, "EEE d MMM")}`
                   : ""}
@@ -549,7 +549,7 @@ function CommandPaletteContent({
         ) : (
           <div ref={listRef} className="max-h-[22rem] overflow-y-auto py-1.5">
             {selectable.length === 0 ? (
-              <p className="py-8 text-center text-13 text-white/50">
+              <p className="py-8 text-center text-13 text-muted">
                 {query.trim().length >= 2
                   ? "Nothing matches"
                   : "Keep typing to search"}
@@ -560,7 +560,7 @@ function CommandPaletteContent({
                   return (
                     <p
                       key={row.key}
-                      className="px-4 pt-2.5 pb-1 text-11 font-medium text-white/50"
+                      className="px-4 pt-2.5 pb-1 text-11 font-medium text-muted"
                     >
                       {row.title}
                     </p>
@@ -586,20 +586,20 @@ function CommandPaletteContent({
                     <Icon
                       className={cn(
                         "size-4 shrink-0",
-                        item.isOpen ? "text-primary-400" : "text-white/50",
+                        item.isOpen ? "text-primary-400" : "text-muted",
                       )}
                     />
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
                           "truncate text-13",
-                          item.isOpen ? "text-primary-300" : "text-white/80",
+                          item.isOpen ? "text-primary-300" : "text-normal",
                         )}
                       >
                         {item.label}
                       </p>
                       {item.sublabel && (
-                        <p className="truncate text-11 text-white/50">
+                        <p className="truncate text-11 text-muted">
                           {item.sublabel}
                         </p>
                       )}
@@ -619,15 +619,15 @@ function CommandPaletteContent({
         <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2">
           {mode === "add-task" ? (
             <>
-              <span className="text-11 text-white/50">↵ add</span>
-              <span className="text-11 text-white/50">esc back</span>
+              <span className="text-11 text-muted">↵ add</span>
+              <span className="text-11 text-muted">esc back</span>
             </>
           ) : (
             <>
-              <span className="text-11 text-white/50">↑↓ move</span>
-              <span className="text-11 text-white/50">↵ open</span>
-              <span className="text-11 text-white/50">esc close</span>
-              <span className="ml-auto text-11 text-white/50">
+              <span className="text-11 text-muted">↑↓ move</span>
+              <span className="text-11 text-muted">↵ open</span>
+              <span className="text-11 text-muted">esc close</span>
+              <span className="ml-auto text-11 text-muted">
                 ? all shortcuts
               </span>
             </>

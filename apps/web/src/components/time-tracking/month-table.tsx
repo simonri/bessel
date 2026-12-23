@@ -48,7 +48,7 @@ export function MonthTable({
     <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-12 tabular-nums">
         <thead>
-          <tr className="text-white/50">
+          <tr className="text-muted">
             <th className="px-4 py-2.5 text-left font-medium">Project</th>
             {MONTHS.map((m) => (
               <th key={m} className={cn("px-1 py-1.5 font-medium", column(m))}>
@@ -57,7 +57,7 @@ export function MonthTable({
                   title={`Copy ${format(new Date(year, m, 1), "MMMM")} hours`}
                   disabled={monthTotals[m] === 0}
                   onClick={() => copyMonth(m)}
-                  className="group/month inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/80 disabled:pointer-events-none"
+                  className="group/month inline-flex h-6 items-center gap-1 rounded-md px-1.5 transition-colors duration-150 hover:bg-white/[0.06] hover:text-normal disabled:pointer-events-none"
                 >
                   {format(new Date(year, m, 1), "MMM")}
                   <Copy className="size-3 opacity-0 transition-opacity duration-150 group-hover/month:opacity-100" />
@@ -85,7 +85,7 @@ export function MonthTable({
                     <span
                       className={cn(
                         "truncate",
-                        project.archived_at ? "text-white/50" : "text-white/85",
+                        project.archived_at ? "text-muted" : "text-strong",
                       )}
                     >
                       {project.name}
@@ -99,7 +99,7 @@ export function MonthTable({
                         type="button"
                         title={`Open ${format(new Date(year, m, 1), "MMMM")}`}
                         onClick={() => onOpenMonth(m)}
-                        className="h-8 w-full text-white/75 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+                        className="h-8 w-full text-normal transition-colors duration-150 hover:bg-white/[0.06] hover:text-strong"
                       >
                         {hoursCell(months[m])}
                       </button>
@@ -110,13 +110,13 @@ export function MonthTable({
                   <span
                     className={cn(
                       "font-medium",
-                      total > 0 ? "text-white/90" : "text-white/50",
+                      total > 0 ? "text-strong" : "text-muted",
                     )}
                   >
                     {formatHours(total)}
                   </span>
                   {amount !== null && total > 0 && (
-                    <span className="block text-11 text-white/50">
+                    <span className="block text-11 text-muted">
                       {formatAmount(amount, project.currency)}
                     </span>
                   )}
@@ -126,7 +126,7 @@ export function MonthTable({
           })}
         </tbody>
         <tfoot>
-          <tr className="border-t border-white/10 text-white/60">
+          <tr className="border-t border-white/10 text-soft">
             <th scope="row" className="px-4 py-2.5 text-left font-medium">
               Total
             </th>
@@ -138,7 +138,7 @@ export function MonthTable({
                 {hoursCell(monthTotals[m])}
               </td>
             ))}
-            <td className="px-4 py-2.5 text-right font-semibold text-white/90">
+            <td className="px-4 py-2.5 text-right font-semibold text-strong">
               {formatHours(yearTotal)}
             </td>
           </tr>

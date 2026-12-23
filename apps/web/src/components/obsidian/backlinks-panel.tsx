@@ -54,17 +54,17 @@ export function BacklinksPanel({
   );
 
   if (groups.length === 0) {
-    return <div className="p-3 text-12 text-white/50">No backlinks</div>;
+    return <div className="p-3 text-12 text-muted">No backlinks</div>;
   }
 
   return (
     <div className="overflow-y-auto py-2">
-      <p className="px-3 pb-1.5 text-11 font-medium text-white/50">
+      <p className="px-3 pb-1.5 text-11 font-medium text-muted">
         Backlinks ({count})
       </p>
       {groups.map((group) => (
         <div key={group.src} className="mb-1">
-          <p className="truncate px-3 py-1 text-12 font-medium text-white/70">
+          <p className="truncate px-3 py-1 text-12 font-medium text-normal">
             {basenameOf(group.src)}
           </p>
           {group.lines.map((line) => (
@@ -72,7 +72,7 @@ export function BacklinksPanel({
               key={line}
               type="button"
               onClick={() => onOpenNote(group.src, line)}
-              className="block w-full truncate py-1 pr-3 pl-5 text-left text-11 text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white/80"
+              className="block w-full truncate py-1 pr-3 pl-5 text-left text-11 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal"
             >
               Line {line + 1}
             </button>

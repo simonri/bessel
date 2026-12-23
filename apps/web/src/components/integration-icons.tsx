@@ -52,8 +52,8 @@ export function IntegrationIcon({
       className={cn(
         "flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4",
         kind === "google" && "bg-white",
-        kind === "apple" && "bg-white/10 text-white/90",
-        kind === "icon" && (tint ?? "bg-white/[0.06] text-white/70"),
+        kind === "apple" && "bg-white/10 text-strong",
+        kind === "icon" && (tint ?? "bg-white/[0.06] text-normal"),
       )}
     >
       {kind === "google" ? (

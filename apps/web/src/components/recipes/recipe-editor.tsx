@@ -143,13 +143,13 @@ function replaceAt<T>(list: T[], index: number, value: T): T[] {
 
 const FIELD = cn(FIELD_STYLE, "h-8 min-w-0 rounded-lg px-2.5 text-13");
 const GHOST_FIELD =
-  "h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-13 text-white/90 outline-none transition-[background-color,box-shadow] duration-150 placeholder:text-white/40 hover:bg-white/[0.06] focus:bg-white/[0.06] focus:ring-1 focus:ring-primary-400/40";
+  "h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-13 text-strong outline-none transition-[background-color,box-shadow] duration-150 placeholder:text-faint hover:bg-white/[0.06] focus:bg-white/[0.06] focus:ring-1 focus:ring-primary-400/40";
 // Placeholders only appear on the row being worked on, so a long list
 // isn't a wall of grey "note" hints.
 const ROW_PLACEHOLDER =
-  "placeholder:text-transparent group-hover/row:placeholder:text-white/40 focus:placeholder:text-white/40";
+  "placeholder:text-transparent group-hover/row:placeholder:text-faint focus:placeholder:text-faint";
 const ADD_BUTTON =
-  "flex h-8 w-fit items-center gap-1.5 rounded-lg px-2.5 text-12 font-medium text-white/50 transition-colors hover:bg-primary-500/10 hover:text-primary-300 focus-visible:bg-primary-500/10 focus-visible:text-primary-300 outline-none";
+  "flex h-8 w-fit items-center gap-1.5 rounded-lg px-2.5 text-12 font-medium text-muted transition-colors hover:bg-primary-500/10 hover:text-primary-300 focus-visible:bg-primary-500/10 focus-visible:text-primary-300 outline-none";
 
 function AutoTextarea({
   value,
@@ -212,7 +212,7 @@ function MinutesInput({
         }}
         className={cn(FIELD, "w-full pr-10 [appearance:textfield]")}
       />
-      <span className="pointer-events-none absolute right-2.5 text-11 text-white/50">
+      <span className="pointer-events-none absolute right-2.5 text-11 text-muted">
         min
       </span>
     </div>
@@ -263,11 +263,11 @@ function SectionHeading({
   return (
     <div className="flex items-end justify-between gap-3">
       <div className="flex flex-col gap-0.5">
-        <h3 className="flex items-center gap-2 text-13 font-semibold text-white/80">
+        <h3 className="flex items-center gap-2 text-13 font-semibold text-normal">
           <span aria-hidden className="size-1.5 rounded-full bg-white/25" />
           {title}
         </h3>
-        {hint && <p className="pl-3.5 text-11 text-white/50">{hint}</p>}
+        {hint && <p className="pl-3.5 text-11 text-muted">{hint}</p>}
       </div>
       {children}
     </div>
@@ -369,7 +369,7 @@ function IngredientGroupCard({
             onChange={(e) => onChange({ ...group, title: e.target.value })}
             className={cn(
               GHOST_FIELD,
-              "flex-1 font-medium text-white/85 placeholder:font-normal",
+              "flex-1 font-medium text-strong placeholder:font-normal",
             )}
           />
           {groupCount > 1 && (
@@ -452,7 +452,7 @@ function IngredientGroupCard({
                     onChange={(e) => setItem(row, { note: e.target.value })}
                     className={cn(
                       GHOST_FIELD,
-                      "w-full text-white/55",
+                      "w-full text-soft",
                       ROW_PLACEHOLDER,
                     )}
                   />
@@ -573,7 +573,7 @@ function IngredientsEditor({
         </button>
       </SectionHeading>
       {groups.length === 0 ? (
-        <Card className="text-center text-12 text-white/50">
+        <Card className="text-center text-12 text-muted">
           No ingredients yet - add a group to start your list.
         </Card>
       ) : (
@@ -628,7 +628,7 @@ function CalloutEditor({
         <Icon
           className={cn(
             "size-3.5 shrink-0",
-            warning ? "text-warning" : "text-white/60",
+            warning ? "text-warning" : "text-soft",
           )}
         />
         <Segmented
@@ -688,7 +688,7 @@ function StepCard({
         <Disc
           small
           aria-hidden
-          className="mt-1 bg-white/[0.06] text-white/60 tabular-nums"
+          className="mt-1 bg-white/[0.06] text-soft tabular-nums"
         >
           {n}
         </Disc>
@@ -729,7 +729,7 @@ function StepCard({
           <div className="relative flex w-full items-center sm:w-72">
             <Clock
               aria-hidden
-              className="pointer-events-none absolute left-2.5 size-3.5 text-white/35"
+              className="pointer-events-none absolute left-2.5 size-3.5 text-faint"
             />
             <input
               aria-label={`Step ${n} time`}
@@ -843,7 +843,7 @@ export function RecipeEditor({
       <section className="flex flex-col gap-3">
         <SectionHeading title="Steps" hint="One card per step, in order." />
         {steps.length === 0 ? (
-          <Card className="text-center text-12 text-white/50">
+          <Card className="text-center text-12 text-muted">
             No steps yet - how does it come together?
           </Card>
         ) : (

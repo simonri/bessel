@@ -132,17 +132,17 @@ export function NameHeading({
           <span className="truncate">{displayName(transaction)}</span>
           <Pencil
             aria-hidden
-            className="size-3 shrink-0 text-white/0 transition-colors group-hover:text-white/40 group-focus-visible:text-white/40 pointer-coarse:text-white/35"
+            className="size-3 shrink-0 text-transparent transition-colors group-hover:text-faint group-focus-visible:text-faint pointer-coarse:text-faint"
           />
         </button>,
       )}
       {transaction.name && transaction.description && (
-        <p className="truncate type-caption text-white/50">
+        <p className="truncate type-caption text-muted">
           Bank text: {transaction.description}
           <button
             type="button"
             onClick={() => save(null)}
-            className="ml-1.5 text-white/55 underline-offset-2 hover:text-white/80 hover:underline"
+            className="ml-1.5 text-soft underline-offset-2 hover:text-normal hover:underline"
           >
             Use it
           </button>
@@ -189,10 +189,10 @@ export function NameSuggestions({
         {suggestions.map((suggestion) => (
           <li key={suggestion.description} className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-13 text-white/75">
+              <span className="block truncate text-13 text-normal">
                 {suggestion.description}
               </span>
-              <span className="type-caption text-white/50">
+              <span className="type-caption text-muted">
                 {suggestion.description === description
                   ? `${suggestion.count} more with this bank text, and later ones`
                   : `${suggestion.count} ${suggestion.count === 1 ? "transaction" : "transactions"}, and later ones`}
@@ -247,7 +247,7 @@ export function NoteField({ transaction }: { transaction: TransactionSchema }) {
   useEffect(() => save, []);
   return (
     <label className="block">
-      <span className="mb-1.5 block type-section text-white/55">Note</span>
+      <span className="mb-1.5 block type-section text-soft">Note</span>
       <Textarea
         value={draft}
         maxLength={1000}
