@@ -9,10 +9,10 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
-import { lazy } from "react";
 import { MODULE_REGISTRY } from "@/components/canvas/module-registry";
 import type { ModuleKey } from "@/components/canvas/window-manager";
 import { isDesktop } from "@/lib/environment";
+import { type LazyPage, lazyPage } from "@/lib/lazy-page";
 
 // Top-level pages the sidebar navigates between. Pages are shell state rather
 // than router routes: the canvas must stay mounted for the app's whole life
@@ -45,7 +45,7 @@ export interface PageConfig {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   /** Absent for the canvas, which the shell renders itself (see AppShell). */
-  component?: React.LazyExoticComponent<React.ComponentType>;
+  component?: LazyPage;
   /** The page paints its own header/edges — skip the default content padding. */
   noPadding?: boolean;
 }
@@ -61,7 +61,7 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   today: {
     title: "Today",
     icon: Sun,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/today/today-page").then((m) => ({
         default: m.TodayPage,
       })),
@@ -78,7 +78,7 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   tasks: {
     title: "Tasks",
     icon: CheckSquare,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/tasks/tasks-page").then((m) => ({
         default: m.TasksPage,
       })),
@@ -89,7 +89,7 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   life: {
     title: "Life",
     icon: BookHeart,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/life/life-page").then((m) => ({
         default: m.LifePage,
       })),
@@ -105,13 +105,20 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   sessions: {
     title: "Agents",
     icon: Bot,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/claude-sessions/sessions-page").then((m) => ({
         default: m.SessionsPage,
       })),
     ),
   },
 };
+
+/** Fetches a page's code ahead of the click that opens it, such as when the
+ *  pointer reaches its link. */
+export function preloadPage(page: PageKey) {
+  // Opening the page tries again, and says so if it still can't be fetched.
+  PAGE_REGISTRY[page].component?.preload().catch(() => {});
+}
 
 /** Dispatched with a page key as `detail` to switch to that page, e.g. from a notification. */
 export const OPEN_PAGE_EVENT = "bessel:open-page";

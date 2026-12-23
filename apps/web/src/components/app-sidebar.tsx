@@ -23,6 +23,7 @@ import {
   orderPrimaryPages,
   PAGE_REGISTRY,
   type PageKey,
+  preloadPage,
 } from "@/components/pages";
 import { usePageVisibility } from "@/components/use-page-visibility";
 import { useSettings } from "@/hooks/use-settings";
@@ -149,10 +150,12 @@ function NavRow({
   const { group, pages } = entry;
   const { title, icon: Icon } = group ?? PAGE_REGISTRY[pages[0]];
   const within = activePage !== null && pages.includes(activePage);
-  const open = () => {
+  const target = () => {
     const last = group && lastInGroup()[group.key];
-    onSelectPage(pages.find((page) => page === last) ?? pages[0]);
+    return pages.find((page) => page === last) ?? pages[0];
   };
+  const open = () => onSelectPage(target());
+  const preload = () => preloadPage(target());
   return (
     <div
       ref={setNodeRef}
@@ -162,6 +165,8 @@ function NavRow({
       <button
         type="button"
         onClick={within ? undefined : open}
+        onPointerEnter={preload}
+        onFocus={preload}
         aria-current={within ? "page" : undefined}
         className={cn(
           NAV_ITEM,

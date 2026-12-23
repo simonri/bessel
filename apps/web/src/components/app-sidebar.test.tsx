@@ -2,9 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsProvider } from "@/hooks/use-settings";
+import type { LazyPage } from "@/lib/lazy-page";
 import { AppSidebar, loadSidebarWidth } from "./app-sidebar";
 import { PageTabs } from "./page-tabs";
-import type { PageKey } from "./pages";
+import { PAGE_REGISTRY, type PageKey } from "./pages";
 
 const env = vi.hoisted(() => ({ desktop: false }));
 vi.mock("@/lib/environment", () => ({
@@ -155,5 +156,31 @@ describe("PageTabs", () => {
   it("is nothing for a page on its own", () => {
     mount("today");
     expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
+
+describe("Fetching a page ahead", () => {
+  it("starts when the pointer or the keyboard reaches its link, not before", async () => {
+    const tasks = vi.spyOn(
+      PAGE_REGISTRY.tasks.component as LazyPage,
+      "preload",
+    );
+    tasks.mockRejectedValue(new Error("offline"));
+    render(
+      <SettingsProvider>
+        <AppSidebar
+          activePage="today"
+          onSelectPage={() => {}}
+          onNewSession={() => {}}
+        />
+      </SettingsProvider>,
+    );
+    expect(tasks).not.toHaveBeenCalled();
+
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "Tasks" }));
+    expect(tasks).toHaveBeenCalledTimes(1);
+    fireEvent.focus(screen.getByRole("button", { name: "Tasks" }));
+    expect(tasks).toHaveBeenCalledTimes(2);
+    tasks.mockRestore();
   });
 });

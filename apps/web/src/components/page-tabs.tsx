@@ -1,5 +1,10 @@
 import { useEffect } from "react";
-import { groupOf, PAGE_REGISTRY, type PageKey } from "@/components/pages";
+import {
+  groupOf,
+  PAGE_REGISTRY,
+  type PageKey,
+  preloadPage,
+} from "@/components/pages";
 import { usePageVisibility } from "@/components/use-page-visibility";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
@@ -48,6 +53,8 @@ export function PageTabs({
           type="button"
           aria-current={p === page ? "page" : undefined}
           onClick={() => onSelectPage(p)}
+          onPointerEnter={() => preloadPage(p)}
+          onFocus={() => preloadPage(p)}
           className={cn(
             "shrink-0 border-b py-2.5 text-13 font-medium outline-none transition-colors duration-150 focus-visible:text-strong",
             p === page

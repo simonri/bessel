@@ -19,15 +19,15 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { lazy } from "react";
 import { isDesktop } from "@/lib/environment";
+import { type LazyPage, lazyPage } from "@/lib/lazy-page";
 import { ClaudeIcon, CodexIcon, GrokIcon, ObsidianIcon } from "./brand-icons";
 import type { ModuleKey } from "./window-manager";
 
 export interface ModuleConfig {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
-  component: React.LazyExoticComponent<React.ComponentType>;
+  component: LazyPage;
   defaultSize: { w: number; h: number };
   minSize: { w: number; h: number };
   multiInstance?: boolean;
@@ -41,7 +41,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   transactions: {
     title: "Transactions",
     icon: ArrowLeftRight,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/transactions").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -51,7 +51,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   recurring: {
     title: "Recurring",
     icon: Repeat,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/recurring/recurring-page").then((m) => ({
         default: m.RecurringPage,
       })),
@@ -61,7 +61,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   accounts: {
     title: "Accounts",
     icon: Landmark,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/accounts").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -71,7 +71,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   investments: {
     title: "Investments",
     icon: TrendingUp,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/investments").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -81,7 +81,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   tasks: {
     title: "Tasks",
     icon: CheckSquare,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/tasks").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -92,7 +92,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   travel: {
     title: "Saved places",
     icon: MapPin,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/travel").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -102,7 +102,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   activity: {
     title: "Screen time",
     icon: Activity,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/activity").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -112,7 +112,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   sleep: {
     title: "Sleep",
     icon: Moon,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/sleep").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -122,7 +122,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   timeline: {
     title: "Timeline",
     icon: ChartGantt,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/timeline").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -132,7 +132,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   hyperliquid: {
     title: "Trading",
     icon: ChartCandlestick,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/hyperliquid").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -142,7 +142,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   googleTimeline: {
     title: "Location history",
     icon: Route,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/google-timeline").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -152,7 +152,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   calendar: {
     title: "Calendar",
     icon: CalendarDays,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/calendar/calendar-page").then((m) => ({
         default: m.CalendarPage,
       })),
@@ -163,7 +163,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   time: {
     title: "Time",
     icon: Timer,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/time-tracking/time-page").then((m) => ({
         default: m.TimePage,
       })),
@@ -174,7 +174,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   climate: {
     title: "World",
     icon: Thermometer,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/world-climate/world-climate-page").then((m) => ({
         default: m.WorldClimatePage,
       })),
@@ -184,7 +184,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   recipes: {
     title: "Recipes",
     icon: ChefHat,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/recipes").then((m) => ({
         default: m.Route.options.component as React.ComponentType,
       })),
@@ -194,7 +194,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   contacts: {
     title: "People",
     icon: Users,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/contacts/contacts-page").then((m) => ({
         default: m.ContactsPage,
       })),
@@ -204,7 +204,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   claudeCode: {
     title: "Claude",
     icon: ClaudeIcon,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/-claude-code").then((m) => ({
         default: m.ClaudeCode,
       })),
@@ -216,7 +216,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   codex: {
     title: "Codex",
     icon: CodexIcon,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/-codex").then((m) => ({ default: m.Codex })),
     ),
     ...SESSION_SIZE,
@@ -226,7 +226,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   grok: {
     title: "Grok",
     icon: GrokIcon,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/-grok").then((m) => ({ default: m.Grok })),
     ),
     ...SESSION_SIZE,
@@ -236,7 +236,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   terminal: {
     title: "Terminal",
     icon: SquareTerminal,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/-terminal").then((m) => ({
         default: m.TerminalPage,
       })),
@@ -248,7 +248,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   gitStatus: {
     title: "Git",
     icon: GitBranch,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/-git-status").then((m) => ({
         default: m.GitStatus,
       })),
@@ -259,7 +259,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   browser: {
     title: "Browser",
     icon: Globe,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/routes/_app/-browser").then((m) => ({
         default: m.BrowserPage,
       })),
@@ -271,7 +271,7 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
   obsidian: {
     title: "Notes",
     icon: ObsidianIcon,
-    component: lazy(() =>
+    component: lazyPage(() =>
       import("@/components/obsidian/obsidian-page").then((m) => ({
         default: m.ObsidianPage,
       })),
