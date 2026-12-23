@@ -9,6 +9,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@bessel/ui/components/context-menu";
+import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import {
   AppWindow,
   FolderInput,
@@ -186,7 +187,7 @@ function RenameInput({
           e.currentTarget.blur();
         }
       }}
-      className="h-5 min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-1 text-12 text-strong outline-none placeholder:text-faint focus:border-primary-500/50"
+      className={cn(FIELD_STYLE, "h-5 min-w-0 flex-1 rounded px-1 text-12")}
     />
   );
 }

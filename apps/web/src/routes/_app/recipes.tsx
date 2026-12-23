@@ -16,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@bessel/ui/components/dropdown-menu";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -537,7 +538,10 @@ function Recipes() {
                   type="text"
                   value={draft.title}
                   onChange={(e) => handleTitleChange(e.target.value)}
-                  className="min-w-32 flex-1 bg-transparent text-15 font-semibold text-strong outline-none placeholder:text-faint"
+                  className={cn(
+                    INLINE_FIELD_STYLE,
+                    "min-w-32 flex-1 px-1.5 py-0.5 text-15 font-semibold",
+                  )}
                   placeholder="What's it called?"
                   // biome-ignore lint/a11y/noAutofocus: a brand-new recipe starts by naming it
                   autoFocus={!draft.title}

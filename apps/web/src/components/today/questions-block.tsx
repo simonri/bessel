@@ -116,7 +116,11 @@ function QuestionCard({
               Write my own answer
             </QuietButton>
           )}
-          <QuietButton disabled={pending} onClick={onSkip}>
+          <QuietButton
+            className="-mr-2.5 ml-auto"
+            disabled={pending}
+            onClick={onSkip}
+          >
             {idea ? "Don't suggest this" : "Don't ask again"}
           </QuietButton>
         </div>

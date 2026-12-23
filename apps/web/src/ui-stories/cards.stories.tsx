@@ -1,7 +1,10 @@
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import preview from "#.storybook/preview";
 import {
   Card,
+  CardList,
   ChartTooltip,
   Meter,
   Panel,
@@ -48,6 +51,56 @@ export const Cards = meta.story({
       <Card label="Without a title">{LONG_TEXT}</Card>
     </div>
   ),
+});
+
+const rows = ["First", "Second", "Last"].map((name) => (
+  <li key={name}>
+    <button type="button" className={ROW_STYLE}>
+      {name}
+    </button>
+  </li>
+));
+
+/** The lit row is as far from the card's bottom as from its sides, and its text starts where the title does. */
+export const ListInCard = meta.story({
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <Card title="With a title">
+        <CardList>{rows}</CardList>
+      </Card>
+      <Card label="Without a title">
+        <CardList>{rows}</CardList>
+      </Card>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const name of ["With a title", "Without a title"]) {
+      const card = canvas.getByRole("region", { name });
+      const box = card.getBoundingClientRect();
+      const lit = within(card).getAllByRole("button");
+      const last = lit[lit.length - 1].getBoundingClientRect();
+      const side = last.left - box.left;
+      await expect(box.right - last.right).toBeCloseTo(side, 1);
+      await expect(box.bottom - last.bottom).toBeCloseTo(side, 1);
+      if (name === "Without a title")
+        await expect(lit[0].getBoundingClientRect().top - box.top).toBeCloseTo(
+          side,
+          1,
+        );
+    }
+    const start = (text: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(canvas.getByText(text));
+      return range.getBoundingClientRect().left;
+    };
+    const first = canvas.getAllByText("First")[0];
+    const range = document.createRange();
+    range.selectNodeContents(first);
+    await expect(range.getBoundingClientRect().left).toBeCloseTo(
+      start("With a title"),
+      1,
+    );
+  },
 });
 
 export const Rows = meta.story({

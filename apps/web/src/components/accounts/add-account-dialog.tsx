@@ -253,7 +253,7 @@ function Choose({ onNext }: { onNext: (state: AddStep) => void }) {
                       : { step: "safety", provider },
                   )
                 }
-                className="flex h-full w-full flex-col items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-4 text-center transition-colors duration-150 hover:border-white/15 hover:bg-white/[0.06] focus-visible:border-white/25 focus-visible:outline-none"
+                className="flex h-full w-full flex-col items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-4 text-center transition-colors duration-150 hover:border-white/15 hover:bg-white/[0.06] outline-none focus-visible:ring-1 focus-visible:ring-white/25"
               >
                 <BankLogo name={provider.name} logo={provider.logo} size="lg" />
                 <span className="max-w-full text-13 font-medium text-strong">
@@ -499,7 +499,7 @@ function Details({
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Like Savings or Everyday"
-            className="h-10 text-13"
+            className="w-full"
           />
         </Field>
         {via !== "klarna" && (
@@ -529,7 +529,7 @@ function Details({
             <NativeSelect
               value={bank}
               onChange={(event) => setBank(event.target.value)}
-              className="h-10 text-13"
+              className="w-full"
               aria-label="Bank"
             >
               {FILE_BANKS.map((b) => (
@@ -547,7 +547,7 @@ function Details({
               value={balance}
               onChange={(event) => setBalance(event.target.value)}
               placeholder="0"
-              className="h-10 text-13"
+              className="w-full"
             />
           </Field>
         )}
@@ -806,7 +806,7 @@ function PickRow({
         </div>
         <NativeSelect
           size="sm"
-          className="w-44 text-12"
+          className="w-44"
           aria-label={`What to do with ${candidate.name}`}
           value={value}
           onChange={(event) => onChange(event.target.value)}

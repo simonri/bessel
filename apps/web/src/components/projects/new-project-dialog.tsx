@@ -211,7 +211,7 @@ function StartStep({
             </SoftButton>
           </form>
           {shown.length > 0 && (
-            <div className="-mx-2.5 max-h-56 overflow-y-auto">
+            <div className="-mx-2 max-h-56 overflow-y-auto">
               {shown.map(({ host, recent }, i) => (
                 <button
                   key={host}

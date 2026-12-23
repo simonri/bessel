@@ -27,7 +27,19 @@ const meta = preview.meta({ component: PreparedBlock });
 
 export const Ready = meta.story({
   beforeEach: ({ msw }) =>
-    msw.use(prepared({ ready: [work], being_redone: 1 })),
+    msw.use(
+      prepared({
+        ready: [
+          work,
+          {
+            ...work,
+            id: "3f1c0f7e-0000-4000-8000-000000000002",
+            private: true,
+          },
+        ],
+        being_redone: 1,
+      }),
+    ),
   play: async ({ canvas }) => {
     await canvas.findByText(work.title);
   },

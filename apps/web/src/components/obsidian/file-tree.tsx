@@ -5,6 +5,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@bessel/ui/components/context-menu";
+import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -96,7 +97,7 @@ function RenameInput({
         else if (e.key === "Escape") onCancel();
       }}
       onBlur={onCommit}
-      className="min-w-0 flex-1 rounded border border-primary-500/50 bg-black/40 px-1 py-0 text-13 text-strong outline-none"
+      className={cn(FIELD_STYLE, "min-w-0 flex-1 rounded px-1 py-0 text-13")}
     />
   );
 }

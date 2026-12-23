@@ -70,7 +70,7 @@ export function TaskRow({
           : undefined
       }
       className={cn(
-        "group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.06] has-[button:focus-visible]:bg-white/[0.06]",
+        "group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.06] has-[button:focus-visible]:bg-white/[0.06]",
         phase === "leaving" && "pointer-events-none -translate-x-1 opacity-0",
         picked && "bg-primary-500/[0.08] hover:bg-primary-500/[0.12]",
       )}

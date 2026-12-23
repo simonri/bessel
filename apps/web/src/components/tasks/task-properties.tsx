@@ -10,6 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
+import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { addDays, format, nextMonday } from "date-fns";
 import { Calendar, Check, Flag, Folder, Plus, Repeat, Tag } from "lucide-react";
 import { forwardRef, useState } from "react";
@@ -295,7 +296,10 @@ export function DuePicker({
               const [y, m, d] = e.target.value.split("-").map(Number);
               pick(new Date(y, m - 1, d));
             }}
-            className="rounded bg-white/[0.06] px-1.5 py-0.5 text-12 text-normal [color-scheme:dark]"
+            className={cn(
+              FIELD_STYLE,
+              "rounded-md px-1.5 py-0.5 text-12 [color-scheme:dark]",
+            )}
           />
         </label>
         {due && (
@@ -606,7 +610,7 @@ export function TagsEditor({
             setAdding(false);
           }}
           placeholder="Tag name"
-          className="h-6 w-28 rounded-full bg-white/[0.06] px-2 text-12 text-strong outline-none placeholder:text-faint"
+          className={cn(FIELD_STYLE, "h-6 w-28 rounded-full px-2 text-12")}
         />
       ) : (
         <button

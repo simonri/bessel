@@ -1,4 +1,6 @@
 import type { ContactSchema } from "@bessel/client";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { Tag } from "lucide-react";
 import { useId, useState } from "react";
 import { Card, RemovableChip } from "@/components/ui-kit";
@@ -50,7 +52,10 @@ export function ContactTags({
               }
             }}
             onBlur={addTag}
-            className="h-6 w-24 rounded-full bg-transparent px-2 text-12 text-normal outline-none placeholder:text-faint focus:bg-white/[0.06]"
+            className={cn(
+              INLINE_FIELD_STYLE,
+              "h-6 w-24 rounded-full px-2 text-12",
+            )}
           />
           <datalist id={listId}>
             {knownTags

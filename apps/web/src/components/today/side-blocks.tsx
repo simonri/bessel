@@ -15,6 +15,7 @@ import {
 import { useShowCanvas } from "@/components/claude-sessions/show-canvas-context";
 import { StatusDot } from "@/components/claude-sessions/status-dot";
 import { useOpenClaudeSession } from "@/components/claude-sessions/use-open-claude-session";
+import { CardList } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { Amount, HideAmountsButton } from "@/lib/privacy";
@@ -36,7 +37,7 @@ function Sessions() {
   if (live.length === 0) return null;
   return (
     <Block title="Canvas" page="canvas">
-      <ul className="-mx-2 flex flex-col">
+      <CardList>
         {live.slice(0, SESSIONS_SHOWN).map((session) => (
           <li key={session.key}>
             <button
@@ -54,7 +55,7 @@ function Sessions() {
             </button>
           </li>
         ))}
-      </ul>
+      </CardList>
     </Block>
   );
 }

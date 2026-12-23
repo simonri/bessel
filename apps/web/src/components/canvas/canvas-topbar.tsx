@@ -113,7 +113,7 @@ export const CanvasTopBar = memo(function CanvasTopBar({
           onClick={onSearch}
           aria-label="Search"
           aria-keyshortcuts="Control+K Meta+K"
-          className="flex h-7 shrink-0 items-center gap-2 rounded-lg bg-white/[0.06] pr-1.5 pl-2.5 text-12 text-muted outline-none ring-1 ring-white/[0.07] transition-[background-color,color] duration-150 hover:bg-white/10 hover:text-strong focus-visible:ring-primary-400/50 max-md:size-7 max-md:justify-center max-md:bg-transparent max-md:p-0 max-md:text-muted max-md:ring-0"
+          className="flex h-7 shrink-0 items-center gap-2 rounded-lg bg-white/[0.06] pr-1.5 pl-2.5 text-12 text-muted outline-none ring-1 ring-white/[0.07] transition-[background-color,color] duration-150 hover:bg-white/10 hover:text-strong focus-visible:ring-white/25 max-md:size-7 max-md:justify-center max-md:bg-transparent max-md:p-0 max-md:text-muted max-md:ring-0"
         >
           <Search className="size-3.5 shrink-0" />
           <span className="max-md:hidden">Search</span>

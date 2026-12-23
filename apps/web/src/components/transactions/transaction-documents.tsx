@@ -241,7 +241,7 @@ function Thumbnail({
       type="button"
       onClick={onOpen}
       title={document.filename}
-      className="group relative block aspect-[3/4] w-full overflow-hidden rounded-lg border border-white/[0.07] bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60"
+      className="group relative block aspect-[3/4] w-full overflow-hidden rounded-lg border border-white/[0.07] bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/25"
     >
       {url ? (
         <img

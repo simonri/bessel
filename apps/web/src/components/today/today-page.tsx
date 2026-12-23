@@ -6,6 +6,8 @@ import {
   TaskStatus,
   updateDailyFocusMutation,
 } from "@bessel/client";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
@@ -14,7 +16,7 @@ import { useOpenPage } from "@/components/open-page-context";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import { NewTaskButton } from "@/components/tasks/new-task-button";
 import { TaskRow } from "@/components/tasks/task-row";
-import { PageHeader, QuietButton } from "@/components/ui-kit";
+import { CardList, PageHeader, QuietButton } from "@/components/ui-kit";
 import { useTaskStatusActions } from "@/hooks/use-task-status-actions";
 import { client } from "@/lib/client";
 import { apiDate } from "@/lib/local-day";
@@ -214,7 +216,7 @@ export function TasksPart({
                 : "Nothing due today. Pick something from your tasks when you're ready."}
             </p>
           ) : (
-            <div className="-mx-2.5 flex flex-col">
+            <CardList as="div">
               {rest.slice(0, REST_SHOWN).map((task) => (
                 <TaskRow
                   key={task.id}
@@ -224,14 +226,15 @@ export function TasksPart({
                 />
               ))}
               {more > 0 && (
-                <QuietButton
-                  className="self-start"
+                <button
+                  type="button"
+                  className={cn(ROW_STYLE, "text-soft")}
                   onClick={() => openPage("tasks")}
                 >
-                  {more} more
-                </QuietButton>
+                  {more} more in Tasks
+                </button>
               )}
-            </div>
+            </CardList>
           )}
         </Block>
       )}

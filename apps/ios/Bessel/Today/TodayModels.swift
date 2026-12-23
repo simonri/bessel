@@ -6,10 +6,6 @@ typealias Mood = API.Mood
 typealias MoodEntry = API.MoodSchema
 
 extension PreparedWork: Identifiable {
-    /// Private work doesn't say what it is until it's opened.
-    var listTitle: String { `private` ? "Something private" : title }
-    var listDetail: String? { `private` ? nil : why }
-
     var approveLabel: String { taskId == nil ? "Add to tasks" : "Add to the task" }
 
     var approveDetail: String {

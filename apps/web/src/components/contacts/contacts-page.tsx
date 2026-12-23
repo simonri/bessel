@@ -225,7 +225,7 @@ function PhotoPicker({
   onPick: (file: File) => void;
 }) {
   return (
-    <label className="group relative cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-primary-400/50">
+    <label className="group relative cursor-pointer rounded-full focus-within:ring-1 focus-within:ring-white/25">
       <input
         type="file"
         aria-label="Change photo"

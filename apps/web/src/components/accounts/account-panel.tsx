@@ -180,7 +180,7 @@ function PanelBody({
           <SettingRow label="Kind of account">
             <NativeSelect
               size="sm"
-              className="w-40 text-12"
+              className="w-40"
               aria-label="Kind of account"
               value={account.subtype}
               onChange={(event) => save({ subtype: event.target.value })}

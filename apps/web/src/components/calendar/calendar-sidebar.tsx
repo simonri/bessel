@@ -231,7 +231,7 @@ function AccountHeader({
             <button
               type="button"
               aria-label={`Sync problem: ${account.syncError}`}
-              className="flex shrink-0 rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-warning/60"
+              className="flex shrink-0 rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-white/25"
             >
               <AlertCircle className="size-3 text-warning" />
             </button>

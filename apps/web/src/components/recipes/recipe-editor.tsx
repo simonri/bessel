@@ -6,7 +6,7 @@ import type {
   RecipeSection,
   RecipeStep,
 } from "@bessel/client";
-import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
+import { FIELD_STYLE, INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import {
   ChevronDown,
   ChevronUp,
@@ -142,8 +142,10 @@ function replaceAt<T>(list: T[], index: number, value: T): T[] {
 // --- small controls ------------------------------------------------------------
 
 const FIELD = cn(FIELD_STYLE, "h-8 min-w-0 rounded-lg px-2.5 text-13");
-const GHOST_FIELD =
-  "h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-13 text-strong outline-none transition-[background-color,box-shadow] duration-150 placeholder:text-faint hover:bg-white/[0.06] focus:bg-white/[0.06] focus:ring-1 focus:ring-primary-400/40";
+const GHOST_FIELD = cn(
+  INLINE_FIELD_STYLE,
+  "h-8 min-w-0 rounded-lg px-2.5 text-13",
+);
 // Placeholders only appear on the row being worked on, so a long list
 // isn't a wall of grey "note" hints.
 const ROW_PLACEHOLDER =

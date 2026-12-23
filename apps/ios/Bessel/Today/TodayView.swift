@@ -142,22 +142,23 @@ struct TodayView: View {
     // MARK: - Ready for you
 
     private var preparedSection: some View {
-        TodaySection("Ready for you") {
-            if !store.prepared.isEmpty {
+        // What's private stays off Today. It waits in Life, which is on the computer.
+        let shown = store.prepared.filter { !$0.private }
+        let inLife = store.prepared.count - shown.count
+        return TodaySection("Ready for you") {
+            if !shown.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(store.prepared) { work in
+                    ForEach(shown) { work in
                         Button { openWork = work } label: {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(work.listTitle)
+                                    Text(work.title)
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(Theme.foreground)
-                                    if let detail = work.listDetail {
-                                        Text(detail)
-                                            .font(.subheadline)
-                                            .foregroundStyle(Theme.mutedForeground)
-                                            .lineLimit(2)
-                                    }
+                                    Text(work.why)
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.mutedForeground)
+                                        .lineLimit(2)
                                 }
                                 .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
@@ -169,14 +170,20 @@ struct TodayView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        if work.id != store.prepared.last?.id { Divider().overlay(Theme.border) }
+                        if work.id != shown.last?.id { Divider().overlay(Theme.border) }
                     }
                 }
                 .padding(.vertical, -8)
                 .card()
             }
+            if inLife > 0 {
+                Text("\(inLife) in Life, on the computer")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .padding(.horizontal, 4)
+            }
             if store.beingRedone > 0 {
-                Text("\(store.beingRedone) sent back, waiting for a new version")
+                Text("\(store.beingRedone) waiting for a new version")
                     .font(.footnote)
                     .foregroundStyle(Theme.mutedForeground)
                     .padding(.horizontal, 4)

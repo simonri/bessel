@@ -27,7 +27,7 @@ when a page goes its own way.
 | A word about the thing beside it | `Badge` with a tone |
 | The round icon, initial or logo that starts a row | `Disc`; `small` for steps and timelines |
 | A form control and its name | `Field` |
-| A line among others to press, in a card or menu | `ROW_STYLE`, with `ROW_PICKED` |
+| A line among others to press, in a card or menu | `ROW_STYLE`, with `ROW_PICKED`; in a card, inside a `CardList` |
 | Folding something out | `FoldArrow` |
 | A line of text | `TextInput`; `SearchInput` to find something; `Textarea` for several lines |
 | A pick from a short list | `OptionSelect`, or `Select` when the items need more than a label |
@@ -49,6 +49,19 @@ Buttons come in three strengths: tinted with an edge, grey, and bare. There is n
 only an outline and none that is solid. What can't be pressed right now is at 40 %.
 
 `Button` and `Input` from `packages/ui` share these looks and fit in forms and dialogs.
+
+### Fields
+
+Every field is one of these, from `packages/ui/src/lib/control-style.ts`. None has a look of its own.
+
+| For | Use | With the cursor in it |
+|-----|-----|-----------------------|
+| A field in a box, and a picker | `FIELD_STYLE` | Orange edge |
+| A box with the field inside, beside an icon or tags | `FIELD_BOX_STYLE` | Orange edge around the box |
+| Text edited where it stands: a title, a table cell | `INLINE_FIELD_STYLE` | Grey background |
+
+Nothing glows and nothing has a shadow. Buttons, switches and checkboxes get `FOCUS_RING`, a thin
+white ring, when you tab to them. The story "UI/Fields - Focused" compares them.
 
 ## Sizes
 
@@ -75,8 +88,8 @@ its own component decides.
 
 - Things that belong together sit closer than things that don't, about half as far apart.
 - Text has two left edges on a page: the page's own, and the one inside cards.
-- A row or button that lights up on hover pulls its padding out (`-mx-2`), so its text
-  still starts at the edge.
+- Rows that light up go in a `CardList`. Their text starts where the card's title does, and
+  the lit row is 8 from the card's sides and 8 from its bottom. Never pull a list out by hand.
 - One of these pieces built by hand fails `design-system.test.ts`; the few
   that aren't the shared one are listed there.
 - A button beside a title never makes the title's line taller.
@@ -193,7 +206,7 @@ One word for one thing:
 - `PageHeader`'s line says something the page doesn't show at a glance. Leave it out rather than describe the page.
 - Pages you read share one width, `mx-auto w-full max-w-6xl`, so nothing jumps between them. Lists with a detail pane, maps, calendars and boards use the full area.
 - Pages that belong together share a sidebar row (`PAGE_GROUPS`) and get a tab each at the top.
-- Today shows nothing marked private or sensitive: it's what's open when someone looks over your shoulder.
+- Today shows nothing marked private or sensitive: it's what's open when someone looks over your shoulder. It says where the rest is ("1 more in Life"), never that something is hidden.
 - Figures go in a line or a small table, not one box each, and without a decorative icon.
 - Details at the end of a row are plain text. A pill or a coloured band is for a status that needs you.
 - A status that's fine isn't mentioned.

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { app } from "electron";
+import { app, Notification } from "electron";
 import { broadcast, ipcHandle } from "./ipc.js";
 import {
   assertIngestToken,
@@ -109,6 +109,11 @@ function runLink(): Promise<void> {
   });
 }
 
+/** The messages take a while to arrive, so the user may be somewhere else by now. */
+function notify(title: string, body: string) {
+  if (Notification.isSupported()) new Notification({ title, body }).show();
+}
+
 async function link(ingestToken: string) {
   tell({ step: "starting" });
   let cancelled = false;
@@ -125,15 +130,15 @@ async function link(ingestToken: string) {
     await systemctl("enable", SERVICE);
     await systemctl("restart", SERVICE);
     tell({ step: "done" });
-  } catch (err) {
-    tell(
-      cancelled
-        ? null
-        : {
-            step: "failed",
-            error: err instanceof Error ? err.message : String(err),
-          },
+    notify(
+      "WhatsApp is linked",
+      "Your earlier messages have arrived, and new ones come in by themselves.",
     );
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    if (!cancelled && step?.step === "history")
+      notify("WhatsApp isn't linked", error);
+    tell(cancelled ? null : { step: "failed", error });
   } finally {
     linking = null;
   }

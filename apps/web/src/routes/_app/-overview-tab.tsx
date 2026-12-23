@@ -32,7 +32,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, ChartTooltip, EmptyState, Segmented } from "@/components/ui-kit";
+import {
+  Card,
+  CardList,
+  ChartTooltip,
+  EmptyState,
+  Segmented,
+} from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { fromApiDate } from "@/lib/local-day";
 import { formatAxisKr } from "@/lib/money";
@@ -400,7 +406,7 @@ function AccountReturns({
         <span className="type-caption text-muted">Time - money weighted</span>
       }
     >
-      <ul className="-mx-2 -mb-2">
+      <CardList>
         {rows.map((row) => {
           const found = returnsFor(returns, row.id, currency, range);
           const picked = scope === row.id;
@@ -442,7 +448,7 @@ function AccountReturns({
             </li>
           );
         })}
-      </ul>
+      </CardList>
     </Card>
   );
 }

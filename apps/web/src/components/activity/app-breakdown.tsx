@@ -1,7 +1,8 @@
 import type { ActivityAppSummary } from "@bessel/client";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { useState } from "react";
-import { Card, Disc, Meter, QuietButton } from "@/components/ui-kit";
+import { Card, CardList, Disc, Meter } from "@/components/ui-kit";
 import { pastel } from "@/lib/pastel";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import { appHue } from "./activity-insights";
@@ -22,7 +23,7 @@ export function AppBreakdown({
 
   return (
     <Card>
-      <div className="-m-2 flex flex-col gap-1">
+      <CardList as="div">
         {visible.map((app) => {
           const name = displayName(app.app_class);
           const hue = appHue(app.app_class);
@@ -50,14 +51,15 @@ export function AppBreakdown({
           );
         })}
         {apps.length > VISIBLE_APPS && (
-          <QuietButton
+          <button
+            type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="self-start"
+            className={cn(ROW_STYLE, "text-soft")}
           >
             {showAll ? "Show fewer" : `Show all ${apps.length} apps`}
-          </QuietButton>
+          </button>
         )}
-      </div>
+      </CardList>
     </Card>
   );
 }

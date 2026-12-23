@@ -1,6 +1,8 @@
+import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const world = vi.hoisted(() => ({
@@ -8,11 +10,20 @@ const world = vi.hoisted(() => ({
   linked: true,
   unlinkFails: false,
   calls: [] as string[],
+  notified: [] as string[],
+  reader: null as
+    | null
+    | (EventEmitter & Record<"stdout" | "stderr", PassThrough>),
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
 }));
 
 vi.mock("electron", () => ({
   app: { isPackaged: false, on: () => {} },
+  Notification: class {
+    static isSupported = () => true;
+    constructor(private said: { title: string }) {}
+    show = () => world.notified.push(this.said.title);
+  },
 }));
 vi.mock("./ipc.js", () => ({
   broadcast: () => {},
@@ -39,6 +50,14 @@ vi.mock("node:child_process", async (importOriginal) => {
   };
   return {
     ...(await importOriginal<typeof import("node:child_process")>()),
+    spawn: () => {
+      const child = Object.assign(new EventEmitter(), {
+        stdout: new PassThrough(),
+        stderr: new PassThrough(),
+      });
+      world.reader = child;
+      return child;
+    },
     execFile: Object.assign(() => {}, { [promisify.custom]: run }),
   };
 });
@@ -56,7 +75,12 @@ beforeEach(() => {
   const reader = path.join(world.home, ".local/bin/bessel-whatsapp-reader");
   fs.mkdirSync(path.dirname(reader), { recursive: true });
   fs.writeFileSync(reader, "");
-  Object.assign(world, { linked: true, unlinkFails: false, calls: [] });
+  Object.assign(world, {
+    linked: true,
+    unlinkFails: false,
+    calls: [],
+    notified: [],
+  });
 });
 afterAll(() => fs.rmSync(world.home, { recursive: true, force: true }));
 
@@ -86,5 +110,49 @@ describe("linking WhatsApp", () => {
         "Invalid ingest token",
       );
     expect(world.calls).toEqual([]);
+  });
+});
+
+describe("linking WhatsApp", () => {
+  const begin = async () => {
+    world.linked = false;
+    world.reader = null;
+    await call(
+      "whatsapp:link",
+      "bsl_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    );
+    await vi.waitFor(() => expect(world.reader).not.toBeNull());
+    return world.reader as NonNullable<typeof world.reader>;
+  };
+  const step = async () =>
+    ((await call("whatsapp:status")) as { step: { step: string } | null }).step;
+
+  it("tells when the earlier messages have arrived", async () => {
+    const reader = await begin();
+    reader.stdout.write('{"step":"history","messages":3,"quiet":false}\n');
+    await vi.waitFor(async () => expect((await step())?.step).toBe("history"));
+    expect(world.notified).toEqual([]);
+
+    reader.stdout.write('{"step":"done"}\n');
+    await new Promise((resolve) => setImmediate(resolve));
+    reader.emit("close");
+    await vi.waitFor(() =>
+      expect(world.notified).toEqual(["WhatsApp is linked"]),
+    );
+  });
+
+  it("tells when it breaks while they arrive, but not when the code just ran out", async () => {
+    const early = await begin();
+    early.emit("close");
+    await vi.waitFor(async () => expect((await step())?.step).toBe("failed"));
+    expect(world.notified).toEqual([]);
+
+    const late = await begin();
+    late.stdout.write('{"step":"history","messages":3}\n');
+    await vi.waitFor(async () => expect((await step())?.step).toBe("history"));
+    late.emit("close");
+    await vi.waitFor(() =>
+      expect(world.notified).toEqual(["WhatsApp isn't linked"]),
+    );
   });
 });

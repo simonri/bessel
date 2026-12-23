@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
+import { Spinner } from "@bessel/ui/components/spinner";
 import { type ReactNode, useEffect, useState } from "react";
 import { PrimaryButton, QuietButton } from "@/components/ui-kit";
 import { mintIngestToken } from "@/lib/ingest-token";
@@ -22,6 +23,14 @@ const PHONE_STEPS = [
   "Go to Settings and then Linked devices.",
   "Tap Link a device and point the phone here.",
 ];
+
+function historyText(messages: number, quiet = false) {
+  if (messages === 0) return "Waiting for your phone…";
+  const count = `${messages.toLocaleString("en")} messages`;
+  return quiet
+    ? `${count}. That seems to be all - checking for up to two minutes that no more are coming.`
+    : `${count} so far`;
+}
 
 /** Links WhatsApp to the reader on this computer. Closing it while the messages come in leaves that going. */
 export function WhatsAppLinkDialog({
@@ -122,21 +131,24 @@ export function WhatsAppLinkDialog({
       actions = <QuietButton onClick={() => change(false)}>Cancel</QuietButton>;
       break;
     case "history":
-      title = "Linked";
-      description =
-        "Getting your earlier messages. Keep WhatsApp open on your phone. You can close this, but not the app.";
+      title = "Getting your earlier messages";
+      description = `It can take a few minutes. Keep WhatsApp open on your phone, and Bessel running here. You can close this window${step.quiet === undefined ? "" : " - you get a notification when it's done"}.`;
       body = (
-        <p role="status" className="text-13 text-normal tabular-nums">
-          {step.messages === 0
-            ? "Waiting for your phone…"
-            : `${step.messages.toLocaleString("en")} messages so far`}
-        </p>
+        <div className="flex items-start gap-2.5">
+          <Spinner className="mt-0.5 size-4 shrink-0 text-faint" aria-hidden />
+          <p role="status" className="text-13 text-normal tabular-nums">
+            {historyText(step.messages, step.quiet)}
+          </p>
+        </div>
+      );
+      actions = (
+        <QuietButton onClick={() => change(false)}>Close window</QuietButton>
       );
       break;
     case "done":
       title = "WhatsApp is linked";
       description =
-        "New messages come in by themselves from now on. Your phone decides how far back the earlier ones go.";
+        "Everything your phone sent has arrived and is being saved in Bessel. New messages come in by themselves. Your phone decides how far back the earlier ones go.";
       actions = (
         <PrimaryButton onClick={() => change(false)}>Done</PrimaryButton>
       );

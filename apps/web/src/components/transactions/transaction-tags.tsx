@@ -24,7 +24,7 @@ import { CheckCheck, Hash } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Tag, TagInput } from "@/components/tag-input";
-import { Card, Disc, SoftButton } from "@/components/ui-kit";
+import { Card, CardList, Disc, SoftButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import {
@@ -271,7 +271,7 @@ function Totals({ summary }: { summary: TagSummary }) {
             <Amount value={total.spent} currency={total.currency} />
           )}
           {total.received > 0 && (
-            <span className="ml-1.5 type-caption text-income">
+            <span className="type-caption text-income">
               +<Amount value={total.received} currency={total.currency} />
             </span>
           )}
@@ -304,7 +304,7 @@ export function TagTotals({
       <p className="-mt-2 mb-3 type-caption text-muted">
         Everything tagged this month, company money too
       </p>
-      <ul className="-mx-2 -my-1.5">
+      <CardList>
         {items.map((summary) => (
           <li key={summary.tag}>
             <button
@@ -312,17 +312,15 @@ export function TagTotals({
               onClick={() => onPickTag(summary.tag)}
               className={cn(ROW_STYLE, "justify-between")}
             >
-              <span className="min-w-0">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <Tag tag={summary.tag} />
-                <span className="ml-1.5 type-caption text-muted">
-                  {summary.count}
-                </span>
+                <span className="type-caption text-muted">{summary.count}</span>
               </span>
               <Totals summary={summary} />
             </button>
           </li>
         ))}
-      </ul>
+      </CardList>
     </Card>
   );
 }
@@ -340,9 +338,9 @@ export function TagFilterSummary({ tags }: { tags: readonly string[] }) {
             key={summary.tag}
             className="flex items-center justify-between gap-3"
           >
-            <span className="min-w-0">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <Tag tag={summary.tag} />
-              <span className="ml-1.5 type-caption text-muted">
+              <span className="type-caption text-muted">
                 {summary.count} transaction{summary.count === 1 ? "" : "s"} in
                 all, moves between your accounts left out
               </span>

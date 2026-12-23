@@ -23,8 +23,8 @@ export function PagesPage() {
     <div className="space-y-8">
       <SettingsSection title="Today">
         <SettingsToggleRow
-          label="Show private events"
-          description="Private, health, money and relationship events from Life show on Today too, where others may see your screen."
+          label="Show what's private"
+          description="Private, health, money and relationship events, and private work Claude has prepared, show on Today too, where others may see your screen. Otherwise they're in Life."
           checked={settings.showSensitive}
           onCheckedChange={(showSensitive) => update({ showSensitive })}
         />

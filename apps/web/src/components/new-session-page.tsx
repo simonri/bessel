@@ -48,7 +48,7 @@ const PREVIEW_ROWS = 12;
 // Options are real radio inputs (native arrow-key navigation, form semantics)
 // visually hidden behind a styled label that reacts through the `peer` state.
 const OPTION =
-  "flex cursor-pointer select-none rounded-lg border border-white/10 bg-white/[0.03] text-soft transition-[background-color,border-color,color] duration-150 hover:border-white/20 hover:bg-white/[0.06] hover:text-strong peer-checked:border-primary-500/70 peer-checked:bg-primary-500/15 peer-checked:text-strong peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/60";
+  "flex cursor-pointer select-none rounded-lg border border-white/10 bg-white/[0.03] text-soft transition-[background-color,border-color,color] duration-150 hover:border-white/20 hover:bg-white/[0.06] hover:text-strong peer-checked:border-primary-500/70 peer-checked:bg-primary-500/15 peer-checked:text-strong peer-focus-visible:ring-1 peer-focus-visible:ring-white/25";
 
 function RadioOption({
   name,

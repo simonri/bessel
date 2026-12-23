@@ -9,6 +9,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@bessel/ui/components/toggle-group";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { format } from "date-fns";
 import { TriangleAlert } from "lucide-react";
 import {
@@ -559,7 +561,10 @@ export const NoteView = forwardRef<NoteViewHandle, NoteViewProps>(
                 e.currentTarget.blur();
               }
             }}
-            className="min-w-0 flex-1 truncate border-none bg-transparent type-title text-strong outline-none"
+            className={cn(
+              INLINE_FIELD_STYLE,
+              "-ml-1.5 min-w-0 flex-1 truncate px-1.5 type-title",
+            )}
           />
           <ToggleGroup
             type="single"
