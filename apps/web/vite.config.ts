@@ -7,6 +7,11 @@ const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // For opening the dev server from a phone over Tailscale (src/lib/tailnet.ts).
+  server: {
+    allowedHosts: [".ts.net"],
+    proxy: { "/v1": { target: "http://127.0.0.1:8100", ws: true } },
+  },
   build: {
     ssr: false,
     rolldownOptions: {

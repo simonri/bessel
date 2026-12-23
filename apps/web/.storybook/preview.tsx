@@ -31,7 +31,7 @@ const NOW = new Date("2026-10-05T09:30:00+02:00");
 const testedWidth = Number(import.meta.env.VITE_STORY_WIDTH) || null;
 
 // Nobody answers here, so a request a story forgot to mock can't reach a real API.
-client.setConfig({ baseUrl: "http://api.invalid" });
+client.setConfig({ baseUrl: "https://api.invalid" });
 
 const unanswered: string[] = [];
 

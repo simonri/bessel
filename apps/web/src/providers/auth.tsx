@@ -10,6 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { isSessionEndedError, setAccessTokenRefresher } from "@/lib/auth-token";
 import { client } from "@/lib/client";
+import { tailnetOrigin } from "@/lib/tailnet";
 import { killAllTerminalSessions } from "@/lib/terminal-sessions";
 import { clearUserStorage, shouldForceLoginPrompt } from "@/lib/user-storage";
 
@@ -135,7 +136,7 @@ const audience = import.meta.env.VITE_AUTH0_AUDIENCE as string;
 
 const redirectUri = isElectron
   ? undefined
-  : (import.meta.env.VITE_FRONTEND_URL as string);
+  : (tailnetOrigin() ?? (import.meta.env.VITE_FRONTEND_URL as string));
 
 // Electron has no fixed redirect_uri: apps/desktop/src/main.ts opens the
 // OAuth loopback callback server on an OS-assigned port per login attempt

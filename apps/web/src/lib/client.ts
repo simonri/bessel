@@ -1,6 +1,7 @@
 import { createClient } from "@bessel/client/client";
 import { toApiError } from "@/lib/api-error";
 import { refreshAccessToken } from "@/lib/auth-token";
+import { tailnetOrigin } from "@/lib/tailnet";
 
 const DEV_API_BASE_URL = "http://127.0.0.1:8100";
 
@@ -9,6 +10,9 @@ const DEV_API_BASE_URL = "http://127.0.0.1:8100";
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 
 function apiBaseUrl(): string {
+  // The dev server passes /v1 on to the API (vite.config.ts).
+  const tailnet = tailnetOrigin();
+  if (tailnet) return tailnet;
   const configured = import.meta.env.VITE_API_BASE_URL as string | undefined;
   if (configured) return configured;
   if (import.meta.env.PROD) {
