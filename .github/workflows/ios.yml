@@ -3,12 +3,16 @@ name: iOS
 # Builds the app and runs its tests on a simulator, so a change to the app or
 # to the API models it's generated from can't break the Mac's
 # update of the phone (apps/ios/scripts/keep_current.py).
+#
+# A spec that changes the app's models changes apps/ios too, and the deploy's
+# API Contract job fails when they don't match, so the spec isn't listed here.
+# Only master: a tag would run again what its commit just did, and the two wait
+# for the same few Macs.
 on:
   push:
+    branches: [master]
     paths:
       - "apps/ios/**"
-      - "services/api/openapi.json"
-      - "scripts/generate_swift_models.py"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
@@ -19,7 +23,8 @@ concurrency:
 jobs:
   test:
     name: Build & Test
-    runs-on: macos-latest
+    # By name: `macos-latest` often waits five minutes or more for a machine.
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
@@ -44,21 +49,49 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Pick a simulator
+      # Starting it takes a minute, so it does that while the app is built.
+      - name: Start a simulator
         id: simulator
         run: |
           id=$(xcrun simctl list devices available --json \
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$id"
 
-      - name: Build and test
+      # What the compiler made last time, looked up by what went into it, and the packages.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            apps/ios/build/CompilationCache.noindex
+            apps/ios/build/SourcePackages
+          key: ios-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml') }}-${{ github.sha }}
+          restore-keys: ios-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml') }}-
+
+      - name: Build
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild build-for-testing \
             -project Bessel.xcodeproj \
             -scheme Bessel \
             -configuration Debug \
             -destination "id=${{ steps.simulator.outputs.id }}" \
             -derivedDataPath build \
+            -showBuildTimingSummary \
             CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            | xcbeautify --renderer github-actions
+
+      - name: Test
+        run: |
+          set -o pipefail
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.id }}"
+          xcodebuild test-without-building \
+            -project Bessel.xcodeproj \
+            -scheme Bessel \
+            -configuration Debug \
+            -destination "id=${{ steps.simulator.outputs.id }}" \
+            -derivedDataPath build \
+            -parallel-testing-enabled NO \
             | xcbeautify --renderer github-actions
