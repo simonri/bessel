@@ -108,6 +108,9 @@ export function EventReminders() {
     }),
     enabled: enabled && hasAccounts,
     refetchInterval: FETCH_STEP_MS,
+    // A new key every step, and a reminder must never come from an old answer.
+    gcTime: FETCH_STEP_MS,
+    meta: { kept: false },
   });
 
   useEffect(() => {

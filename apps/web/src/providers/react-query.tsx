@@ -13,6 +13,7 @@ import {
   isApiError,
   shouldRetryQuery,
 } from "@/lib/api-error";
+import { keepQueries } from "@/lib/kept-queries";
 import { captureException } from "@/lib/sentry";
 
 /** Server faults and requests the API rejected as malformed point at a bug
@@ -22,7 +23,7 @@ function isReportable(status: number | undefined): boolean {
 }
 
 export function makeQueryClient() {
-  return new QueryClient({
+  const queryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         const status = errorStatus(error);
@@ -60,6 +61,8 @@ export function makeQueryClient() {
       },
     },
   });
+  keepQueries(queryClient);
+  return queryClient;
 }
 
 export function ReactQueryProvider({

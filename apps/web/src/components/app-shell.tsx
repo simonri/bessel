@@ -10,6 +10,7 @@ import { ClaudeSessionsBridge } from "@/components/claude-sessions/claude-sessio
 import { ShowCanvasContext } from "@/components/claude-sessions/show-canvas-context";
 import { MobileNavDrawer } from "@/components/mobile-nav-drawer";
 import { NewSessionPage } from "@/components/new-session-page";
+import { OldDataNotice } from "@/components/old-data-notice";
 import { OpenPageContext } from "@/components/open-page-context";
 import { PageTabs } from "@/components/page-tabs";
 import {
@@ -229,6 +230,7 @@ export function AppShell() {
 
             <div className="relative flex h-full flex-col">
               <CanvasTopBar nav={topBarNav} onSearch={openPalette} />
+              <OldDataNotice />
               <div className="relative flex min-h-0 flex-1">
                 {!isMobile ? (
                   <AppSidebar

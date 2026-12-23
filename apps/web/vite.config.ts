@@ -1,9 +1,23 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
+const apiSchema = createHash("sha256")
+  .update(
+    readFileSync(
+      path.join(import.meta.dirname, "../../packages/client/src/types.gen.ts"),
+    ),
+  )
+  .digest("hex")
+  .slice(0, 16);
+
 const config = defineConfig({
+  // Which answers kept on a device (src/lib/kept-queries.ts) still fit the app.
+  define: { __API_SCHEMA__: JSON.stringify(apiSchema) },
   resolve: {
     tsconfigPaths: true,
   },

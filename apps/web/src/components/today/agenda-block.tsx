@@ -6,7 +6,12 @@ import {
   type TaskSchema,
 } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
-import { differenceInCalendarDays, format, parseISO } from "date-fns";
+import {
+  differenceInCalendarDays,
+  format,
+  parseISO,
+  startOfDay,
+} from "date-fns";
 import type { CalendarEvent } from "@/components/calendar/calendar-types";
 import {
   toCalendarEvent,
@@ -27,17 +32,17 @@ import { type AgendaItem, weekAgenda } from "./today-summary";
 import { useLifeEvents } from "./use-life-events";
 
 const HOUR = 3600;
-const WEEK = 8 * 24 * HOUR;
+const WEEK = 9 * 24 * HOUR;
 
 /** Everything dated in the week ahead, from every page that has dates. */
 function useWeekAgenda(now: Date, tasks: readonly TaskSchema[]): AgendaItem[] {
-  // Rounded to the hour so the query key stays the same while the clock ticks.
-  const hour = Math.floor(now.getTime() / 1000 / HOUR) * HOUR;
+  // From the start of the day, so the query key stays the same all day.
+  const day = startOfDay(now).getTime() / 1000;
   const { data: calendars } = useQuery(listCalendarAccountsOptions({ client }));
   const { data: calendar } = useQuery(
     listCalendarEventsOptions({
       client,
-      query: { start_ts: hour - 12 * HOUR, end_ts: hour + WEEK },
+      query: { start_ts: day - 12 * HOUR, end_ts: day + WEEK },
     }),
   );
   const life = useLifeEvents();

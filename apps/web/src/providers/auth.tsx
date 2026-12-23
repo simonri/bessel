@@ -10,6 +10,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { isSessionEndedError, setAccessTokenRefresher } from "@/lib/auth-token";
 import { client } from "@/lib/client";
+import { forgetKeptQueries } from "@/lib/kept-queries";
 import { tailnetOrigin } from "@/lib/tailnet";
 import { killAllTerminalSessions } from "@/lib/terminal-sessions";
 import { clearUserStorage, shouldForceLoginPrompt } from "@/lib/user-storage";
@@ -174,8 +175,11 @@ export async function startLogin(
  */
 export function logOut(logout: (options?: LogoutOptions) => Promise<void>) {
   killAllTerminalSessions();
+  const forgotten = forgetKeptQueries();
   clearUserStorage();
-  void logout({ logoutParams: { returnTo: window.location.origin } });
+  void forgotten.then(() =>
+    logout({ logoutParams: { returnTo: window.location.origin } }),
+  );
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
