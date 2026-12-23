@@ -9,7 +9,7 @@ import {
 } from "react";
 import { TaskFormDialog } from "@/components/create-task-dialog";
 import { useOpenSettings } from "@/components/settings-dialog";
-import { SoftButton } from "@/components/ui-kit";
+import { Card, QuietButton, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ function Step({
   return (
     <li
       aria-label={`${title} - ${done ? "done" : "to do"}`}
-      className="flex items-center gap-3 rounded-lg px-2.5 py-2"
+      className="flex items-center gap-3 py-2"
     >
       <span
         className={cn(
@@ -148,7 +148,7 @@ export function useGetStarted() {
  * someone who already has Google connected and tasks, and gone for good once
  * every step is done or it's hidden.
  */
-export function GetStartedCard({ className }: { className: string }) {
+export function GetStartedCard() {
   const openSettings = useOpenSettings();
   const { shown, shouldStart, googleDone, taskDone, claudeDone } =
     useGetStarted();
@@ -161,18 +161,18 @@ export function GetStartedCard({ className }: { className: string }) {
   const openIntegrations = () => openSettings("integrations", "add");
 
   return (
-    <section aria-label="Get started" className={className}>
-      <div className="mb-1.5 flex items-center justify-between gap-3">
-        <h3 className="text-13 font-medium text-white/60">Get started</h3>
-        <button
-          type="button"
+    <Card
+      title="Get started"
+      action={
+        <QuietButton
+          className="-mr-2.5"
           onClick={() => updateState({ hidden: true })}
-          className="rounded-md px-1.5 py-0.5 text-12 text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white/80"
         >
           Hide
-        </button>
-      </div>
-      <ol className="-mx-2.5 flex flex-col">
+        </QuietButton>
+      }
+    >
+      <ol className="-my-2 flex flex-col">
         <Step
           done={googleDone}
           title="Connect Google"
@@ -207,6 +207,6 @@ export function GetStartedCard({ className }: { className: string }) {
           }
         />
       </ol>
-    </section>
+    </Card>
   );
 }

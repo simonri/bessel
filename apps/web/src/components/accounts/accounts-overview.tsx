@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useAccountActions } from "@/components/accounts/account-actions";
 import { BankLogo } from "@/components/bank-logo";
 import { FILE_BANKS } from "@/components/import-dialog";
-import { Panel, SoftButton } from "@/components/ui-kit";
+import { Card, Meter, Panel, PanelRow, SoftButton } from "@/components/ui-kit";
 import {
   ACCOUNT_KINDS,
   accountKind,
@@ -75,9 +75,8 @@ export function WhereItIs({
   const owed = (personal?.debt ?? 0) + (company?.debt ?? 0);
   const largest = Math.max(1, ...rows.map((r) => r.value), owed);
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="mb-3 type-label text-white/55">Where it is</p>
-      <div className="space-y-3.5">
+    <Card title="Where it is">
+      <div className="space-y-4">
         {rows.map((row) => (
           <Share
             key={row.label}
@@ -114,7 +113,7 @@ export function WhereItIs({
           />
         )}
       </div>
-    </Panel>
+    </Card>
   );
 }
 
@@ -144,16 +143,12 @@ function Share({
           className="text-13 font-medium text-white/85"
         />
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
-        <div
-          className={cn(
-            "h-full rounded-full",
-            owed ? "bg-danger/70" : "bg-primary-500",
-          )}
-          style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
-        />
-      </div>
-      <p className="mt-1 type-caption text-white/40">{detail}</p>
+      <Meter
+        fraction={fraction}
+        tone={owed ? "danger" : "primary"}
+        className="my-1.5"
+      />
+      <p className="type-caption text-white/40">{detail}</p>
     </div>
   );
 }
@@ -170,13 +165,17 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
     return null;
   }
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="mb-2 flex h-8 items-center gap-2 type-label text-white/55">
-        Needs attention
-        <span className="rounded-full bg-warning/15 px-1.5 type-badge text-warning">
-          {problems.length}
-        </span>
-      </p>
+    <Card
+      label="Needs attention"
+      title={
+        <>
+          Needs attention
+          <span className="rounded-full bg-warning/15 px-1.5 type-badge text-warning">
+            {problems.length}
+          </span>
+        </>
+      }
+    >
       <ul className="space-y-3">
         {problems.map(({ account, copy }) => (
           <li key={account.id} className="flex items-center gap-3">
@@ -196,7 +195,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </Card>
   );
 }
 
@@ -221,13 +220,13 @@ export function AccountList({
   onOpen: (account: AccountOverview) => void;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {ACCOUNT_KINDS.map(({ kind, label }) => {
         const inGroup = accounts.filter((a) => accountKind(a) === kind);
         if (inGroup.length === 0) return null;
         return (
           <section key={kind} aria-label={label}>
-            <div className="mb-2 flex items-baseline justify-between gap-3 pr-12 pl-5">
+            <div className="mb-2 flex items-baseline justify-between gap-3 pr-11">
               <h2 className="type-section text-white/55">{label}</h2>
               <p className="type-caption text-white/45">
                 {[...groupTotals(inGroup)].map(([currency, total], i) => (
@@ -263,11 +262,7 @@ function AccountRow({
 }) {
   const needsYou = !!account.source.issue;
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none"
-    >
+    <PanelRow onClick={onOpen} className="group">
       <AccountLogo account={account} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-13 font-medium text-white/85">
@@ -296,6 +291,6 @@ function AccountRow({
         )}
       </div>
       <ChevronRight className="size-4 shrink-0 text-white/20 transition-colors group-hover:text-white/55" />
-    </button>
+    </PanelRow>
   );
 }

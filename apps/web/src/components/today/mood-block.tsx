@@ -8,9 +8,8 @@ import {
 } from "@bessel/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { QuietButton, SoftButton } from "@/components/ui-kit";
+import { Card, QuietButton, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
-import { CARD } from "./block";
 
 const MOODS: { mood: Mood; label: string }[] = [
   { mood: "tired", label: "Tired" },
@@ -56,7 +55,7 @@ export function MoodBlock({ now }: { now: Date }) {
   const label = MOODS.find(({ mood }) => mood === current?.mood)?.label;
 
   return (
-    <section aria-label="How you feel" className={CARD}>
+    <Card label="How you feel">
       {current ? (
         <>
           <div className="flex items-center justify-between gap-2">
@@ -67,6 +66,7 @@ export function MoodBlock({ now }: { now: Date }) {
               )}
             </p>
             <QuietButton
+              className="-my-1 -mr-2.5"
               disabled={pending}
               onClick={() => undo.mutate({ path: { mood_id: current.id } })}
             >
@@ -94,7 +94,7 @@ export function MoodBlock({ now }: { now: Date }) {
         </>
       ) : (
         <>
-          <p className="mb-2 text-12 text-white/50">Not quite as usual?</p>
+          <p className="mb-3 type-label text-white/55">Not quite as usual?</p>
           <div className="flex flex-wrap gap-1.5">
             {MOODS.map(({ mood, label }) => (
               <SoftButton
@@ -108,6 +108,6 @@ export function MoodBlock({ now }: { now: Date }) {
           </div>
         </>
       )}
-    </section>
+    </Card>
   );
 }

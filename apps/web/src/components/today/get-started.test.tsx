@@ -79,7 +79,7 @@ const { GetStartedCard, GET_STARTED_KEY } = await import("./get-started");
 const { TasksPart } = await import("./today-page");
 const { AgendaBlock } = await import("./agenda-block");
 
-function mount(node = <GetStartedCard className="" />) {
+function mount(node = <GetStartedCard />) {
   return render(
     <QueryClientProvider
       client={
@@ -231,7 +231,7 @@ describe("empty Today cards", () => {
     userStorage.removeItem(GET_STARTED_KEY);
     mount(
       <>
-        <GetStartedCard className="" />
+        <GetStartedCard />
         <AgendaBlock now={new Date()} tasks={[]} />
         <TasksPart now={new Date()} tasks={[]} />
       </>,

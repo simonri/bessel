@@ -18,7 +18,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Panel } from "@/components/ui-kit";
+import { Card, ChartTooltip, Segmented } from "@/components/ui-kit";
 import { fromApiDate } from "@/lib/local-day";
 import { formatAxisKr } from "@/lib/money";
 import { Amount, useAmountsHidden } from "@/lib/privacy";
@@ -28,11 +28,11 @@ const LINE = "var(--color-primary-400)";
 const TICK = { fill: "rgb(255 255 255 / 0.38)", fontSize: 11 };
 
 export const RANGES = [
-  { key: "3m", label: "3M" },
-  { key: "1y", label: "1Y" },
-  { key: "all", label: "All" },
+  { value: "3m", label: "3M" },
+  { value: "1y", label: "1Y" },
+  { value: "all", label: "All" },
 ] as const;
-export type Range = (typeof RANGES)[number]["key"];
+export type Range = (typeof RANGES)[number]["value"];
 
 interface ChartPoint {
   time: number;
@@ -102,23 +102,28 @@ export function NetWorthCard({
   const change = changeThisMonth(points, today);
   const data = pointsInRange(points, range, today);
   return (
-    <Panel className="divide-y-0 p-5">
-      {/* The range sits on the label's line, so the big number has the width to itself. */}
-      <div className="flex items-center justify-between gap-3">
-        <p className="type-label text-white/55">Net worth</p>
-        <RangePicker value={range} onChange={setRange} />
-      </div>
+    <Card
+      title="Net worth"
+      action={
+        <Segmented
+          label="Time range"
+          value={range}
+          onChange={setRange}
+          options={RANGES}
+        />
+      }
+    >
       <Amount
         value={total}
         currency={currency}
-        className="mt-1 block type-display text-white"
+        className="block type-display text-white"
       />
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 type-caption">
         {change !== null && <MonthChange change={change} currency={currency} />}
         <span className="text-white/40">{hint}</span>
       </div>
       <NetWorthChart data={data} currency={currency} />
-    </Panel>
+    </Card>
   );
 }
 
@@ -142,36 +147,6 @@ function MonthChange({
       <Amount value={change} currency={currency} sign />
       <span className="font-normal opacity-80">this month</span>
     </span>
-  );
-}
-
-function RangePicker({
-  value,
-  onChange,
-}: {
-  value: Range;
-  onChange: (range: Range) => void;
-}) {
-  return (
-    <fieldset className="flex shrink-0 rounded-lg border-0 bg-white/[0.05] p-0.5">
-      <legend className="sr-only">Time range</legend>
-      {RANGES.map((r) => (
-        <button
-          key={r.key}
-          type="button"
-          aria-pressed={value === r.key}
-          onClick={() => onChange(r.key)}
-          className={cn(
-            "h-7 rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
-            value === r.key
-              ? "bg-white/[0.1] text-white/90"
-              : "text-white/45 hover:text-white/75",
-          )}
-        >
-          {r.label}
-        </button>
-      ))}
-    </fieldset>
   );
 }
 
@@ -236,16 +211,13 @@ function NetWorthChart({
               const point = payload?.[0]?.payload as ChartPoint | undefined;
               if (!active || !point) return null;
               return (
-                <div className="rounded-lg border border-white/10 bg-neutral-900/95 px-3 py-2 text-12 shadow-lg">
-                  <p className="font-medium text-white/85">
-                    {format(point.time, "d MMM yyyy")}
-                  </p>
+                <ChartTooltip title={format(point.time, "d MMM yyyy")}>
                   <Amount
                     value={point.value}
                     currency={currency}
                     className="text-white/60"
                   />
-                </div>
+                </ChartTooltip>
               );
             }}
           />

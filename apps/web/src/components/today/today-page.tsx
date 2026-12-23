@@ -20,7 +20,7 @@ import { client } from "@/lib/client";
 import { apiDate } from "@/lib/local-day";
 import { userStorage } from "@/lib/user-storage";
 import { AgendaBlock } from "./agenda-block";
-import { Block, CARD } from "./block";
+import { Block } from "./block";
 import { CaptureBlock } from "./capture-block";
 import { FocusCard } from "./focus-card";
 import { AddTaskButton, GetStartedCard, useGetStarted } from "./get-started";
@@ -157,7 +157,7 @@ export function TasksPart({
   return (
     <>
       {done && (
-        <p className="px-1 text-13 text-white/60">
+        <p className="text-13 text-white/60">
           <span className="text-success">{done.title}</span> - done.{" "}
           {CHEERS[now.getDate() % CHEERS.length]}
         </p>
@@ -186,12 +186,12 @@ export function TasksPart({
         />
       )}
       {goEasy && (byClaude || focus) ? (
-        <div className="flex items-center justify-between gap-3 px-1">
+        <div className="flex items-center justify-between gap-3">
           <p className="text-13 text-white/60">
             That one is enough today, or nothing at all.
           </p>
           {rest.length > 0 && (
-            <QuietButton onClick={() => setShowRest(true)}>
+            <QuietButton className="-mr-2.5" onClick={() => setShowRest(true)}>
               Show the other {rest.length}
             </QuietButton>
           )}
@@ -251,22 +251,24 @@ export function TodayPage() {
   const now = useMinuteClock();
   const tasks = useOpenTasks();
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader title={format(now, "EEEE d MMMM")} />
-      <GetStartedCard className={CARD} />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <TasksPart now={now} tasks={tasks} />
-          <PreparedBlock />
-          <AgendaBlock now={now} tasks={tasks ?? []} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <MoodBlock now={now} />
-          <QuestionsBlock />
-          <SessionsBlock />
-          <MoneyBlock now={now} />
-          <MemoryBlock now={now} />
-          <CaptureBlock />
+      <div className="flex flex-col gap-3">
+        <GetStartedCard />
+        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="flex min-w-0 flex-col gap-3">
+            <TasksPart now={now} tasks={tasks} />
+            <PreparedBlock />
+            <AgendaBlock now={now} tasks={tasks ?? []} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <MoodBlock now={now} />
+            <QuestionsBlock />
+            <SessionsBlock />
+            <MoneyBlock now={now} />
+            <MemoryBlock now={now} />
+            <CaptureBlock />
+          </div>
         </div>
       </div>
     </div>

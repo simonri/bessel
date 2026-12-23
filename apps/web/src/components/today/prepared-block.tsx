@@ -18,6 +18,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Prose } from "@/components/prose";
 import {
+  Card,
   PrimaryButton,
   QuietButton,
   SoftButton,
@@ -27,7 +28,6 @@ import { useSettings } from "@/hooks/use-settings";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
-import { CARD } from "./block";
 
 type Decision = { status: "changes" | "discarded"; note: string | null };
 
@@ -181,9 +181,8 @@ export function PreparedBlock() {
   if (ready.length === 0 && redone === 0) return null;
   const open = ready.find((work) => work.id === openId);
   return (
-    <section aria-label="Ready for you" className={CARD}>
-      <p className="mb-2 text-13 font-medium text-white/60">Ready for you</p>
-      <div className="-mx-2.5 flex flex-col">
+    <Card title="Ready for you">
+      <div className="-mx-2 -my-1 flex flex-col">
         {ready.map((work) => {
           const hidden = work.private && !settings.showSensitive;
           return (
@@ -191,7 +190,7 @@ export function PreparedBlock() {
               key={work.id}
               type="button"
               onClick={() => setOpenId(work.id)}
-              className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+              className="flex items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors duration-150 hover:bg-white/[0.04]"
             >
               <span className="min-w-0 flex-1 wrap-break-word">
                 <span className="block text-14 text-white/90">
@@ -209,7 +208,7 @@ export function PreparedBlock() {
         })}
       </div>
       {redone > 0 && (
-        <p className="mt-1 text-13 text-white/45">
+        <p className="mt-3 text-13 text-white/45">
           {redone} sent back, waiting for a new version
         </p>
       )}
@@ -225,6 +224,6 @@ export function PreparedBlock() {
           onClose={() => setOpenId(null)}
         />
       )}
-    </section>
+    </Card>
   );
 }

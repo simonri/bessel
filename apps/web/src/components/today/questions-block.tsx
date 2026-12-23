@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import {
+  Card,
   PrimaryButton,
   QuietButton,
   SoftButton,
@@ -17,7 +18,6 @@ import {
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
-import { CARD } from "./block";
 
 function QuestionCard({
   question,
@@ -55,23 +55,21 @@ function QuestionCard({
     onAnswer({ chosen, note: note.trim() || null });
   };
   return (
-    <section
-      aria-label={idea ? "An idea" : "A question"}
-      className={cn(CARD, "flex flex-col gap-3")}
+    <Card
+      title={idea ? "An idea" : "A question"}
+      action={
+        left > 0 && (
+          <span className="type-caption text-white/50">{left} more</span>
+        )
+      }
     >
-      <div>
-        <p className="flex justify-between text-12 text-white/50">
-          {idea ? "An idea" : "A question"}
-          {left > 0 && <span>{left} more</span>}
-        </p>
-        <p className="mt-1 text-15 font-medium text-white/90">
-          {question.text}
-        </p>
+      <div className="mb-3">
+        <p className="text-15 font-medium text-white/90">{question.text}</p>
         {question.why && (
           <p className="mt-1 text-13 text-white/50">{question.why}</p>
         )}
       </div>
-      <form onSubmit={submit} className="flex flex-col gap-2.5">
+      <form onSubmit={submit} className="flex flex-col gap-3">
         {question.options.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {question.options.map((option) => (
@@ -125,7 +123,7 @@ function QuestionCard({
           </QuietButton>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }
 

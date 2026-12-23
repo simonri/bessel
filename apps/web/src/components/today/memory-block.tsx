@@ -1,6 +1,6 @@
 import { useOpenPage } from "@/components/open-page-context";
+import { Card } from "@/components/ui-kit";
 import { useSettings } from "@/hooks/use-settings";
-import { CARD } from "./block";
 import { memoryOfTheDay } from "./today-summary";
 import { useLifeEvents } from "./use-life-events";
 
@@ -11,13 +11,13 @@ export function MemoryBlock({ now }: { now: Date }) {
   const memory = memoryOfTheDay(useLifeEvents(), now, settings.showSensitive);
   if (!memory) return null;
   return (
-    <section aria-label={memory.when} className={CARD}>
+    <Card label={memory.when}>
       <button
         type="button"
         onClick={() => openPage("life")}
         className="w-full text-left"
       >
-        <p className="text-12 text-primary-300">{memory.when}</p>
+        <p className="type-label text-primary-300">{memory.when}</p>
         <p className="mt-1 text-15 font-medium text-white/90">
           {memory.event.title}
         </p>
@@ -27,6 +27,6 @@ export function MemoryBlock({ now }: { now: Date }) {
           </p>
         )}
       </button>
-    </section>
+    </Card>
   );
 }

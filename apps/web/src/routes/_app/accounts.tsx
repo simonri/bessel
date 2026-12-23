@@ -38,6 +38,7 @@ import {
 import { NetWorthCard } from "@/components/accounts/net-worth-card";
 import { takeMontroseToChoose } from "@/components/montrose/montrose-callback";
 import {
+  Card,
   PageHeader,
   PrimaryButton,
   placeholderKeys,
@@ -202,7 +203,7 @@ function AccountsPage({
     history?.series.find((s) => s.currency === currency)?.points ?? [];
 
   return (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Accounts"
         summary={
@@ -230,9 +231,9 @@ function AccountsPage({
       </PageHeader>
 
       {isLoading || !data ? (
-        <div className="grid gap-4 @4xl:grid-cols-3">
+        <div className="grid gap-3 @4xl:grid-cols-3">
           <Skeleton className="h-72 rounded-xl bg-white/[0.06] @4xl:col-span-2" />
-          <div className="space-y-4">
+          <div className="space-y-3">
             {placeholderKeys(2).map((key) => (
               <Skeleton key={key} className="h-32 rounded-xl bg-white/[0.06]" />
             ))}
@@ -241,31 +242,33 @@ function AccountsPage({
       ) : accounts.length === 0 ? (
         <EmptyState onAdd={() => onAdding({ step: "choose" })} />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-3">
-          <div className="min-w-0 space-y-5 @4xl:col-span-2">
-            {currency && (
-              <NetWorthCard
-                total={total}
-                currency={currency}
-                points={points}
-                hint={
-                  hasCompany
-                    ? "Yours and your company's, before tax"
-                    : "Everything you have, minus what you owe"
-                }
-              />
-            )}
-            {/* On a phone, what needs fixing comes before the list. */}
-            <div className="@4xl:hidden">
-              <NeedsAttention accounts={accounts} />
+        <div className="grid grid-cols-1 items-start gap-x-3 gap-y-6 @4xl:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-6 @4xl:col-span-2">
+            <div className="flex flex-col gap-3">
+              {currency && (
+                <NetWorthCard
+                  total={total}
+                  currency={currency}
+                  points={points}
+                  hint={
+                    hasCompany
+                      ? "Yours and your company's, before tax"
+                      : "Everything you have, minus what you owe"
+                  }
+                />
+              )}
+              {/* On a phone, what needs fixing comes before the list. */}
+              <div className="empty:hidden @4xl:hidden">
+                <NeedsAttention accounts={accounts} />
+              </div>
             </div>
             <AccountList
               accounts={accounts}
               onOpen={(account) => onOpen(account.id)}
             />
           </div>
-          <div className="min-w-0 space-y-4 @4xl:sticky @4xl:top-4">
-            <div className="hidden @4xl:block">
+          <div className="flex min-w-0 flex-col gap-3 @4xl:sticky @4xl:top-4">
+            <div className="hidden @4xl:not-empty:block">
               <NeedsAttention accounts={accounts} />
             </div>
             {currency && <WhereItIs totals={data.totals} currency={currency} />}
@@ -291,16 +294,16 @@ function without(set: ReadonlySet<string>, id: string): Set<string> {
 
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-white/[0.07] bg-white/[0.03] px-6 py-14 text-center">
+    <Card className="flex flex-col items-center py-12 text-center">
       <p className="type-heading text-white/90">All your money in one place</p>
       <p className="mt-1 max-w-sm text-13 text-white/50">
         Add your accounts to see your balances, spending and net worth together.
         Bessel only reads - it never moves money.
       </p>
-      <PrimaryButton className="mt-5" onClick={onAdd}>
+      <PrimaryButton className="mt-6" onClick={onAdd}>
         <Plus aria-hidden />
         Add your first account
       </PrimaryButton>
-    </div>
+    </Card>
   );
 }

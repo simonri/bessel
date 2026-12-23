@@ -30,7 +30,11 @@ when a page goes its own way.
 | Asking before deleting | `ConfirmDeleteDialog`, never the browser's own `confirm` or `prompt` |
 | A dialog | `Dialog`; add `gap-0 p-0` when it has its own header and scrolling body |
 | A menu or popover | The `packages/ui` one as it is; pass only width and padding |
+| One thing on a page | `Card`, with its `title` and `action` |
 | A group of rows | `Panel` with `PanelRow` |
+| One of a few views or ranges | `Segmented` |
+| How much of a whole | `Meter` |
+| The values under the pointer in a chart | `ChartTooltip` |
 | A heading over a group | `SectionLabel` |
 | Nothing to show | `EmptyState` |
 | A whole window saying one thing | `StatusPage` |
@@ -43,8 +47,27 @@ Controls side by side line up because they share a size: `xs` 24 px, `sm` 28 px,
 `default` 32 px. Set it with the `size` prop, never with a height class.
 
 Corners: `rounded-md` on small controls, `rounded-lg` on fields, rows and notices,
-`rounded-xl` on panels, dialogs and anything that floats. `rounded-full` is for
-dots, avatars and segmented pickers. No bracketed radii.
+`rounded-xl` on cards, panels, dialogs and anything that floats. `rounded-full` is for
+dots, avatars and meters. An inner corner is smaller than the one around it. No
+bracketed radii.
+
+## Space
+
+Six steps: 4, 8, 12, 16, 24 and 32 px (`1`, `2`, `3`, `4`, `6`, `8`). Inside a control,
+its own component decides.
+
+| Between | Space |
+|---------|-------|
+| A card's edge and its content | 16, and the component owns it |
+| A card's title and its content | 12 |
+| Cards that belong together | 12 |
+| Sections, and the page's title and its content | 24 |
+
+- Things that belong together sit closer than things that don't, about half as far apart.
+- Text has two left edges on a page: the page's own, and the one inside cards.
+- A row or button that lights up on hover pulls its padding out (`-mx-2`), so its text
+  still starts at the edge.
+- A button beside a title never makes the title's line taller.
 
 ## Colour
 

@@ -47,6 +47,169 @@ export function Panel({
   );
 }
 
+/** A row in a Panel, lined up with the text in a Card. A button when it opens something. */
+export function PanelRow({
+  onClick,
+  className,
+  children,
+}: {
+  onClick?: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const layout = cn(
+    "flex w-full items-center gap-3 px-4 py-3 text-left",
+    className,
+  );
+  if (!onClick) return <div className={layout}>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        layout,
+        "transition-colors duration-150 hover:bg-white/[0.03] focus-visible:bg-white/[0.04] focus-visible:outline-none",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * One thing on a page, in a box. It owns its padding, so text starts at the
+ * same place in every card: never pass a padding of your own.
+ */
+export function Card({
+  label,
+  title,
+  action,
+  className,
+  children,
+}: {
+  /** What a screen reader calls it, when the title isn't plain text. */
+  label?: string;
+  title?: ReactNode;
+  /** Right of the title, without making its line any taller. */
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label ?? (typeof title === "string" ? title : undefined)}
+      className={cn(
+        "rounded-xl border border-white/[0.07] bg-white/[0.03] p-4",
+        className,
+      )}
+    >
+      {(title || action) && (
+        <div className="mb-3 flex min-h-4 items-center justify-between gap-3">
+          <h3 className="flex min-w-0 items-center gap-2 type-label text-white/55">
+            {title}
+          </h3>
+          {action && (
+            <div className="-my-1.5 flex shrink-0 items-center gap-2">
+              {action}
+            </div>
+          )}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** One of a few views or ranges, all in sight. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  size = "sm",
+  className,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: readonly { value: T; label: ReactNode }[];
+  size?: "sm" | "default";
+  className?: string;
+}) {
+  return (
+    <fieldset
+      aria-label={label}
+      className={cn(
+        "flex w-fit min-w-0 shrink-0 rounded-lg bg-white/[0.05] p-0.5",
+        CONTROL_HEIGHT[size],
+        className,
+      )}
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "flex h-full items-center gap-1.5 rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
+            value === option.value
+              ? "bg-white/[0.1] text-white/90"
+              : "text-white/45 hover:text-white/75",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** How much of a whole, from 0 to 1. The number itself is written beside it. */
+export function Meter({
+  fraction,
+  tone = "primary",
+  className,
+}: {
+  fraction: number;
+  tone?: "primary" | "danger";
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "h-1.5 overflow-hidden rounded-full bg-white/[0.06]",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "h-full rounded-full",
+          tone === "danger" ? "bg-danger/70" : "bg-primary-500",
+        )}
+        style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
+      />
+    </div>
+  );
+}
+
+/** The exact values where the pointer is in a chart. */
+export function ChartTooltip({
+  title,
+  children,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-white/10 bg-popover px-3 py-2 text-12 shadow-lg">
+      <p className="font-medium text-white/85">{title}</p>
+      {children}
+    </div>
+  );
+}
+
 export function SectionLabel({
   children,
   action,

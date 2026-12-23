@@ -39,7 +39,12 @@ import {
 } from "@/components/accounts/accounts-overview";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { displayName } from "@/components/transactions/transaction-naming";
-import { IconButton, Notice, SoftButton } from "@/components/ui-kit";
+import {
+  ChartTooltip,
+  IconButton,
+  Notice,
+  SoftButton,
+} from "@/components/ui-kit";
 import { ACCOUNT_SUBTYPES } from "@/lib/account-constants";
 import { accountTypeLabel, problemCopy } from "@/lib/account-labels";
 import { errorDetail } from "@/lib/api-error";
@@ -292,16 +297,13 @@ function BalanceHistory({ account }: { account: AccountOverview }) {
                 | undefined;
               if (!active || !point) return null;
               return (
-                <div className="rounded-lg border border-white/10 bg-neutral-900/95 px-3 py-2 text-12 shadow-lg">
-                  <p className="font-medium text-white/85">
-                    End of {format(point.month, "MMMM")}
-                  </p>
+                <ChartTooltip title={`End of ${format(point.month, "MMMM")}`}>
                   <Amount
                     value={point.balance}
                     currency={account.currency}
                     className="text-white/60"
                   />
-                </div>
+                </ChartTooltip>
               );
             }}
           />

@@ -1,9 +1,12 @@
 import type { TaskSchema } from "@bessel/client";
 import { Check, Play } from "lucide-react";
 import { TaskMeta } from "@/components/tasks/task-row";
-import { PrimaryButton, QuietButton, SoftButton } from "@/components/ui-kit";
-import { cn } from "@/lib/utils";
-import { CARD } from "./block";
+import {
+  Card,
+  PrimaryButton,
+  QuietButton,
+  SoftButton,
+} from "@/components/ui-kit";
 
 /** The one thing to do now, big enough to be the first thing read. */
 export function FocusCard({
@@ -28,11 +31,11 @@ export function FocusCard({
 }) {
   const started = task?.status === "in_progress";
   return (
-    <section
-      aria-label={started ? "Doing now" : "Start here"}
-      className={cn(CARD, "flex flex-col gap-3 p-5")}
+    <Card
+      label={started ? "Doing now" : "Start here"}
+      className="flex flex-col gap-3"
     >
-      <p className="text-12 font-medium text-primary-300">
+      <p className="type-label text-primary-300">
         {started ? "Doing now" : "Start here"}
       </p>
       <button
@@ -73,6 +76,6 @@ export function FocusCard({
           </QuietButton>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

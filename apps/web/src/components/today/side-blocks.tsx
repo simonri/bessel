@@ -90,7 +90,15 @@ export function MoneyBlock({ now }: { now: Date }) {
   const flow = month?.currencies.find((c) => c.currency === currency);
   const stale = overview.accounts.filter((a) => a.source.issue);
   return (
-    <Block title="Money" page="accounts" action={<HideAmountsButton />}>
+    <Block
+      title="Money"
+      page="accounts"
+      action={
+        <span className="-mr-1.5 flex">
+          <HideAmountsButton />
+        </span>
+      }
+    >
       <dl className="flex flex-col gap-1.5">
         {own && (
           <Figure label="Your cash">
