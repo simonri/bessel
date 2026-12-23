@@ -355,6 +355,10 @@
     /* Unstyled text gets the body size, not the browser's 16px. */
     @apply bg-background text-foreground text-13;
   }
+  /* The browser never lets a fieldset be narrower than its longest unbroken line. */
+  fieldset {
+    min-width: 0;
+  }
 }
 
 /* Collapse all animation/transition durations to effectively zero rather than

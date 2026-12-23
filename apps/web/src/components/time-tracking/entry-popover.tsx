@@ -70,7 +70,7 @@ export function EntryPopover({
         <PopoverContent
           side={placement?.side ?? "right"}
           align="start"
-          sideOffset={PLACEMENT_GAP}
+          sideOffset={placement?.sideOffset ?? PLACEMENT_GAP}
           alignOffset={placement?.alignOffset ?? 0}
           avoidCollisions={false}
           className={cn(

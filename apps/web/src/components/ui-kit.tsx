@@ -60,7 +60,7 @@ export function SectionLabel({
   return (
     <div
       className={cn(
-        "mb-2.5 flex items-center justify-between gap-2",
+        "mb-2.5 flex flex-wrap items-center justify-between gap-2",
         className,
       )}
     >

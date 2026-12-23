@@ -14,6 +14,7 @@ describe("placeBeside", () => {
   it("centres on the event, to its right", () => {
     expect(placeBeside(box(400, 450), size, viewport)).toEqual({
       side: "right",
+      sideOffset: 8,
       alignOffset: 425 - 200 - 400,
     });
   });
@@ -38,9 +39,10 @@ describe("placeBeside", () => {
     );
   });
 
-  it("stays right when neither side fits", () => {
-    expect(placeBeside(box(400, 450, 100, 1250), size, viewport).side).toBe(
-      "right",
-    );
+  it("lies over the event, against the right edge, when neither side fits", () => {
+    const placement = placeBeside(box(400, 450, 100, 1250), size, viewport);
+    expect(placement.side).toBe("right");
+    const left = 1250 + placement.sideOffset;
+    expect(left + size.width).toBe(viewport.width - 12);
   });
 });

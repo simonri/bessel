@@ -498,7 +498,7 @@ export function EventPopover({
         <PopoverContent
           side={placement?.side ?? "right"}
           align="start"
-          sideOffset={PLACEMENT_GAP}
+          sideOffset={placement?.sideOffset ?? PLACEMENT_GAP}
           alignOffset={placement?.alignOffset ?? 0}
           // Placed once on open (centred, on screen); afterwards it follows
           // the event while scrolling rather than sliding to stay in view.

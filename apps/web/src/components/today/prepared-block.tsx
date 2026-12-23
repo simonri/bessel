@@ -193,7 +193,7 @@ export function PreparedBlock() {
               onClick={() => setOpenId(work.id)}
               className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-150 hover:bg-white/[0.04]"
             >
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 wrap-break-word">
                 <span className="block text-14 text-white/90">
                   {hidden ? "Something private" : work.title}
                 </span>

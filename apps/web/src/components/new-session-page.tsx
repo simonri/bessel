@@ -605,18 +605,24 @@ export function NewSessionPage({
         </Notice>
       )}
 
-      <footer className="flex items-center justify-between gap-2 border-t border-white/10 pt-4">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
         <QuietButton size="default" onClick={onCancel}>
           Cancel
         </QuietButton>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           <SoftButton size="default" onClick={skip}>
             Empty session
           </SoftButton>
-          <PrimaryButton type="submit" disabled={!isDesktop}>
+          <PrimaryButton
+            type="submit"
+            disabled={!isDesktop}
+            className="max-w-full"
+          >
             <Play className="size-3 fill-current" />
-            {submitLabel}
-            {project && !conversation ? ` in ${project.name}` : ""}
+            <span className="truncate">
+              {submitLabel}
+              {project && !conversation ? ` in ${project.name}` : ""}
+            </span>
           </PrimaryButton>
         </div>
       </footer>

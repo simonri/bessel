@@ -12,12 +12,15 @@ interface Box {
 
 export interface Placement {
   side: "right" | "left";
+  /** Gap to the anchor; negative when the popover has to lie over it. */
+  sideOffset: number;
   /** Offset of the popover's top from the anchor's top. */
   alignOffset: number;
 }
 
 /** Beside the anchor (right if it fits, else left), vertically centred on the
- *  anchor's visible part and kept inside the viewport. */
+ *  anchor's visible part and kept inside the viewport. With room on neither side,
+ *  as on a phone, it lies over the anchor, against the right edge. */
 export function placeBeside(
   anchor: Box,
   size: { width: number; height: number },
@@ -28,6 +31,10 @@ export function placeBeside(
     viewport.width - VIEWPORT_PADDING;
   const fitsLeft = anchor.left - PLACEMENT_GAP - size.width >= VIEWPORT_PADDING;
   const side = fitsRight || !fitsLeft ? "right" : "left";
+  const sideOffset =
+    fitsRight || fitsLeft
+      ? PLACEMENT_GAP
+      : viewport.width - VIEWPORT_PADDING - size.width - anchor.right;
 
   const visibleTop = Math.max(anchor.top, 0);
   const visibleBottom = Math.min(anchor.bottom, viewport.height);
@@ -40,7 +47,7 @@ export function placeBeside(
     VIEWPORT_PADDING,
     Math.min(middle - size.height / 2, lowest),
   );
-  return { side, alignOffset: Math.round(top - anchor.top) };
+  return { side, sideOffset, alignOffset: Math.round(top - anchor.top) };
 }
 
 /** Placement worked out once per anchor and content size, so the popover
