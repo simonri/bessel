@@ -1,3 +1,5 @@
+import { FIELD_BOX_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import {
   ArrowLeft,
   ArrowRight,
@@ -183,7 +185,10 @@ const BrowserToolbar = memo(function BrowserToolbar({
       </IconButton>
 
       <form
-        className="mx-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2 py-1"
+        className={cn(
+          FIELD_BOX_STYLE,
+          "mx-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1",
+        )}
         onSubmit={(e) => {
           e.preventDefault();
           onNavigate(address);

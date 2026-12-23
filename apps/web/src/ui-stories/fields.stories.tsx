@@ -28,7 +28,7 @@ import {
 import { Switch } from "@bessel/ui/components/switch";
 import { Textarea } from "@bessel/ui/components/textarea";
 import { Search } from "lucide-react";
-import { screen } from "storybook/test";
+import { expect, screen } from "storybook/test";
 import preview from "#.storybook/preview";
 import { LONG_TEXT, LONG_WORD } from "./text";
 
@@ -151,5 +151,45 @@ export const ComboboxWithoutMatch = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Category"), "zzz");
     await screen.findByText("Nothing matches");
+  },
+});
+
+/** Every kind of field, pressed one after another: they all light up the same way. */
+export const Focused = meta.story({
+  render: () => (
+    <div className="flex flex-col gap-3">
+      <Input aria-label="Line" placeholder="Line" />
+      <Textarea aria-label="Lines" placeholder="Lines" />
+      <Select defaultValue="a">
+        <SelectTrigger aria-label="Select">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">A</SelectItem>
+        </SelectContent>
+      </Select>
+      <NativeSelect aria-label="Native select" className="w-full">
+        <NativeSelectOption value="a">A</NativeSelectOption>
+      </NativeSelect>
+      <InputGroup>
+        <InputGroupInput aria-label="Group" placeholder="Group" />
+        <InputGroupAddon>
+          <Search />
+        </InputGroupAddon>
+      </InputGroup>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const looks = [];
+    for (const name of ["Line", "Lines", "Select", "Native select", "Group"]) {
+      await userEvent.tab();
+      const field = canvas.getByLabelText(name);
+      await expect(field).toHaveFocus();
+      const box = field.closest("[data-slot=input-group]") ?? field;
+      await Promise.all(box.getAnimations().map((a) => a.finished));
+      const { borderColor, boxShadow, backgroundColor } = getComputedStyle(box);
+      looks.push({ borderColor, boxShadow, backgroundColor });
+    }
+    for (const look of looks) await expect(look).toEqual(looks[0]);
   },
 });

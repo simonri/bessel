@@ -211,6 +211,11 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     use: "QuietButton",
   },
   { pattern: /(?<!\w)-?rotate-90\b/, use: "FoldArrow", except: KIT },
+  {
+    pattern:
+      /\bfocus(?:-visible|-within)?:(?:ring-(?!0\b|1\b|inset\b|offset-|white\/)|border-(?!primary-500\/50\b))\S+|\bshadow-xs\b|\b(?:ring|border)-ring\b/,
+    use: "FIELD_STYLE for a field, FOCUS_RING for the rest",
+  },
   { pattern: /<Label\b/, use: "Field", except: OWN_LABEL },
   {
     pattern: /\bbg-neutral-900\/|\bbg-\[#/,
@@ -232,6 +237,7 @@ export function styleIssues(source: string, file = ""): string[] {
 }
 
 const SRC = new URL(".", import.meta.url).pathname;
+const UI = new URL("../../../packages/ui/src/", import.meta.url).pathname;
 
 function sourceFiles(dir: string, extension = /\.tsx$/): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -262,6 +268,26 @@ export function vagueLabels(source: string): string[] {
     const label = match[3] ?? match[2] ?? match[1];
     return `line ${line}: "${label}" - say what happens, see Words in DESIGN.md`;
   });
+}
+
+const OWN_FIELD_LOOK =
+  /(?:^|[\s"'`])(?:(?:hover|focus|focus-visible|focus-within):)*(?:bg-(?!transparent)|border(?!-none|-0)|ring-)/;
+
+/** Fields with a look of their own. One without any sits in a box that has it. */
+export function ownFields(source: string): string[] {
+  return [
+    ...source.matchAll(
+      /<(?:input|textarea)\b(?:[^>]|=>)*?className=(\{[^}]*\}|"[^"]*")/g,
+    ),
+  ]
+    .filter(
+      ([tag, className]) =>
+        !tag.includes('type="color"') && OWN_FIELD_LOOK.test(className),
+    )
+    .map(
+      (match) =>
+        `line ${source.slice(0, match.index).split("\n").length}: a field's look is FIELD_STYLE, or INLINE_FIELD_STYLE where the text stands`,
+    );
 }
 
 export function heightOverrides(source: string): string[] {
@@ -309,6 +335,41 @@ describe("design system", () => {
       ),
     );
     expect(offenders, "See Words in DESIGN.md").toEqual([]);
+  });
+
+  it("knows a field with a look of its own", () => {
+    for (const className of [
+      '"rounded border border-white/15 px-1"',
+      '{cn("px-1 focus:bg-white/10", wide && "w-full")}',
+    ])
+      expect(
+        ownFields(`<input onChange={(e) => set(e)} className=${className} />`),
+      ).toHaveLength(1);
+    for (const className of [
+      '"bg-transparent outline-none"',
+      '{cn(FIELD_STYLE, "h-5 rounded")}',
+    ])
+      expect(ownFields(`<textarea className=${className} />`)).toEqual([]);
+  });
+
+  it("has one look for every field", () => {
+    const offenders = sourceFiles(SRC).flatMap((path) =>
+      ownFields(readFileSync(path, "utf8")).map(
+        (issue) => `${relative(SRC, path)} ${issue}`,
+      ),
+    );
+    expect(offenders, "See Fields in DESIGN.md").toEqual([]);
+  });
+
+  it("lights up the same way in packages/ui", () => {
+    const focus = FORBIDDEN.filter(({ use }) => use.startsWith("FIELD_STYLE"));
+    const offenders = sourceFiles(UI).flatMap((path) =>
+      readFileSync(path, "utf8")
+        .split("\n")
+        .filter((line) => focus.some(({ pattern }) => pattern.test(line)))
+        .map((line) => `${relative(UI, path)} ${line.trim()}`),
+    );
+    expect(offenders, "See Fields in DESIGN.md").toEqual([]);
   });
 
   it("detects height classes on sized controls", () => {
@@ -382,6 +443,9 @@ describe("design system", () => {
     'className="p-2 hover:bg-white/[0.05]"',
     'className="bg-primary-500 px-1 text-white"',
     'className="disabled:opacity-50"',
+    'className="focus-visible:ring-2"',
+    'className="focus:ring-primary-400/40"',
+    'className="shadow-xs"',
     "<SoftButton onClick={close}>Cancel</SoftButton>",
   ])("flags %s", (source) => {
     expect(styleIssues(source)).toHaveLength(1);
@@ -395,6 +459,7 @@ describe("design system", () => {
     "<SelectTrigger>",
     'className="rounded-lg bg-white/[0.03] p-3"',
     'className="size-2 rounded-full"',
+    'className="focus-visible:ring-1 focus-visible:ring-white/25"',
     'className="size-3.5 text-faint"',
     'className="placeholder:text-faint disabled:text-faint"',
     'className="bg-white/[0.06] hover:bg-white/10"',

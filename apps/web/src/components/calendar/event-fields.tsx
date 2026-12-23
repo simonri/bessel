@@ -3,7 +3,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
-import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
+import {
+  INLINE_FIELD_STYLE,
+  ROW_PICKED,
+  ROW_STYLE,
+} from "@bessel/ui/lib/control-style";
 import {
   addDays,
   addMinutes,
@@ -83,8 +87,10 @@ export function Row({
 export const plainControlClass =
   "inline-flex h-7 items-center rounded-md px-1.5 text-13 text-strong outline-none transition-colors hover:bg-white/[0.06] focus-visible:bg-white/10 data-[state=open]:bg-white/10 disabled:pointer-events-none";
 
-export const plainFieldClass =
-  "h-7 w-full rounded-md bg-transparent px-1.5 text-13 text-strong outline-none placeholder:text-faint hover:bg-white/[0.06] focus-visible:bg-white/[0.06]";
+export const plainFieldClass = cn(
+  INLINE_FIELD_STYLE,
+  "h-7 w-full px-1.5 text-13",
+);
 
 interface TimeOption {
   value: Date;

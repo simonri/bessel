@@ -50,6 +50,19 @@ only an outline and none that is solid. What can't be pressed right now is at 40
 
 `Button` and `Input` from `packages/ui` share these looks and fit in forms and dialogs.
 
+### Fields
+
+Every field is one of these, from `packages/ui/src/lib/control-style.ts`. None has a look of its own.
+
+| For | Use | With the cursor in it |
+|-----|-----|-----------------------|
+| A field in a box, and a picker | `FIELD_STYLE` | Orange edge |
+| A box with the field inside, beside an icon or tags | `FIELD_BOX_STYLE` | Orange edge around the box |
+| Text edited where it stands: a title, a table cell | `INLINE_FIELD_STYLE` | Grey background |
+
+Nothing glows and nothing has a shadow. Buttons, switches and checkboxes get `FOCUS_RING`, a thin
+white ring, when you tab to them. The story "UI/Fields - Focused" compares them.
+
 ## Sizes
 
 Controls side by side line up because they share a size: `xs` 24 px, `sm` 28 px,

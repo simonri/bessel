@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@bessel/ui/components/select";
 import { Switch } from "@bessel/ui/components/switch";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { addDays, format } from "date-fns";
 import {
   ArrowRight,
@@ -315,7 +316,10 @@ export function EventEditor({
       <div className="px-4 pb-3">
         <input
           ref={titleRef}
-          className="w-full bg-transparent text-15 font-medium text-strong outline-none placeholder:text-faint"
+          className={cn(
+            INLINE_FIELD_STYLE,
+            "-mx-1.5 w-[calc(100%+0.75rem)] px-1.5 py-0.5 text-15 font-medium",
+          )}
           placeholder={isNew ? "New event" : "Untitled"}
           aria-label="Title"
           value={form.title}

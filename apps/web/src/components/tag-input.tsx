@@ -1,5 +1,5 @@
 import {
-  FIELD_STYLE,
+  FIELD_BOX_STYLE,
   FLOATING_SURFACE,
   ROW_STYLE,
 } from "@bessel/ui/lib/control-style";
@@ -139,8 +139,8 @@ export function TagInput({
       <div className="relative">
         <div
           className={cn(
-            FIELD_STYLE,
-            "flex min-h-8 cursor-text flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1 focus-within:border-primary-500/50 focus-within:bg-white/[0.06]",
+            FIELD_BOX_STYLE,
+            "flex min-h-8 cursor-text flex-wrap items-center gap-1.5 rounded-lg px-2.5 py-1",
           )}
           onClick={() => inputRef.current?.focus()}
         >

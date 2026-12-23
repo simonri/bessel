@@ -15,6 +15,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
 import { CheckCircle2, Copy, Pencil, RotateCcw, Trash2 } from "lucide-react";
@@ -49,8 +51,10 @@ const SAVE_KEYS =
     ? "⌘↵"
     : "Ctrl+Enter";
 
-const EDITOR =
-  "w-full resize-none rounded-md bg-transparent outline-none field-sizing-content placeholder:text-faint";
+const EDITOR = cn(
+  INLINE_FIELD_STYLE,
+  "w-full resize-none field-sizing-content",
+);
 
 /** The title, edited in place: Enter or leaving the field saves, Escape puts it back, an empty one is refused. */
 function TitleField({
@@ -109,7 +113,7 @@ function TitleField({
             }
           }}
           onBlur={commit}
-          className={`${EDITOR} -mx-1 px-1 focus:bg-white/[0.06]`}
+          className={cn(EDITOR, "-mx-1 px-1")}
         />
       ) : (
         <button
@@ -203,7 +207,10 @@ function DescriptionField({
           }}
           onBlur={() => void commit()}
           placeholder="Add details, links or paste an image…"
-          className={`${EDITOR} min-h-32 -mx-2 px-2 py-1.5 text-13 leading-relaxed text-normal focus:bg-white/[0.06]`}
+          className={cn(
+            EDITOR,
+            "-mx-2 min-h-32 px-2 py-1.5 text-13 leading-relaxed text-normal",
+          )}
         />
         <p className="mt-1.5 text-11 text-muted">
           {paste.uploading

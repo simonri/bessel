@@ -1,3 +1,5 @@
+import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { claudeSessionsApi } from "./claude-sessions-store";
@@ -84,7 +86,10 @@ function SessionNameInput({
           e.currentTarget.blur();
         }
       }}
-      className="h-5 w-48 max-w-full rounded border border-white/15 bg-black/30 px-1 font-normal text-12 text-strong outline-none focus:border-primary-500/50"
+      className={cn(
+        FIELD_STYLE,
+        "h-5 w-48 max-w-full rounded px-1 font-normal text-12",
+      )}
     />
   );
 }

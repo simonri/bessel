@@ -127,7 +127,7 @@ export function NameHeading({
             setEditing(true);
           }}
           aria-label={`Rename ${displayName(transaction)}`}
-          className="group flex max-w-full items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400/60"
+          className="group flex max-w-full items-center gap-1.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/25"
         >
           <span className="truncate">{displayName(transaction)}</span>
           <Pencil

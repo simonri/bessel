@@ -17,6 +17,17 @@ export const BUTTON_STYLE = {
 export const FIELD_STYLE =
   "border border-white/10 bg-white/[0.06] text-strong outline-none transition-colors duration-150 placeholder:text-faint hover:border-white/15 focus-visible:border-primary-500/50 focus-visible:bg-white/[0.06] aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-40";
 
+/** A box with the field inside it, beside an icon or tags: it lights up the way a field does. */
+export const FIELD_BOX_STYLE = `${FIELD_STYLE} focus-within:border-primary-500/50 has-aria-invalid:border-danger`;
+
+/** Text edited where it stands: no box, grey under the pointer and while you type. */
+export const INLINE_FIELD_STYLE =
+  "rounded-md bg-transparent text-strong outline-none transition-colors duration-150 placeholder:text-faint hover:bg-white/[0.06] focus-visible:bg-white/[0.06] aria-invalid:text-danger";
+
+/** Anything else you can tab to that doesn't change its background. */
+export const FOCUS_RING =
+  "outline-none focus-visible:ring-1 focus-visible:ring-white/25";
+
 /** Anything that floats over the page: menus, popovers, previews. Never wider than the screen. */
 export const FLOATING_SURFACE =
   "max-w-[calc(100vw-1.5rem)] wrap-anywhere rounded-xl border border-white/10 bg-popover text-normal shadow-2xl";

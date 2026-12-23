@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { CheckCircle2, Clock, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -374,7 +375,8 @@ function CounterDetailDialog({
                     e.currentTarget.blur();
                   }
                 }}
-                className="w-full bg-transparent outline-none"
+                aria-label="Counter name"
+                className={cn(INLINE_FIELD_STYLE, "-ml-1.5 w-full px-1.5")}
               />
             </DialogTitle>
             <DialogDescription className="sr-only">

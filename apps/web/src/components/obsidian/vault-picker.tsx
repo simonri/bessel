@@ -67,7 +67,7 @@ function VaultCard({
         autoFocus={autoFocus}
         disabled={disabled}
         onClick={onOpen}
-        className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left transition-colors hover:bg-white/[0.06] focus:border-primary-500/50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left transition-colors hover:bg-white/[0.06] outline-none focus-visible:ring-1 focus-visible:ring-white/25 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ObsidianIcon className="size-5 shrink-0 text-purple-300/80" />
         <div className="min-w-0 flex-1">
