@@ -23,8 +23,7 @@ concurrency:
 jobs:
   test:
     name: Build & Test
-    # By name: `macos-latest` often waits five minutes or more for a machine.
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 30
     defaults:
       run:
@@ -49,49 +48,25 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      # Starting it takes a minute, so it does that while the app is built.
-      - name: Start a simulator
+      - name: Pick a simulator
         id: simulator
         run: |
           id=$(xcrun simctl list devices available --json \
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
           echo "id=$id" >> "$GITHUB_OUTPUT"
-          xcrun simctl boot "$id"
 
-      # What the compiler made last time, looked up by what went into it, and the packages.
-      - uses: actions/cache@v4
-        with:
-          path: |
-            apps/ios/build/CompilationCache.noindex
-            apps/ios/build/SourcePackages
-          key: ios-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml') }}-${{ github.sha }}
-          restore-keys: ios-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml') }}-
-
-      - name: Build
+      # Keeping the compiler's work between runs, or starting the simulator while the app builds, made this slower.
+      - name: Build and test
         run: |
           set -o pipefail
-          xcodebuild build-for-testing \
-            -project Bessel.xcodeproj \
-            -scheme Bessel \
-            -configuration Debug \
-            -destination "id=${{ steps.simulator.outputs.id }}" \
-            -derivedDataPath build \
-            -showBuildTimingSummary \
-            CODE_SIGNING_ALLOWED=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            DEBUG_INFORMATION_FORMAT=dwarf \
-            COMPILATION_CACHE_ENABLE_CACHING=YES \
-            | xcbeautify --renderer github-actions
-
-      - name: Test
-        run: |
-          set -o pipefail
-          xcrun simctl bootstatus "${{ steps.simulator.outputs.id }}"
-          xcodebuild test-without-building \
+          xcodebuild test \
             -project Bessel.xcodeproj \
             -scheme Bessel \
             -configuration Debug \
             -destination "id=${{ steps.simulator.outputs.id }}" \
             -derivedDataPath build \
             -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             | xcbeautify --renderer github-actions
