@@ -21,7 +21,16 @@ for arg in "$@"; do
 done
 
 BASE="$(git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD)"
-mapfile -t CHANGED < <(
+# macOS comes with bash 3.2: no mapfile, and "${empty[@]}" counts as unset there.
+read_lines() {
+  local line
+  eval "$1=()"
+  while IFS= read -r line; do
+    eval "$1+=(\"\$line\")"
+  done
+}
+
+read_lines CHANGED < <(
   {
     git diff --name-only --diff-filter=ACMR "$BASE"
     git ls-files --others --exclude-standard
@@ -95,7 +104,7 @@ fi
 
 # Python
 if has '^services/api/.*\.py$'; then
-  mapfile -t PY < <(matching '^services/api/.*\.py$' services/api/)
+  read_lines PY < <(matching '^services/api/.*\.py$' services/api/)
   run "ruff check" bash -c 'cd services/api && uv run --quiet ruff check "$@"' _ "${PY[@]}"
   run "ruff format" bash -c 'cd services/api && uv run --quiet ruff format --check "$@"' _ "${PY[@]}"
 fi
@@ -112,7 +121,7 @@ fi
 
 # TypeScript and friends
 if has '\.(ts|tsx|js|jsx|mjs|cjs|json|jsonc|css)$' && need_node biome; then
-  mapfile -t JS < <(matching '\.(ts|tsx|js|jsx|mjs|cjs|json|jsonc|css)$')
+  read_lines JS < <(matching '\.(ts|tsx|js|jsx|mjs|cjs|json|jsonc|css)$')
   run "biome" node_modules/.bin/biome check --no-errors-on-unmatched "${JS[@]}"
 fi
 
@@ -131,10 +140,10 @@ if $FULL; then
     run "api tests" bash -c 'cd services/api && BESSEL_ENV=testing uv run --quiet python -m pytest . -q -n auto --maxprocesses=15 -p no:cacheprovider'
   fi
   if has '^(apps/web|packages)/' && need_node "web tests"; then
-    mapfile -t WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')
-    WEB=("${WEB[@]/#/../../}")
+    read_lines WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')
+    WEB=(${WEB[@]+"${WEB[@]/#/../../}"})
     # These two read the source files instead of importing them, so nothing is "related" to them.
-    run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests src/design-system.test.ts src/story-coverage.test.ts "$@"' _ "${WEB[@]}"
+    run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests src/design-system.test.ts src/story-coverage.test.ts "$@"' _ ${WEB[@]+"${WEB[@]}"}
   fi
   # Styles, packages and Storybook's own setup reach every story without being imported by one.
   ALL_STORIES='^((apps/web|packages)/.*\.css|apps/web/(\.storybook/.*|vitest\.stories\.config\.ts|package\.json)|packages/ui/package\.json|pnpm-lock\.yaml)$'
@@ -159,7 +168,7 @@ if $FULL; then
 fi
 
 echo
-for name in "${skipped[@]}"; do
+for name in ${skipped[@]+"${skipped[@]}"}; do
   echo "skipped: $name"
 done
 if [ "${#failed[@]}" -gt 0 ]; then

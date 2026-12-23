@@ -4,14 +4,10 @@ import Foundation
 typealias ContactItem = API.ContactSchema
 typealias ContactMethod = API.ContactMethodSchema
 typealias ContactBirthday = API.ContactBirthday
-typealias ContactSighting = API.ContactSighting
 typealias ContactSource = API.ContactSourceSchema
 typealias ContactDate = API.ContactDate
 typealias ContactReminders = API.ContactReminders
 typealias ContactDateReminder = API.ContactDateReminder
-typealias ContactInteraction = API.ContactInteractionSchema
-typealias ContactInteractionKind = API.ContactInteractionKind
-typealias ContactFollowUp = API.ContactFollowUp
 
 extension ContactItem: Identifiable {
     var initials: String { ContactText.initials(displayName) }
@@ -48,76 +44,6 @@ extension ContactItem: Identifiable {
             let local = number.hasPrefix("46") ? "0" + number.dropFirst(2) : number
             return number.contains(wanted) || local.contains(wanted)
         }
-    }
-}
-
-extension ContactInteractionKind {
-    /// What can be logged by hand; events come from the calendar.
-    static let loggable: [ContactInteractionKind] = [.met, .call, .message, .note]
-
-    var label: String {
-        switch self {
-        case .met: "Met"
-        case .call: "Call"
-        case .message: "Message"
-        case .event: "Event"
-        case .note: "Note"
-        case .unknown: "Other"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .met: "person.2"
-        case .call: "phone"
-        case .message: "message"
-        case .event: "calendar"
-        case .note: "note.text"
-        case .unknown: "circle"
-        }
-    }
-}
-
-extension ContactInteraction {
-    /// The event's title, else the note, else what kind of entry it is.
-    var headline: String {
-        eventTitle?.nilIfBlank ?? note?.nilIfBlank ?? kind.label
-    }
-
-    /// The note under an event's title.
-    var detail: String? {
-        eventTitle?.nilIfBlank == nil ? nil : note?.nilIfBlank
-    }
-
-    /// Calendar entries have no id, so they're told apart by day and title.
-    var listKey: String {
-        id?.uuidString ?? "\(DateParsing.dateOnly.string(from: occurredOn)) \(eventTitle ?? "")"
-    }
-}
-
-extension ContactFollowUp: Identifiable {
-    enum Prompt {
-        /// They were surely at an event that just ended: anything to note?
-        case note
-        /// They might have been: were they?
-        case confirm
-    }
-
-    var id: String { "\(contact.id) \(event.id)" }
-
-    /// Nil for a kind added on the server after this build, which isn't shown.
-    var prompt: Prompt? {
-        switch kind {
-        case "note": .note
-        case "confirm": .confirm
-        default: nil
-        }
-    }
-
-    /// "Anything to note about Anna Berg?" or "Was Anna Berg at Lunch?"
-    var question: String {
-        let name = contact.displayName.isEmpty ? "them" : contact.displayName
-        return prompt == .confirm ? "Was \(name) at \(event.title)?" : "Anything to note about \(name)?"
     }
 }
 
@@ -224,35 +150,6 @@ enum ContactText {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day ?? 0
     }
 
-    /// "today", "yesterday", "5 days ago", "3 weeks ago", "2 months ago" or
-    /// "over a year ago", bucketed like a recipe's cookedLabel.
-    static func ago(_ day: Date, today: Date = .now, calendar: Calendar = .current) -> String {
-        let days = daysBetween(day, and: today, calendar: calendar)
-        switch days {
-        case ..<1: return "today"
-        case 1: return "yesterday"
-        case ..<14: return "\(days) days ago"
-        case ..<60: return "\(days / 7) weeks ago"
-        case ..<365: return "\(days / 30) months ago"
-        default: return "over a year ago"
-        }
-    }
-
-    /// "Seen 3 weeks ago - Lunch", "Called yesterday - Moving to Berlin", or
-    /// "Not seen in the past year", which is as far back as the calendar is searched.
-    static func lastSeen(_ sighting: ContactSighting?, today: Date = .now, calendar: Calendar = .current) -> String {
-        guard let sighting else { return "Not seen in the past year" }
-        let verb = switch sighting.kind {
-        case .call: "Called"
-        case .message: "Messaged"
-        case .note: "Noted"
-        case .met, .event, .unknown: "Seen"
-        }
-        let line = "\(verb) \(ago(sighting.on, today: today, calendar: calendar))"
-        guard let summary = sighting.summary?.nilIfBlank else { return line }
-        return "\(line) - \(summary)"
-    }
-
     /// When a date on the list falls: "Today", "Tomorrow", the weekday
     /// within a week, else the date ("Sat 7 Nov").
     static func dayLabel(_ day: Date, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
@@ -274,25 +171,6 @@ enum ContactText {
         let when = dayLabel(reminder.on, today: today, calendar: calendar, locale: locale)
         guard let years = reminder.years else { return "\(reminder.label) - \(when)" }
         return "\(reminder.label), \(age(years, isBirthday: reminder.label == birthdayLabel)) - \(when)"
-    }
-
-    /// When a timeline entry happened: "Today", "Yesterday", "Mon 12 Oct", or
-    /// with the year when it isn't this one.
-    static func entryDay(_ day: Date, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
-        switch daysBetween(day, and: today, calendar: calendar) {
-        case 0: return "Today"
-        case 1: return "Yesterday"
-        default:
-            let sameYear = calendar.component(.year, from: day) == calendar.component(.year, from: today)
-            return format(day, template: sameYear ? "EEEdMMM" : "dMMMy", calendar: calendar, locale: locale)
-        }
-    }
-
-    /// "Yesterday", or "Mon 12 Oct - From calendar" for an event they were
-    /// surely at that nobody logged.
-    static func entryCaption(_ entry: ContactInteraction, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
-        let day = entryDay(entry.occurredOn, today: today, calendar: calendar, locale: locale)
-        return entry.source == .calendar ? "\(day) - From calendar" : day
     }
 
     /// The next time a day of the year comes round, today included; 29
@@ -371,9 +249,4 @@ enum ContactTags {
 
 private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
-
-    var nilIfBlank: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
 }

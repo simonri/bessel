@@ -4,19 +4,20 @@ import os
 import SwiftUI
 
 /// The Google address book as Bessel mirrors it, with Bessel's own layer on
-/// top: tags, a log of when you were in touch, dates coming up and events to
-/// follow up on.
+/// top: tags, dates coming up and what Claude knows about people.
 @MainActor
 @Observable
 final class ContactsStore {
     private(set) var contacts: [ContactItem] = []
     private(set) var sections: [ContactSection] = []
     private(set) var reminders: ContactReminders?
-    /// Events that just ended with people who were, or might have been, there.
-    private(set) var followUps: [ContactFollowUp] = []
     private(set) var sources: [ContactSource] = []
-    /// Each contact's log, newest first, once their page has asked for it.
-    private(set) var interactions: [UUID: [ContactInteraction]] = [:]
+    /// Who in the address book is part of your life, by contact.
+    private(set) var people: [UUID: PersonBrief] = [:]
+    /// What's known about each person, once their page has asked for it. Never
+    /// saved on the phone, since it can be sensitive.
+    private(set) var dossiers: [UUID: PersonDossier] = [:]
+    private(set) var dossierErrors: [UUID: String] = [:]
     private(set) var hasLoaded = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
@@ -30,7 +31,9 @@ final class ContactsStore {
     @ObservationIgnored private let changes = SerialQueues<UUID>()
     private static let cacheKey = "contacts.v2"
     private static let remindersCacheKey = "contacts.reminders.v2"
-    private static let followUpsCacheKey = "contacts.follow-ups.v1"
+    /// Kept by builds that had follow-ups.
+    private static let oldFollowUpsCacheKey = "contacts.follow-ups.v1"
+    private static let peopleCacheKey = "contacts.people.v1"
     private static let sourcesCacheKey = "contacts.sources.v1"
     /// How far ahead Coming up looks, today included.
     static let comingUpDays = 14
@@ -44,11 +47,12 @@ final class ContactsStore {
     init(client: APIClient, cache: ResponseCache) {
         self.client = client
         self.cache = cache
+        cache.remove(Self.oldFollowUpsCacheKey)
         if let saved = cache.load([ContactItem].self, key: Self.cacheKey) {
             setContacts(saved)
             reminders = cache.load(ContactReminders.self, key: Self.remindersCacheKey)
-            followUps = cache.load([ContactFollowUp].self, key: Self.followUpsCacheKey) ?? []
             sources = cache.load([ContactSource].self, key: Self.sourcesCacheKey) ?? []
+            setPeople(cache.load([PersonBrief].self, key: Self.peopleCacheKey) ?? [])
             hasLoaded = true
         }
     }
@@ -78,9 +82,9 @@ final class ContactsStore {
             async let items: [ContactItem] = client.getAllPages("/v1/contacts")
             async let accounts: [ContactSource] = client.get("/v1/contacts/sources")
             async let upcoming = extra("reminders") { [self] in try await fetchReminders() }
-            async let events = extra("follow-ups") { [client] () -> [ContactFollowUp] in try await client.get("/v1/contacts/follow-ups") }
+            async let known = extra("people") { [client] () -> API.PeopleResponse in try await client.get("/v1/memory/people") }
             let (loaded, loadedSources) = try await (items, accounts)
-            let (loadedReminders, loadedFollowUps) = await (upcoming, events)
+            let (loadedReminders, loadedPeople) = await (upcoming, known)
             guard loads.isCurrent(ticket) else { return }
             setContacts(loaded)
             sources = loadedSources
@@ -92,9 +96,9 @@ final class ContactsStore {
                 reminders = loadedReminders
                 cache.save(loadedReminders, as: Self.remindersCacheKey)
             }
-            if let loadedFollowUps {
-                followUps = loadedFollowUps.filter { $0.prompt != nil }
-                cache.save(followUps, as: Self.followUpsCacheKey)
+            if let loadedPeople {
+                setPeople(loadedPeople.people)
+                cache.save(loadedPeople.people, as: Self.peopleCacheKey)
             }
         } catch {
             guard loads.isCurrent(ticket), !error.isCancellation else { return }
@@ -133,7 +137,7 @@ final class ContactsStore {
         }
     }
 
-    /// Reads one contact again, for when they were last seen.
+    /// Reads one contact again, for what changed since the list was loaded.
     func reload(_ id: UUID) async {
         do {
             let fresh: ContactItem = try await client.get("/v1/contacts/\(id)")
@@ -142,6 +146,21 @@ final class ContactsStore {
             setContacts(contacts.filter { $0.id != id })
         } catch {
             // What's on screen stays; the list's own refresh reports trouble.
+        }
+    }
+
+    /// Reads what's known about someone. Trouble only shows when there's
+    /// nothing to show instead.
+    func loadDossier(_ personID: UUID) async {
+        do {
+            dossiers[personID] = try await client.get("/v1/memory/people/\(personID)")
+            dossierErrors[personID] = nil
+        } catch let error as APIError where error.statusCode == 404 {
+            dossiers[personID] = nil
+            people = people.filter { $0.value.id != personID }
+        } catch {
+            guard !error.isCancellation else { return }
+            dossierErrors[personID] = error.userMessage
         }
     }
 
@@ -161,96 +180,6 @@ final class ContactsStore {
         }
     }
 
-    // MARK: - The log
-
-    /// The contact's log and the calendar events they were surely at. A log
-    /// that can't be read leaves what's shown and says why.
-    @discardableResult
-    func loadInteractions(_ contactID: UUID) async -> String? {
-        do {
-            let entries: [ContactInteraction] = try await client.get("/v1/contacts/\(contactID)/interactions")
-            interactions[contactID] = entries
-            return nil
-        } catch {
-            return error.isCancellation ? nil : error.userMessage
-        }
-    }
-
-    /// Logs something that happened today, shows it at the top of the log
-    /// and reads the contact again for their new last-seen line.
-    @discardableResult
-    func log(_ contact: ContactItem, kind: ContactInteractionKind, note: String) async -> Bool {
-        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entry = API.ContactInteractionCreate(kind: kind, note: note.isEmpty ? nil : note)
-        do {
-            let logged: ContactInteraction = try await client.post("/v1/contacts/\(contact.id)/interactions", body: entry)
-            if interactions[contact.id] != nil {
-                withAnimation(.snappy) { interactions[contact.id]?.insert(logged, at: 0) }
-            } else {
-                await loadInteractions(contact.id)
-            }
-            await reload(contact.id)
-            return true
-        } catch {
-            errorMessage = error.userMessage
-            return false
-        }
-    }
-
-    /// Removes an entry straight away, putting it back if the server says no.
-    /// Calendar entries have no id and can't be removed.
-    func delete(_ entry: ContactInteraction, of contact: ContactItem) async {
-        guard let entryID = entry.id, let previous = interactions[contact.id] else { return }
-        withAnimation(.snappy) { interactions[contact.id] = previous.filter { $0.id != entryID } }
-        do {
-            try await client.deleteNoContent("/v1/contacts/\(contact.id)/interactions/\(entryID)")
-            await reload(contact.id)
-        } catch {
-            withAnimation(.snappy) { interactions[contact.id] = previous }
-            errorMessage = error.userMessage
-        }
-    }
-
-    // MARK: - Following up
-
-    /// They were there: logs the event, with a note when one's given. Skipping
-    /// a note logs it too, which is what clears the prompt.
-    func confirm(_ followUp: ContactFollowUp, note: String? = nil) async {
-        let note = note?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entry = API.ContactInteractionCreate(note: note?.isEmpty == false ? note : nil, calendarEventId: followUp.event.id)
-        await settle(followUp) { [client] in
-            let _: ContactInteraction = try await client.post("/v1/contacts/\(followUp.contact.id)/interactions", body: entry)
-        }
-    }
-
-    /// They weren't there, so the event isn't suggested for them again.
-    func dismiss(_ followUp: ContactFollowUp) async {
-        await settle(followUp) { [client] in
-            let body = try JSONEncoder.api.encode(API.ContactEventDismiss(calendarEventId: followUp.event.id))
-            try await client.postNoContent("/v1/contacts/\(followUp.contact.id)/dismissals", json: body)
-        }
-    }
-
-    /// Takes the follow-up off the list while `answer` goes through, putting it
-    /// back if it doesn't. The contact's log and last-seen line are read again
-    /// after, since the answer can change both.
-    private func settle(_ followUp: ContactFollowUp, _ answer: () async throws -> Void) async {
-        loads.invalidate()
-        let previous = followUps
-        withAnimation(.snappy) { followUps.removeAll { $0.id == followUp.id } }
-        do {
-            try await answer()
-            cache.save(followUps, as: Self.followUpsCacheKey)
-        } catch {
-            withAnimation(.snappy) { followUps = previous }
-            errorMessage = error.userMessage
-            return
-        }
-        let contactID = followUp.contact.id
-        if interactions[contactID] != nil { await loadInteractions(contactID) }
-        await reload(contactID)
-    }
-
     private func fetchReminders() async throws -> ContactReminders {
         try await client.get("/v1/contacts/reminders", query: [URLQueryItem(name: "days", value: String(Self.comingUpDays))])
     }
@@ -264,6 +193,10 @@ final class ContactsStore {
         }
         withAnimation(.snappy) { setContacts(updated) }
         cache.save(contacts, as: Self.cacheKey)
+    }
+
+    private func setPeople(_ items: [PersonBrief]) {
+        people = Dictionary(items.compactMap { person in person.contactId.map { ($0, person) } }, uniquingKeysWith: { _, last in last })
     }
 
     private func setContacts(_ items: [ContactItem]) {

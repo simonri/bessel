@@ -153,6 +153,10 @@ final class APIClient {
         _ = try await sendRaw(Request(method: "POST", path: path, body: json))
     }
 
+    func postNoContent(_ path: String, body: (some Encodable)? = Optional<Int>.none) async throws {
+        _ = try await sendRaw(Request(method: "POST", path: path, body: try encodeBody(body)))
+    }
+
     func patch<T: Decodable>(_ path: String, body: some Encodable) async throws -> T {
         try await send(Request(method: "PATCH", path: path, body: try encodeBody(body)))
     }

@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// One person: call, message or email them in a tap, a log of when you were
-/// in touch, and everything Google has on them. Google's fields are edited in
-/// the Contacts app, which syncs them back.
+/// One person: call, message or email them in a tap, your tags, everything
+/// Google has on them, and what Bessel remembers of them. Google's fields are edited in the Contacts app, which
+/// syncs them back.
 struct ContactDetailView: View {
     let store: ContactsStore
     let contactID: UUID
@@ -12,11 +12,6 @@ struct ContactDetailView: View {
     @State private var addingTag = false
     @State private var newTag = ""
     @FocusState private var tagFieldFocused: Bool
-    @State private var note = ""
-    @State private var kind: ContactInteractionKind = .met
-    @State private var isLogging = false
-    @State private var logged = 0
-    @State private var historyError: String?
 
     var body: some View {
         Group {
@@ -31,15 +26,21 @@ struct ContactDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await reload() }
+        .task { await store.reload(contactID) }
+        .task(id: person?.id) { await loadDossier() }
+    }
+
+    private var person: PersonBrief? { store.people[contactID] }
+
+    private func loadDossier() async {
+        guard let person else { return }
+        await store.loadDossier(person.id)
     }
 
     private func reload() async {
-        let store = store
-        let id = contactID
-        async let history = store.loadInteractions(id)
-        await store.reload(id)
-        historyError = await history
+        async let dossier: Void = loadDossier()
+        await store.reload(contactID)
+        await dossier
     }
 
     private func content(_ contact: ContactItem) -> some View {
@@ -53,8 +54,6 @@ struct ContactDetailView: View {
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
             }
-            logSection(contact)
-            historySection(contact)
             section("Tags") {
                 tags(contact)
                     .cardRow()
@@ -101,6 +100,13 @@ struct ContactDetailView: View {
                         .cardRow()
                 }
             }
+            if let person {
+                PersonSections(
+                    dossier: store.dossiers[person.id],
+                    error: store.dossierErrors[person.id],
+                    contactHasBirthday: contact.birthday != nil
+                )
+            }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(18)
@@ -109,7 +115,6 @@ struct ContactDetailView: View {
         .contentMargins(.bottom, 80, for: .scrollContent)
         .solidTopEdge()
         .refreshable { await reload() }
-        .haptic(.success, trigger: logged)
     }
 
     // MARK: - Header
@@ -164,91 +169,6 @@ struct ContactDetailView: View {
         }
         .buttonStyle(.plain)
         .disabled(url == nil)
-    }
-
-    // MARK: - The log
-
-    /// When you were last in touch, and a line to log what happened today.
-    private func logSection(_ contact: ContactItem) -> some View {
-        section("Log") {
-            Label(ContactText.lastSeen(contact.lastSeen), systemImage: "eye")
-                .foregroundStyle(Theme.foreground)
-                .cardRow()
-            TextField("What happened?", text: $note, axis: .vertical)
-                .lineLimit(1...4)
-                .cardRow()
-            Picker("Kind", selection: $kind) {
-                ForEach(ContactInteractionKind.loggable, id: \.self) { kind in
-                    Text(kind.label).tag(kind)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .cardRow()
-            Button {
-                log(contact)
-            } label: {
-                Label("Log", systemImage: "plus")
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.primary)
-            .controlSize(.large)
-            .disabled(isLogging || (kind == .note && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
-            .cardRow()
-        }
-    }
-
-    private func log(_ contact: ContactItem) {
-        let typed = note
-        let picked = kind
-        isLogging = true
-        Task {
-            if await store.log(contact, kind: picked, note: typed) {
-                note = ""
-                logged += 1
-            }
-            isLogging = false
-        }
-    }
-
-    /// The log and the calendar events they were surely at, newest first.
-    /// Logged entries swipe away; calendar ones come back with the event.
-    private func historySection(_ contact: ContactItem) -> some View {
-        let entries = store.interactions[contactID]
-        return Section {
-            if let entries {
-                if entries.isEmpty {
-                    Text("Nothing logged yet")
-                        .foregroundStyle(Theme.mutedForeground)
-                        .cardRow()
-                }
-                ForEach(entries, id: \.listKey) { entry in
-                    InteractionRow(entry: entry)
-                        .cardRow()
-                        .swipeActions(edge: .trailing) {
-                            if entry.id != nil {
-                                Button(role: .destructive) {
-                                    Task { await store.delete(entry, of: contact) }
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
-                                }
-                            }
-                        }
-                }
-            } else if let historyError {
-                Text(historyError)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .cardRow()
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .cardRow()
-            }
-        } header: {
-            SectionHeading(title: "History", count: entries.map(\.count))
-        }
     }
 
     // MARK: - Tags
@@ -368,36 +288,7 @@ struct ContactDetailView: View {
     }
 }
 
-/// One entry in a contact's history: what kind it was, the event or note, and when.
-private struct InteractionRow: View {
-    let entry: ContactInteraction
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: entry.kind.systemImage)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Theme.mutedForeground)
-                .frame(width: 24)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.headline)
-                    .foregroundStyle(Theme.foreground)
-                if let detail = entry.detail {
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.mutedForeground)
-                }
-                Text(ContactText.entryCaption(entry))
-                    .font(.caption)
-                    .foregroundStyle(Theme.faintForeground)
-            }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private extension View {
+extension View {
     /// A row on the page's cards, as in the contacts list.
     func cardRow() -> some View {
         listRowBackground(Theme.card)

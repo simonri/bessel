@@ -1,0 +1,269 @@
+import XCTest
+@testable import Bessel
+
+private let now = Date.now
+
+private func task(
+    _ title: String, status: String = "todo", due days: Int? = nil, priority: Int = 0, position: Double = 1000, recurring: Bool = false, id: UUID = UUID()
+) -> TaskItem {
+    let due = days.map { "\"\(DateParsing.dateOnly.string(from: Calendar.current.date(byAdding: .day, value: $0, to: now)!))\"" } ?? "null"
+    let json = #"{"id":"\#(id)","title":"\#(title)","status":"\#(status)","priority":\#(priority),"position":\#(position),"due_date":\#(due),"is_recurring":\#(recurring),"created_at":"2026-10-27T08:00:00Z","attachments":[]}"#
+    return try! JSONDecoder.api.decode(TaskItem.self, from: Data(json.utf8))
+}
+
+private func focus(_ title: String, taskID: UUID? = nil, done: Bool = false) -> DayFocus {
+    DayFocus(id: UUID(), day: now, title: title, why: "It has waited long enough", taskId: taskID, done: done)
+}
+
+final class TodayPlanTests: XCTestCase {
+    func testWhatIsStartedComesFirstThenTheMostPressingOneDue() {
+        let plan = TodayPlan(
+            tasks: [
+                task("Someday"), task("Next week", due: 5), task("Due today", due: 0), task("Urgent today", due: 0, priority: 4),
+                task("From earlier", due: -2), task("In review", status: "in_review"), task("Doing", status: "in_progress"),
+            ],
+            chosen: nil, skipped: [], now: now
+        )
+
+        XCTAssertEqual(plan.focus?.title, "Doing")
+        XCTAssertEqual(plan.rest.map(\.title), ["Urgent today", "From earlier", "Due today", "In review"])
+    }
+
+    func testARoutineWaitsForItsDay() {
+        let plan = TodayPlan(
+            tasks: [task("Water plants", due: 1, recurring: true), task("Vitamins", due: 0, recurring: true)],
+            chosen: nil, skipped: [], now: now
+        )
+
+        XCTAssertEqual(plan.focus?.title, "Vitamins")
+        XCTAssertTrue(plan.rest.isEmpty)
+        XCTAssertTrue(plan.skippable.isEmpty, "Nothing else to offer")
+    }
+
+    func testWhatClaudeChoseGoesFirstAndIsNotListedTwice() {
+        let call = task("Call mum")
+        let plan = TodayPlan(tasks: [task("Due", due: 0), call], chosen: focus("Ring your mum", taskID: call.id), skipped: [], now: now)
+
+        XCTAssertEqual(plan.focus?.title, "Ring your mum")
+        XCTAssertEqual(plan.focus?.task?.id, call.id)
+        XCTAssertEqual(plan.rest.map(\.title), ["Due"])
+    }
+
+    func testAReopenedTaskIsNotDoneWhateverTheFocusLastSaid() {
+        let call = task("Call mum")
+        XCTAssertNotNil(TodayPlan(tasks: [], chosen: focus("Call mum", taskID: call.id, done: true), skipped: [], now: now).finished)
+        let reopened = TodayPlan(tasks: [call], chosen: focus("Call mum", taskID: call.id, done: true), skipped: [], now: now)
+        XCTAssertNil(reopened.finished)
+        XCTAssertEqual(reopened.focus?.title, "Call mum")
+    }
+
+    func testSkippingGoesOnceRoundAndStartsOver() {
+        let tasks = [task("A", due: 0, position: 1), task("B", due: 0, position: 2)]
+        let first = TodayPlan(tasks: tasks, chosen: nil, skipped: [], now: now)
+        let once = TodayPlan.skipping(first.skippable, after: [], tasks: tasks, now: now)
+        let second = TodayPlan(tasks: tasks, chosen: nil, skipped: once, now: now)
+        let twice = TodayPlan.skipping(second.skippable, after: once, tasks: tasks, now: now)
+
+        XCTAssertEqual(first.focus?.title, "A")
+        XCTAssertEqual(second.focus?.title, "B")
+        XCTAssertEqual(second.rest.map(\.title), ["A"])
+        XCTAssertTrue(twice.isEmpty)
+    }
+}
+
+@MainActor
+final class TodayStoreTests: XCTestCase {
+    private var answers: [String: (Int, String)] = [:]
+    private var cacheRoot: URL!
+    private let toasts = ToastCenter()
+
+    private let workID = UUID()
+    private let questionID = UUID()
+    private let moodID = UUID()
+    private let calendarID = UUID()
+    private let holidaysID = UUID()
+
+    override func setUp() async throws {
+        MockURLProtocol.reset()
+        cacheRoot = temporaryURL("cache")
+        answers = [
+            "GET /v1/focus": (200, #"{"focus":null}"#),
+            "GET /v1/prepared": (200, #"{"ready":[{"id":"\#(workID)","title":"Dentist times","why":"You asked","next_step":"Book the dentist","result":"Two times","unsure":null,"private":false,"task_id":null,"created_at":"2026-12-22T08:00:00Z"}],"being_redone":0}"#),
+            "GET /v1/questions": (200, #"{"questions":[{"id":"\#(questionID)","kind":"question","text":"Tea or coffee?","why":null,"options":["Tea","Coffee"],"multiple":false,"asked_at":"2026-12-22T08:00:00Z"}]}"#),
+            "GET /v1/moods": (200, #"{"moods":[]}"#),
+            "GET /v1/calendars/accounts": (200, #"{"accounts":[]}"#),
+            "GET /v1/calendars/events": (200, #"{"events":[]}"#),
+        ]
+        MockURLProtocol.responder = { [unowned self] request in
+            let key = "\(request.httpMethod!) \(request.url!.path)"
+            guard let (status, body) = answers[key] else { return (404, [:], Data(#"{"detail":"No answer for \#(key)"}"#.utf8)) }
+            return (status, [:], Data(body.utf8))
+        }
+    }
+
+    /// Another launch. The cache writes in the background, so what's on its way lands first.
+    private func relaunch(after services: AppServices) -> TodayStore {
+        _ = services.cache.load(Int.self, key: "anything")
+        return TodayStore(services: makeServices())
+    }
+
+    private func makeServices() -> AppServices {
+        let client = makeTestClient(retryPolicy: RetryPolicy(maxAttempts: 1, baseDelay: 0, maxRetryAfter: 0))
+        return AppServices(
+            client: client,
+            account: "alice",
+            outbox: DeleteOutbox(client: client, account: "alice", fileURL: temporaryURL("deletes.json")),
+            cache: ResponseCache(account: "alice", root: cacheRoot)
+        )
+    }
+
+    private func loaded() async -> TodayStore {
+        let store = TodayStore(services: makeServices())
+        await store.load(now: now)
+        return store
+    }
+
+    private func sent(_ method: String) -> [String] {
+        MockURLProtocol.requests.filter { $0.httpMethod == method }.map { $0.url!.path }
+    }
+
+    private func focusJSON(_ id: UUID, title: String, taskID: UUID? = nil, done: Bool = false) -> String {
+        #"{"id":"\#(id)","day":"\#(DateParsing.dateOnly.string(from: now))","title":"\#(title)","why":null,"task_id":\#(taskID.map { "\"\($0)\"" } ?? "null"),"done":\#(done)}"#
+    }
+
+    func testOnePartFailingLeavesTheOthersAndSaysSo() async {
+        answers["GET /v1/focus"] = (500, "{}")
+        let store = await loaded()
+
+        XCTAssertEqual(store.prepared.map(\.title), ["Dentist times"])
+        XCTAssertEqual(store.questions.map(\.text), ["Tea or coffee?"])
+        XCTAssertNotNil(store.loadError)
+    }
+
+    func testItOpensOnWhatItShowedLast() async {
+        let services = makeServices()
+        await TodayStore(services: services).load(now: now)
+        MockURLProtocol.responder = { _ in throw URLError(.notConnectedToInternet) }
+
+        let relaunched = relaunch(after: services)
+
+        XCTAssertTrue(relaunched.hasLoaded)
+        XCTAssertEqual(relaunched.prepared.map(\.id), [workID])
+        XCTAssertEqual(relaunched.questions.map(\.id), [questionID])
+    }
+
+    func testAFocusThatIsNoTaskIsFinishedAndUndone() async throws {
+        let id = UUID()
+        answers["GET /v1/focus"] = (200, #"{"focus":\#(focusJSON(id, title: "Rest"))}"#)
+        answers["PATCH /v1/focus/\(id)"] = (200, focusJSON(id, title: "Rest", done: true))
+        let services = makeServices()
+        let store = TodayStore(services: services)
+        await store.load(now: now)
+
+        await store.finish(try XCTUnwrap(store.plan(tasks: [], now: now).focus), tasks: TasksStore(services: services), toasts: toasts)
+
+        XCTAssertNil(store.plan(tasks: [], now: now).focus)
+        XCTAssertEqual(store.plan(tasks: [], now: now).finished?.title, "Rest")
+
+        answers["PATCH /v1/focus/\(id)"] = (200, focusJSON(id, title: "Rest"))
+        toasts.current?.action?()
+        for _ in 0..<100 where store.plan(tasks: [], now: now).focus == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(store.plan(tasks: [], now: now).focus?.title, "Rest")
+    }
+
+    func testFinishingAChosenTaskCompletesTheTask() async throws {
+        let taskID = UUID(), focusID = UUID()
+        answers["GET /v1/focus"] = (200, #"{"focus":\#(focusJSON(focusID, title: "Call mum", taskID: taskID))}"#)
+        answers["POST /v1/tasks/\(taskID)/complete"] = (200, #"{"completed_task":{"id":"\#(taskID)","title":"Call mum","status":"done","priority":0,"position":1,"is_recurring":false,"created_at":"2026-10-27T08:00:00Z","attachments":[]},"next_task":null}"#)
+        let services = makeServices()
+        let store = TodayStore(services: services)
+        let tasks = TasksStore(services: services)
+        await store.load(now: now)
+
+        await store.finish(try XCTUnwrap(store.plan(tasks: [task("Call mum", id: taskID)], now: now).focus), tasks: tasks, toasts: toasts)
+
+        XCTAssertEqual(sent("POST"), ["/v1/tasks/\(taskID)/complete"])
+        XCTAssertTrue(sent("PATCH").isEmpty)
+        XCTAssertEqual(store.plan(tasks: tasks.open, now: now).finished?.title, "Call mum")
+    }
+
+    func testWhatIsPutOffStaysSoAfterARelaunchButNotTomorrow() async {
+        let tasks = [task("A", due: 0, position: 1), task("B", due: 0, position: 2)]
+        let services = makeServices()
+        let store = TodayStore(services: services)
+        store.skip(store.plan(tasks: tasks, now: now), tasks: tasks, now: now)
+
+        let relaunched = relaunch(after: services)
+        XCTAssertEqual(relaunched.plan(tasks: tasks, now: now).focus?.title, "B")
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now)!
+        XCTAssertEqual(relaunched.plan(tasks: tasks, now: tomorrow).focus?.title, "A")
+    }
+
+    func testApprovingMovesItToTheTasks() async {
+        answers["POST /v1/prepared/\(workID)/approve"] = (200, #"{"task_id":"\#(UUID())","task_title":"Book the dentist","created":true}"#)
+        let store = await loaded()
+
+        let approved = await store.approve(store.prepared[0], toasts: toasts)
+
+        XCTAssertTrue(approved)
+        XCTAssertTrue(store.prepared.isEmpty)
+        XCTAssertEqual(toasts.current?.message, "\u{201C}Book the dentist\u{201D} is in your tasks")
+    }
+
+    func testSendingBackCanBeUndone() async throws {
+        answers["PATCH /v1/prepared/\(workID)"] = (204, "")
+        let store = await loaded()
+
+        _ = await store.sendBack(store.prepared[0], note: "Mornings only", toasts: toasts)
+        XCTAssertTrue(store.prepared.isEmpty)
+        XCTAssertEqual(store.beingRedone, 1)
+
+        toasts.current?.action?()
+        for _ in 0..<100 where store.prepared.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(store.prepared.map(\.id), [workID])
+        XCTAssertEqual(store.beingRedone, 0)
+    }
+
+    func testAnAnswerThatDoesNotGoThroughKeepsTheQuestion() async {
+        answers["POST /v1/questions/\(questionID)/answer"] = (500, "{}")
+        let store = await loaded()
+        await store.answer(store.questions[0], chosen: ["Tea"], note: nil)
+        XCTAssertEqual(store.questions.count, 1)
+        XCTAssertNotNil(store.errorMessage)
+
+        answers["POST /v1/questions/\(questionID)/answer"] = (204, "")
+        await store.answer(store.questions[0], chosen: ["Tea"], note: nil)
+        XCTAssertTrue(store.questions.isEmpty)
+    }
+
+    func testAFeelingFadesAfterSixHours() async {
+        answers["POST /v1/moods"] = (200, #"{"id":"\#(moodID)","mood":"tired","why":null,"at":"\#(ISO8601DateFormatter().string(from: now))"}"#)
+        let store = await loaded()
+        await store.mark(.tired)
+
+        XCTAssertEqual(store.mood(now: now)?.mood, .tired)
+        XCTAssertNil(store.mood(now: now.addingTimeInterval(7 * 3600)))
+    }
+
+    func testTheAgendaLeavesOutWhatIsOverDeclinedOrOnlyToRead() async throws {
+        let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: now)!
+        func event(_ title: String, from start: Double, to end: Double, calendar: UUID, response: String = "accepted") -> String {
+            let iso = ISO8601DateFormatter()
+            return #"{"id":"\#(UUID())","calendar_id":"\#(calendar)","title":"\#(title)","all_day":false,"start_at":"\#(iso.string(from: noon.addingTimeInterval(start * 3600)))","end_at":"\#(iso.string(from: noon.addingTimeInterval(end * 3600)))","my_response":"\#(response)","attendees":[],"editable":true,"busy":true,"recurring":false}"#
+        }
+        func calendar(_ id: UUID, writable: Bool) -> String {
+            #"{"id":"\#(id)","name":"Home","color":"33b679","hidden":false,"writable":\#(writable),"primary":true}"#
+        }
+        answers["GET /v1/calendars/accounts"] = (200, #"{"accounts":[{"id":"\#(UUID())","provider":"google","email":"a@example.com","can_write":true,"status":"active","calendars":[\#(calendar(calendarID, writable: true)),\#(calendar(holidaysID, writable: false))]}]}"#)
+        answers["GET /v1/calendars/events"] = (200, "{\"events\":[" + [
+            event("Later", from: 3, to: 4, calendar: calendarID), event("On now", from: -1, to: 1, calendar: calendarID),
+            event("Over", from: -3, to: -2, calendar: calendarID), event("Declined", from: 2, to: 3, calendar: calendarID, response: "declined"),
+            event("Holiday", from: 1, to: 5, calendar: holidaysID),
+        ].joined(separator: ",") + "]}")
+        let store = await loaded()
+
+        XCTAssertNil(store.loadError)
+        XCTAssertEqual(store.calendars.map(\.id), [calendarID])
+        XCTAssertEqual(store.agenda(now: noon).map(\.title), ["On now", "Later"])
+    }
+}
