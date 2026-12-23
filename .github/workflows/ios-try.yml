@@ -1,0 +1,56 @@
+# Temporary: which way of building the iPhone app is fastest.
+name: iOS try
+on:
+  workflow_dispatch:
+jobs:
+  try:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: cache, os: macos-26, cache: true }
+          - { name: plain, os: macos-26, cache: false }
+          - { name: plain latest, os: macos-latest, cache: false }
+          - { name: plain 15, os: macos-15, cache: false }
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure
+        run: |
+          sysctl -n hw.ncpu hw.memsize; xcodebuild -version; xcrun simctl list runtimes
+          cp Config/Dev.example.xcconfig Config/Dev.xcconfig
+          cp Config/Prod.example.xcconfig Config/Prod.xcconfig
+          brew install xcodegen
+          xcodegen generate
+      - uses: actions/cache/restore@v4
+        if: matrix.cache
+        with:
+          path: |
+            apps/ios/build/CompilationCache.noindex
+            apps/ios/build/SourcePackages
+          key: ios-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml') }}-try
+          restore-keys: ios-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml') }}-
+      - name: Packages
+        run: xcodebuild -resolvePackageDependencies -project Bessel.xcodeproj -scheme Bessel -derivedDataPath build | tail -3
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -project Bessel.xcodeproj -scheme Bessel -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build -showBuildTimingSummary \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf \
+            COMPILATION_CACHE_ENABLE_CACHING=${{ matrix.cache && 'YES' || 'NO' }} > build.log 2>&1 || { tail -50 build.log; exit 1; }
+          grep -E "hits|Timing|task" build.log | tail -20
+      - name: Boot
+        run: |
+          id=$(xcrun simctl list devices available --json \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$id" -b | tail -5
+      - name: Test
+        run: |
+          xcodebuild test-without-building -project Bessel.xcodeproj -scheme Bessel -configuration Debug \
+            -destination "id=$SIM" -derivedDataPath build -parallel-testing-enabled NO 2>&1 | grep -E "Executed|error|elapsed|SUCC|FAIL"
