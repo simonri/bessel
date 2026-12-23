@@ -17,8 +17,8 @@ const STATIC_DIRECTIVES = [
   "connect-src 'self' https: http://localhost:8100 http://127.0.0.1:8100 vault: data: blob:",
   "img-src 'self' https: http: data: blob: vault:",
   "media-src 'self' blob: vault:",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "worker-src 'self' blob:",
   // The browser widget's <webview> loads arbitrary sites.
   "frame-src https: http:",

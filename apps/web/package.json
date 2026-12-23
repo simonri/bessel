@@ -10,13 +10,15 @@
   },
   "scripts": {
     "dev": "vp dev --port 3001 --strictPort",
-    "build": "vp build && node scripts/write-serve-config.mjs",
+    "build": "vp build && node scripts/write-nginx-config.mjs",
     "preview": "vp preview",
     "test": "vp test run",
     "test:stories": "vitest run --config vitest.stories.config.ts",
     "storybook": "storybook dev --port 6006 --no-open"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
     "@auth0/auth0-react": "^2.28.2",
     "@bessel/client": "workspace:*",
     "@bessel/ui": "workspace:*",
@@ -38,6 +40,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-form": "^1.33.5",
     "@tanstack/react-query": "^5.104.5",
+    "@tanstack/react-query-persist-client": "5.104.5",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.4",
     "@tanstack/react-virtual": "^3.14.22",
@@ -47,6 +50,7 @@
     "@xterm/xterm": "^6.0.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "idb-keyval": "6.3.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.61.0",
     "react": "19.3.1",
@@ -64,8 +68,6 @@
   },
   "devDependencies": {
     "@bessel/tsconfig": "workspace:*",
-    "@fontsource-variable/geist": "5.3.1",
-    "@fontsource-variable/geist-mono": "5.3.1",
     "@storybook/addon-a11y": "11.0.7",
     "@storybook/addon-vitest": "11.0.7",
     "@storybook/tanstack-react": "11.0.7",

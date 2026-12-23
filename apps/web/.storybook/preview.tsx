@@ -1,4 +1,3 @@
-import "./fonts.css";
 import "./map.css";
 import "../src/styles.css";
 import { Toaster } from "@bessel/ui/components/sonner";

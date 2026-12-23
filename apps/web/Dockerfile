@@ -1,17 +1,10 @@
-FROM node:26-slim
-
-RUN npm install -g serve@14 && apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
+FROM nginxinc/nginx-unprivileged:1.29-alpine
 
 # Static files from CI build output (context = apps/web/dist/client)
-COPY . ./dist
-
-USER node
+COPY . /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --start-interval=1s --retries=3 \
-    CMD curl --fail http://localhost:3000 || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1
 
 EXPOSE 3000
-
-CMD ["serve", "-s", "dist", "-l", "3000"]
