@@ -1,11 +1,13 @@
 # Bessel iOS
 
 Native SwiftUI app (iOS 17+), light and dark. Signs in with the same Auth0 +
-Google OAuth the web/desktop apps use. Tabs: Tasks, Calendar (a 3-day view of
+Google OAuth the web/desktop apps use. Tabs: Today (the day's one thing, work
+Claude prepared to approve, its questions, what's left on the calendar, tasks due
+and how you feel, by the same rules as the web's Today), Tasks, Calendar (a 3-day view of
 the calendars connected on the desktop, with full editing), Health (Apple Health
-sleep and workouts), Recipes and Places; your profile opens from the avatar in
+sleep and workouts) and More (Recipes, Places, Contacts and Money); your profile opens from the avatar in
 each tab's navigation bar. Contacts (the Google address book, with a log of
-when you were in touch and dates coming up) opens from the people button on the Calendar tab.
+when you were in touch and dates coming up) is under More.
 The Golf cart screen is off the tab bar for now.
 Money (More tab) shows accounts with net worth per currency and sync problems,
 transactions by month with search and an account filter (a transaction's
@@ -25,7 +27,7 @@ SIMCTL_CHILD_BESSEL_API_BASE_URL=http://127.0.0.1:8200 \
   xcrun simctl launch booted com.simonri.bessel.dev
 ```
 
-`BESSEL_TAB` (`tasks`, `calendar`, `health`, `recipes`, `places`) picks the
+`BESSEL_TAB` (`today`, `tasks`, `calendar`, `health`, `more`) picks the
 starting tab. None of this is compiled into Release builds.
 
 The Xcode project is generated — `Bessel.xcodeproj` is gitignored. Source of truth

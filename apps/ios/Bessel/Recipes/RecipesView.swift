@@ -1,26 +1,22 @@
 import SwiftUI
 
-struct RecipesView: View {
-    let auth: AuthSession
+/// Your recipes as cards. `header` sits above the search, pinned.
+struct RecipesView<Header: View>: View {
+    @Bindable var store: RecipesStore
     let isActive: Bool
+    /// The More tab's stack, where a recipe opens.
+    @Binding var path: [MoreRoute]
+    @ViewBuilder let header: Header
 
-    @State private var store: RecipesStore
     @State private var search = ""
     @State private var typeFilter: RecipeType?
     @State private var sort: RecipeSort = .title
-    @State private var path: [UUID] = []
     @State private var sheet: RecipeSheet?
     @State private var composing = false
     @State private var draftTitle = ""
     @State private var draftType: RecipeType = .main
     @FocusState private var composerFocused: Bool
     @Environment(ToastCenter.self) private var toasts
-
-    init(auth: AuthSession, services: AppServices, isActive: Bool) {
-        self.auth = auth
-        self.isActive = isActive
-        _store = State(initialValue: RecipesStore(services: services))
-    }
 
     private var filtered: [RecipeItem] {
         sort.sorted(store.recipes.filter { recipe in
@@ -34,115 +30,106 @@ struct RecipesView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if store.hasLoaded {
-                        if filtered.isEmpty {
-                            emptyState
-                                .padding(.top, 60)
-                        } else {
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], spacing: 22) {
-                                ForEach(filtered) { recipe in
-                                    NavigationLink(value: recipe.id) {
-                                        RecipeCard(recipe: recipe)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .contextMenu {
-                                        if !recipe.wasCooked(on: .now) {
-                                            Button {
-                                                Task { await store.logCooked(recipe, toasts: toasts) }
-                                            } label: {
-                                                Label("I cooked this", systemImage: "frying.pan")
-                                            }
-                                        }
-                                        Button(role: .destructive) {
-                                            store.delete(recipe, toasts: toasts)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if store.hasLoaded {
+                    if filtered.isEmpty {
+                        emptyState
+                            .padding(.top, 60)
+                    } else {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)], spacing: 22) {
+                            ForEach(filtered) { recipe in
+                                NavigationLink(value: MoreRoute.recipe(recipe.id)) {
+                                    RecipeCard(recipe: recipe)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    if !recipe.wasCooked(on: .now) {
+                                        Button {
+                                            Task { await store.logCooked(recipe, toasts: toasts) }
                                         } label: {
-                                            Label("Delete", systemImage: "trash")
+                                            Label("I cooked this", systemImage: "frying.pan")
                                         }
+                                    }
+                                    Button(role: .destructive) {
+                                        store.delete(recipe, toasts: toasts)
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
                                     }
                                 }
                             }
                         }
                     }
                 }
-                .padding(.top, 4)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
             }
-            .scrollDismissesKeyboard(.immediately)
-            .refreshable { await store.load() }
-            .contentMargins(.bottom, 80, for: .scrollContent)
-            .stickyHeader {
-                VStack(alignment: .leading, spacing: 12) {
-                    searchField
-                    filters
-                }
-            }
-            .background(Theme.background)
-            .overlay {
-                if !store.hasLoaded { ProgressView() }
-            }
-            .overlay {
-                // While composing, a tap anywhere outside the card just closes it.
-                if composing {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            composerFocused = false
-                            withAnimation(.snappy) { composing = false }
-                        }
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if !composing {
-                    FloatingAddButton(label: "New recipe") {
-                        withAnimation(.snappy) { composing = true }
-                    }
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 12)
-                    .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if composing {
-                    recipeComposer
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 8)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .onChange(of: composerFocused) { _, focused in
-                if !focused { withAnimation(.snappy) { composing = false } }
-            }
-            .navigationTitle("Recipes")
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar {
-                ProfileToolbarItem(auth: auth)
-            }
-            .navigationDestination(for: UUID.self) { id in
-                RecipeDetailView(store: store, recipeID: id)
-            }
-            .sheet(item: $sheet) { sheet in
-                switch sheet {
-                case .paste:
-                    RecipePasteView(store: store) { created in path.append(created.id) }
-                case .scratch(let draft):
-                    RecipeEditorView(store: store, recipe: nil, draft: draft) { created in
-                        draftTitle = ""
-                        path.append(created.id)
-                    }
-                }
-            }
-            .alert("Something went wrong", isPresented: errorBinding) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(store.errorMessage ?? "")
-            }
-            .refreshWhileVisible(isActive) { await store.loadIfStale() }
-            .loadErrorToast($store.loadError, isActive: isActive) { await store.load() }
+            .padding(.top, 4)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
         }
+        .scrollDismissesKeyboard(.immediately)
+        .refreshable { await store.load() }
+        .contentMargins(.bottom, 80, for: .scrollContent)
+        .stickyHeader {
+            VStack(alignment: .leading, spacing: 12) {
+                header
+                searchField
+                filters
+            }
+        }
+        .background(Theme.background)
+        .overlay {
+            if !store.hasLoaded { ProgressView() }
+        }
+        .overlay {
+            // While composing, a tap anywhere outside the card just closes it.
+            if composing {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        composerFocused = false
+                        withAnimation(.snappy) { composing = false }
+                    }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if !composing {
+                FloatingAddButton(label: "New recipe") {
+                    withAnimation(.snappy) { composing = true }
+                }
+                .padding(.trailing, 16)
+                .padding(.bottom, 12)
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if composing {
+                recipeComposer
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .onChange(of: composerFocused) { _, focused in
+            if !focused { withAnimation(.snappy) { composing = false } }
+        }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .paste:
+                RecipePasteView(store: store) { created in path.append(.recipe(created.id)) }
+            case .scratch(let draft):
+                RecipeEditorView(store: store, recipe: nil, draft: draft) { created in
+                    draftTitle = ""
+                    path.append(.recipe(created.id))
+                }
+            }
+        }
+        .alert("Something went wrong", isPresented: errorBinding) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(store.errorMessage ?? "")
+        }
+        .refreshWhileVisible(isActive) { await store.loadIfStale() }
+        .loadErrorToast($store.loadError, isActive: isActive) { await store.load() }
     }
 
     /// Name a recipe and pick its type; sending opens the editor to fill it in.
@@ -219,7 +206,7 @@ struct RecipesView: View {
             }
             if filtered.count > 1 {
                 FilterPill(title: "🎲 Surprise me", isSelected: false) {
-                    if let pick = filtered.randomElement() { path.append(pick.id) }
+                    if let pick = filtered.randomElement() { path.append(.recipe(pick.id)) }
                 }
             }
         }

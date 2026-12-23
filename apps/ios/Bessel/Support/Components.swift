@@ -208,6 +208,39 @@ struct ChipRow<Content: View>: View {
     }
 }
 
+/// A capsule button: the page's main action filled with coral, others soft.
+struct PillButtonStyle: ButtonStyle {
+    var isProminent = false
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isProminent ? .white : Theme.foreground)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 11)
+            .background(isProminent ? Theme.primary : Theme.fill, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// Text to press, for what matters less than the buttons beside it.
+struct QuietButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Theme.mutedForeground)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
+            .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 /// Friendly empty state: an emoji, a line, and an optional hint.
 struct EmptyState: View {
     let emoji: String

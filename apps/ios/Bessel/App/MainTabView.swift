@@ -1,30 +1,30 @@
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Identifiable {
+    case today
     case tasks
     case calendar
     case health
-    case recipes
     case more
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .today: "Today"
         case .tasks: "Tasks"
         case .calendar: "Calendar"
         case .health: "Health"
-        case .recipes: "Recipes"
         case .more: "More"
         }
     }
 
     var icon: String {
         switch self {
+        case .today: "sun.max"
         case .tasks: "checkmark.circle"
         case .calendar: "calendar"
         case .health: "heart"
-        case .recipes: "fork.knife"
         case .more: "ellipsis.circle"
         }
     }
@@ -35,19 +35,26 @@ struct MainTabView: View {
     let timelineImporter: TimelineImporter
 
     @State private var services: AppServices
-    @State private var selection: AppTab = .tasks
+    @State private var selection: AppTab = .today
+    @State private var tasks: TasksStore
     @State private var toasts = ToastCenter()
     @Environment(\.scenePhase) private var scenePhase
 
     init(auth: AuthSession, timelineImporter: TimelineImporter) {
         self.auth = auth
         self.timelineImporter = timelineImporter
-        _services = State(initialValue: AppServices(auth: auth))
+        let services = AppServices(auth: auth)
+        _services = State(initialValue: services)
+        _tasks = State(initialValue: TasksStore(services: services))
     }
 
     var body: some View {
         TabView(selection: $selection) {
-            TasksView(auth: auth, services: services, isActive: selection == .tasks)
+            TodayView(auth: auth, services: services, tasks: tasks, isActive: selection == .today) { selection = $0 }
+                .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.icon) }
+                .tag(AppTab.today)
+                .floatingTabBar()
+            TasksView(auth: auth, store: tasks, isActive: selection == .tasks)
                 .tabItem { Label(AppTab.tasks.title, systemImage: AppTab.tasks.icon) }
                 .tag(AppTab.tasks)
                 .floatingTabBar()
@@ -58,10 +65,6 @@ struct MainTabView: View {
             HealthView(auth: auth, services: services, isActive: selection == .health)
                 .tabItem { Label(AppTab.health.title, systemImage: AppTab.health.icon) }
                 .tag(AppTab.health)
-                .floatingTabBar()
-            RecipesView(auth: auth, services: services, isActive: selection == .recipes)
-                .tabItem { Label(AppTab.recipes.title, systemImage: AppTab.recipes.icon) }
-                .tag(AppTab.recipes)
                 .floatingTabBar()
             MoreView(auth: auth, services: services, isActive: selection == .more)
                 .tabItem { Label(AppTab.more.title, systemImage: AppTab.more.icon) }

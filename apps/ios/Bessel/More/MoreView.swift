@@ -2,6 +2,7 @@ import SwiftUI
 
 /// What the More tab shows; switched with pills at the top, like Health and Gym.
 enum MoreSection: String, CaseIterable, Identifiable {
+    case recipes
     case places
     case contacts
     case money
@@ -10,6 +11,7 @@ enum MoreSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .recipes: "Recipes"
         case .places: "Places"
         case .contacts: "Contacts"
         case .money: "Money"
@@ -21,6 +23,7 @@ enum MoreSection: String, CaseIterable, Identifiable {
 /// declared inside a pushed page pops right back out on iOS 26.
 enum MoreRoute: Hashable {
     case contact(UUID)
+    case recipe(UUID)
 }
 
 /// The last tab: the pages that don't need a tab of their own. It opens
@@ -29,7 +32,8 @@ struct MoreView: View {
     let auth: AuthSession
     let isActive: Bool
 
-    @AppStorage("more.section") private var section: MoreSection = .places
+    @AppStorage("more.section") private var section: MoreSection = .recipes
+    @State private var recipes: RecipesStore
     @State private var places: PlacesStore
     @State private var contacts: ContactsStore
     @State private var money: MoneyStore
@@ -40,6 +44,7 @@ struct MoreView: View {
     init(auth: AuthSession, services: AppServices, isActive: Bool) {
         self.auth = auth
         self.isActive = isActive
+        _recipes = State(initialValue: RecipesStore(services: services))
         _places = State(initialValue: PlacesStore(services: services))
         _contacts = State(initialValue: ContactsStore(services: services))
         _money = State(initialValue: MoneyStore(services: services))
@@ -50,6 +55,8 @@ struct MoreView: View {
         NavigationStack(path: $path) {
             Group {
                 switch section {
+                case .recipes:
+                    RecipesView(store: recipes, isActive: isShowing(.recipes), path: $path) { sectionPicker }
                 case .places:
                     PlacesView(store: places, isActive: isShowing(.places), adding: $addingPlace) { sectionPicker }
                 case .contacts:
@@ -79,6 +86,8 @@ struct MoreView: View {
                 switch route {
                 case .contact(let id):
                     ContactDetailView(store: contacts, contactID: id)
+                case .recipe(let id):
+                    RecipeDetailView(store: recipes, recipeID: id)
                 }
             }
             .haptic(.selection, trigger: section)
@@ -90,7 +99,7 @@ struct MoreView: View {
     }
 
     private var sectionPicker: some View {
-        HStack(spacing: 8) {
+        ChipRow(bleed: 16) {
             ForEach(MoreSection.allCases) { page in
                 FilterPill(title: page.title, isSelected: section == page) {
                     withAnimation(.snappy) { section = page }
