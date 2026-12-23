@@ -167,3 +167,23 @@ export function wholeApi(state: ApiState) {
   });
   return [...extras, ...answers];
 }
+
+const ISO_DATE = /^\d{4}-\d\d-\d\d(T[\d:.]+Z)?$/;
+
+/** One of the API's objects as the client hands it over: real dates, and row 0 short, 1 long, 2 one long word. */
+export function example<T>(
+  schema: keyof typeof openapi.components.schemas,
+  row = 0,
+) {
+  const json = JSON.stringify(sample(schemas[schema], "filled", "", row));
+  return JSON.parse(json, (key, value) =>
+    key !== "birthday" && typeof value === "string" && ISO_DATE.test(value)
+      ? new Date(value)
+      : value,
+  ) as T;
+}
+
+/** One of each length. */
+export function examples<T>(schema: keyof typeof openapi.components.schemas) {
+  return NAMES.map((_, row) => example<T>(schema, row));
+}

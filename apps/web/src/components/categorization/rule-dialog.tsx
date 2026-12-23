@@ -404,7 +404,7 @@ function PreviewList({
             <span className="min-w-0 flex-1 truncate text-white/80">
               {item.name ?? item.description}
             </span>
-            <span className="hidden shrink-0 truncate text-white/45 sm:inline">
+            <span className="hidden max-w-1/3 shrink-0 truncate text-white/45 sm:inline">
               {item.would_sort
                 ? item.category_id
                   ? "Follows this rule"

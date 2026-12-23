@@ -576,18 +576,18 @@ export function TagsEditor({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
       {tags.map((tag) => (
         <span
           key={tag}
-          className="inline-flex h-6 items-center gap-1 rounded-full bg-white/[0.07] pr-1 pl-2 text-12 text-white/75"
+          className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.07] pr-1 pl-2 text-12 text-white/75"
         >
-          {tag}
+          <span className="truncate">{tag}</span>
           <button
             type="button"
             aria-label={`Remove tag ${tag}`}
             onClick={() => onChange(tags.filter((t) => t !== tag))}
-            className="flex size-4 items-center justify-center rounded-full text-white/45 hover:bg-white/[0.1] hover:text-white/85"
+            className="flex size-4 shrink-0 items-center justify-center rounded-full text-white/45 hover:bg-white/[0.1] hover:text-white/85"
           >
             <X className="size-3" />
           </button>

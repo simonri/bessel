@@ -133,7 +133,8 @@ if $FULL; then
   if has '^(apps/web|packages)/' && need_node "web tests"; then
     mapfile -t WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')
     WEB=("${WEB[@]/#/../../}")
-    run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests "$@"' _ "${WEB[@]}"
+    # These two read the source files instead of importing them, so nothing is "related" to them.
+    run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests src/design-system.test.ts src/story-coverage.test.ts "$@"' _ "${WEB[@]}"
   fi
   # Styles, packages and Storybook's own setup reach every story without being imported by one.
   ALL_STORIES='^((apps/web|packages)/.*\.css|apps/web/(\.storybook/.*|vitest\.stories\.config\.ts|package\.json)|packages/ui/package\.json|pnpm-lock\.yaml)$'

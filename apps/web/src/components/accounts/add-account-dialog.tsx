@@ -250,7 +250,7 @@ function Choose({ onNext }: { onNext: (state: AddStep) => void }) {
                 className="flex h-full w-full flex-col items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-4 text-center transition-colors duration-150 hover:border-white/15 hover:bg-white/[0.06] focus-visible:border-white/25 focus-visible:outline-none"
               >
                 <BankLogo name={provider.name} logo={provider.logo} size="lg" />
-                <span className="text-13 font-medium text-white/85">
+                <span className="max-w-full text-13 font-medium text-white/85">
                   {provider.name}
                 </span>
                 <span className="type-caption text-white/40">
