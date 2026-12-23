@@ -86,7 +86,7 @@ export function WorldMap({
   return (
     <div
       ref={wrapRef}
-      className="relative overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]"
+      className="relative overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]"
       onPointerLeave={() => setHover(null)}
     >
       <svg

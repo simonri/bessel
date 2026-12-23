@@ -616,7 +616,7 @@ function Transactions() {
       ) : (
         <>
           {selectedCount > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="mr-auto text-12 tabular-nums text-white/55">
                 {selectedCount} selected
               </span>
@@ -718,7 +718,7 @@ function Transactions() {
     return <CategorizationPage onBack={() => setManagingRules(false)} />;
 
   return (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title={
           searching

@@ -17,6 +17,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import {
+  Card,
   IconButton,
   Notice,
   Panel,
@@ -102,7 +103,7 @@ function Accounts({ socials }: { socials: PersonDetail["socials"] }) {
   );
 }
 
-function Card({
+function PersonCard({
   person,
   contact,
 }: {
@@ -121,14 +122,16 @@ function Card({
   if (contact?.emails.length) rows.push(["Email", contact.emails.join(", ")]);
   if (!rows.length) return null;
   return (
-    <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 rounded-xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5 text-13">
-      {rows.map(([label, value]) => (
-        <Fragment key={label}>
-          <dt className="text-12 leading-5 text-white/45">{label}</dt>
-          <dd className="min-w-0 break-words text-white/80">{value}</dd>
-        </Fragment>
-      ))}
-    </dl>
+    <Card>
+      <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-2 text-13">
+        {rows.map(([label, value]) => (
+          <Fragment key={label}>
+            <dt className="text-12 leading-5 text-white/45">{label}</dt>
+            <dd className="min-w-0 break-words text-white/80">{value}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </Card>
   );
 }
 
@@ -228,7 +231,10 @@ export function LifePerson({
                   </IconButton>
                 </div>
               </header>
-              <Card person={person} contact={inContact ? null : data.contact} />
+              <PersonCard
+                person={person}
+                contact={inContact ? null : data.contact}
+              />
             </>
           )}
           <Part
@@ -276,7 +282,7 @@ export function LifePerson({
                   <div
                     // biome-ignore lint/suspicious/noArrayIndexKey: moments have no id, and two can be alike
                     key={i}
-                    className="flex items-center gap-4 px-4 py-2.5"
+                    className="flex items-center gap-4 px-4 py-3"
                   >
                     <span className="w-32 shrink-0 text-12 text-white/45 tabular-nums">
                       {format(fromApiDate(moment.on), "EEE d MMM")}

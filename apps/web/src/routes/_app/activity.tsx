@@ -29,7 +29,7 @@ import { WeekStrip } from "@/components/activity/week-strip";
 import { ConnectInSettings } from "@/components/connect-in-settings";
 import { DayNav } from "@/components/timeline/day-nav";
 import { DayRibbon } from "@/components/timeline/day-ribbon";
-import { PageHeader } from "@/components/ui-kit";
+import { Card, PageHeader, SectionLabel } from "@/components/ui-kit";
 import { useSettings } from "@/hooks/use-settings";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
@@ -41,14 +41,6 @@ import {
 } from "@/lib/selected-day";
 import { localDayBounds } from "./-activity-utils";
 import { YearGrid, yearGridRange } from "./-year-grid";
-
-const SURFACE = "rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06]";
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="mb-2 px-1 text-12 font-medium text-white/55">{children}</h3>
-  );
-}
 
 export const Route = createFileRoute("/_app/activity")({
   component: ActivityPage,
@@ -140,7 +132,7 @@ function ActivityPage() {
   });
 
   return (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title={isCurrentDay ? "Today" : format(date, "EEEE d MMMM")}
         summary={
@@ -161,7 +153,7 @@ function ActivityPage() {
                 <SelectTrigger
                   size="default"
                   aria-label="Computer"
-                  className="w-auto min-w-0 gap-1.5 rounded-full border-0 bg-white/[0.04] px-3 text-12 ring-1 ring-white/[0.06] dark:bg-white/[0.04]"
+                  className="w-auto min-w-0 gap-1.5"
                 >
                   <SelectValue placeholder="Select machine" />
                 </SelectTrigger>
@@ -186,13 +178,11 @@ function ActivityPage() {
 
       {!sourcesData ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-24 w-full rounded-2xl bg-white/[0.05]" />
-          <Skeleton className="h-28 w-full rounded-2xl bg-white/[0.05]" />
+          <Skeleton className="h-24 w-full rounded-xl bg-white/[0.05]" />
+          <Skeleton className="h-28 w-full rounded-xl bg-white/[0.05]" />
         </div>
       ) : sources.length === 0 ? (
-        <div
-          className={`${SURFACE} flex flex-col items-center gap-1.5 px-6 py-14 text-center`}
-        >
+        <Card className="flex flex-col items-center gap-2 py-12 text-center">
           <p className="text-13 font-medium text-white/85">
             No screen time yet
           </p>
@@ -203,10 +193,10 @@ function ActivityPage() {
           {isDesktop && (
             <ConnectInSettings label="Set up the monitor" page="monitor" />
           )}
-        </div>
+        </Card>
       ) : (
         <>
-          <section className={`${SURFACE} p-4`}>
+          <Card label="The day">
             {sessions.length > 0 ? (
               <DayRibbon
                 date={date}
@@ -220,32 +210,30 @@ function ActivityPage() {
                 {isCurrentDay ? "Nothing yet today" : "No screen time this day"}
               </p>
             )}
-          </section>
+          </Card>
 
-          <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="grid gap-x-3 gap-y-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section className="min-w-0">
-              <SectionTitle>Where the time went</SectionTitle>
+              <SectionLabel>Where the time went</SectionLabel>
               {isLoading && !summary ? (
-                <div className={`${SURFACE} flex flex-col gap-3 p-4`}>
+                <Card className="flex flex-col gap-3">
                   {[1, 2, 3, 4, 5].map((row) => (
                     <Skeleton
                       key={row}
                       className="h-7 w-full bg-white/[0.05]"
                     />
                   ))}
-                </div>
+                </Card>
               ) : daySummary ? (
                 <AppBreakdown apps={daySummary.apps} displayName={mapName} />
               ) : (
-                <p
-                  className={`${SURFACE} px-4 py-8 text-center text-12 text-white/45`}
-                >
+                <Card className="text-center text-12 text-white/45">
                   No apps used this day.
-                </p>
+                </Card>
               )}
             </section>
             <section className="flex min-w-0 flex-col">
-              <SectionTitle>Compared to the week</SectionTitle>
+              <SectionLabel>Compared to the week</SectionLabel>
               <div className="flex flex-col gap-3">
                 <WeekStrip
                   days={weekEndingOn(days, date, today)}
@@ -258,8 +246,8 @@ function ActivityPage() {
           </div>
 
           <section>
-            <SectionTitle>Your {today.getFullYear()}</SectionTitle>
-            <div className={`${SURFACE} p-3`}>
+            <SectionLabel>Your {today.getFullYear()}</SectionLabel>
+            <Card>
               <YearGrid
                 year={today.getFullYear()}
                 items={days}
@@ -271,7 +259,7 @@ function ActivityPage() {
                 today={today}
                 onSelectDay={setDate}
               />
-            </div>
+            </Card>
           </section>
         </>
       )}

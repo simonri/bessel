@@ -368,8 +368,8 @@ describe("IntegrationsPage", () => {
     expect(rowNames()).toContain("Google");
     expect(
       screen
-        .getByRole("tab", { name: "Add more" })
-        .getAttribute("aria-selected"),
+        .getByRole("button", { name: "Add more" })
+        .getAttribute("aria-pressed"),
     ).toBe("true");
   });
 
@@ -395,7 +395,7 @@ describe("IntegrationsPage", () => {
   it("adds from the header menu the same way as the rows", () => {
     mount();
     const pick = (name: string) => {
-      fireEvent.pointerDown(screen.getByRole("button", { name: /^Add/ }), {
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Add" }), {
         button: 0,
         ctrlKey: false,
       });

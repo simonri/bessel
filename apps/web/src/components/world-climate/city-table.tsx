@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Panel } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import {
   ADVISORY_LABEL,
@@ -286,7 +287,7 @@ export function CityTable({
     );
 
   return (
-    <div className="overflow-x-auto rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06]">
+    <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[2520px] border-collapse text-12 tabular-nums">
         <thead>
           <tr className="text-white/45">
@@ -593,6 +594,6 @@ export function CityTable({
           No city matches that.
         </p>
       )}
-    </div>
+    </Panel>
   );
 }

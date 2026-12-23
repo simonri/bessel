@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
+import { Panel } from "@/components/ui-kit";
 import { copyText } from "@/lib/task-format";
 import { cn } from "@/lib/utils";
 import {
@@ -44,7 +45,7 @@ export function MonthTable({
   const column = (m: number) => cn(m === currentMonth && "bg-white/[0.03]");
 
   return (
-    <div className="overflow-x-auto rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06]">
+    <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse text-12 tabular-nums">
         <thead>
           <tr className="text-white/45">
@@ -143,6 +144,6 @@ export function MonthTable({
           </tr>
         </tfoot>
       </table>
-    </div>
+    </Panel>
   );
 }

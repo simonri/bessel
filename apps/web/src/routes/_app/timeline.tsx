@@ -25,7 +25,7 @@ import {
   placesLane,
 } from "@/components/timeline/day-summary";
 import { MomentsList } from "@/components/timeline/moments-list";
-import { PageHeader, SectionLabel } from "@/components/ui-kit";
+import { Card, PageHeader, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import {
   setSelectedDay,
@@ -114,7 +114,7 @@ function TimelinePage() {
   const isEmpty = lanes.every((l) => l.blocks.length === 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title={isToday ? "Today" : format(date, "EEEE d MMMM")}
         summary={
@@ -132,7 +132,7 @@ function TimelinePage() {
               <SelectTrigger
                 size="default"
                 aria-label="Computer"
-                className="w-auto min-w-0 gap-1.5 rounded-full border-0 bg-white/[0.04] px-3 text-12 ring-1 ring-white/[0.06] dark:bg-white/[0.04]"
+                className="w-auto min-w-0 gap-1.5"
               >
                 <SelectValue placeholder="Select machine" />
               </SelectTrigger>
@@ -154,7 +154,7 @@ function TimelinePage() {
         </div>
       </PageHeader>
 
-      <section className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
+      <Card label="The day">
         {isLoading && !timeline ? (
           <div className="flex flex-col gap-3">
             {[0, 1].map((row) => (
@@ -194,14 +194,14 @@ function TimelinePage() {
             }}
           />
         )}
-      </section>
+      </Card>
 
       {!isEmpty && moments.length > 0 && (
         <section>
           <SectionLabel>Moments</SectionLabel>
-          <div className="rounded-2xl bg-white/[0.03] p-2 ring-1 ring-white/[0.06]">
+          <Card>
             <MomentsList moments={moments} />
-          </div>
+          </Card>
         </section>
       )}
     </div>

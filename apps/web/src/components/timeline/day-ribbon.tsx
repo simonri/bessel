@@ -298,7 +298,7 @@ function LaneRow({
         </div>
         {hoveredHere && (
           <div
-            className="pointer-events-none absolute top-full z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1c1c1f] px-2.5 py-1 text-11 tabular-nums text-white/85 shadow-xl ring-1 ring-white/10"
+            className="pointer-events-none absolute top-full z-30 mt-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-popover px-2.5 py-1 text-11 tabular-nums text-white/85 border border-white/10 shadow-lg"
             style={{
               left: `${Math.min(Math.max(pctOf((hoveredHere.startTs + hoveredHere.endTs) / 2, startTs, endTs), 10), 90)}%`,
             }}

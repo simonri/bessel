@@ -24,7 +24,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PrimaryButton } from "@/components/ui-kit";
+import { Card, PrimaryButton, Segmented } from "@/components/ui-kit";
 import {
   formatAmount,
   parseAmount,
@@ -134,7 +134,6 @@ function replaceAt<T>(list: T[], index: number, value: T): T[] {
 
 // --- small controls ------------------------------------------------------------
 
-const CARD = "rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]";
 const FIELD = cn(FIELD_STYLE, "h-8 min-w-0 rounded-lg px-2.5 text-13");
 const GHOST_FIELD =
   "h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-13 text-white/90 outline-none transition-[background-color,box-shadow] duration-150 placeholder:text-white/25 hover:bg-white/[0.04] focus:bg-white/[0.06] focus:ring-1 focus:ring-primary-400/40";
@@ -357,179 +356,183 @@ function IngredientGroupCard({
     !item.name && item.amount == null && !item.unit && !item.note;
 
   return (
-    <div className={cn(CARD, "group/card flex flex-col gap-1 p-2")}>
-      <div className="flex items-center gap-1">
-        <input
-          aria-label={`Ingredient group ${groupIndex + 1} name`}
-          placeholder="Group name (optional)"
-          value={group.title ?? ""}
-          onChange={(e) => onChange({ ...group, title: e.target.value })}
-          className={cn(
-            GHOST_FIELD,
-            "flex-1 font-medium text-white/85 placeholder:font-normal",
+    <Card className="group/card">
+      <div className="-m-2 flex flex-col gap-1">
+        <div className="flex items-center gap-1">
+          <input
+            aria-label={`Ingredient group ${groupIndex + 1} name`}
+            placeholder="Group name (optional)"
+            value={group.title ?? ""}
+            onChange={(e) => onChange({ ...group, title: e.target.value })}
+            className={cn(
+              GHOST_FIELD,
+              "flex-1 font-medium text-white/85 placeholder:font-normal",
+            )}
+          />
+          {groupCount > 1 && (
+            <div className="flex opacity-0 transition-opacity duration-150 group-focus-within/card:opacity-100 group-hover/card:opacity-100">
+              <MoveButtons
+                index={groupIndex}
+                count={groupCount}
+                label="group"
+                onMove={onMove}
+              />
+              <button
+                type="button"
+                aria-label={`Remove group ${group.title || groupIndex + 1}`}
+                onClick={onRemove}
+                className={ICON_BUTTON}
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
           )}
-        />
-        {groupCount > 1 && (
-          <div className="flex opacity-0 transition-opacity duration-150 group-focus-within/card:opacity-100 group-hover/card:opacity-100">
-            <MoveButtons
-              index={groupIndex}
-              count={groupCount}
-              label="group"
-              onMove={onMove}
+        </div>
+
+        {items.length > 0 && (
+          <ul className="flex flex-col">
+            {items.map((item, row) => {
+              const label = item.name || `ingredient ${row + 1}`;
+              return (
+                <li
+                  // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity of their own
+                  key={row}
+                  className={cn(
+                    INGREDIENT_GRID,
+                    "group/row items-center rounded-lg focus-within:bg-white/[0.03] hover:bg-white/[0.03]",
+                  )}
+                >
+                  <AmountInput
+                    label={`Amount for ${label}`}
+                    value={item.amount}
+                    onChange={(amount) => setItem(row, { amount })}
+                  />
+                  <input
+                    aria-label={`Unit for ${label}`}
+                    placeholder="dl"
+                    value={item.unit ?? ""}
+                    onChange={(e) => setItem(row, { unit: e.target.value })}
+                    className={cn(GHOST_FIELD, "w-full", ROW_PLACEHOLDER)}
+                  />
+                  <input
+                    ref={(el) => registerName(row, el)}
+                    aria-label={`Ingredient ${row + 1}`}
+                    placeholder="Ingredient"
+                    value={item.name}
+                    onChange={(e) => setItem(row, { name: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        insertAfter(row, [emptyIngredient()]);
+                      } else if (
+                        e.key === "Backspace" &&
+                        isBlank(item) &&
+                        items.length > 1
+                      ) {
+                        e.preventDefault();
+                        setItems(items.filter((_, i) => i !== row));
+                        requestFocus(Math.max(0, row - 1));
+                      }
+                    }}
+                    onPaste={(e) => {
+                      const text = e.clipboardData.getData("text");
+                      if (!text.includes("\n")) return;
+                      e.preventDefault();
+                      const pasted = parseIngredientLines(text);
+                      if (pasted.length) insertAfter(row, pasted);
+                    }}
+                    className={cn(GHOST_FIELD, "w-full")}
+                  />
+                  <input
+                    aria-label={`Note for ${label}`}
+                    placeholder="Note"
+                    value={item.note ?? ""}
+                    onChange={(e) => setItem(row, { note: e.target.value })}
+                    className={cn(
+                      GHOST_FIELD,
+                      "w-full text-white/55",
+                      ROW_PLACEHOLDER,
+                    )}
+                  />
+                  <div className="flex opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100">
+                    <MoveButtons
+                      index={row}
+                      count={items.length}
+                      label={label}
+                      onMove={(to) => setItems(moveItem(items, row, to))}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove ${label}`}
+                      onClick={() =>
+                        setItems(items.filter((_, i) => i !== row))
+                      }
+                      className={ICON_BUTTON}
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {pasting ? (
+          <div className="flex flex-col gap-1.5 p-1">
+            <AutoTextarea
+              aria-label="Paste ingredients, one per line"
+              placeholder={
+                "5 dl havregryn\n2 msk honung (eller lönnsirap)\n1 krm salt"
+              }
+              value={pasteText}
+              onChange={setPasteText}
+              minRows={3}
+              autoFocus
             />
+            <div className="flex justify-end gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setPasting(false);
+                  setPasteText("");
+                }}
+                className={ADD_BUTTON}
+              >
+                Cancel
+              </button>
+              <PrimaryButton
+                disabled={!pasteText.trim()}
+                onClick={() => {
+                  const pasted = parseIngredientLines(pasteText);
+                  const kept = items.filter((item) => !isBlank(item));
+                  setItems([...kept, ...pasted]);
+                  setPasting(false);
+                  setPasteText("");
+                }}
+              >
+                Add ingredients
+              </PrimaryButton>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={addRow} className={ADD_BUTTON}>
+              <Plus className="size-3.5" />
+              Add ingredient
+            </button>
             <button
               type="button"
-              aria-label={`Remove group ${group.title || groupIndex + 1}`}
-              onClick={onRemove}
-              className={ICON_BUTTON}
+              onClick={() => setPasting(true)}
+              className={ADD_BUTTON}
             >
-              <X className="size-3.5" />
+              <ClipboardPaste className="size-3.5" />
+              Paste a list
             </button>
           </div>
         )}
       </div>
-
-      {items.length > 0 && (
-        <ul className="flex flex-col">
-          {items.map((item, row) => {
-            const label = item.name || `ingredient ${row + 1}`;
-            return (
-              <li
-                // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity of their own
-                key={row}
-                className={cn(
-                  INGREDIENT_GRID,
-                  "group/row items-center rounded-lg focus-within:bg-white/[0.03] hover:bg-white/[0.03]",
-                )}
-              >
-                <AmountInput
-                  label={`Amount for ${label}`}
-                  value={item.amount}
-                  onChange={(amount) => setItem(row, { amount })}
-                />
-                <input
-                  aria-label={`Unit for ${label}`}
-                  placeholder="dl"
-                  value={item.unit ?? ""}
-                  onChange={(e) => setItem(row, { unit: e.target.value })}
-                  className={cn(GHOST_FIELD, "w-full", ROW_PLACEHOLDER)}
-                />
-                <input
-                  ref={(el) => registerName(row, el)}
-                  aria-label={`Ingredient ${row + 1}`}
-                  placeholder="Ingredient"
-                  value={item.name}
-                  onChange={(e) => setItem(row, { name: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      insertAfter(row, [emptyIngredient()]);
-                    } else if (
-                      e.key === "Backspace" &&
-                      isBlank(item) &&
-                      items.length > 1
-                    ) {
-                      e.preventDefault();
-                      setItems(items.filter((_, i) => i !== row));
-                      requestFocus(Math.max(0, row - 1));
-                    }
-                  }}
-                  onPaste={(e) => {
-                    const text = e.clipboardData.getData("text");
-                    if (!text.includes("\n")) return;
-                    e.preventDefault();
-                    const pasted = parseIngredientLines(text);
-                    if (pasted.length) insertAfter(row, pasted);
-                  }}
-                  className={cn(GHOST_FIELD, "w-full")}
-                />
-                <input
-                  aria-label={`Note for ${label}`}
-                  placeholder="Note"
-                  value={item.note ?? ""}
-                  onChange={(e) => setItem(row, { note: e.target.value })}
-                  className={cn(
-                    GHOST_FIELD,
-                    "w-full text-white/55",
-                    ROW_PLACEHOLDER,
-                  )}
-                />
-                <div className="flex opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100">
-                  <MoveButtons
-                    index={row}
-                    count={items.length}
-                    label={label}
-                    onMove={(to) => setItems(moveItem(items, row, to))}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Remove ${label}`}
-                    onClick={() => setItems(items.filter((_, i) => i !== row))}
-                    className={ICON_BUTTON}
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {pasting ? (
-        <div className="flex flex-col gap-1.5 p-1">
-          <AutoTextarea
-            aria-label="Paste ingredients, one per line"
-            placeholder={
-              "5 dl havregryn\n2 msk honung (eller lönnsirap)\n1 krm salt"
-            }
-            value={pasteText}
-            onChange={setPasteText}
-            minRows={3}
-            autoFocus
-          />
-          <div className="flex justify-end gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setPasting(false);
-                setPasteText("");
-              }}
-              className={ADD_BUTTON}
-            >
-              Cancel
-            </button>
-            <PrimaryButton
-              disabled={!pasteText.trim()}
-              onClick={() => {
-                const pasted = parseIngredientLines(pasteText);
-                const kept = items.filter((item) => !isBlank(item));
-                setItems([...kept, ...pasted]);
-                setPasting(false);
-                setPasteText("");
-              }}
-            >
-              Add ingredients
-            </PrimaryButton>
-          </div>
-        </div>
-      ) : (
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={addRow} className={ADD_BUTTON}>
-            <Plus className="size-3.5" />
-            Add ingredient
-          </button>
-          <button
-            type="button"
-            onClick={() => setPasting(true)}
-            className={ADD_BUTTON}
-          >
-            <ClipboardPaste className="size-3.5" />
-            Paste a list
-          </button>
-        </div>
-      )}
-    </div>
+    </Card>
   );
 }
 
@@ -552,7 +555,7 @@ function IngredientsEditor({
   }, [pendingFocus]);
 
   return (
-    <section className="flex flex-col gap-2.5">
+    <section className="flex flex-col gap-3">
       <SectionHeading
         title="Ingredients"
         hint="Enter adds a row. Paste a whole list and it splits into rows."
@@ -569,9 +572,9 @@ function IngredientsEditor({
         </button>
       </SectionHeading>
       {groups.length === 0 ? (
-        <p className={cn(CARD, "px-3 py-4 text-center text-12 text-white/40")}>
+        <Card className="text-center text-12 text-white/40">
           No ingredients yet - add a group to start your list.
-        </p>
+        </Card>
       ) : (
         groups.map((group, g) => (
           <IngredientGroupCard
@@ -627,25 +630,16 @@ function CalloutEditor({
             warning ? "text-warning" : "text-primary-300",
           )}
         />
-        <fieldset className="flex rounded-full bg-white/[0.04] p-0.5">
-          <legend className="sr-only">{`${label} kind`}</legend>
-          {(["tip", "warning"] as const).map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={(callout.kind ?? "tip") === kind}
-              onClick={() => onChange({ ...callout, kind })}
-              className={cn(
-                "h-5 rounded-full px-2 text-11 font-medium transition-colors",
-                (callout.kind ?? "tip") === kind
-                  ? "bg-white/[0.12] text-white/85"
-                  : "text-white/40 hover:text-white/70",
-              )}
-            >
-              {kind === "tip" ? "Tip" : "Warning"}
-            </button>
-          ))}
-        </fieldset>
+        <Segmented
+          label={`${label} kind`}
+          size="xs"
+          value={callout.kind ?? "tip"}
+          onChange={(kind) => onChange({ ...callout, kind })}
+          options={[
+            { value: "tip", label: "Tip" },
+            { value: "warning", label: "Warning" },
+          ]}
+        />
         <input
           aria-label={`${label} label`}
           placeholder={warning ? "Common mistake" : "Pro tip"}
@@ -693,92 +687,96 @@ function StepCard({
   const callouts = step.callouts ?? [];
   const n = index + 1;
   return (
-    <li className={cn(CARD, "group/step flex gap-3 p-3")}>
-      <span
-        aria-hidden
-        className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-500/15 type-badge text-primary-300 tabular-nums"
-      >
-        {n}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-center gap-1">
-          <input
-            aria-label={`Step ${n} title`}
-            placeholder="Title (optional)"
-            value={step.title ?? ""}
-            onChange={(e) => onChange({ ...step, title: e.target.value })}
-            className={cn(
-              GHOST_FIELD,
-              "flex-1 font-medium placeholder:font-normal",
-            )}
-          />
-          <div className="flex opacity-0 transition-opacity duration-150 group-focus-within/step:opacity-100 group-hover/step:opacity-100">
-            <MoveButtons
-              index={index}
-              count={count}
-              label={`step ${n}`}
-              onMove={onMove}
+    <li>
+      <Card className="group/step flex gap-3">
+        <span
+          aria-hidden
+          className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-500/15 type-badge text-primary-300 tabular-nums"
+        >
+          {n}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-center gap-1">
+            <input
+              aria-label={`Step ${n} title`}
+              placeholder="Title (optional)"
+              value={step.title ?? ""}
+              onChange={(e) => onChange({ ...step, title: e.target.value })}
+              className={cn(
+                GHOST_FIELD,
+                "flex-1 font-medium placeholder:font-normal",
+              )}
             />
-            <button
-              type="button"
-              aria-label={`Remove step ${n}`}
-              onClick={onRemove}
-              className={ICON_BUTTON}
-            >
-              <X className="size-3.5" />
-            </button>
+            <div className="flex opacity-0 transition-opacity duration-150 group-focus-within/step:opacity-100 group-hover/step:opacity-100">
+              <MoveButtons
+                index={index}
+                count={count}
+                label={`step ${n}`}
+                onMove={onMove}
+              />
+              <button
+                type="button"
+                aria-label={`Remove step ${n}`}
+                onClick={onRemove}
+                className={ICON_BUTTON}
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
           </div>
-        </div>
-        <AutoTextarea
-          aria-label={`Step ${n} instructions`}
-          placeholder="What to do… Supports **bold** and lists."
-          value={step.text ?? ""}
-          onChange={(text) => onChange({ ...step, text })}
-        />
-        <div className="relative flex w-full items-center sm:w-72">
-          <Clock
-            aria-hidden
-            className="pointer-events-none absolute left-2.5 size-3.5 text-white/35"
+          <AutoTextarea
+            aria-label={`Step ${n} instructions`}
+            placeholder="What to do… Supports **bold** and lists."
+            value={step.text ?? ""}
+            onChange={(text) => onChange({ ...step, text })}
           />
-          <input
-            aria-label={`Step ${n} time`}
-            placeholder="How long? e.g. 5 min"
-            value={step.time_label ?? ""}
-            onChange={(e) => onChange({ ...step, time_label: e.target.value })}
-            className={cn(FIELD, "w-full pl-8")}
-          />
-        </div>
-        {callouts.map((callout, c) => (
-          <CalloutEditor
-            // biome-ignore lint/suspicious/noArrayIndexKey: callouts have no identity of their own
-            key={c}
-            label={`Step ${n} tip ${c + 1}`}
-            callout={callout}
-            onChange={(next) =>
-              onChange({ ...step, callouts: replaceAt(callouts, c, next) })
-            }
-            onRemove={() =>
+          <div className="relative flex w-full items-center sm:w-72">
+            <Clock
+              aria-hidden
+              className="pointer-events-none absolute left-2.5 size-3.5 text-white/35"
+            />
+            <input
+              aria-label={`Step ${n} time`}
+              placeholder="How long? e.g. 5 min"
+              value={step.time_label ?? ""}
+              onChange={(e) =>
+                onChange({ ...step, time_label: e.target.value })
+              }
+              className={cn(FIELD, "w-full pl-8")}
+            />
+          </div>
+          {callouts.map((callout, c) => (
+            <CalloutEditor
+              // biome-ignore lint/suspicious/noArrayIndexKey: callouts have no identity of their own
+              key={c}
+              label={`Step ${n} tip ${c + 1}`}
+              callout={callout}
+              onChange={(next) =>
+                onChange({ ...step, callouts: replaceAt(callouts, c, next) })
+              }
+              onRemove={() =>
+                onChange({
+                  ...step,
+                  callouts: callouts.filter((_, i) => i !== c),
+                })
+              }
+            />
+          ))}
+          <button
+            type="button"
+            onClick={() =>
               onChange({
                 ...step,
-                callouts: callouts.filter((_, i) => i !== c),
+                callouts: [...callouts, { kind: "tip", label: null, text: "" }],
               })
             }
-          />
-        ))}
-        <button
-          type="button"
-          onClick={() =>
-            onChange({
-              ...step,
-              callouts: [...callouts, { kind: "tip", label: null, text: "" }],
-            })
-          }
-          className={ADD_BUTTON}
-        >
-          <Lightbulb className="size-3.5" />
-          Add tip
-        </button>
-      </div>
+            className={ADD_BUTTON}
+          >
+            <Lightbulb className="size-3.5" />
+            Add tip
+          </button>
+        </div>
+      </Card>
     </li>
   );
 }
@@ -799,10 +797,10 @@ export function RecipeEditor({
   const set = (patch: Partial<RecipeBody>) => onChange({ ...value, ...patch });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-8 px-5 py-5">
-      <section className="flex flex-col gap-2.5">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4">
+      <section className="flex flex-col gap-3">
         <SectionHeading title="About" />
-        <div className={cn(CARD, "flex flex-col gap-2 p-3")}>
+        <Card className="flex flex-col gap-2">
           <AutoTextarea
             aria-label="Intro"
             placeholder="A little about this recipe…"
@@ -811,7 +809,7 @@ export function RecipeEditor({
           />
           <div className="grid grid-cols-1 gap-2 @lg:grid-cols-3">
             <label className="flex flex-col gap-1">
-              <span className="px-2.5 text-11 text-white/40">Makes</span>
+              <span className="text-11 text-white/40">Makes</span>
               <input
                 placeholder="e.g. 3 burgers"
                 value={value.yield_text ?? ""}
@@ -842,7 +840,7 @@ export function RecipeEditor({
               />
             </div>
           </div>
-        </div>
+        </Card>
       </section>
 
       <IngredientsEditor
@@ -850,16 +848,14 @@ export function RecipeEditor({
         onChange={(ingredient_groups) => set({ ingredient_groups })}
       />
 
-      <section className="flex flex-col gap-2.5">
+      <section className="flex flex-col gap-3">
         <SectionHeading title="Steps" hint="One card per step, in order." />
         {steps.length === 0 ? (
-          <p
-            className={cn(CARD, "px-3 py-4 text-center text-12 text-white/40")}
-          >
+          <Card className="text-center text-12 text-white/40">
             No steps yet - how does it come together?
-          </p>
+          </Card>
         ) : (
-          <ol className="flex flex-col gap-2">
+          <ol className="flex flex-col gap-3">
             {steps.map((step, s) => (
               <StepCard
                 // biome-ignore lint/suspicious/noArrayIndexKey: steps have no identity of their own
@@ -884,16 +880,16 @@ export function RecipeEditor({
         </button>
       </section>
 
-      <section className="flex flex-col gap-2.5">
+      <section className="flex flex-col gap-3">
         <SectionHeading
           title="Extra sections"
           hint="Golden rules, variations, serving ideas…"
         />
         {sections.map((section: RecipeSection, i) => (
-          <div
+          <Card
             // biome-ignore lint/suspicious/noArrayIndexKey: sections have no identity of their own
             key={i}
-            className={cn(CARD, "flex flex-col gap-2 p-3")}
+            className="flex flex-col gap-2"
           >
             <div className="flex items-center gap-1">
               <input
@@ -932,7 +928,7 @@ export function RecipeEditor({
                 set({ sections: replaceAt(sections, i, { ...section, text }) })
               }
             />
-          </div>
+          </Card>
         ))}
         <button
           type="button"

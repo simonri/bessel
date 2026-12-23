@@ -29,7 +29,12 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PrimaryButton, SoftButton, TextInput } from "@/components/ui-kit";
+import {
+  Panel,
+  PrimaryButton,
+  SoftButton,
+  TextInput,
+} from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { Amount } from "@/lib/privacy";
@@ -331,37 +336,36 @@ function RulePreviewSection({
   const sortable = data?.sortable_count ?? 0;
 
   return (
-    <section
-      aria-label="Preview"
-      className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.03]"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
-        <p className="text-13 text-white/70" aria-live="polite">
-          {!ready
-            ? "Type at least two characters to see what it matches."
-            : isError
-              ? "Couldn't load the preview."
-              : data
-                ? previewSummary(data, rule)
-                : "Looking…"}
-        </p>
-        {isFetching && ready && (
-          <span className="type-caption text-white/35">Updating…</span>
+    <section aria-label="Preview" className="min-w-0">
+      <Panel className="divide-y-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <p className="text-13 text-white/70" aria-live="polite">
+            {!ready
+              ? "Type at least two characters to see what it matches."
+              : isError
+                ? "Couldn't load the preview."
+                : data
+                  ? previewSummary(data, rule)
+                  : "Looking…"}
+          </p>
+          {isFetching && ready && (
+            <span className="type-caption text-white/35">Updating…</span>
+          )}
+        </div>
+        {ready && data && data.items.length > 0 && (
+          <PreviewList preview={data} categories={categories} />
         )}
-      </div>
-      {ready && data && data.items.length > 0 && (
-        <PreviewList preview={data} categories={categories} />
-      )}
-      <label className="flex items-center gap-2 border-t border-white/[0.06] px-3 py-2.5 text-13 text-white/70">
-        <Checkbox
-          checked={applyNow}
-          onCheckedChange={(checked) => onApplyNowChange(checked === true)}
-          aria-label="Apply to existing transactions"
-        />
-        {ready && data
-          ? `Also sort the ${plural(sortable, "uncategorized transaction")} it matches`
-          : "Also sort the uncategorized transactions it matches"}
-      </label>
+        <label className="flex items-center gap-2 border-t border-white/[0.06] px-4 py-2.5 text-13 text-white/70">
+          <Checkbox
+            checked={applyNow}
+            onCheckedChange={(checked) => onApplyNowChange(checked === true)}
+            aria-label="Apply to existing transactions"
+          />
+          {ready && data
+            ? `Also sort the ${plural(sortable, "uncategorized transaction")} it matches`
+            : "Also sort the uncategorized transactions it matches"}
+        </label>
+      </Panel>
     </section>
   );
 }
@@ -396,7 +400,7 @@ function PreviewList({
         return (
           <li
             key={item.id}
-            className="flex min-w-0 items-center gap-3 px-3 py-1.5 text-12"
+            className="flex min-w-0 items-center gap-3 px-4 py-1.5 text-12"
           >
             <span className="w-20 shrink-0 tabular-nums text-white/40">
               {format(item.transaction_date, "d MMM yyyy")}
@@ -423,7 +427,7 @@ function PreviewList({
         );
       })}
       {hidden > 0 && (
-        <li className="px-3 py-1.5 text-12 text-white/40">
+        <li className="px-4 py-1.5 text-12 text-white/40">
           And {plural(hidden, "older one")}
         </li>
       )}

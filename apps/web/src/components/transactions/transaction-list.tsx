@@ -159,7 +159,7 @@ export function TransactionList({
 
   return (
     <Panel className="divide-y-0">
-      <div className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-2">
+      <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-2">
         <Checkbox
           checked={allSelected || (selecting && "indeterminate")}
           onCheckedChange={(on) =>
@@ -175,7 +175,7 @@ export function TransactionList({
       </div>
       {groups.map((group) => (
         <section key={group.key} aria-label={dayLabel(group.day)}>
-          <div className="flex items-baseline justify-between gap-3 bg-white/[0.02] px-5 pt-3 pb-1.5">
+          <div className="flex items-baseline justify-between gap-3 bg-white/[0.02] px-4 pt-3 pb-2">
             <h3 className="type-section text-white/50">
               {dayLabel(group.day)}
             </h3>
@@ -243,7 +243,7 @@ const TransactionRow = memo(function TransactionRow({
   return (
     <li
       className={cn(
-        "group flex items-center gap-3 px-5 py-2.5 transition-colors duration-150 hover:bg-white/[0.03]",
+        "group flex items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-white/[0.03]",
         checked && "bg-primary-500/[0.06]",
       )}
     >

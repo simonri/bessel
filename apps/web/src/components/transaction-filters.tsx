@@ -13,7 +13,7 @@ import { cn } from "@bessel/ui/lib/utils";
 // Note: date range filter removed — month navigation in transactions.tsx handles date scoping
 import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { OptionSelect, TextInput } from "@/components/ui-kit";
+import { OptionSelect, Segmented, TextInput } from "@/components/ui-kit";
 import { apiDate } from "@/lib/local-day";
 
 export interface TransactionFilters {
@@ -283,29 +283,17 @@ function DirectionToggle({
   onChange: (v: string | undefined) => void;
 }) {
   return (
-    <div className="flex h-8 shrink-0 items-center gap-0.5 rounded-lg border border-white/10 bg-white/[0.03] p-0.5">
-      {(
-        [
-          { label: "All", value: undefined },
-          { label: "Out", value: "debit" },
-          { label: "In", value: "credit" },
-        ] as const
-      ).map((opt) => (
-        <button
-          key={opt.label}
-          type="button"
-          onClick={() => onChange(opt.value)}
-          className={cn(
-            "h-full rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
-            value === opt.value
-              ? "bg-white/12 text-white/90"
-              : "text-white/50 hover:bg-white/[0.06] hover:text-white/85",
-          )}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Direction"
+      size="default"
+      value={value ?? "all"}
+      onChange={(next) => onChange(next === "all" ? undefined : next)}
+      options={[
+        { value: "all", label: "All" },
+        { value: "debit", label: "Out" },
+        { value: "credit", label: "In" },
+      ]}
+    />
   );
 }
 

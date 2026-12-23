@@ -15,7 +15,7 @@ export function LifePage() {
   return (
     <Tabs
       defaultValue="timeline"
-      className="@container mx-auto flex w-full max-w-6xl flex-col gap-5"
+      className="@container mx-auto flex w-full max-w-6xl flex-col gap-6"
     >
       <PageHeader title="Life" />
       <TabsList>

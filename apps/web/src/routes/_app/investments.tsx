@@ -15,28 +15,19 @@ export const Route = createFileRoute("/_app/investments")({
   component: Investments,
 });
 
-const TRIGGER_CLASS =
-  "h-full flex-none rounded-md border-0 px-3 text-12 font-medium text-white/50 transition-colors duration-150 hover:text-white/80 dark:text-white/50 dark:hover:text-white/80 data-[state=active]:bg-white/10 data-[state=active]:text-white/90 dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-white/10 dark:data-[state=active]:text-white/90 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none";
-
 function Investments() {
   return (
     <Tabs
       defaultValue="overview"
-      className="@container mx-auto flex w-full max-w-6xl flex-col gap-4"
+      className="@container mx-auto flex w-full max-w-6xl flex-col gap-6"
     >
       <PageHeader title="Investments">
         <HideAmountsButton />
       </PageHeader>
-      <TabsList className="h-8 rounded-lg border border-white/[0.07] bg-white/[0.04] p-0.5 group-data-[orientation=horizontal]/tabs:h-8">
-        <TabsTrigger value="overview" className={TRIGGER_CLASS}>
-          Overview
-        </TabsTrigger>
-        <TabsTrigger value="holdings" className={TRIGGER_CLASS}>
-          Holdings
-        </TabsTrigger>
-        <TabsTrigger value="trades" className={TRIGGER_CLASS}>
-          Bought and sold
-        </TabsTrigger>
+      <TabsList>
+        <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsTrigger value="holdings">Holdings</TabsTrigger>
+        <TabsTrigger value="trades">Bought and sold</TabsTrigger>
       </TabsList>
       <TabsContent value="overview" className="min-h-0 flex-1">
         <OverviewTab />

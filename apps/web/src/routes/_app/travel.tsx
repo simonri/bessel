@@ -49,6 +49,7 @@ import {
   Panel,
   PeriodNav,
   SearchInput,
+  Segmented,
   SoftButton,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
@@ -58,7 +59,6 @@ import {
   settleWhenIdle,
 } from "@/lib/optimistic";
 import { clearPageTarget, usePageTarget } from "@/lib/page-target";
-import { cn } from "@/lib/utils";
 import { PlaceCard, StatusBadge } from "./-place-card";
 import { RatingStars } from "./-rating-stars";
 import {
@@ -280,39 +280,27 @@ function Travel() {
     <div className="@container flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/[0.07] px-3 py-2">
         {showFilters && (
-          <div className="flex items-center gap-0.5 rounded-lg border border-white/[0.07] bg-white/[0.03] p-0.5">
-            {STATUS_TABS.map((tab) => {
-              const active = statusTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setStatusTab(tab.key);
-                    setPage(1);
-                  }}
-                  className={cn(
-                    "flex h-6 items-center gap-1.5 rounded-md px-2.5 text-12 transition-colors duration-150",
-                    active
-                      ? "bg-white/12 text-white/90"
-                      : "text-white/50 hover:bg-white/[0.04] hover:text-white/80",
-                  )}
-                >
+          <Segmented
+            label="Status"
+            value={statusTab}
+            onChange={(tab) => {
+              setStatusTab(tab);
+              setPage(1);
+            }}
+            options={STATUS_TABS.map((tab) => ({
+              value: tab.key,
+              label: (
+                <>
                   {tab.label}
                   {tabCounts[tab.key] != null && (
-                    <span
-                      className={cn(
-                        "text-11 tabular-nums",
-                        active ? "text-white/55" : "text-white/30",
-                      )}
-                    >
+                    <span className="text-11 tabular-nums opacity-60">
                       {tabCounts[tab.key]}
                     </span>
                   )}
-                </button>
-              );
-            })}
-          </div>
+                </>
+              ),
+            }))}
+          />
         )}
 
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
@@ -386,7 +374,7 @@ function Travel() {
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="hidden h-[280px] shrink-0 px-3 pt-3 @2xl:block">
-              <div className="h-full overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]">
+              <Panel className="h-full">
                 <Suspense fallback={null}>
                   <PlaceMap
                     places={filtered}
@@ -394,7 +382,7 @@ function Travel() {
                     selectedPlaceId={selectedPlace?.id ?? null}
                   />
                 </Suspense>
-              </div>
+              </Panel>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -444,7 +432,7 @@ function Travel() {
                   (() => {
                     const Icon = getCategoryIcon(selectedPlace.category);
                     return (
-                      <div className="flex h-24 w-full items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03]">
+                      <div className="flex h-24 w-full items-center justify-center rounded-xl bg-white/[0.03]">
                         <Icon className="size-7 text-white/25" />
                       </div>
                     );

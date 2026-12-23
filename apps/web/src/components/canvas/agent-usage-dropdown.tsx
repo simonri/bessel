@@ -12,6 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNowStrict, parseISO, subDays } from "date-fns";
 import { Gauge } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Meter } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { apiDate, localIsoDay, useLocalDay } from "@/lib/local-day";
@@ -209,19 +210,15 @@ export function AgentUsageDropdown() {
                             {pct}%
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                          <div
-                            className="h-full rounded-full transition-[width] duration-500 ease-out"
-                            style={{
-                              width: `${Math.min(100, limit.utilization_pct)}%`,
-                              background:
-                                pct >= WARN_THRESHOLD_PCT
-                                  ? severityColor(pct)
-                                  : LIMIT_COLOR,
-                              opacity: stale ? 0.45 : 1,
-                            }}
-                          />
-                        </div>
+                        <Meter
+                          fraction={limit.utilization_pct / 100}
+                          color={
+                            pct >= WARN_THRESHOLD_PCT
+                              ? severityColor(pct)
+                              : LIMIT_COLOR
+                          }
+                          className={cn("w-full", stale && "opacity-45")}
+                        />
                       </div>
                     );
                   })}

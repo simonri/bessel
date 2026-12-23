@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import type { MapSelection } from "@/components/location-day-map";
 import { DayNav } from "@/components/timeline/day-nav";
 import {
+  Card,
   EmptyState,
   PageHeader,
   SoftButton,
@@ -324,18 +325,19 @@ function TimelineDay({
       </PageHeader>
 
       <div className="grid min-h-0 flex-1 gap-3 @3xl:grid-cols-[minmax(18rem,24rem)_1fr]">
-        <div
+        <Card
+          label="The day"
           className={cn(
-            "min-h-0 overflow-y-auto rounded-xl border border-white/[0.07] bg-white/[0.03] p-1.5 transition-opacity @3xl:max-h-[38rem]",
+            "min-h-0 overflow-y-auto transition-opacity @3xl:max-h-[38rem]",
             isFetching && "opacity-60",
           )}
         >
           {entries.length === 0 ? (
-            <p className="px-3 py-8 text-center text-12 text-white/40">
+            <p className="py-8 text-center text-12 text-white/40">
               {data ? "Nothing recorded this day." : "Loading…"}
             </p>
           ) : (
-            <ol>
+            <ol className="-m-2">
               {entries.map((entry) => (
                 <EntryRow
                   key={
@@ -349,7 +351,7 @@ function TimelineDay({
               ))}
             </ol>
           )}
-        </div>
+        </Card>
         <div className="h-80 min-h-0 overflow-hidden rounded-xl border border-white/[0.07] @3xl:h-auto @3xl:min-h-[24rem]">
           <Suspense
             fallback={<Skeleton className="h-full w-full bg-white/[0.04]" />}
@@ -390,7 +392,7 @@ function EntryRow({
         onClick={select}
         aria-pressed={selected}
         className={cn(
-          "group flex w-full items-start gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25",
+          "group flex w-full items-start gap-3 rounded-lg p-2 text-left outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25",
           selected ? "bg-white/[0.08]" : "hover:bg-white/[0.04]",
         )}
       >

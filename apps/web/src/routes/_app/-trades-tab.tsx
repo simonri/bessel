@@ -83,7 +83,7 @@ export function TradesTab() {
       <Panel className="divide-y-0">
         {groupByMonth(trades).map((group) => (
           <section key={group.key} aria-label={group.label}>
-            <h3 className="bg-white/[0.02] px-5 pt-3 pb-1.5 type-section text-white/50">
+            <h3 className="bg-white/[0.02] px-4 pt-3 pb-2 type-section text-white/50">
               {group.label}
             </h3>
             <ul>
@@ -113,7 +113,7 @@ function TradeRow({ trade }: { trade: TradeSchema }) {
   const buy = trade.trade_type === "buy";
   const Icon = buy ? Plus : Minus;
   return (
-    <li className="flex items-center gap-3 px-5 py-2.5">
+    <li className="flex items-center gap-3 px-4 py-3">
       <span
         aria-hidden
         className={cn(

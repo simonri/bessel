@@ -39,6 +39,7 @@ import { format } from "date-fns";
 import { ChevronRight, MoreHorizontal, Repeat } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
+  Card,
   EmptyState,
   IconButton,
   PageHeader,
@@ -314,7 +315,7 @@ function SeriesRow({
   const change = recentPriceChange(series);
   const credit = series.direction === "credit";
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
+    <li className="flex items-center gap-3 px-4 py-3">
       <SeriesIcon
         name={series.name}
         kind={series.kind}
@@ -429,7 +430,7 @@ function Folded({ title, children }: { title: string; children: ReactNode }) {
         <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
         {title}
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-2.5">{children}</CollapsibleContent>
+      <CollapsibleContent className="pt-3">{children}</CollapsibleContent>
     </Collapsible>
   );
 }
@@ -470,9 +471,9 @@ function RecurringBody({
       <section>
         <SectionLabel>Next 30 days</SectionLabel>
         {upcoming.length ? (
-          <Panel className="p-4">
+          <Card label="Next 30 days">
             <UpcomingList payments={upcoming} today={today} />
-          </Panel>
+          </Card>
         ) : (
           <p className="text-13 text-white/45">
             Nothing due in the next 30 days.
@@ -522,7 +523,7 @@ export function RecurringPage() {
   const sections = data ? seriesSections(data.series) : null;
   const empty = data && data.series.length === 0;
   return (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="Recurring"
         summary={sections ? sectionsSummary(sections) : null}

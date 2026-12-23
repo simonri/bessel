@@ -251,7 +251,7 @@ describe("MonthSummary", () => {
     mount();
 
     expect(await screen.findByText("30 000 kr")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "EUR" }));
+    fireEvent.click(screen.getByRole("button", { name: "EUR" }));
     expect(screen.getByText("500 EUR")).toBeTruthy();
     expect(screen.queryByText("30 000 kr")).toBeNull();
   });

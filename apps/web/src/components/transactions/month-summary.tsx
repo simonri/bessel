@@ -19,7 +19,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Notice, Panel, SoftButton } from "@/components/ui-kit";
+import {
+  Card,
+  ChartTooltip,
+  Meter,
+  Notice,
+  Segmented,
+  SoftButton,
+} from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { formatAxisKr } from "@/lib/money";
 import { Amount, useAmountsHidden } from "@/lib/privacy";
@@ -140,13 +147,12 @@ function MonthBars({
                 | undefined;
               if (!active || !point) return null;
               return (
-                <div className="rounded-lg border border-white/10 bg-neutral-900/95 px-3 py-2 text-12 shadow-lg">
-                  <p className="font-medium text-white/85">
-                    {format(
-                      new Date(point.year, point.month - 1, 1),
-                      "MMMM yyyy",
-                    )}
-                  </p>
+                <ChartTooltip
+                  title={format(
+                    new Date(point.year, point.month - 1, 1),
+                    "MMMM yyyy",
+                  )}
+                >
                   <p className="text-white/60">
                     In{" "}
                     <Amount value={point.income} currency={summary.currency} />
@@ -158,7 +164,7 @@ function MonthBars({
                       currency={summary.currency}
                     />
                   </p>
-                </div>
+                </ChartTooltip>
               );
             }}
           />
@@ -199,7 +205,7 @@ function MonthCard({
   const net = summary.net;
   const usual = summary.average_income - summary.average_spending;
   return (
-    <Panel className="divide-y-0 p-5">
+    <Card label="The month">
       <div className="grid grid-cols-3 gap-4">
         <Figure
           label="Money in"
@@ -236,7 +242,7 @@ function MonthCard({
           }
         />
       </div>
-      <div className="mt-5 mb-1 flex items-center justify-between gap-3">
+      <div className="mt-6 mb-2 flex items-center justify-between gap-3">
         <p className="type-caption text-white/45">The last 12 months</p>
         <div className="flex items-center gap-3 type-caption text-white/50">
           <Legend color={INCOME}>In</Legend>
@@ -244,7 +250,7 @@ function MonthCard({
         </div>
       </div>
       <MonthBars summary={summary} onPickMonth={onPickMonth} />
-    </Panel>
+    </Card>
   );
 }
 
@@ -267,12 +273,11 @@ function WhereItWent({
   const { shown, rest } = topCategories(summary.categories);
   const largest = Math.max(1, shown[0]?.total ?? 0, rest);
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="mb-2 type-label text-white/55">Where it went</p>
+    <Card title="Where it went">
       {shown.length === 0 ? (
         <p className="type-caption text-white/40">Nothing spent yet.</p>
       ) : (
-        <ul className="-mx-2">
+        <ul className="-mx-2 -my-1.5">
           {shown.map((category) => (
             <li key={category.category_id ?? "none"}>
               <button
@@ -308,7 +313,7 @@ function WhereItWent({
           )}
         </ul>
       )}
-    </Panel>
+    </Card>
   );
 }
 
@@ -341,15 +346,7 @@ function Share({
           className="text-13 text-white/80"
         />
       </span>
-      <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/[0.05]">
-        <span
-          className="block h-full rounded-full"
-          style={{
-            width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
-            backgroundColor: color,
-          }}
-        />
-      </span>
+      <Meter fraction={fraction} color={color} className="mt-1.5" />
     </>
   );
 }
@@ -365,9 +362,8 @@ function Biggest({
 }) {
   if (merchants.length === 0) return null;
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="mb-1 type-label text-white/55">Biggest spending</p>
-      <ul className="-mx-2">
+    <Card title="Biggest spending">
+      <ul className="-mx-2 -my-1.5">
         {merchants.slice(0, TOP_MERCHANTS).map((merchant) => (
           <li key={merchant.description}>
             <button
@@ -392,7 +388,7 @@ function Biggest({
           </li>
         ))}
       </ul>
-    </Panel>
+    </Card>
   );
 }
 
@@ -436,8 +432,8 @@ export function MonthSummary({
 
   if (isLoading || !data) {
     return (
-      <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-3">
-        <div className="min-w-0 space-y-4 @4xl:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-3 @4xl:grid-cols-3">
+        <div className="min-w-0 space-y-3 @4xl:col-span-2">
           <Skeleton className="h-72 rounded-xl bg-white/[0.06]" />
           {children}
         </div>
@@ -455,27 +451,17 @@ export function MonthSummary({
   return (
     <div className="space-y-3">
       {data.currencies.length > 1 && (
-        <div className="flex gap-1" role="tablist" aria-label="Currency">
-          {data.currencies.map((c) => (
-            <button
-              key={c.currency}
-              type="button"
-              role="tab"
-              aria-selected={c.currency === summary.currency}
-              onClick={() => setPicked(c.currency)}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-12 font-medium transition-colors duration-150",
-                c.currency === summary.currency
-                  ? "bg-white/10 text-white/90"
-                  : "text-white/45 hover:text-white/80",
-              )}
-            >
-              {c.currency}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Currency"
+          value={summary.currency}
+          onChange={setPicked}
+          options={data.currencies.map((c) => ({
+            value: c.currency,
+            label: c.currency,
+          }))}
+        />
       )}
-      <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-3 @4xl:grid-cols-3">
         <div className="min-w-0 space-y-3 @4xl:col-span-2">
           <MonthCard
             summary={summary}
@@ -486,14 +472,14 @@ export function MonthSummary({
             <button
               type="button"
               onClick={actions.onShowTransfers}
-              className="px-1 type-caption text-white/40 underline-offset-2 transition-colors hover:text-white/75 hover:underline"
+              className="type-caption text-white/40 underline-offset-2 transition-colors hover:text-white/75 hover:underline"
             >
               {data.transfers} moves between your own accounts left out
             </button>
           )}
           {children}
         </div>
-        <div className="min-w-0 space-y-4 @4xl:sticky @4xl:top-4">
+        <div className="min-w-0 space-y-3 @4xl:sticky @4xl:top-4">
           {aside}
           {data.uncategorized > 0 && (
             <ToSort

@@ -63,6 +63,7 @@ import {
   IconButton,
   PrimaryButton,
   SearchInput,
+  Segmented,
   SoftButton,
   TextInput,
 } from "@/components/ui-kit";
@@ -830,34 +831,16 @@ export function IntegrationsPage({
       <SettingsPageHeader
         title="Integrations"
         beside={
-          <div
-            role="tablist"
-            aria-label="Show"
-            className="flex rounded-lg bg-white/[0.05] p-0.5"
-          >
-            {(
-              [
-                ["connected", "Connected"],
-                ["add", "Add more"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={tab === key}
-                onClick={() => setTab(key)}
-                className={cn(
-                  "h-7 rounded-md px-3 text-13 transition-colors duration-150",
-                  tab === key
-                    ? "bg-white/10 text-white/90"
-                    : "text-white/55 hover:text-white/85",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Show"
+            size="default"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "connected", label: "Connected" },
+              { value: "add", label: "Add more" },
+            ]}
+          />
         }
       >
         <SearchInput
@@ -869,14 +852,11 @@ export function IntegrationsPage({
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-13 font-medium text-neutral-900 transition-colors duration-150 hover:bg-white"
-            >
-              <Plus className="size-4" />
+            <PrimaryButton>
+              <Plus />
               Add
-              <ChevronDown className="size-3.5 opacity-60" />
-            </button>
+              <ChevronDown className="opacity-60" />
+            </PrimaryButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
             {addable

@@ -15,7 +15,7 @@ import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { AccountLogo } from "@/components/accounts/accounts-overview";
 import { BankLogo } from "@/components/bank-logo";
-import { EmptyState, Panel } from "@/components/ui-kit";
+import { Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { formatQuantity } from "@/lib/money";
@@ -169,16 +169,15 @@ function Overview({
 }) {
   const { currency } = totals;
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="type-label text-white/55">
-        {totals.hasCompany
-          ? "Yours and your company's"
-          : "All your investments"}
-      </p>
+    <Card
+      title={
+        totals.hasCompany ? "Yours and your company's" : "All your investments"
+      }
+    >
       <Amount
         value={totals.total}
         currency={currency}
-        className="mt-1 block type-display text-white"
+        className="block type-display text-white"
       />
       <p className="mt-1.5 flex items-center gap-2 type-caption">
         <Growth
@@ -189,7 +188,7 @@ function Overview({
         <span className="text-white/40">since you started</span>
       </p>
 
-      <dl className="mt-5 grid grid-cols-3 gap-4">
+      <dl className="mt-6 grid grid-cols-3 gap-4">
         <Fact label={totals.netDeposits >= 0 ? "Put in" : "Taken out"}>
           <Amount value={Math.abs(totals.netDeposits)} currency={currency} />
         </Fact>
@@ -203,7 +202,7 @@ function Overview({
       <CostsThisYear totals={totals} />
 
       {slices.length > 0 && (
-        <div className="mt-5">
+        <div className="mt-6">
           <p className="mb-2 type-caption text-white/45">What it's in</p>
           <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
             {slices.map((slice, index) => (
@@ -220,7 +219,7 @@ function Overview({
           </div>
         </div>
       )}
-    </Panel>
+    </Card>
   );
 }
 
@@ -286,9 +285,8 @@ function AccountPicker({
 }) {
   const { data: overview } = useQuery(getAccountsOverviewOptions({ client }));
   return (
-    <Panel className="divide-y-0 p-3">
-      <p className="px-2 pt-2 pb-1 type-label text-white/55">Accounts</p>
-      <ul>
+    <Card title="Accounts">
+      <ul className="-mx-2 -my-2">
         {accounts.map((account) => {
           const picked = scope === account.bank_account_id;
           return (
@@ -345,7 +343,7 @@ function AccountPicker({
           );
         })}
       </ul>
-    </Panel>
+    </Card>
   );
 }
 
@@ -366,7 +364,7 @@ function HoldingList({
         const key = `${h.bank_account_id}-${h.security_id}`;
         const units = formatQuantity(h.quantity);
         return (
-          <div key={key} className="flex items-center gap-3 px-5 py-3">
+          <PanelRow key={key}>
             <span
               aria-hidden
               className="size-2.5 shrink-0 rounded-full"
@@ -404,7 +402,7 @@ function HoldingList({
                 />
               )}
             </div>
-          </div>
+          </PanelRow>
         );
       })}
     </Panel>
@@ -478,12 +476,12 @@ export function HoldingsTab() {
   );
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-3">
-      <div className="min-w-0 space-y-4 @4xl:col-span-2">
+    <div className="grid grid-cols-1 items-start gap-3 @4xl:grid-cols-3">
+      <div className="min-w-0 space-y-6 @4xl:col-span-2">
         {totals && <Overview totals={totals} slices={slices} />}
         {holdings.length > 0 && (
           <section aria-label="Holdings">
-            <h2 className="mb-2 px-5 type-section text-white/55">Holdings</h2>
+            <h2 className="mb-2 type-section text-white/55">Holdings</h2>
             <HoldingList
               holdings={holdings}
               colors={colors}

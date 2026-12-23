@@ -58,7 +58,12 @@ import {
 } from "@/components/recipes/recipe-style";
 import { RecipeTidyBanner } from "@/components/recipes/recipe-tidy-banner";
 import { useRecipeCooks } from "@/components/recipes/use-recipe-cooks";
-import { IconButton, PrimaryButton, SearchInput } from "@/components/ui-kit";
+import {
+  IconButton,
+  PrimaryButton,
+  SearchInput,
+  Segmented,
+} from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { useLocalDay } from "@/lib/local-day";
@@ -73,36 +78,6 @@ const recipeWrites = mutationFamily("recipes");
 export const Route = createFileRoute("/_app/recipes")({
   component: Recipes,
 });
-
-function Segment({
-  active,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon?: ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      title={label}
-      onClick={onClick}
-      className={cn(
-        "flex h-full items-center gap-1.5 rounded-full px-2.5 text-12 font-medium transition-[background-color,color] duration-150 [&_svg]:size-3",
-        active
-          ? "bg-white/[0.12] text-white/90"
-          : "text-white/45 hover:text-white/75",
-      )}
-    >
-      {icon}
-      <span className="hidden @lg:inline">{label}</span>
-    </button>
-  );
-}
 
 function FilterChip({
   active,
@@ -585,47 +560,52 @@ function Recipes() {
               )}
               <div className="flex shrink-0 items-center gap-1.5">
                 {mode === "edit" && (
-                  <div className="flex h-7 items-center gap-0.5 rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
-                    {RECIPE_TYPES.map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        aria-pressed={draft.recipe_type === type}
-                        title={RECIPE_TYPE_META[type].label}
-                        onClick={() => handleTypeChange(type)}
-                        style={
-                          draft.recipe_type === type
-                            ? typeTint(type, 0.2)
-                            : undefined
-                        }
-                        className={cn(
-                          "flex h-full items-center gap-1 rounded-full px-2 text-12 font-medium transition-colors duration-150",
-                          draft.recipe_type !== type &&
-                            "text-white/45 hover:text-white/75",
-                        )}
-                      >
-                        <span aria-hidden>{RECIPE_TYPE_META[type].emoji}</span>
-                        <span className="hidden @2xl:inline">
-                          {RECIPE_TYPE_META[type].label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  <Segmented
+                    label="Kind"
+                    value={draft.recipe_type}
+                    onChange={handleTypeChange}
+                    options={RECIPE_TYPES.map((type) => ({
+                      value: type,
+                      title: RECIPE_TYPE_META[type].label,
+                      tint: typeTint(type, 0.2),
+                      label: (
+                        <>
+                          <span aria-hidden>
+                            {RECIPE_TYPE_META[type].emoji}
+                          </span>
+                          <span className="sr-only @2xl:not-sr-only">
+                            {RECIPE_TYPE_META[type].label}
+                          </span>
+                        </>
+                      ),
+                    }))}
+                  />
                 )}
-                <div className="flex h-7 items-center rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
-                  <Segment
-                    active={mode === "preview"}
-                    onClick={() => setMode("preview")}
-                    icon={<ChefHat />}
-                    label="Cook"
-                  />
-                  <Segment
-                    active={mode === "edit"}
-                    onClick={() => setMode("edit")}
-                    icon={<Pencil />}
-                    label="Edit"
-                  />
-                </div>
+                <Segmented
+                  label="Mode"
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    {
+                      value: "preview",
+                      label: (
+                        <>
+                          <ChefHat aria-hidden />
+                          <span className="sr-only @lg:not-sr-only">Cook</span>
+                        </>
+                      ),
+                    },
+                    {
+                      value: "edit",
+                      label: (
+                        <>
+                          <Pencil aria-hidden />
+                          <span className="sr-only @lg:not-sr-only">Edit</span>
+                        </>
+                      ),
+                    },
+                  ]}
+                />
                 <IconButton
                   destructive
                   title="Delete recipe"

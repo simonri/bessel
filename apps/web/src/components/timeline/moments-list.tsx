@@ -17,15 +17,15 @@ const RAIL = "absolute left-1/2 w-px -translate-x-1/2 bg-white/[0.08]";
 export function MomentsList({ moments }: { moments: Moment[] }) {
   if (moments.length === 0) return null;
   return (
-    <ol className="flex flex-col">
+    <ol className="-m-2 flex flex-col">
       {moments.map((m, i) => {
         const { icon: Icon, hue } = KIND[m.kind] ?? { icon: LogIn, hue: 0 };
         return (
           <li
             key={`${m.ts}-${m.kind}-${m.text}`}
-            className="relative flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-white/[0.03]"
+            className="relative flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-white/[0.03]"
           >
-            <span className="w-14 shrink-0 text-right text-11 tabular-nums text-white/40">
+            <span className="w-10 shrink-0 text-11 tabular-nums text-white/40">
               {format(new Date(m.ts * 1000), "HH:mm")}
             </span>
             {/* The rail is drawn per row, above and below each icon, so it

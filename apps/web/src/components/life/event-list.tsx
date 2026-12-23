@@ -105,7 +105,7 @@ export function EventList({
 }) {
   const today = useLocalDay();
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {byMonth(events, today).map(({ label, events: items }) => (
         <section key={label} aria-label={label}>
           <SectionLabel>{label}</SectionLabel>

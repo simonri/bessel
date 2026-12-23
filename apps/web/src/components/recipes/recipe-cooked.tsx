@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { Check, ChefHat, History, X } from "lucide-react";
 import { useState } from "react";
-import { PrimaryButton, TextInput } from "@/components/ui-kit";
+import { Card, PrimaryButton, TextInput } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { localIsoDay } from "@/lib/local-day";
 import { apiDay, cookedLabel, lastCookedDay } from "./recipe-meta";
@@ -151,7 +151,7 @@ export function CookedButton({
 }) {
   const done = lastCookedDay(recipe) === today;
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/[0.03] px-4 py-5 ring-1 ring-white/[0.06]">
+    <Card className="flex flex-col items-center gap-2">
       <PrimaryButton disabled={done || pending} onClick={() => onLog(today)}>
         {done ? <Check className="size-4" /> : <ChefHat className="size-4" />}
         {done ? "Cooked today" : "I cooked this"}
@@ -161,6 +161,6 @@ export function CookedButton({
           ? "Logged - it shows up as cooked in your list"
           : "Keeps track of what you haven't made in a while"}
       </p>
-    </div>
+    </Card>
   );
 }

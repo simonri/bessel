@@ -3,9 +3,15 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@bessel/ui/components/collapsible";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { PageHeader, SectionLabel } from "@/components/ui-kit";
+import {
+  PageHeader,
+  Panel,
+  SearchInput,
+  SectionLabel,
+  Segmented,
+} from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { CityTable } from "./city-table";
 import data from "./climate-data.json";
@@ -35,7 +41,7 @@ function MonthPicker({
   onChange: (month: number) => void;
 }) {
   return (
-    <fieldset className="grid grid-cols-6 gap-1 rounded-xl border-0 bg-white/[0.04] p-1 ring-1 ring-white/[0.06] sm:grid-cols-12">
+    <fieldset className="grid grid-cols-6 gap-0.5 rounded-lg bg-white/[0.05] p-0.5 sm:grid-cols-12">
       <legend className="sr-only">Month</legend>
       {MONTHS.map((name, i) => (
         <button
@@ -45,7 +51,7 @@ function MonthPicker({
           aria-label={name}
           onClick={() => onChange(i)}
           className={cn(
-            "h-7 rounded-lg text-12 font-medium transition-colors duration-150",
+            "h-7 rounded-md text-12 font-medium transition-colors duration-150",
             i === month
               ? "bg-white/[0.12] text-white/90"
               : "text-white/50 hover:bg-white/[0.05] hover:text-white/80",
@@ -127,7 +133,7 @@ function CountryTable({ month, query }: { month: number; query: string }) {
   }, [month, query]);
 
   return (
-    <div className="overflow-x-auto rounded-2xl bg-white/[0.04] ring-1 ring-white/[0.06]">
+    <Panel className="divide-y-0 overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-12 tabular-nums">
         <thead>
           <tr className="text-white/45">
@@ -184,7 +190,7 @@ function CountryTable({ month, query }: { month: number; query: string }) {
           No country or city matches that.
         </p>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -192,40 +198,6 @@ const points = data.points as ClimatePoint[];
 const countries = data.countries as Record<string, CountryFacts>;
 
 type TableView = "countries" | "cities";
-
-function Toggle<T extends string>({
-  legend,
-  options,
-  value,
-  onChange,
-}: {
-  legend: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset className="m-0 flex h-7 items-center rounded-lg border-0 bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
-      <legend className="sr-only">{legend}</legend>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "h-full rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
-            value === option.value
-              ? "bg-white/[0.1] text-white/90"
-              : "text-white/50 hover:text-white/80",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
 
 /** Every place's score for `month`, and each country's average. */
 function useScores(month: number) {
@@ -285,7 +257,7 @@ export function WorldClimatePage() {
     .slice(0, 3);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="World"
         summary={`Best for you in ${MONTHS[month]}: ${best.map((p) => `${p.name} ${scores.byPlace.get(placeKey(p))}`).join(", ")}`}
@@ -295,8 +267,8 @@ export function WorldClimatePage() {
 
       <section className="flex flex-col gap-3">
         <div className="flex justify-end">
-          <Toggle
-            legend="Colour the map by"
+          <Segmented
+            label="Colour the map by"
             options={[
               { value: "temperature", label: "Temperature" },
               { value: "score", label: "Score" },
@@ -321,8 +293,8 @@ export function WorldClimatePage() {
         <SectionLabel
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <Toggle
-                legend="Show"
+              <Segmented
+                label="Show"
                 options={[
                   { value: "countries", label: "Countries" },
                   { value: "cities", label: "Cities" },
@@ -330,16 +302,14 @@ export function WorldClimatePage() {
                 value={view}
                 onChange={setView}
               />
-              <label className="flex h-7 items-center gap-1.5 rounded-lg bg-white/[0.04] px-2 ring-1 ring-white/[0.06] focus-within:ring-primary-400/40">
-                <Search className="size-3.5 text-white/35" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Find a country or city"
-                  aria-label="Find a country or city"
-                  className="w-28 min-w-0 bg-transparent text-12 sm:w-44 text-white/85 outline-none placeholder:text-white/30"
-                />
-              </label>
+              <SearchInput
+                size="sm"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Find a country or city"
+                aria-label="Find a country or city"
+                className="w-40 sm:w-52"
+              />
             </div>
           }
         >

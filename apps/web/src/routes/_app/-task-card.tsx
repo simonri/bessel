@@ -8,7 +8,7 @@ import { useDelayedComplete } from "@/components/tasks/use-delayed-complete";
 import { cn } from "@/lib/utils";
 
 const CARD =
-  "rounded-xl bg-white/[0.04] p-2.5 ring-1 ring-white/[0.06] transition-[background-color,box-shadow,opacity,transform] duration-200 ease-out";
+  "rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/[0.06] transition-[background-color,box-shadow,opacity,transform] duration-200 ease-out";
 
 function CardBody({
   task,

@@ -121,7 +121,7 @@ export function LifeChanges() {
       </EmptyState>
     );
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {byDay(changes).map(([day, items]) => (
         <section key={day} aria-label={day}>
           <SectionLabel>{day}</SectionLabel>

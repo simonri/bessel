@@ -1,6 +1,7 @@
 import type { ContactSchema } from "@bessel/client";
 import { Tag, X } from "lucide-react";
 import { useId, useState } from "react";
+import { Card } from "@/components/ui-kit";
 import { Section } from "./contact-section";
 
 /** The user's own labels on a contact, kept in Bessel only. */
@@ -23,7 +24,7 @@ export function ContactTags({
     onTags([...contact.tags, tag]);
   };
   return (
-    <div className="rounded-2xl bg-white/[0.03] px-5 py-5 ring-1 ring-white/[0.06]">
+    <Card>
       <Section icon={Tag} title="Tags">
         <div className="flex flex-wrap items-center gap-1.5">
           {contact.tags.map((tag) => (
@@ -67,6 +68,6 @@ export function ContactTags({
           </datalist>
         </div>
       </Section>
-    </div>
+    </Card>
   );
 }

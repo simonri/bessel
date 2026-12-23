@@ -289,9 +289,11 @@ describe("HoldingsTab", () => {
     fireEvent.click(screen.getByRole("button", { name: /^ISK/ }));
 
     expect(screen.queryByText("Avanza Global")).toBeNull();
-    const overview = screen.getByText("All your investments").parentElement;
-    expect(plain(overview?.textContent ?? null)).toContain("6 500 kr");
-    expect(plain(overview?.textContent ?? null)).not.toContain("6 586 kr");
+    const overview = screen.getByRole("region", {
+      name: "All your investments",
+    });
+    expect(plain(overview.textContent)).toContain("6 500 kr");
+    expect(plain(overview.textContent)).not.toContain("6 586 kr");
     expect(screen.getAllByText(/^6\s500 kr$/).length).toBeGreaterThan(0);
   });
 

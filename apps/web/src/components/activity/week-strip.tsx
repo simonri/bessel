@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { Card } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import type { WeekDay } from "./activity-insights";
@@ -17,13 +18,16 @@ export function WeekStrip({
   const usualPct = usual ? (usual / max) * 100 : null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/[0.06]">
-      <div className="flex items-baseline justify-between">
-        <span className="text-12 font-medium text-white/70">This week</span>
-        {usual !== null && (
-          <span className="text-11 text-white/40">usual {fmtDur(usual)}</span>
-        )}
-      </div>
+    <Card
+      title="This week"
+      action={
+        usual !== null && (
+          <span className="type-caption text-white/40">
+            usual {fmtDur(usual)}
+          </span>
+        )
+      }
+    >
       <div className="relative flex h-24 items-end gap-2">
         {usualPct !== null && (
           <div
@@ -55,7 +59,7 @@ export function WeekStrip({
           </button>
         ))}
       </div>
-      <div className="-mt-1 flex gap-2">
+      <div className="mt-2 flex gap-2">
         {days.map((d) => (
           <span
             key={d.date.toISOString()}
@@ -72,6 +76,6 @@ export function WeekStrip({
           </span>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

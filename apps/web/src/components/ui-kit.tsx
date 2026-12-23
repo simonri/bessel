@@ -132,8 +132,14 @@ export function Segmented<T extends string>({
   label: string;
   value: T;
   onChange: (value: T) => void;
-  options: readonly { value: T; label: ReactNode }[];
-  size?: "sm" | "default";
+  options: readonly {
+    value: T;
+    label: ReactNode;
+    title?: string;
+    /** Its own tint when picked, where the hue is the information. */
+    tint?: CSSProperties;
+  }[];
+  size?: "xs" | "sm" | "default";
   className?: string;
 }) {
   return (
@@ -149,10 +155,12 @@ export function Segmented<T extends string>({
         <button
           key={option.value}
           type="button"
+          title={option.title}
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
+          style={value === option.value ? option.tint : undefined}
           className={cn(
-            "flex h-full items-center gap-1.5 rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
+            "flex h-full items-center gap-1.5 rounded-md px-2.5 text-12 font-medium whitespace-nowrap transition-colors duration-150 [&_svg]:size-3.5",
             value === option.value
               ? "bg-white/[0.1] text-white/90"
               : "text-white/45 hover:text-white/75",
@@ -169,28 +177,34 @@ export function Segmented<T extends string>({
 export function Meter({
   fraction,
   tone = "primary",
+  color,
   className,
 }: {
   fraction: number;
   tone?: "primary" | "danger";
+  /** Only when the hue says which one it is, such as a category. */
+  color?: string;
   className?: string;
 }) {
   return (
-    <div
+    <span
       aria-hidden
       className={cn(
-        "h-1.5 overflow-hidden rounded-full bg-white/[0.06]",
+        "block h-1.5 overflow-hidden rounded-full bg-white/[0.06]",
         className,
       )}
     >
-      <div
+      <span
         className={cn(
-          "h-full rounded-full",
-          tone === "danger" ? "bg-danger/70" : "bg-primary-500",
+          "block h-full rounded-full",
+          !color && (tone === "danger" ? "bg-danger/70" : "bg-primary-500"),
         )}
-        style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
+        style={{
+          width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
+          backgroundColor: color,
+        }}
       />
-    </div>
+    </span>
   );
 }
 
@@ -223,7 +237,7 @@ export function SectionLabel({
   return (
     <div
       className={cn(
-        "mb-2.5 flex flex-wrap items-center justify-between gap-2",
+        "mb-2 flex flex-wrap items-center justify-between gap-2",
         className,
       )}
     >

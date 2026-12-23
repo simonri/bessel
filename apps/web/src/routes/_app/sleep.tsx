@@ -19,7 +19,7 @@ import {
 } from "@/components/sleep/sleep-summary";
 import { StageBreakdown } from "@/components/sleep/stage-breakdown";
 import { DayNav } from "@/components/timeline/day-nav";
-import { PageHeader, SectionLabel } from "@/components/ui-kit";
+import { Card, PageHeader, SectionLabel } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { setSelectedDay, useSelectedDay } from "@/lib/selected-day";
 import { fmtDur } from "./-activity-utils";
@@ -32,8 +32,6 @@ export const Route = createFileRoute("/_app/sleep")({
 
 const RHYTHM_NIGHTS = 14;
 const SKELETON_ROWS = ["awake", "rem", "core", "deep"];
-const CARD = "rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/[0.06]";
-
 function SleepPage() {
   const today = new Date();
   const selectedDay = useSelectedDay();
@@ -113,7 +111,7 @@ function SleepPage() {
     : "No sleep recorded for this night.";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title={isCurrentDay ? "Last night" : format(date, "EEEE d MMMM")}
         summary={sentence}
@@ -129,15 +127,17 @@ function SleepPage() {
 
       <section aria-label="The night">
         {isLoading && !summary ? (
-          <div className={`${CARD} space-y-2.5`}>
+          <Card className="space-y-3">
             {SKELETON_ROWS.map((row) => (
               <Skeleton key={row} className="h-5 w-full bg-white/[0.06]" />
             ))}
-          </div>
+          </Card>
         ) : !night ? (
-          <NoSleepYet className={CARD} />
+          <Card>
+            <NoSleepYet />
+          </Card>
         ) : (
-          <div className={`${CARD} @container flex flex-col gap-5`}>
+          <Card className="@container flex flex-col gap-6">
             <NightTimes
               asleepSecs={night.total_asleep_secs}
               usualAsleepSecs={usual.avgAsleepSecs}
@@ -148,14 +148,14 @@ function SleepPage() {
             />
             <NightChart segments={sleepSegments} />
             <StageBreakdown stages={stages} />
-          </div>
+          </Card>
         )}
       </section>
 
       {rhythm.nights > 1 && (
         <section>
           <SectionLabel>Your rhythm</SectionLabel>
-          <div className={`${CARD} flex flex-col gap-4`}>
+          <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-13 font-medium text-white/80">
                 {consistencyLabel(rhythm.bedtimeSpread)}
@@ -174,13 +174,13 @@ function SleepPage() {
               avgWake={rhythm.avgWake}
               onSelect={setDate}
             />
-          </div>
+          </Card>
         </section>
       )}
 
       <section>
         <SectionLabel>{today.getFullYear()}</SectionLabel>
-        <div className={CARD}>
+        <Card>
           <YearGrid
             year={today.getFullYear()}
             items={yearDailyData?.nights ?? []}
@@ -192,7 +192,7 @@ function SleepPage() {
             today={today}
             onSelectDay={setDate}
           />
-        </div>
+        </Card>
       </section>
     </div>
   );

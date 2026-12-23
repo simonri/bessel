@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { Card } from "@/components/ui-kit";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import { longestSession, type Session } from "./activity-insights";
 
@@ -26,17 +27,19 @@ export function DayRhythm({
   const longest = longestSession(sessions);
   if (!longest) return null;
   return (
-    <dl className="flex flex-col gap-2.5 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/[0.06]">
-      <Row label="Started" value={clock(sessions[0].startTs)} />
-      <Row
-        label={isToday ? "Latest" : "Ended"}
-        value={clock(sessions[sessions.length - 1].endTs)}
-      />
-      <Row
-        label="Longest stretch"
-        value={fmtDur(longest.endTs - longest.startTs)}
-      />
-      <Row label="Breaks" value={String(sessions.length - 1)} />
-    </dl>
+    <Card label="How the day went">
+      <dl className="flex flex-col gap-2">
+        <Row label="Started" value={clock(sessions[0].startTs)} />
+        <Row
+          label={isToday ? "Latest" : "Ended"}
+          value={clock(sessions[sessions.length - 1].endTs)}
+        />
+        <Row
+          label="Longest stretch"
+          value={fmtDur(longest.endTs - longest.startTs)}
+        />
+        <Row label="Breaks" value={String(sessions.length - 1)} />
+      </dl>
+    </Card>
   );
 }

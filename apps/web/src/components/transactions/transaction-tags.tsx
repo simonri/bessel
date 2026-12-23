@@ -23,7 +23,7 @@ import { CheckCheck, Hash } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Tag, TagInput } from "@/components/tag-input";
-import { Panel, SoftButton } from "@/components/ui-kit";
+import { Card, SoftButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import {
@@ -298,12 +298,11 @@ export function TagTotals({
   const items = data?.items ?? [];
   if (items.length === 0) return null;
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="type-label text-white/55">Tags</p>
-      <p className="mb-2 type-caption text-white/40">
+    <Card title="Tags">
+      <p className="-mt-2 mb-3 type-caption text-white/40">
         Everything tagged this month, company money too
       </p>
-      <ul className="-mx-2">
+      <ul className="-mx-2 -my-1.5">
         {items.map((summary) => (
           <li key={summary.tag}>
             <button
@@ -322,7 +321,7 @@ export function TagTotals({
           </li>
         ))}
       </ul>
-    </Panel>
+    </Card>
   );
 }
 
@@ -332,7 +331,7 @@ export function TagFilterSummary({ tags }: { tags: readonly string[] }) {
   const picked = (data?.items ?? []).filter((s) => tags.includes(s.tag));
   if (picked.length === 0) return null;
   return (
-    <Panel className="divide-y-0 px-5 py-3">
+    <Card label="Tagged">
       <ul className="space-y-1.5">
         {picked.map((summary) => (
           <li
@@ -350,7 +349,7 @@ export function TagFilterSummary({ tags }: { tags: readonly string[] }) {
           </li>
         ))}
       </ul>
-    </Panel>
+    </Card>
   );
 }
 
@@ -363,7 +362,7 @@ export function ToReview({
   onReview: () => void;
 }) {
   return (
-    <Panel className="flex items-center gap-3 divide-y-0 p-5">
+    <Card label="To review" className="flex items-center gap-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-500/15 text-primary-300">
         <CheckCheck className="size-3.5" aria-hidden />
       </span>
@@ -374,6 +373,6 @@ export function ToReview({
         </p>
       </div>
       <SoftButton onClick={onReview}>Review</SoftButton>
-    </Panel>
+    </Card>
   );
 }

@@ -8,6 +8,7 @@ import type {
 import { AlertTriangle, Clock, Flame, Lightbulb, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Prose } from "@/components/prose";
+import { Card } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { describeRecipe, formatAmount, formatMinutes } from "./recipe-meta";
 import { RECIPE_TYPE_META, typeGradient, typeTint } from "./recipe-style";
@@ -309,16 +310,16 @@ export function RecipeReader({
           )}
 
           {sections.map((section, i) => (
-            <section
+            <Card
               // biome-ignore lint/suspicious/noArrayIndexKey: sections have no ids; order is the content
               key={i}
-              className="rounded-2xl bg-white/[0.03] px-4 py-3.5 ring-1 ring-white/[0.06]"
+              label={section.title}
             >
-              <h3 className="mb-1.5 text-13 font-semibold text-white/85">
+              <h3 className="mb-2 text-13 font-semibold text-white/85">
                 {section.title}
               </h3>
               <Prose text={section.text ?? ""} />
-            </section>
+            </Card>
           ))}
         </>
       )}

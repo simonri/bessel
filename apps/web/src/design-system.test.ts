@@ -46,6 +46,23 @@ const CATEGORICAL_COLOUR = new Set([
   "routes/_app/google-timeline.tsx",
 ]);
 
+// Tiles you press or drag, and a map: they look like a card but aren't one.
+const OWN_BOX = new Set([
+  "components/accounts/add-account-dialog.tsx",
+  "components/obsidian/vault-picker.tsx",
+  "components/projects/new-project-dialog.tsx",
+  "components/ui-kit.tsx",
+  "components/world-climate/world-map.tsx",
+  "routes/_app/-task-card.tsx",
+]);
+// Twelve months in a grid, and replies that open a menu.
+const OWN_PICKER = new Set([
+  "components/calendar/participants.tsx",
+  "components/ui-kit.tsx",
+  "components/world-climate/world-climate-page.tsx",
+]);
+const KIT = new Set(["components/ui-kit.tsx"]);
+
 const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
   {
     pattern:
@@ -77,6 +94,27 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     use: "date-fns format, day first and 24-hour",
   },
   { pattern: /<select\b/, use: "OptionSelect or Select" },
+  {
+    pattern:
+      /^(?=.*\brounded-(?:xl|2xl|3xl)\b)(?=.*\bbg-white\/\[0\.0\d+\])(?=.*(?:\bborder\b|\bring-1\b)).*$/,
+    use: "Card, or Panel for rows",
+    except: OWN_BOX,
+  },
+  {
+    pattern:
+      /^(?=.*[\s"'`]p-0\.5\b)(?=.*\bbg-white\/\[0\.0\d+\])(?=.*\brounded).*$/,
+    use: "Segmented",
+    except: OWN_PICKER,
+  },
+  {
+    pattern: /\bh-(?:1|1\.5) (?:[\w-]+ )*overflow-hidden rounded-full\b/,
+    use: "Meter",
+    except: KIT,
+  },
+  {
+    pattern: /\bbg-neutral-900\/|\bbg-\[#/,
+    use: "ChartTooltip, or bg-popover",
+  },
 ];
 
 export function styleIssues(source: string, file = ""): string[] {
@@ -175,6 +213,11 @@ describe("design system", () => {
     'format(date, "EEE, MMM d")',
     "date.toLocaleDateString()",
     "<select value={x}>",
+    'className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]"',
+    'className="border border-white/10 bg-white/[0.04] rounded-xl"',
+    'className="flex rounded-lg bg-white/[0.05] p-0.5"',
+    'className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10"',
+    'className="bg-neutral-900/95 px-3"',
   ])("flags %s", (source) => {
     expect(styleIssues(source)).toHaveLength(1);
   });
@@ -185,6 +228,8 @@ describe("design system", () => {
     'format(date, "EEE d MMM, HH:mm")',
     'variant="destructive"',
     "<SelectTrigger>",
+    'className="rounded-lg bg-white/[0.04] p-3"',
+    'className="rounded-xl hover:bg-white/[0.05] px-2"',
   ])("accepts %s", (source) => {
     expect(styleIssues(source)).toEqual([]);
   });

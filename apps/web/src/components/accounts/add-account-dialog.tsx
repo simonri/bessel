@@ -47,7 +47,7 @@ import { toast } from "sonner";
 import { useAccountActions } from "@/components/accounts/account-actions";
 import { BankLogo } from "@/components/bank-logo";
 import { FILE_BANKS } from "@/components/import-dialog";
-import { PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { Card, PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { avanzaErrorMessage, syncAvanzaFromDesktop } from "@/lib/avanza-sync";
 import { client } from "@/lib/client";
@@ -792,30 +792,32 @@ function PickRow({
   onChange: (value: string) => void;
 }) {
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-13 font-medium text-white/85">
-          {candidate.name}
-        </p>
-        {candidate.detail && (
-          <p className="type-caption text-white/40">{candidate.detail}</p>
-        )}
-      </div>
-      <NativeSelect
-        size="sm"
-        className="w-44 text-12"
-        aria-label={`What to do with ${candidate.name}`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <NativeSelectOption value={NEW}>Add as new</NativeSelectOption>
-        {existing.map((account) => (
-          <NativeSelectOption key={account.id} value={account.id}>
-            Into {account.name}
-          </NativeSelectOption>
-        ))}
-        <NativeSelectOption value={SKIP}>Skip</NativeSelectOption>
-      </NativeSelect>
+    <li>
+      <Card className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-13 font-medium text-white/85">
+            {candidate.name}
+          </p>
+          {candidate.detail && (
+            <p className="type-caption text-white/40">{candidate.detail}</p>
+          )}
+        </div>
+        <NativeSelect
+          size="sm"
+          className="w-44 text-12"
+          aria-label={`What to do with ${candidate.name}`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          <NativeSelectOption value={NEW}>Add as new</NativeSelectOption>
+          {existing.map((account) => (
+            <NativeSelectOption key={account.id} value={account.id}>
+              Into {account.name}
+            </NativeSelectOption>
+          ))}
+          <NativeSelectOption value={SKIP}>Skip</NativeSelectOption>
+        </NativeSelect>
+      </Card>
     </li>
   );
 }

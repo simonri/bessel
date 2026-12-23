@@ -16,7 +16,7 @@ import { addDays, format, isSameDay, isSameMonth } from "date-fns";
 import { Check, ChevronLeft, ChevronRight, Moon, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { IconButton, SoftButton } from "@/components/ui-kit";
+import { IconButton, Segmented, SoftButton } from "@/components/ui-kit";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
 import { dayStartingAt } from "@/routes/_app/-activity-utils";
@@ -125,29 +125,15 @@ export function TimePage() {
   };
 
   const switcher = (
-    <div
-      role="tablist"
-      aria-label="View"
-      className="flex h-7 items-center rounded-md bg-white/[0.06] p-0.5"
-    >
-      {(["calendar", "months"] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          role="tab"
-          aria-selected={page === v}
-          onClick={() => setPage(v)}
-          className={cn(
-            "h-full rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
-            page === v
-              ? "bg-white/[0.1] text-white/90"
-              : "text-white/50 hover:text-white/80",
-          )}
-        >
-          {v === "calendar" ? "Calendar" : "Months"}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="View"
+      value={page}
+      onChange={setPage}
+      options={[
+        { value: "calendar", label: "Calendar" },
+        { value: "months", label: "Months" },
+      ]}
+    />
   );
 
   return page === "calendar" ? (

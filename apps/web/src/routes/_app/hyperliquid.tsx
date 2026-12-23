@@ -25,11 +25,16 @@ import {
   PositionsList,
   totalUnrealized,
 } from "@/components/hyperliquid/positions-list";
-import { Segmented } from "@/components/hyperliquid/segmented";
 import { SpotList } from "@/components/hyperliquid/spot-list";
 import { StatCard } from "@/components/hyperliquid/stat-card";
 import { useOpenSettings } from "@/components/settings-dialog";
-import { IconButton, PageHeader, SectionLabel } from "@/components/ui-kit";
+import {
+  Card,
+  IconButton,
+  PageHeader,
+  SectionLabel,
+  Segmented,
+} from "@/components/ui-kit";
 import { useSettings } from "@/hooks/use-settings";
 import {
   currentValue,
@@ -86,7 +91,7 @@ function HyperliquidPage() {
 function NotConnected() {
   return (
     <div className="flex min-h-[60%] items-center justify-center py-10">
-      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl bg-white/[0.03] px-6 py-8 text-center ring-1 ring-white/[0.06]">
+      <Card className="flex w-full max-w-md flex-col items-center gap-4 py-8 text-center">
         <span
           className="flex size-11 items-center justify-center rounded-full"
           style={{ backgroundColor: pastel(165, 0.16), color: pastel(165) }}
@@ -103,7 +108,7 @@ function NotConnected() {
           </p>
         </div>
         <ConnectInSettings label="Add an address" />
-      </div>
+      </Card>
     </div>
   );
 }
@@ -158,7 +163,7 @@ function HyperliquidAccount({ master }: { master: string }) {
   const positionCount = perp?.positions.length ?? 0;
 
   return (
-    <div className="@container flex flex-col gap-4">
+    <div className="@container flex flex-col gap-6">
       <PageHeader
         title={
           failed ? "Hyperliquid is taking a break" : pnlHeadline(pnl, range)
@@ -187,18 +192,18 @@ function HyperliquidAccount({ master }: { master: string }) {
       </PageHeader>
 
       {failed && (
-        <div className="flex flex-col items-center gap-1 rounded-2xl bg-white/[0.03] px-4 py-10 text-center ring-1 ring-white/[0.06]">
+        <Card className="flex flex-col items-center gap-1 py-8 text-center">
           <p className="text-13 font-medium text-white/80">Hang tight</p>
           <p className="max-w-sm text-12 leading-relaxed text-white/45">
             Hyperliquid didn't answer just now. Bessel keeps trying in the
             background, so this page fills in again on its own.
           </p>
-        </div>
+        </Card>
       )}
 
       {!failed && (
         <>
-          <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
             <StatCard
               icon={Wallet}
               hue={305}
@@ -241,39 +246,44 @@ function HyperliquidAccount({ master }: { master: string }) {
             />
           </div>
 
-          <section className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-13 font-medium text-white/80">
-                {scope === "total" ? "PnL" : "Perps PnL"}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
+          <Card
+            title={scope === "total" ? "PnL" : "Perps PnL"}
+            action={
+              <>
                 <Segmented
                   label="Scope"
                   value={scope}
                   onChange={setScope}
                   options={[
-                    ["total", "Total"],
-                    ["perp", "Perps"],
+                    { value: "total", label: "Total" },
+                    { value: "perp", label: "Perps" },
                   ]}
                 />
                 <Segmented
                   label="Range"
                   value={range}
                   onChange={setRange}
-                  options={RANGES.map((r) => [r, RANGE_LABELS[r].short])}
+                  options={RANGES.map((r) => ({
+                    value: r,
+                    label: RANGE_LABELS[r].short,
+                  }))}
                 />
-              </div>
-            </div>
+              </>
+            }
+          >
             {series ? (
               <PnlChart points={series.pnl} range={range} />
             ) : (
               <Skeleton className="h-64 w-full rounded-xl bg-white/[0.04]" />
             )}
-          </section>
+          </Card>
 
           {/* Open positions need the full width; with none, both sections are small. */}
           <div
-            className={cn("grid gap-4", !positionCount && "@4xl:grid-cols-2")}
+            className={cn(
+              "grid gap-x-3 gap-y-6",
+              !positionCount && "@4xl:grid-cols-2",
+            )}
           >
             <section>
               <SectionLabel
@@ -317,8 +327,7 @@ function positionsSummary(
     : `${count} ${noun}, ${formatSignedUsd(unrealized)} unrealized right now.`;
 }
 
-const PILL =
-  "w-auto min-w-0 max-w-full gap-1.5 rounded-full border-0 bg-white/[0.04] px-3 text-12 ring-1 ring-white/[0.06] dark:bg-white/[0.04]";
+const PILL = "w-auto min-w-0 max-w-full gap-1.5";
 
 function AccountPicker({
   accounts,

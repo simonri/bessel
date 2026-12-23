@@ -67,6 +67,8 @@ its own component decides.
 - Text has two left edges on a page: the page's own, and the one inside cards.
 - A row or button that lights up on hover pulls its padding out (`-mx-2`), so its text
   still starts at the edge.
+- A box, picker, meter or chart tooltip built by hand fails `design-system.test.ts`; the few
+  that aren't the shared one are listed there.
 - A button beside a title never makes the title's line taller.
 
 ## Colour

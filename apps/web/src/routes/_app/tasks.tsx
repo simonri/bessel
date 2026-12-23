@@ -48,7 +48,7 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { TaskSelectionProvider } from "@/components/tasks/task-selection";
 import { isDueTodayOrEarlier } from "@/components/tasks/today-groups";
 import { TodayView } from "@/components/tasks/today-view";
-import { PrimaryButton, QuietButton } from "@/components/ui-kit";
+import { PrimaryButton, QuietButton, Segmented } from "@/components/ui-kit";
 import {
   taskMutationOptions,
   useTaskCacheHelpers,
@@ -549,31 +549,19 @@ function Tasks() {
         {/* Header: views, project filter, today's progress, quick add */}
         <div className="flex shrink-0 flex-col gap-3 px-3 pt-3 pb-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex shrink-0 items-center rounded-full bg-white/[0.04] p-0.5 ring-1 ring-white/[0.06]">
-              {VIEW_TABS.map((tab) => (
-                <button
-                  key={tab.value}
-                  type="button"
-                  aria-pressed={viewTab === tab.value}
-                  className={cn(
-                    "h-6 rounded-full px-3 text-12 font-medium transition-[background-color,color] duration-150",
-                    viewTab === tab.value
-                      ? "bg-white/[0.12] text-white/90 shadow-sm"
-                      : "text-white/45 hover:text-white/75",
-                  )}
-                  onClick={() => {
-                    setViewTab(tab.value);
-                    // "All" should mean every task, not whatever project was
-                    // last selected while on another view — otherwise a
-                    // leftover project filter silently hides tasks from it.
-                    if (tab.value === "all") setProjectFilter(null);
-                    setPage(1);
-                  }}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="View"
+              value={viewTab}
+              onChange={(tab) => {
+                setViewTab(tab);
+                // "All" should mean every task, not whatever project was
+                // last selected while on another view — otherwise a
+                // leftover project filter silently hides tasks from it.
+                if (tab === "all") setProjectFilter(null);
+                setPage(1);
+              }}
+              options={VIEW_TABS}
+            />
             <span className="flex-1" />
             {projects.length > 0 && (
               <Select

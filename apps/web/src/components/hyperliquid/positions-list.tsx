@@ -1,4 +1,5 @@
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { Card } from "@/components/ui-kit";
 import { atMark, type PerpState, type Position } from "@/lib/hyperliquid";
 import { cn } from "@/lib/utils";
 import {
@@ -67,10 +68,10 @@ function PositionCard({
   const p = atMark(position, mark);
   const long = p.size >= 0;
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/[0.06] transition-colors duration-200 hover:bg-white/[0.06]">
+    <Card className="flex items-center gap-3">
       <CoinBadge coin={p.coin} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="text-13 font-semibold text-white/90">{p.coin}</span>
           <span
             className={cn(
@@ -102,7 +103,7 @@ function PositionCard({
           {formatPercent(p.returnOnEquity)}
         </span>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -115,25 +116,25 @@ export function PositionsList({
 }) {
   if (!perp) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         {[0, 1].map((i) => (
-          <Skeleton key={i} className="h-16 rounded-2xl bg-white/[0.04]" />
+          <Skeleton key={i} className="h-16 rounded-xl bg-white/[0.04]" />
         ))}
       </div>
     );
   }
   if (perp.positions.length === 0) {
     return (
-      <div className="rounded-2xl bg-white/[0.03] px-4 py-6 text-center ring-1 ring-white/[0.06]">
+      <Card className="text-center">
         <p className="text-13 font-medium text-white/75">No open positions</p>
         <p className="mt-0.5 text-12 text-white/40">
           Enjoying the calm. New trades show up here live.
         </p>
-      </div>
+      </Card>
     );
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       {perp.positions.map((position) => (
         <PositionCard
           key={position.coin}

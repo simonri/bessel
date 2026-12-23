@@ -31,7 +31,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { EmptyState, Panel } from "@/components/ui-kit";
+import { Card, ChartTooltip, EmptyState, Segmented } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { fromApiDate } from "@/lib/local-day";
 import { formatAxisKr } from "@/lib/money";
@@ -39,13 +39,13 @@ import { Amount, useAmountsHidden } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
 
 export const RANGES = [
-  { key: "1m", label: "1M" },
-  { key: "3m", label: "3M" },
-  { key: "ytd", label: "YTD" },
-  { key: "1y", label: "1Y" },
-  { key: "all", label: "All" },
+  { value: "1m", label: "1M" },
+  { value: "3m", label: "3M" },
+  { value: "ytd", label: "YTD" },
+  { value: "1y", label: "1Y" },
+  { value: "all", label: "All" },
 ] as const;
-export type Range = (typeof RANGES)[number]["key"];
+export type Range = (typeof RANGES)[number]["value"];
 
 const LINE = "var(--color-primary-400)";
 const TICK = { fill: "rgb(255 255 255 / 0.38)", fontSize: 11 };
@@ -132,36 +132,6 @@ export function returnsFor(
   );
 }
 
-function RangePicker({
-  value,
-  onChange,
-}: {
-  value: Range;
-  onChange: (range: Range) => void;
-}) {
-  return (
-    <fieldset className="flex shrink-0 rounded-lg border-0 bg-white/[0.05] p-0.5">
-      <legend className="sr-only">Time range</legend>
-      {RANGES.map((r) => (
-        <button
-          key={r.key}
-          type="button"
-          aria-pressed={value === r.key}
-          onClick={() => onChange(r.key)}
-          className={cn(
-            "h-7 rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
-            value === r.key
-              ? "bg-white/[0.1] text-white/90"
-              : "text-white/45 hover:text-white/75",
-          )}
-        >
-          {r.label}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-
 function ValueChart({
   data,
   currency,
@@ -224,16 +194,13 @@ function ValueChart({
               const point = payload?.[0]?.payload as ChartPoint | undefined;
               if (!active || !point) return null;
               return (
-                <div className="rounded-lg border border-white/10 bg-neutral-900/95 px-3 py-2 text-12 shadow-lg">
-                  <p className="font-medium text-white/85">
-                    {format(point.time, "d MMM yyyy")}
-                  </p>
+                <ChartTooltip title={format(point.time, "d MMM yyyy")}>
                   <Amount
                     value={point.value}
                     currency={currency}
                     className="text-white/60"
                   />
-                </div>
+                </ChartTooltip>
               );
             }}
           />
@@ -325,19 +292,25 @@ function PerformancePanel({
   const data = pointsFrom(series?.points ?? [], start);
   const latest = series?.points.at(-1);
   return (
-    <Panel className="divide-y-0 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="type-label text-white/55">{name}</p>
-        <RangePicker value={range} onChange={onRange} />
-      </div>
+    <Card
+      title={name}
+      action={
+        <Segmented
+          label="Time range"
+          value={range}
+          onChange={onRange}
+          options={RANGES}
+        />
+      }
+    >
       {latest ? (
         <Amount
           value={latest.value}
           currency={currency}
-          className="mt-1 block type-display text-white"
+          className="block type-display text-white"
         />
       ) : (
-        <p className="mt-1 type-display text-white/35">-</p>
+        <p className="type-display text-white/35">-</p>
       )}
       <p className="mt-1.5 type-caption text-white/40">
         {returns?.gain != null && returns.start && returns.end ? (
@@ -364,7 +337,7 @@ function PerformancePanel({
       returns?.money_weighted == null &&
       returns?.time_weighted_unavailable ===
         returns?.money_weighted_unavailable ? (
-        <div className="mt-5">
+        <div className="mt-6">
           <ReturnFigure
             label="Returns"
             explain=""
@@ -374,7 +347,7 @@ function PerformancePanel({
           />
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-4 @md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-4 @md:grid-cols-2">
           <ReturnFigure
             label="Time-weighted return"
             explain="how the investments did"
@@ -396,7 +369,7 @@ function PerformancePanel({
           Returns leave out {l.name}. {l.reason}
         </p>
       ))}
-    </Panel>
+    </Card>
   );
 }
 
@@ -420,12 +393,15 @@ function AccountReturns({
     ...accounts.map((a) => ({ id: a.bank_account_id, name: a.name })),
   ];
   return (
-    <Panel className="divide-y-0 p-3">
-      <div className="flex items-baseline justify-between gap-3 px-2 pt-2 pb-1">
-        <p className="type-label text-white/55">Returns by account</p>
-        <p className="type-caption text-white/40">Time - money weighted</p>
-      </div>
-      <ul>
+    <Card
+      title="Returns by account"
+      action={
+        <span className="type-caption text-white/40">
+          Time - money weighted
+        </span>
+      }
+    >
+      <ul className="-mx-2 -mb-2">
         {rows.map((row) => {
           const found = returnsFor(returns, row.id, currency, range);
           const picked = scope === row.id;
@@ -471,7 +447,7 @@ function AccountReturns({
           );
         })}
       </ul>
-    </Panel>
+    </Card>
   );
 }
 
@@ -543,8 +519,7 @@ function AllocationPanel({
 }) {
   const { currency } = allocation;
   return (
-    <Panel className="divide-y-0 p-5">
-      <p className="mb-3 type-label text-white/55">What it's in</p>
+    <Card title="What it's in">
       <SegmentedBar
         label="By type"
         slices={allocation.by_asset_type}
@@ -570,7 +545,7 @@ function AllocationPanel({
             `${allocation.unpriced} ${allocation.unpriced === 1 ? "holding has" : "holdings have"} no price and aren't counted.`}
         </p>
       )}
-    </Panel>
+    </Card>
   );
 }
 
@@ -590,7 +565,7 @@ export function OverviewTab() {
 
   if (performanceLoading || allocationLoading || accountsLoading) {
     return (
-      <div className="grid gap-4 @4xl:grid-cols-3">
+      <div className="grid gap-3 @4xl:grid-cols-3">
         <Skeleton className="h-96 rounded-xl bg-white/[0.06] @4xl:col-span-2" />
         <Skeleton className="h-64 rounded-xl bg-white/[0.06]" />
       </div>
@@ -632,31 +607,18 @@ export function OverviewTab() {
   const allocation = allocationData?.items.find((a) => a.currency === currency);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-3">
-      <div className="min-w-0 space-y-4 @4xl:col-span-2">
+    <div className="grid grid-cols-1 items-start gap-3 @4xl:grid-cols-3">
+      <div className="min-w-0 space-y-3 @4xl:col-span-2">
         {currencies.length > 1 && (
-          <fieldset className="flex w-fit rounded-lg border-0 bg-white/[0.05] p-0.5">
-            <legend className="sr-only">Currency</legend>
-            {currencies.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={c === currency}
-                onClick={() => {
-                  setCurrency(c);
-                  setScope(null);
-                }}
-                className={cn(
-                  "h-7 rounded-md px-2.5 text-12 font-medium transition-colors duration-150",
-                  c === currency
-                    ? "bg-white/[0.1] text-white/90"
-                    : "text-white/45 hover:text-white/75",
-                )}
-              >
-                {c}
-              </button>
-            ))}
-          </fieldset>
+          <Segmented
+            label="Currency"
+            value={currency}
+            onChange={(c) => {
+              setCurrency(c);
+              setScope(null);
+            }}
+            options={currencies.map((c) => ({ value: c, label: c }))}
+          />
         )}
         <PerformancePanel
           name={

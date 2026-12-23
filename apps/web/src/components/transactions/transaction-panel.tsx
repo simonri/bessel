@@ -26,7 +26,7 @@ import {
   NoteField,
 } from "@/components/transactions/transaction-naming";
 import { TagsField } from "@/components/transactions/transaction-tags";
-import { SoftButton } from "@/components/ui-kit";
+import { Card, SoftButton } from "@/components/ui-kit";
 import { fromApiDate } from "@/lib/local-day";
 import { Amount } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
@@ -206,7 +206,7 @@ function Body({
         <TransactionDocuments transactionId={transaction.id} />
 
         {transaction.transfer_id && (
-          <div className="rounded-xl border border-white/[0.07] bg-white/[0.03] p-3.5">
+          <Card label="Moved between your accounts">
             <p className="text-13 text-white/80">Moved between your accounts</p>
             <p className="mt-0.5 type-caption text-white/45">
               It counts as neither money in nor money out.
@@ -217,7 +217,7 @@ function Body({
             >
               It's not - count it
             </SoftButton>
-          </div>
+          </Card>
         )}
       </div>
 

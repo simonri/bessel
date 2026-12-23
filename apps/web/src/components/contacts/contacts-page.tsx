@@ -29,6 +29,7 @@ import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { ConnectInSettings } from "@/components/connect-in-settings";
 import { LifePerson } from "@/components/life/life-person";
 import {
+  Card,
   IconButton,
   PrimaryButton,
   QuietButton,
@@ -321,7 +322,7 @@ function ContactDetail({
         )}
       </header>
 
-      <div className="flex flex-col gap-5 rounded-2xl bg-white/[0.03] px-5 py-5 ring-1 ring-white/[0.06]">
+      <Card className="flex flex-col gap-4">
         {contact.phones.length > 0 && (
           <Section icon={Phone} title="Phone">
             <MethodRows methods={contact.phones} href={telUrl} />
@@ -380,7 +381,7 @@ function ContactDetail({
               Nothing more saved for this person.
             </p>
           )}
-      </div>
+      </Card>
 
       {story}
 
