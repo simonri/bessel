@@ -55,7 +55,7 @@ jobs:
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k in sorted(d, reverse=True) if "iOS" in k for x in d[k] if x["name"].startswith("iPhone")))')
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-      # Keeping the compiler's work between runs, or starting the simulator while the app builds, made this slower.
+      # Keeping the compiler's work between runs, and starting the simulator while the app builds, were tried: no faster.
       - name: Build and test
         run: |
           set -o pipefail
