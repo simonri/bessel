@@ -27,6 +27,7 @@
       "!apps/ios/**/*.xcassets",
       "!services/api/openapi.json",
       "!packages/client/src",
+      "!apps/web/.storybook/public",
       "!apps/web/src/components/world-climate/climate-data.json"
     ],
     "maxSize": 2097152

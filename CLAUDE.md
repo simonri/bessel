@@ -36,6 +36,8 @@ pnpm dev                   # Start dev server (http://127.0.0.1:3001)
 pnpm build                 # Build production bundle
 pnpm test                  # Tests (vitest); one file: node_modules/.bin/vitest run <path>
 node_modules/.bin/tsc --noEmit   # Types
+pnpm storybook             # Every component in its states (http://127.0.0.1:6006)
+pnpm test:stories          # Every story in Chromium at 320, 390 and 1280 px; one file: pnpm test:stories <path>
 ```
 
 If `pnpm` fails with a mise "No version is set" error, use `corepack pnpm`.
@@ -123,6 +125,7 @@ Never call `session.commit()` directly in business logic. The API backend automa
 - Backend: pytest with class-based test organization
 - Use existing fixtures and avoid redundant setup
 - Mock external services appropriately
+- Stories (`*.stories.tsx` beside the component) show a component's states: normal, empty, loading, error and long text, where it has them. Each one fails if anything sticks out of the screen, or if it calls an API without a mocked answer (`#.storybook/api`). Clicks and logic belong in `*.test.tsx`. Made-up data only: the repo is public.
 
 [PHILOSOPHY.md](PHILOSOPHY.md) says what Bessel is for and what it may do on its own; read it before adding or changing a feature. [DESIGN.md](DESIGN.md) says how it looks.
 

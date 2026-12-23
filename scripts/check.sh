@@ -135,6 +135,13 @@ if $FULL; then
     WEB=("${WEB[@]/#/../../}")
     run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests "$@"' _ "${WEB[@]}"
   fi
+  # Styles, packages and Storybook's own setup reach every story without being imported by one.
+  ALL_STORIES='^((apps/web|packages)/.*\.css|apps/web/(\.storybook/.*|vitest\.stories\.config\.ts|package\.json)|packages/ui/package\.json|pnpm-lock\.yaml)$'
+  if has "$ALL_STORIES" && need_node "stories"; then
+    run "stories, all" scripts/check_stories.sh
+  elif has '^(apps/web|packages)/.*\.(ts|tsx)$' && need_node "stories"; then
+    run "stories" scripts/check_stories.sh "${WEB[@]}"
+  fi
   if has '^apps/desktop/' && need_node "desktop tests"; then
     run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run --testTimeout=60000'
   fi

@@ -121,6 +121,10 @@ jobs:
         run: node_modules/.bin/tsc --noEmit
       - name: Tests
         run: pnpm --filter @bessel/web test
+      - name: Stories
+        run: |
+          pnpm --filter @bessel/web exec playwright install --with-deps chromium-headless-shell
+          pnpm --filter @bessel/web test:stories
 
   desktop:
     name: Desktop
