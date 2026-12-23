@@ -1,3 +1,4 @@
+import asyncio
 import csv
 import io
 import zipfile
@@ -16,6 +17,7 @@ from api.models.user import User
 from api.tests.fixtures.database import SaveFixture
 from api.transactions import export as export_module
 from httpx import AsyncClient
+from pytest_mock import MockerFixture
 
 HEADER = ["Date", "Account", "Bank text", "Name", "Category", "Amount", "Currency", "Company or private", "Transfer", "Note", "Receipt", "Receipt files"]
 
@@ -206,6 +208,32 @@ class TestReceiptsExport:
     response = await client.get("/v1/transactions/export/receipts")
 
     assert zipfile.ZipFile(io.BytesIO(response.content)).namelist() == ["transactions.csv"]
+
+  @pytest.mark.asyncio
+  async def test_receipts_are_fetched_a_few_at_a_time_and_each_lands_under_its_own_name(
+    self, client: AsyncClient, save_fixture: SaveFixture, account: BankAccount, mocker: MockerFixture
+  ) -> None:
+    receipts = {}
+    for number in range(20):
+      purchase = await _transaction(save_fixture, account, f"Butik {number}")
+      receipt = await _receipt(save_fixture, purchase, f"{number}.pdf", f"%PDF-{number}".encode())
+      receipts[f"receipts/{str(receipt.id)[:8]}-{number}.pdf"] = f"%PDF-{number}".encode()
+    storage, running, most = file_storage(), 0, 0
+
+    async def slow_get(key: str) -> bytes | None:
+      nonlocal running, most
+      running += 1
+      most = max(most, running)
+      await asyncio.sleep(0.001 * (hash(key) % 5))
+      running -= 1
+      return await storage.get(key)
+
+    mocker.patch.object(export_module, "file_storage", return_value=mocker.Mock(get=slow_get))
+
+    archive = zipfile.ZipFile(io.BytesIO((await client.get("/v1/transactions/export/receipts")).content))
+
+    assert {name: archive.read(name) for name in archive.namelist() if name != "transactions.csv"} == receipts
+    assert most == export_module.DOWNLOADS_AT_ONCE
 
 
 class TestAmountText:

@@ -1,8 +1,15 @@
+import random
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import pytest
 from api.activity.repository import ActivityRepository
+from api.activity.service import MAX_GAP_SECS, PERIOD_BREAK_SECS, ActivityService
 from api.models.activity_event import ActivityEvent
+from api.models.user import User
 from api.tests.fixtures.database import SaveFixture
 from httpx import AsyncClient
+from pytest_mock import MockerFixture
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -235,3 +242,56 @@ class TestForgetTitles:
     assert rows[1].app_class == "kitty"
     assert rows[1].ts == DAY_START - 1
     assert rows[2].title == "bessel - nvim"
+
+
+class TestActivePeriods:
+  @pytest.mark.asyncio
+  async def test_the_database_adds_up_the_same_periods_and_days_as_the_segments(
+    self, session: AsyncSession, save_owned: SaveFixture, user: User, mocker: MockerFixture
+  ) -> None:
+    """Two computers, with events before the window, after now, idle stretches and breaks of every length."""
+    rng = random.Random(7)
+    start, end = 1_790_000_000, 1_790_000_000 + 3 * 86_400
+    now = end - 40_000
+    local_id = 0
+    for source, state_weights in (("laptop", (3, 1)), ("desktop", (1, 1))):
+      ts = start - 5_000
+      local_id += 1
+      await save_owned(ActivityEvent(ts=start - 1, state="active", app_class="App", source=source, local_id=local_id))
+      while ts < end + 5_000:
+        local_id += 1
+        state = rng.choices(("active", "idle"), state_weights)[0]
+        await save_owned(ActivityEvent(ts=ts, state=state, app_class="App", source=source, local_id=local_id))
+        ts += rng.choice((1, 40, 300, 599, 600, 601, 1_800, 2_399, 2_400, 2_401, 9_000))
+
+    repo, service, tz = ActivityRepository.from_session(session), ActivityService(), ZoneInfo("Europe/Stockholm")
+    sources = await repo.get_sources(user.id)
+    mocker.patch("api.activity.service.time.time", return_value=now)
+    segments = [segment for source in sources for segment in await service.get_active_segments(repo, user.id, source, start, end)]
+    segments.sort(key=lambda segment: segment.start_ts)
+    window = {"tail_ts": now, "max_gap": MAX_GAP_SECS}
+
+    periods = await repo.get_active_periods(user.id, sources, start, end, period_break=PERIOD_BREAK_SECS, **window)
+
+    assert len(periods) > 10
+    assert periods == service.active_periods(segments)
+    days = await repo.get_active_days(user.id, sources, start, end, tz, **window)
+    assert days == {datetime.fromtimestamp(segment.start_ts, tz).date() for segment in segments}
+
+  @pytest.mark.asyncio
+  async def test_nothing_recorded_is_no_periods(self, session: AsyncSession, user: User) -> None:
+    repo = ActivityRepository.from_session(session)
+    assert await repo.get_sources(user.id) == []
+    assert await repo.get_active_periods(user.id, [], 0, 100, tail_ts=100, max_gap=600, period_break=1800) == []
+
+
+class TestSources:
+  @pytest.mark.asyncio
+  async def test_the_most_recently_used_comes_first_and_only_ones_own(
+    self, client: AsyncClient, save_owned: SaveFixture, save_fixture: SaveFixture, other_user: User
+  ) -> None:
+    for local_id, (source, ts) in enumerate((("a", 100), ("b", 300), ("c", 200), ("a", 150), ("b", 50))):
+      await save_owned(ActivityEvent(ts=ts, state="active", source=source, local_id=local_id))
+    await save_fixture(ActivityEvent(ts=900, state="active", source="theirs", local_id=1, user_id=other_user.id))
+
+    assert (await client.get("/v1/activity/sources")).json() == {"sources": ["b", "c", "a"]}

@@ -7,11 +7,13 @@ finds the semicolons itself, and reads the decimal comma as a number in a spread
 uses commas and a decimal point instead, for Excel and Sheets in English. Dates are ISO (2026-10-31), which both read.
 """
 
+import asyncio
 import csv
 import io
 import re
 import zipfile
-from collections.abc import AsyncIterable, AsyncIterator, Callable
+from collections import deque
+from collections.abc import AsyncIterable, AsyncIterator, Callable, Sequence
 from enum import StrEnum
 from uuid import UUID
 
@@ -28,6 +30,8 @@ BOM = "﻿"
 ROWS_PER_CHUNK = 500
 CSV_NAME = "transactions.csv"
 RECEIPTS_FOLDER = "receipts"
+# Within the ten connections the storage client keeps open.
+DOWNLOADS_AT_ONCE = 8
 
 HEADER = [
   "Date",
@@ -144,6 +148,21 @@ class _Sink:
     return data
 
 
+async def _fetched(receipts: Sequence[tuple[UUID, str]]) -> AsyncIterator[tuple[tuple[UUID, str], bytes | None]]:
+  """Each receipt with its file, in order, a few downloads ahead: one at a time, a year of them takes most of a minute."""
+  storage = file_storage()
+  ahead: deque[asyncio.Task[bytes | None]] = deque()
+  try:
+    for index, receipt in enumerate(receipts):
+      while len(ahead) < DOWNLOADS_AT_ONCE and index + len(ahead) < len(receipts):
+        ahead.append(asyncio.create_task(storage.get(original_key(receipts[index + len(ahead)][0]))))
+      yield receipt, await ahead[0]
+      ahead.popleft()
+  finally:
+    for task in ahead:
+      task.cancel()
+
+
 async def receipts_zip(rows: AsyncIterable[ExportRow], dialect: CsvDialect) -> AsyncIterator[bytes]:
   """The spreadsheet, whose last column points into the zip, then every receipt it names, each once."""
   sink = _Sink()
@@ -162,9 +181,7 @@ async def receipts_zip(rows: AsyncIterable[ExportRow], dialect: CsvDialect) -> A
         entry.write(chunk.encode())
         yield sink.take()
 
-    storage = file_storage()
-    for document_id, path in paths.items():
-      content = await storage.get(original_key(document_id))
+    async for (document_id, path), content in _fetched(list(paths.items())):
       if content is None:
         log.warning("export_receipt_missing", document_id=str(document_id))
         continue

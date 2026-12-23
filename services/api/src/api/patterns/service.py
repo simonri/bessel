@@ -16,7 +16,8 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from api.activity.repository import ActivityRepository
-from api.activity.service import ActivityService
+from api.activity.service import MAX_GAP_SECS, PERIOD_BREAK_SECS
+from api.common.utils import utc_now
 from api.gym.repository import GymTopSetRepository
 from api.healthkit.repository import HealthKitDailyMetricRepository, HealthKitSleepSampleRepository, HealthKitWorkoutRepository
 from api.healthkit.scores import minutes_of_day
@@ -150,13 +151,11 @@ class PatternsService:
 
   async def _activity(self, repo: ActivityRepository, user_id: UUID, tz: ZoneInfo, since: datetime, until: datetime) -> tuple[list[tuple[int, int]], set[date]]:
     """Periods of computer use across every computer, and the local days with any use."""
-    service = ActivityService()
-    segments = []
-    for source in await repo.get_sources(user_id):
-      segments.extend(await service.get_active_segments(repo, user_id, source, int(since.timestamp()), int(until.timestamp())))
-    segments.sort(key=lambda s: s.start_ts)
-    days = {datetime.fromtimestamp(s.start_ts, tz).date() for s in segments}
-    return service.active_periods(segments), days
+    sources = await repo.get_sources(user_id)
+    start_ts, end_ts = int(since.timestamp()), int(until.timestamp())
+    tail_ts = min(int(utc_now().timestamp()), end_ts)
+    periods = await repo.get_active_periods(user_id, sources, start_ts, end_ts, tail_ts=tail_ts, max_gap=MAX_GAP_SECS, period_break=PERIOD_BREAK_SECS)
+    return periods, await repo.get_active_days(user_id, sources, start_ts, end_ts, tz, tail_ts=tail_ts, max_gap=MAX_GAP_SECS)
 
 
 def compute_patterns(data: PatternData) -> Patterns:

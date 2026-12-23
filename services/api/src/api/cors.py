@@ -20,7 +20,9 @@ class CORSConfig:
   allow_credentials: bool = False
   allow_origin_regex: str | None = None
   expose_headers: Sequence[str] = ()
-  max_age: int = 600
+  # The longest Chromium remembers a preflight. The desktop app is another origin, and each one it repeats doubles the
+  # wait for that request.
+  max_age: int = 7200
 
   def get_middleware(self, app: ASGIApp) -> CORSMiddleware:
     return CORSMiddleware(

@@ -191,7 +191,7 @@ def _within[Item](items: Sequence[Item], size: Callable[[Item], int], *, chars: 
 
 class MemoryService:
   async def profile(self, session: AsyncSession, user: User, *, today: date, tz: ZoneInfo, sensitive: Sequence[MemorySensitivity] = ()) -> MemoryProfile:
-    facts = await MemoryFactRepository.from_session(session).list_current(user.id)
+    facts = await MemoryFactRepository.from_session(session).list_current(user.id, with_meaning=False)
     shown = {MemorySensitivity.normal, *sensitive}
     core = sorted(
       (fact for fact in facts if fact.importance >= PROFILE_MIN_IMPORTANCE),
@@ -507,7 +507,7 @@ class MemoryService:
     return fact
 
   async def list_current(self, session: AsyncSession, user: User) -> list[MemoryFactSchema]:
-    return [to_schema(fact) for fact in await MemoryFactRepository.from_session(session).list_current(user.id)]
+    return [to_schema(fact) for fact in await MemoryFactRepository.from_session(session).list_current(user.id, with_meaning=False)]
 
   async def correct(self, session: AsyncSession, user: User, fact_id: UUID, update: MemoryFactUpdate) -> MemoryFactSchema:
     """The user fixed a fact by hand: it counts as theirs from now on."""

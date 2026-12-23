@@ -4,6 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, delete, func, insert, literal_column, or_, select, update
+from sqlalchemy.orm import defer
 from sqlalchemy.orm.attributes import set_committed_value
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin, RepositoryUserMixin
@@ -46,14 +47,15 @@ class MemoryFactRepository(
   def _owned(self, user_id: UUID) -> Select[MemoryFact]:
     return self.get_base_statement().where(MemoryFact.user_id == user_id, MemoryFact.deleted_at.is_(None))
 
-  async def list_current(self, user_id: UUID) -> Sequence[MemoryFact]:
-    """Everything known now, most important first; rejected and closed facts are history."""
+  async def list_current(self, user_id: UUID, *, with_meaning: bool = True) -> Sequence[MemoryFact]:
+    """Everything known now, most important first; rejected and closed facts are history. The vectors searched by
+    meaning are most of a fact's size: leave them out where the facts are only shown."""
     statement = (
       self._owned(user_id)
       .where(_current(), MemoryFact.status != MemoryStatus.rejected)
       .order_by(MemoryFact.importance.desc(), MemoryFact.area, MemoryFact.attribute)
     )
-    return await self.get_all(statement)
+    return await self.get_all(statement if with_meaning else statement.options(defer(MemoryFact.embedding, raiseload=True)))
 
   async def list_current_for_everyone(self) -> Sequence[MemoryFact]:
     statement = self.get_base_statement().where(MemoryFact.deleted_at.is_(None), _current(), MemoryFact.status != MemoryStatus.rejected)
