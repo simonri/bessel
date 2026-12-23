@@ -6,8 +6,9 @@ Claude prepared to approve, its questions, what's left on the calendar, tasks du
 and how you feel, by the same rules as the web's Today), Tasks, Calendar (a 3-day view of
 the calendars connected on the desktop, with full editing), Health (Apple Health
 sleep and workouts) and More (Recipes, Places, Contacts and Money); your profile opens from the avatar in
-each tab's navigation bar. Contacts is the Google address book, with your tags and
-the birthdays and other dates coming up.
+each tab's navigation bar. Contacts is the Google address book, with your tags,
+the birthdays and other dates coming up, and each person's life, what you did
+together and what Claude knows about them.
 The Golf cart screen is off the tab bar for now.
 Money (More tab) shows accounts with net worth per currency and sync problems,
 transactions by month with search and an account filter (a transaction's

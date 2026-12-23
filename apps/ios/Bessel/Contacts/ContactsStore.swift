@@ -4,7 +4,7 @@ import os
 import SwiftUI
 
 /// The Google address book as Bessel mirrors it, with Bessel's own layer on
-/// top: tags and dates coming up.
+/// top: tags, dates coming up and what Claude knows about people.
 @MainActor
 @Observable
 final class ContactsStore {
@@ -12,6 +12,12 @@ final class ContactsStore {
     private(set) var sections: [ContactSection] = []
     private(set) var reminders: ContactReminders?
     private(set) var sources: [ContactSource] = []
+    /// Who in the address book is part of your life, by contact.
+    private(set) var people: [UUID: PersonBrief] = [:]
+    /// What's known about each person, once their page has asked for it. Never
+    /// saved on the phone, since it can be sensitive.
+    private(set) var dossiers: [UUID: PersonDossier] = [:]
+    private(set) var dossierErrors: [UUID: String] = [:]
     private(set) var hasLoaded = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
@@ -27,6 +33,7 @@ final class ContactsStore {
     private static let remindersCacheKey = "contacts.reminders.v2"
     /// Kept by builds that had follow-ups.
     private static let oldFollowUpsCacheKey = "contacts.follow-ups.v1"
+    private static let peopleCacheKey = "contacts.people.v1"
     private static let sourcesCacheKey = "contacts.sources.v1"
     /// How far ahead Coming up looks, today included.
     static let comingUpDays = 14
@@ -45,6 +52,7 @@ final class ContactsStore {
             setContacts(saved)
             reminders = cache.load(ContactReminders.self, key: Self.remindersCacheKey)
             sources = cache.load([ContactSource].self, key: Self.sourcesCacheKey) ?? []
+            setPeople(cache.load([PersonBrief].self, key: Self.peopleCacheKey) ?? [])
             hasLoaded = true
         }
     }
@@ -74,8 +82,9 @@ final class ContactsStore {
             async let items: [ContactItem] = client.getAllPages("/v1/contacts")
             async let accounts: [ContactSource] = client.get("/v1/contacts/sources")
             async let upcoming = extra("reminders") { [self] in try await fetchReminders() }
+            async let known = extra("people") { [client] () -> API.PeopleResponse in try await client.get("/v1/memory/people") }
             let (loaded, loadedSources) = try await (items, accounts)
-            let loadedReminders = await upcoming
+            let (loadedReminders, loadedPeople) = await (upcoming, known)
             guard loads.isCurrent(ticket) else { return }
             setContacts(loaded)
             sources = loadedSources
@@ -86,6 +95,10 @@ final class ContactsStore {
             if let loadedReminders {
                 reminders = loadedReminders
                 cache.save(loadedReminders, as: Self.remindersCacheKey)
+            }
+            if let loadedPeople {
+                setPeople(loadedPeople.people)
+                cache.save(loadedPeople.people, as: Self.peopleCacheKey)
             }
         } catch {
             guard loads.isCurrent(ticket), !error.isCancellation else { return }
@@ -136,6 +149,21 @@ final class ContactsStore {
         }
     }
 
+    /// Reads what's known about someone. Trouble only shows when there's
+    /// nothing to show instead.
+    func loadDossier(_ personID: UUID) async {
+        do {
+            dossiers[personID] = try await client.get("/v1/memory/people/\(personID)")
+            dossierErrors[personID] = nil
+        } catch let error as APIError where error.statusCode == 404 {
+            dossiers[personID] = nil
+            people = people.filter { $0.value.id != personID }
+        } catch {
+            guard !error.isCancellation else { return }
+            dossierErrors[personID] = error.userMessage
+        }
+    }
+
     func setTags(_ contact: ContactItem, _ tags: [String]) async {
         loads.invalidate()
         var shown = contact
@@ -165,6 +193,10 @@ final class ContactsStore {
         }
         withAnimation(.snappy) { setContacts(updated) }
         cache.save(contacts, as: Self.cacheKey)
+    }
+
+    private func setPeople(_ items: [PersonBrief]) {
+        people = Dictionary(items.compactMap { person in person.contactId.map { ($0, person) } }, uniquingKeysWith: { _, last in last })
     }
 
     private func setContacts(_ items: [ContactItem]) {

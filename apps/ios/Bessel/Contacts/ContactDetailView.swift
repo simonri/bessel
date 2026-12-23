@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// One person: call, message or email them in a tap, your tags, and everything
-/// Google has on them. Google's fields are edited in the Contacts app, which
+/// One person: call, message or email them in a tap, your tags, everything
+/// Google has on them, and what Bessel remembers of them. Google's fields are edited in the Contacts app, which
 /// syncs them back.
 struct ContactDetailView: View {
     let store: ContactsStore
@@ -27,6 +27,20 @@ struct ContactDetailView: View {
         .background(Theme.background)
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.reload(contactID) }
+        .task(id: person?.id) { await loadDossier() }
+    }
+
+    private var person: PersonBrief? { store.people[contactID] }
+
+    private func loadDossier() async {
+        guard let person else { return }
+        await store.loadDossier(person.id)
+    }
+
+    private func reload() async {
+        async let dossier: Void = loadDossier()
+        await store.reload(contactID)
+        await dossier
     }
 
     private func content(_ contact: ContactItem) -> some View {
@@ -86,6 +100,13 @@ struct ContactDetailView: View {
                         .cardRow()
                 }
             }
+            if let person {
+                PersonSections(
+                    dossier: store.dossiers[person.id],
+                    error: store.dossierErrors[person.id],
+                    contactHasBirthday: contact.birthday != nil
+                )
+            }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(18)
@@ -93,7 +114,7 @@ struct ContactDetailView: View {
         .scrollDismissesKeyboard(.immediately)
         .contentMargins(.bottom, 80, for: .scrollContent)
         .solidTopEdge()
-        .refreshable { await store.reload(contactID) }
+        .refreshable { await reload() }
     }
 
     // MARK: - Header
@@ -267,7 +288,7 @@ struct ContactDetailView: View {
     }
 }
 
-private extension View {
+extension View {
     /// A row on the page's cards, as in the contacts list.
     func cardRow() -> some View {
         listRowBackground(Theme.card)

@@ -199,6 +199,9 @@ private final class SentChanges: @unchecked Sendable {
     /// What the list reads from now on, when not the listing it started with.
     var listing: String?
 
+    var dossierStatus = 200
+    var dossier = "{}"
+
     var routes: [String] { calls.map(\.route) }
 
     func body(_ route: String) -> NSDictionary? {
@@ -221,6 +224,7 @@ final class ContactsStoreTests: XCTestCase {
     private func loadedStore(
         listing: String = contactJSON(tags: ["Work"]),
         reminders: String = #"{"dates":[]}"#,
+        people: String = #"{"people":[]}"#,
         cache: ResponseCache = ResponseCache(account: "alice", root: temporaryURL("cache")),
         change: @escaping (URLRequest) -> (Int, String)? = { _ in nil }
     ) async -> ContactsStore {
@@ -234,6 +238,8 @@ final class ContactsStoreTests: XCTestCase {
             }
             if sent.failing.contains(path) { return (500, [:], Data(#"{"detail":"Down."}"#.utf8)) }
             if path.hasSuffix("/reminders") { return (200, [:], Data(reminders.utf8)) }
+            if path == "/v1/memory/people" { return (200, [:], Data(people.utf8)) }
+            if path.hasPrefix("/v1/memory/people/") { return (sent.dossierStatus, [:], Data(sent.dossier.utf8)) }
             if path.hasSuffix("/sources") { return (200, [:], Data("[]".utf8)) }
             if path == "/v1/contacts" {
                 return (200, [:], Data(#"{"items":[\#(sent.listing ?? listing)],"pagination":{"total_count":1,"max_page":1}}"#.utf8))
@@ -295,6 +301,54 @@ final class ContactsStoreTests: XCTestCase {
 
         XCTAssertEqual(store.contacts.map(\.displayName), ["anna", "Örjan"])
         XCTAssertEqual(store.sections.map(\.letter), ["A", "Ö"])
+    }
+
+    // MARK: - People
+
+    private static let people = #"{"people":[{"id":"\#(personID)","name":"Anna","aliases":[],"relation":"Friend","contact_id":"\#(contactID)"},{"id":"\#(UUID().uuidString)","name":"Maja","aliases":[],"relation":null,"contact_id":null}]}"#
+
+    func testPeopleAreFoundByTheirContactAndKeptForNextTime() async throws {
+        let cache = ResponseCache(account: "alice", root: temporaryURL("cache"))
+        let contact = try XCTUnwrap(UUID(uuidString: contactID))
+        let store = await loadedStore(people: Self.people, cache: cache)
+        XCTAssertEqual(store.people.mapValues(\.name), [contact: "Anna"])
+        sent.failing = ["/v1/memory/people"]
+
+        let next = await loadedStore(cache: cache)
+
+        XCTAssertEqual(next.people[contact]?.relation, "Friend")
+        XCTAssertNil(next.loadError)
+    }
+
+    func testADossierThatDoesntLoadSaysWhyAndKeepsWhatWasShown() async throws {
+        let store = await loadedStore(people: Self.people)
+        let id = try XCTUnwrap(UUID(uuidString: personID))
+        (sent.dossierStatus, sent.dossier) = (422, #"{"detail":"Down."}"#)
+        await store.loadDossier(id)
+        XCTAssertNil(store.dossiers[id])
+        XCTAssertEqual(store.dossierErrors[id], "Down.")
+
+        (sent.dossierStatus, sent.dossier) = (200, dossierJSON())
+        await store.loadDossier(id)
+        XCTAssertNil(store.dossierErrors[id])
+
+        (sent.dossierStatus, sent.dossier) = (422, #"{"detail":"Down."}"#)
+        await store.loadDossier(id)
+        XCTAssertEqual(store.dossiers[id]?.life.map(\.title), ["Born in Lund"])
+    }
+
+    func testSomeoneRemovedElsewhereLosesTheirPart() async throws {
+        let store = await loadedStore(people: Self.people)
+        let id = try XCTUnwrap(UUID(uuidString: personID))
+        sent.dossier = dossierJSON()
+        await store.loadDossier(id)
+        (sent.dossierStatus, sent.dossier) = (404, #"{"detail":"Person not found."}"#)
+
+        await store.loadDossier(id)
+
+        XCTAssertNil(store.dossiers[id])
+        XCTAssertTrue(store.people.isEmpty)
+        XCTAssertNil(store.dossierErrors[id])
     }
 
     // MARK: - Tags
