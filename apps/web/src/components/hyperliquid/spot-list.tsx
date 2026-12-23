@@ -1,4 +1,5 @@
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { Card, Meter } from "@/components/ui-kit";
 import { type SpotBalance, spotValue } from "@/lib/hyperliquid";
 import { formatAmount, formatUsd } from "@/routes/_app/-hyperliquid-format";
@@ -32,11 +33,8 @@ export function SpotList({
     <Card>
       <div className="-m-2 flex flex-col gap-1">
         {rows.map(({ balance, value }) => (
-          <div
-            key={balance.coin}
-            className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-white/[0.04]"
-          >
-            <CoinBadge coin={balance.coin} className="size-7" />
+          <div key={balance.coin} className={ROW_STYLE}>
+            <CoinBadge coin={balance.coin} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3 tabular-nums">
                 <span className="truncate text-13 font-medium text-white/85">

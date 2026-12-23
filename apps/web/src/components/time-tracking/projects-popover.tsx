@@ -4,14 +4,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
-import {
-  Archive,
-  ArchiveRestore,
-  ChevronDown,
-  FolderKanban,
-} from "lucide-react";
+import { Archive, ArchiveRestore, FolderKanban } from "lucide-react";
 import { useState } from "react";
 import {
+  FoldArrow,
   IconButton,
   PrimaryButton,
   SoftButton,
@@ -94,12 +90,7 @@ export function ProjectsPopover({
                 aria-expanded={showArchived}
                 className="mt-1 flex h-7 items-center gap-1 px-2 text-12 text-white/40 hover:text-white/70"
               >
-                <ChevronDown
-                  className={cn(
-                    "size-3.5 transition-transform duration-150",
-                    !showArchived && "-rotate-90",
-                  )}
-                />
+                <FoldArrow open={showArchived} className="text-current" />
                 Archived ({archived.length})
               </button>
               {showArchived && archived.map(row)}

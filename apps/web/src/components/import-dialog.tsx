@@ -18,7 +18,6 @@ import {
   DialogTrigger,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -32,6 +31,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Field } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { formatKr } from "@/lib/money";
 
@@ -239,59 +239,69 @@ export function ImportDialog({
           {/* Source */}
           <form.Field name="source">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="source">
-                  Source <span className="text-danger">*</span>
-                </Label>
-                <Select
-                  value={field.state.value}
-                  onValueChange={(v) => {
-                    field.handleChange(v);
-                    form.setFieldValue("file", null);
-                    form.setFieldValue("klarnaToken", "");
-                    form.setFieldValue("klarnaCookie", "");
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                >
-                  <SelectTrigger id="source" className="w-full">
-                    <SelectValue placeholder="Select source" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FILE_BANKS.map((b) => (
-                      <SelectItem key={b.value} value={b.value}>
-                        {b.label}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="klarna">Klarna pay later</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <Field
+                label={
+                  <>
+                    Source <span className="text-danger">*</span>
+                  </>
+                }
+              >
+                {(id) => (
+                  <Select
+                    value={field.state.value}
+                    onValueChange={(v) => {
+                      field.handleChange(v);
+                      form.setFieldValue("file", null);
+                      form.setFieldValue("klarnaToken", "");
+                      form.setFieldValue("klarnaCookie", "");
+                      if (fileInputRef.current) fileInputRef.current.value = "";
+                    }}
+                  >
+                    <SelectTrigger id={id} className="w-full">
+                      <SelectValue placeholder="Select source" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FILE_BANKS.map((b) => (
+                        <SelectItem key={b.value} value={b.value}>
+                          {b.label}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="klarna">Klarna pay later</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </Field>
             )}
           </form.Field>
 
           {/* Account */}
           <form.Field name="bankAccountId">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="bank-account">
-                  Account <span className="text-danger">*</span>
-                </Label>
-                <Select
-                  value={field.state.value}
-                  onValueChange={field.handleChange}
-                >
-                  <SelectTrigger id="bank-account" className="w-full">
-                    <SelectValue placeholder="Select an account" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {accounts.map((acc) => (
-                      <SelectItem key={acc.id} value={acc.id}>
-                        {acc.name} ({acc.currency})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <Field
+                label={
+                  <>
+                    Account <span className="text-danger">*</span>
+                  </>
+                }
+              >
+                {(id) => (
+                  <Select
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
+                  >
+                    <SelectTrigger id={id} className="w-full">
+                      <SelectValue placeholder="Select an account" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts.map((acc) => (
+                        <SelectItem key={acc.id} value={acc.id}>
+                          {acc.name} ({acc.currency})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </Field>
             )}
           </form.Field>
 
@@ -303,20 +313,25 @@ export function ImportDialog({
                   {(field) => {
                     const bank = FILE_BANKS.find((b) => b.value === source);
                     return (
-                      <div className="space-y-2">
-                        <Label htmlFor="import-file">
-                          File <span className="text-danger">*</span>
-                        </Label>
-                        <Input
-                          id="import-file"
-                          ref={fileInputRef}
-                          type="file"
-                          accept={bank?.accept ?? ".csv,.xlsx"}
-                          onChange={(e) =>
-                            field.handleChange(e.target.files?.[0] ?? null)
-                          }
-                        />
-                      </div>
+                      <Field
+                        label={
+                          <>
+                            File <span className="text-danger">*</span>
+                          </>
+                        }
+                      >
+                        {(id) => (
+                          <Input
+                            id={id}
+                            ref={fileInputRef}
+                            type="file"
+                            accept={bank?.accept ?? ".csv,.xlsx"}
+                            onChange={(e) =>
+                              field.handleChange(e.target.files?.[0] ?? null)
+                            }
+                          />
+                        )}
+                      </Field>
                     );
                   }}
                 </form.Field>
@@ -336,35 +351,41 @@ export function ImportDialog({
                 <div className="space-y-3">
                   <form.Field name="klarnaToken">
                     {(field) => (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="klarna-token">
-                          Authorization header{" "}
-                          <span className="text-danger">*</span>
-                        </Label>
-                        <Textarea
-                          id="klarna-token"
-                          value={field.state.value}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          placeholder="eyJhbGciOi…"
-                          rows={2}
-                          className="resize-none font-mono text-12"
-                        />
-                      </div>
+                      <Field
+                        label={
+                          <>
+                            Authorization header{" "}
+                            <span className="text-danger">*</span>
+                          </>
+                        }
+                      >
+                        {(id) => (
+                          <Textarea
+                            id={id}
+                            value={field.state.value}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            placeholder="eyJhbGciOi…"
+                            rows={2}
+                            className="resize-none font-mono text-12"
+                          />
+                        )}
+                      </Field>
                     )}
                   </form.Field>
                   <form.Field name="klarnaCookie">
                     {(field) => (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="klarna-cookie">Cookie header</Label>
-                        <Textarea
-                          id="klarna-cookie"
-                          value={field.state.value}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          placeholder="sessionId=…; kdid=…"
-                          rows={2}
-                          className="resize-none font-mono text-12"
-                        />
-                      </div>
+                      <Field label="Cookie header">
+                        {(id) => (
+                          <Textarea
+                            id={id}
+                            value={field.state.value}
+                            onChange={(e) => field.handleChange(e.target.value)}
+                            placeholder="sessionId=…; kdid=…"
+                            rows={2}
+                            className="resize-none font-mono text-12"
+                          />
+                        )}
+                      </Field>
                     )}
                   </form.Field>
                   <p className="text-12 text-white/50">

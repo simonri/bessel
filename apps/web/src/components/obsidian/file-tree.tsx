@@ -8,7 +8,6 @@ import {
 import { cn } from "@bessel/ui/lib/utils";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
-  ChevronRight,
   File,
   FileText,
   Folder,
@@ -24,7 +23,7 @@ import {
 import { memo, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
-import { TextInput } from "@/components/ui-kit";
+import { FoldArrow, TextInput } from "@/components/ui-kit";
 import {
   buildTree,
   filterTree,
@@ -189,12 +188,7 @@ const TreeRow = memo(function TreeRow({
               style={{ paddingLeft: indent }}
               className={cn(ROW, "text-white/60 hover:bg-white/[0.05]")}
             >
-              <ChevronRight
-                className={cn(
-                  "size-3 shrink-0 text-white/30 transition-transform",
-                  expanded && "rotate-90",
-                )}
-              />
+              <FoldArrow open={expanded} className="size-3" />
               {expanded ? (
                 <FolderOpen className="size-3.5 shrink-0 text-white/35" />
               ) : (

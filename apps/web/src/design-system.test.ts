@@ -10,6 +10,9 @@ const SIZED_CONTROLS = [
   "SelectTrigger",
   "SoftButton",
   "IconButton",
+  "Badge",
+  "Chip",
+  "Disc",
   "QuietButton",
   "PrimaryButton",
   "TextInput",
@@ -62,6 +65,40 @@ const OWN_PICKER = new Set([
   "components/world-climate/world-climate-page.tsx",
 ]);
 const KIT = new Set(["components/ui-kit.tsx"]);
+const OWN_LABEL = new Set([...KIT, "ui-stories/fields.stories.tsx"]);
+// The "now" flag on a time axis, a page count on a thumbnail, and a map colour's key.
+const OWN_BADGE = new Set([
+  "components/timeline/day-ribbon.tsx",
+  "components/transactions/transaction-documents.tsx",
+  "components/ui-kit.tsx",
+  "components/world-climate/city-table.tsx",
+]);
+// Fields to type a tag in, and the ticker in the top bar.
+const OWN_CHIP = new Set([
+  "components/canvas/crypto-pair-ticker.tsx",
+  "components/contacts/contact-tags.tsx",
+  "components/obsidian/note-reader.tsx",
+  "components/tasks/task-properties.tsx",
+  "components/ui-kit.tsx",
+]);
+// People's faces, and a page's shortcuts in the browser.
+const OWN_DISC = new Set([
+  "components/browser-widget.tsx",
+  "components/calendar/participants.tsx",
+  "components/canvas/avatar-menu.tsx",
+  "components/ui-kit.tsx",
+]);
+// A session list with rows of 28 px, and the days of a month.
+const OWN_ICON_BUTTON = new Set([
+  "components/calendar/event-fields.tsx",
+  "components/canvas/project-sessions.tsx",
+  "components/ui-kit.tsx",
+]);
+// Text that turns into a field where it stands, and a link to a file in a note.
+const OWN_ROW = new Set([
+  "components/obsidian/note-reader.tsx",
+  "components/task-detail-dialog.tsx",
+]);
 
 const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
   {
@@ -111,6 +148,37 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     use: "Meter",
     except: KIT,
   },
+  {
+    pattern:
+      /^(?=.*\brounded(?:-md|-full|-sm)?\s)(?=.*\bpx-(?:1|1\.5|2)\s)(?=.*\btype-badge\b).*$/,
+    use: "Badge",
+    except: OWN_BADGE,
+  },
+  {
+    pattern: /^(?=.*[\s"'`]h-[56]\s)(?=.*\brounded-full\b)(?=.*\bpx-[23]).*$/,
+    use: "Chip, or Badge when it can't be pressed",
+    except: OWN_CHIP,
+  },
+  {
+    pattern:
+      /^(?=.*[\s"'`]size-[5-9]\s)(?=.*\bjustify-center\b)(?=.*\brounded-full\b).*$/,
+    use: "Disc",
+    except: OWN_DISC,
+  },
+  {
+    pattern:
+      /^(?=.*[\s"'`]size-[5-8]\s)(?=.*\bjustify-center\b)(?=.*\brounded(?:-md)?\s)(?=.*\bhover:).*$/,
+    use: "IconButton",
+    except: OWN_ICON_BUTTON,
+  },
+  {
+    pattern:
+      /^(?=.*\brounded-(?:md|lg)\s)(?=.*[\s"'`]px-(?:2|2\.5|3)\s)(?=.*[\s"'`]py-(?:1|1\.5|2)\s)(?=.*\btext-left\b)(?=.*\bhover:bg-).*$/,
+    use: "ROW_STYLE",
+    except: OWN_ROW,
+  },
+  { pattern: /(?<!\w)-?rotate-90\b/, use: "FoldArrow", except: KIT },
+  { pattern: /<Label\b/, use: "Field", except: OWN_LABEL },
   {
     pattern: /\bbg-neutral-900\/|\bbg-\[#/,
     use: "ChartTooltip, or bg-popover",
@@ -218,6 +286,13 @@ describe("design system", () => {
     'className="flex rounded-lg bg-white/[0.05] p-0.5"',
     'className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10"',
     'className="bg-neutral-900/95 px-3"',
+    'className="rounded-full bg-success/15 px-2 type-badge"',
+    'className="inline-flex h-6 items-center rounded-full px-2.5 text-11"',
+    'className="flex size-8 items-center justify-center rounded-full"',
+    'className="flex size-6 items-center justify-center rounded-md hover:bg-white/10"',
+    'className="flex rounded-lg px-2 py-1.5 text-left hover:bg-white/5"',
+    'className={cn("size-3", open && "rotate-90")}',
+    '<Label htmlFor="name">Name</Label>',
   ])("flags %s", (source) => {
     expect(styleIssues(source)).toHaveLength(1);
   });
@@ -229,6 +304,9 @@ describe("design system", () => {
     'variant="destructive"',
     "<SelectTrigger>",
     'className="rounded-lg bg-white/[0.04] p-3"',
+    'className="size-2 rounded-full"',
+    'className="truncate type-badge"',
+    '<Field label="Name">',
     'className="rounded-xl hover:bg-white/[0.05] px-2"',
   ])("accepts %s", (source) => {
     expect(styleIssues(source)).toEqual([]);

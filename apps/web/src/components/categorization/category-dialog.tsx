@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
-import { Label } from "@bessel/ui/components/label";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -17,7 +16,12 @@ import {
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PrimaryButton, SoftButton, TextInput } from "@/components/ui-kit";
+import {
+  Field,
+  PrimaryButton,
+  SoftButton,
+  TextInput,
+} from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
@@ -137,44 +141,46 @@ function CategoryForm({
 
       <form.Field name="name">
         {(field) => (
-          <div className="space-y-1.5">
-            <Label htmlFor="category-name">Name</Label>
-            <TextInput
-              id="category-name"
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              maxLength={100}
-              autoFocus
-            />
-          </div>
+          <Field label="Name">
+            {(id) => (
+              <TextInput
+                id={id}
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                maxLength={100}
+                autoFocus
+              />
+            )}
+          </Field>
         )}
       </form.Field>
 
       {!isGroup && (
         <form.Field name="groupId">
           {(field) => (
-            <div className="space-y-1.5">
-              <Label htmlFor="category-group">Group</Label>
-              <div className="[&>div]:w-full">
-                <NativeSelect
-                  id="category-group"
-                  value={field.state.value}
-                  onChange={(e) => {
-                    field.handleChange(e.target.value);
-                    const group = groups.find((g) => g.id === e.target.value);
-                    if (group && !editing)
-                      form.setFieldValue("excluded", group.excluded);
-                  }}
-                  className="w-full"
-                >
-                  {groups.map((group) => (
-                    <NativeSelectOption key={group.id} value={group.id}>
-                      {group.name}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-            </div>
+            <Field label="Group">
+              {(id) => (
+                <div className="[&>div]:w-full">
+                  <NativeSelect
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) => {
+                      field.handleChange(e.target.value);
+                      const group = groups.find((g) => g.id === e.target.value);
+                      if (group && !editing)
+                        form.setFieldValue("excluded", group.excluded);
+                    }}
+                    className="w-full"
+                  >
+                    {groups.map((group) => (
+                      <NativeSelectOption key={group.id} value={group.id}>
+                        {group.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
+            </Field>
           )}
         </form.Field>
       )}

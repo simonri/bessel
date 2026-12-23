@@ -1,4 +1,5 @@
 import { PopoverContent } from "@bessel/ui/components/popover";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { ArrowUpRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -10,8 +11,7 @@ import { cn } from "@/lib/utils";
 const WIDTHS = { md: "w-80", lg: "w-96" } as const;
 
 /** A row in a panel's list; the list sits in a `px-2` body. */
-export const TOPBAR_PANEL_ROW =
-  "group flex items-center gap-3 rounded-lg px-2 py-1.5 text-13 transition-colors duration-150 hover:bg-white/[0.04]";
+export const TOPBAR_PANEL_ROW = `group ${ROW_STYLE}`;
 
 /** Text buttons in a panel header or footer. */
 export const TOPBAR_PANEL_ACTION =
@@ -19,7 +19,7 @@ export const TOPBAR_PANEL_ACTION =
 
 /** Icon buttons that appear on a row's hover. */
 export const TOPBAR_PANEL_ROW_ICON =
-  "flex size-6 shrink-0 items-center justify-center rounded-md text-white/30 opacity-0 transition-[opacity,color,background-color] duration-150 group-hover:opacity-100 hover:bg-white/[0.06] hover:text-white/80 focus-visible:opacity-100 [&_svg]:size-3.5";
+  "opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 focus-visible:opacity-100";
 
 export function TopbarPanel({
   width = "md",

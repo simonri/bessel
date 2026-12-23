@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Card } from "@/components/ui-kit";
-import { pastel } from "./coin-badge";
+import { Card, Disc } from "@/components/ui-kit";
 
 export function StatCard({
   icon: Icon,
@@ -19,12 +18,9 @@ export function StatCard({
   return (
     <Card className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span
-          className="flex size-6 shrink-0 items-center justify-center rounded-full"
-          style={{ backgroundColor: pastel(hue, 0.16), color: pastel(hue) }}
-        >
-          <Icon className="size-3.5" />
-        </span>
+        <Disc small hue={hue}>
+          <Icon />
+        </Disc>
         <span className="truncate text-11 font-medium text-white/50">
           {label}
         </span>

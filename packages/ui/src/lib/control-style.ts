@@ -23,3 +23,8 @@ export const FLOATING_SURFACE =
 
 /** A menu is as wide as its longest line, up to this, where the line wraps. */
 export const MENU_SURFACE = `${FLOATING_SURFACE} max-w-[min(24rem,calc(100vw-1.5rem))]`;
+
+/** One line among others that you can press or point at, in a card, a menu or a list. */
+export const ROW_STYLE =
+  "flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 text-left text-13 text-white/80 outline-none transition-colors duration-150 hover:bg-white/[0.05] focus-visible:bg-white/[0.08]";
+export const ROW_PICKED = "bg-white/[0.08] hover:bg-white/[0.08]";

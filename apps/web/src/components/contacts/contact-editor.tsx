@@ -13,8 +13,13 @@ import {
 } from "@bessel/ui/components/select";
 import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { Plus, Trash2, X } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
-import { PrimaryButton, QuietButton } from "@/components/ui-kit";
+import { useState } from "react";
+import {
+  Field,
+  IconButton,
+  PrimaryButton,
+  QuietButton,
+} from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { AddressInput } from "./address-input";
 
@@ -151,24 +156,6 @@ export function changesFrom(
   return changes;
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: (id: string) => ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-11 text-white/45">
-        {label}
-      </label>
-      {children(id)}
-    </div>
-  );
-}
-
 const CUSTOM = "__custom";
 
 /** Where `label` sits among `options`, ignoring case, so Google's "Work Mobile" is "Work mobile". */
@@ -283,14 +270,12 @@ function Methods({
               className={INPUT}
             />
           )}
-          <button
-            type="button"
+          <IconButton
             aria-label={`Remove ${title.toLowerCase()} ${i + 1}`}
             onClick={() => onChange(items.filter((_, j) => j !== i))}
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-white/35 hover:bg-white/[0.06] hover:text-white/75"
           >
-            <X className="size-3.5" />
-          </button>
+            <X />
+          </IconButton>
         </div>
       ))}
       <button

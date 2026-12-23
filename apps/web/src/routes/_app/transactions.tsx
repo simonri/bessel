@@ -30,6 +30,7 @@ import {
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import {
   keepPreviousData,
   useMutation,
@@ -93,6 +94,7 @@ import {
 import { HideAmountsButton } from "@/lib/privacy";
 import { useRouteFilters } from "@/lib/route-filters";
 import { useKeptOpen } from "@/lib/use-kept-open";
+import { cn } from "@/lib/utils";
 
 // ─── Route + URL search params ────────────────────────────────────────────────
 
@@ -637,7 +639,7 @@ function Transactions() {
                 >
                   <button
                     type="button"
-                    className="w-full rounded-md px-2 py-1.5 text-left text-13 text-white/50 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/80"
+                    className={cn(ROW_STYLE, "text-white/50")}
                     onClick={() =>
                       bulkUpdateMutation.mutate({
                         client,
@@ -656,7 +658,7 @@ function Transactions() {
                       <button
                         key={cat.id}
                         type="button"
-                        className="flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-13 text-white/80 transition-colors duration-150 hover:bg-white/[0.06]"
+                        className={ROW_STYLE}
                         onClick={() =>
                           bulkUpdateMutation.mutate({
                             client,

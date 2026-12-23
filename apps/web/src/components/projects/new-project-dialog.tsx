@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { Spinner } from "@bessel/ui/components/spinner";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import {
   Bookmark,
   ChevronRight,
@@ -38,9 +39,6 @@ type Step =
   | { kind: "browse"; host: string; cwd: string; dirs: string[] };
 
 const SLOW_CONNECT_MS = 5000;
-
-const ROW =
-  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-13 text-white/80 transition-colors duration-150 hover:bg-white/[0.05]";
 
 const isMac = () =>
   typeof window !== "undefined" && window.electron?.platform === "darwin";
@@ -220,7 +218,10 @@ function StartStep({
                   type="button"
                   onClick={() => onConnect(host)}
                   onMouseEnter={() => setHighlight(i)}
-                  className={cn(ROW, i === highlight && "bg-white/[0.05]")}
+                  className={cn(
+                    ROW_STYLE,
+                    i === highlight && "bg-white/[0.05]",
+                  )}
                 >
                   {recent ? (
                     <Clock className="size-3.5 shrink-0 text-white/40" />
@@ -474,7 +475,7 @@ function BrowseStep({
       <div className="relative mx-3 mt-1 h-72 overflow-y-auto">
         {newFolder !== null && (
           <form
-            className={cn(ROW, "bg-white/[0.05] hover:bg-white/[0.05]")}
+            className={cn(ROW_STYLE, "bg-white/[0.05] hover:bg-white/[0.05]")}
             onSubmit={(e) => {
               e.preventDefault();
               if (newFolder.trim()) onCreateFolder(newFolder.trim());
@@ -502,7 +503,7 @@ function BrowseStep({
             key={d}
             type="button"
             onClick={() => onNavigate(join(d))}
-            className={cn(ROW, d.startsWith(".") && "text-white/45")}
+            className={cn(ROW_STYLE, d.startsWith(".") && "text-white/45")}
           >
             <Folder className="size-3.5 shrink-0 text-white/40" />
             <span className="min-w-0 flex-1 truncate">{d}</span>

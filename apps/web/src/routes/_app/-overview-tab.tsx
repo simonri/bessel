@@ -12,6 +12,7 @@ import {
   getInvestmentPerformanceOptions,
 } from "@bessel/client";
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useQuery } from "@tanstack/react-query";
 import {
   differenceInCalendarDays,
@@ -411,10 +412,7 @@ function AccountReturns({
                 type="button"
                 aria-pressed={picked}
                 onClick={() => onScope(row.id)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors duration-150",
-                  picked ? "bg-white/[0.07]" : "hover:bg-white/[0.04]",
-                )}
+                className={cn(ROW_STYLE, picked && ROW_PICKED)}
               >
                 <span className="min-w-0 flex-1 truncate text-13 font-medium text-white/85">
                   {row.name}

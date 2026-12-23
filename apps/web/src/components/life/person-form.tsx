@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
+  Field,
   IconButton,
   Notice,
   PrimaryButton,
@@ -17,8 +18,6 @@ import {
 } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
-
-const FIELD = "flex min-w-0 flex-col gap-1 text-12 text-white/50";
 
 interface SocialDraft {
   key: number;
@@ -128,42 +127,55 @@ export function PersonForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-3 @lg:grid-cols-2">
-        <label className={FIELD}>
-          Name
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className={FIELD}>
-          Also called, separated by commas
-          <TextInput
-            value={aliases}
-            onChange={(e) => setAliases(e.target.value)}
-          />
-        </label>
-        <label className={FIELD}>
-          Who they are to you
-          <TextInput
-            value={relation}
-            maxLength={300}
-            onChange={(e) => setRelation(e.target.value)}
-          />
-        </label>
-        <label className={FIELD}>
-          Lives in
-          <TextInput
-            value={livesIn}
-            maxLength={200}
-            onChange={(e) => setLivesIn(e.target.value)}
-          />
-        </label>
-        <label className={FIELD}>
-          Birthday, with or without the year
-          <TextInput
-            value={birthday}
-            placeholder="1992-05-03 or 05-03"
-            aria-invalid={badBirthday}
-            onChange={(e) => setBirthday(e.target.value)}
-          />
-        </label>
+        <Field label="Name">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Also called, separated by commas">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={aliases}
+              onChange={(e) => setAliases(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Who they are to you">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={relation}
+              maxLength={300}
+              onChange={(e) => setRelation(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Lives in">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={livesIn}
+              maxLength={200}
+              onChange={(e) => setLivesIn(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Birthday, with or without the year">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={birthday}
+              placeholder="1992-05-03 or 05-03"
+              aria-invalid={badBirthday}
+              onChange={(e) => setBirthday(e.target.value)}
+            />
+          )}
+        </Field>
       </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-12 text-white/50">Social media</legend>

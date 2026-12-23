@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useWindowTitle } from "@/components/canvas/window-manager";
-import { SoftButton } from "@/components/ui-kit";
+import { IconButton, SoftButton } from "@/components/ui-kit";
 import { isYouTubeEmbedUrl, toYouTubeEmbedUrl } from "@/lib/youtube-url";
 import type {
   DidFailLoadEvent,
@@ -139,40 +139,48 @@ const BrowserToolbar = memo(function BrowserToolbar({
 
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-white/10 bg-white/[0.03] px-2 py-1.5">
-      <button
-        type="button"
+      <IconButton
+        size="xs"
+        title="Back"
+        aria-label="Back"
         onClick={onBack}
         disabled={!canGoBack}
-        className="flex size-6 items-center justify-center rounded-md text-white/60 transition hover:bg-white/10 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent"
+        className="text-white/60"
       >
         <ArrowLeft className="size-3.5" />
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        size="xs"
+        title="Forward"
+        aria-label="Forward"
         onClick={onForward}
         disabled={!canGoForward}
-        className="flex size-6 items-center justify-center rounded-md text-white/60 transition hover:bg-white/10 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent"
+        className="text-white/60"
       >
         <ArrowRight className="size-3.5" />
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        size="xs"
+        title={loading ? "Stop" : "Reload"}
+        aria-label={loading ? "Stop" : "Reload"}
         onClick={onReloadOrStop}
-        className="flex size-6 items-center justify-center rounded-md text-white/60 transition hover:bg-white/10 hover:text-white"
+        className="text-white/60"
       >
         {loading ? (
           <X className="size-3.5" />
         ) : (
           <RotateCw className="size-3.5" />
         )}
-      </button>
-      <button
-        type="button"
+      </IconButton>
+      <IconButton
+        size="xs"
+        title="Home"
+        aria-label="Home"
         onClick={onHome}
-        className="flex size-6 items-center justify-center rounded-md text-white/60 transition hover:bg-white/10 hover:text-white"
+        className="text-white/60"
       >
         <Home className="size-3.5" />
-      </button>
+      </IconButton>
 
       <form
         className="mx-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-white/10 bg-black/40 px-2 py-1"

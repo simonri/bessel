@@ -27,11 +27,11 @@ import {
   Receipt,
   Trash2,
 } from "lucide-react";
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo } from "react";
 import { type BulkSuggestion, CategoryCell } from "@/components/category-cell";
 import { displayName } from "@/components/transactions/transaction-naming";
 import { TagChips } from "@/components/transactions/transaction-tags";
-import { IconButton, Panel } from "@/components/ui-kit";
+import { Badge, Disc, IconButton, Panel } from "@/components/ui-kit";
 import { fromApiDate } from "@/lib/local-day";
 import { Amount } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
@@ -275,11 +275,7 @@ const TransactionRow = memo(function TransactionRow({
           <span className="max-w-full truncate text-13 font-medium text-white/85">
             {description}
           </span>
-          {isCompanyMoney(transaction) && (
-            <span className="shrink-0 rounded-md border border-primary-500/25 bg-primary-500/10 px-1.5 type-badge text-primary-300">
-              Company
-            </span>
-          )}
+          {isCompanyMoney(transaction) && <Badge tone="accent">Company</Badge>}
           {!!transaction.document_count && (
             <Paperclip
               className="size-3.5 shrink-0 text-white/40"
@@ -356,39 +352,25 @@ export function TransactionIcon({
   category: CategorySchema | undefined;
   transfer: boolean;
 }) {
-  const [broken, setBroken] = useState(false);
-  if (logo && !broken) {
-    return (
-      <span className="flex size-8 shrink-0 overflow-hidden rounded-full bg-white">
-        <img
-          src={logo}
-          alt=""
-          loading="lazy"
-          className="size-full object-cover"
-          onError={() => setBroken(true)}
-        />
-      </span>
-    );
-  }
   const KindIcon = kind ? INVESTMENT_KINDS[kind].icon : null;
   if (KindIcon && !transfer) {
     return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-white/55">
-        <KindIcon className="size-3.5" aria-hidden />
-      </span>
+      <Disc logo={logo} className="bg-white/[0.06] text-white/55">
+        <KindIcon aria-hidden />
+      </Disc>
     );
   }
   if (transfer) {
     return (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-white/50">
-        <ArrowLeftRight className="size-3.5" aria-hidden />
-      </span>
+      <Disc logo={logo} className="bg-white/[0.06] text-white/50">
+        <ArrowLeftRight aria-hidden />
+      </Disc>
     );
   }
   return (
-    <span
+    <Disc
       aria-hidden
-      className="flex size-8 shrink-0 items-center justify-center rounded-full text-12 font-medium"
+      logo={logo}
       style={
         category
           ? {
@@ -403,7 +385,7 @@ export function TransactionIcon({
       ) : (
         <span className="size-2 rounded-full bg-white/25" />
       )}
-    </span>
+    </Disc>
   );
 }
 

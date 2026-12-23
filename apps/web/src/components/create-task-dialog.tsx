@@ -14,7 +14,6 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import {
   Popover,
   PopoverAnchor,
@@ -28,6 +27,7 @@ import {
   SelectValue,
 } from "@bessel/ui/components/select";
 import { Textarea } from "@bessel/ui/components/textarea";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -49,10 +49,10 @@ import {
   removeMarker,
   replaceMarkerId,
 } from "@/components/task-attachments";
+import { Chip, Field } from "@/components/ui-kit";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
 import { client } from "@/lib/client";
 import { localIsoDay, useLocalDay } from "@/lib/local-day";
-import { cn } from "@/lib/utils";
 
 const PRIORITIES = [
   { value: "0", label: "None" },
@@ -153,7 +153,7 @@ function ProjectInput({ value, onChange, projects }: ProjectInputProps) {
               onChange(p);
               setOpen(false);
             }}
-            className="flex w-full cursor-default items-center rounded-lg px-2.5 py-1.5 text-13 text-white/75 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/95"
+            className={ROW_STYLE}
           >
             {p}
           </button>
@@ -384,87 +384,88 @@ export function TaskFormDialog({
         >
           <form.Field name="title">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="task-title">
-                  Title <span className="text-danger">*</span>
-                </Label>
-                <Input
-                  id="task-title"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                  placeholder="What needs to be done?"
-                  autoFocus
-                  required
-                />
-              </div>
+              <Field
+                label={
+                  <>
+                    Title <span className="text-danger">*</span>
+                  </>
+                }
+              >
+                {(id) => (
+                  <Input
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    placeholder="What needs to be done?"
+                    autoFocus
+                    required
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
 
           <form.Field name="description">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="task-description">Description</Label>
-                <Textarea
-                  id="task-description"
-                  ref={descriptionRef}
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                  onPaste={handleDescriptionPaste}
-                  placeholder="Add more details… (paste an image to attach it)"
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
+              <Field label="Description">
+                {(id) => (
+                  <Textarea
+                    id={id}
+                    ref={descriptionRef}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    onPaste={handleDescriptionPaste}
+                    placeholder="Add more details… (paste an image to attach it)"
+                    rows={3}
+                    className="resize-none"
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <form.Field name="dueDate">
               {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor="task-due">Due date</Label>
-                  <Input
-                    id="task-due"
-                    type="date"
-                    value={field.state.value}
-                    onChange={(e) => {
-                      autoDueDate.current = null;
-                      field.handleChange(e.target.value);
-                    }}
-                  />
-                  <div className="flex flex-wrap gap-1">
-                    {dueDateQuickPicks(today).map((pick) => {
-                      const selected = field.state.value === pick.value;
-                      return (
-                        <button
-                          key={pick.label}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => {
-                            autoDueDate.current = null;
-                            field.handleChange(pick.value);
-                          }}
-                          className={cn(
-                            "h-6 rounded-full px-2.5 text-11 font-medium ring-1 transition-colors duration-150",
-                            selected
-                              ? "bg-white/[0.1] text-white/90 ring-white/15"
-                              : "text-white/50 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white/80",
-                          )}
-                        >
-                          {pick.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <Field label="Due date">
+                  {(id) => (
+                    <>
+                      <Input
+                        id={id}
+                        type="date"
+                        value={field.state.value}
+                        onChange={(e) => {
+                          autoDueDate.current = null;
+                          field.handleChange(e.target.value);
+                        }}
+                      />
+                      <div className="flex flex-wrap gap-1">
+                        {dueDateQuickPicks(today).map((pick) => {
+                          const selected = field.state.value === pick.value;
+                          return (
+                            <Chip
+                              key={pick.label}
+                              pressed={selected}
+                              onClick={() => {
+                                autoDueDate.current = null;
+                                field.handleChange(pick.value);
+                              }}
+                            >
+                              {pick.label}
+                            </Chip>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </Field>
               )}
             </form.Field>
             <form.Field name="priority">
               {(field) => (
-                <div className="space-y-2">
-                  <Label>Priority</Label>
+                <Field label="Priority">
                   <Select
                     value={field.state.value}
                     onValueChange={field.handleChange}
@@ -480,28 +481,26 @@ export function TaskFormDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Field>
               )}
             </form.Field>
           </div>
 
           <form.Field name="project">
             {(field) => (
-              <div className="space-y-2">
-                <Label>Project</Label>
+              <Field label="Project">
                 <ProjectInput
                   value={field.state.value}
                   onChange={field.handleChange}
                   projects={projects}
                 />
-              </div>
+              </Field>
             )}
           </form.Field>
 
           <form.Field name="frequency">
             {(field) => (
-              <div className="space-y-2">
-                <Label>Recurrence</Label>
+              <Field label="Recurrence">
                 <Select
                   value={field.state.value}
                   onValueChange={(frequency) => {
@@ -529,7 +528,7 @@ export function TaskFormDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Field>
             )}
           </form.Field>
 
@@ -541,8 +540,7 @@ export function TaskFormDialog({
                 {frequency === "weekly" && (
                   <form.Field name="rruleDayOfWeek">
                     {(field) => (
-                      <div className="space-y-2">
-                        <Label>Day of week</Label>
+                      <Field label="Day of week">
                         <Select
                           value={field.state.value || "none"}
                           onValueChange={(v) => {
@@ -577,7 +575,7 @@ export function TaskFormDialog({
                             ))}
                           </SelectContent>
                         </Select>
-                      </div>
+                      </Field>
                     )}
                   </form.Field>
                 )}
@@ -585,29 +583,30 @@ export function TaskFormDialog({
                 {frequency === "monthly" && (
                   <form.Field name="rruleDayOfMonth">
                     {(field) => (
-                      <div className="space-y-2">
-                        <Label htmlFor="task-dom">Day of month</Label>
-                        <Input
-                          id="task-dom"
-                          type="number"
-                          min={1}
-                          max={31}
-                          value={field.state.value}
-                          onChange={(e) => {
-                            field.handleChange(e.target.value);
-                            const dayOfMonth = Number(e.target.value);
-                            moveAutoDueDate(
-                              Number.isInteger(dayOfMonth) &&
-                                dayOfMonth >= 1 &&
-                                dayOfMonth <= 31
-                                ? { dayOfMonth }
-                                : null,
-                            );
-                          }}
-                          onBlur={field.handleBlur}
-                          placeholder="e.g. 1 for 1st of month"
-                        />
-                      </div>
+                      <Field label="Day of month">
+                        {(id) => (
+                          <Input
+                            id={id}
+                            type="number"
+                            min={1}
+                            max={31}
+                            value={field.state.value}
+                            onChange={(e) => {
+                              field.handleChange(e.target.value);
+                              const dayOfMonth = Number(e.target.value);
+                              moveAutoDueDate(
+                                Number.isInteger(dayOfMonth) &&
+                                  dayOfMonth >= 1 &&
+                                  dayOfMonth <= 31
+                                  ? { dayOfMonth }
+                                  : null,
+                              );
+                            }}
+                            onBlur={field.handleBlur}
+                            placeholder="e.g. 1 for 1st of month"
+                          />
+                        )}
+                      </Field>
                     )}
                   </form.Field>
                 )}

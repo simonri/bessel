@@ -19,8 +19,8 @@ function mount(ui: ReactNode) {
   );
 }
 
-const visitedAt = (id: string) =>
-  (document.getElementById(id) as HTMLInputElement).value;
+const visitedAt = () =>
+  screen.getByLabelText<HTMLInputElement>("Date visited").value;
 
 beforeEach(() => {
   vi.stubEnv("TZ", "Europe/Stockholm");
@@ -40,7 +40,7 @@ describe("marking a place visited", () => {
     fireEvent.click(screen.getByText("Add place"));
     fireEvent.click(screen.getByText("Add manually instead"));
     fireEvent.click(screen.getByText("Visited"));
-    expect(visitedAt("place-visited-at")).toBe("2026-10-29");
+    expect(visitedAt()).toBe("2026-10-29");
   });
 
   it("dates an existing place's visit today, after local midnight", () => {
@@ -54,6 +54,6 @@ describe("marking a place visited", () => {
     mount(<EditPlaceDialog place={place} />);
     fireEvent.click(screen.getByTitle("Edit"));
     fireEvent.click(screen.getByText("Visited"));
-    expect(visitedAt("edit-place-visited-at")).toBe("2026-10-29");
+    expect(visitedAt()).toBe("2026-10-29");
   });
 });

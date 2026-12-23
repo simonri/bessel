@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ConnectInSettings } from "@/components/connect-in-settings";
-import { pastel } from "@/components/hyperliquid/coin-badge";
 import { PnlChart } from "@/components/hyperliquid/pnl-chart";
 import {
   LiveBadge,
@@ -52,6 +51,7 @@ import {
   shortAddress,
 } from "@/lib/hyperliquid";
 import { useHyperliquidPerp } from "@/lib/hyperliquid-live";
+import { pastel } from "@/lib/pastel";
 import { cn } from "@/lib/utils";
 import {
   formatSignedUsd,

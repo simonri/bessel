@@ -24,7 +24,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { Card, PrimaryButton, Segmented } from "@/components/ui-kit";
+import {
+  Card,
+  Disc,
+  Field,
+  IconButton,
+  PrimaryButton,
+  Segmented,
+} from "@/components/ui-kit";
 import {
   formatAmount,
   parseAmount,
@@ -141,8 +148,6 @@ const GHOST_FIELD =
 // isn't a wall of grey "note" hints.
 const ROW_PLACEHOLDER =
   "placeholder:text-transparent group-hover/row:placeholder:text-white/25 focus:placeholder:text-white/25";
-const ICON_BUTTON =
-  "flex size-6 shrink-0 items-center justify-center rounded-md text-white/35 transition-colors hover:bg-white/[0.08] hover:text-white/80 focus-visible:bg-white/[0.08] focus-visible:text-white/80 outline-none disabled:pointer-events-none disabled:opacity-30";
 const ADD_BUTTON =
   "flex h-8 w-fit items-center gap-1.5 rounded-lg px-2.5 text-12 font-medium text-white/50 transition-colors hover:bg-primary-500/10 hover:text-primary-300 focus-visible:bg-primary-500/10 focus-visible:text-primary-300 outline-none";
 
@@ -282,24 +287,22 @@ function MoveButtons({
 }) {
   return (
     <>
-      <button
-        type="button"
+      <IconButton
+        size="xs"
         aria-label={`Move ${label} up`}
         disabled={index === 0}
         onClick={() => onMove(index - 1)}
-        className={ICON_BUTTON}
       >
-        <ChevronUp className="size-3.5" />
-      </button>
-      <button
-        type="button"
+        <ChevronUp />
+      </IconButton>
+      <IconButton
+        size="xs"
         aria-label={`Move ${label} down`}
         disabled={index === count - 1}
         onClick={() => onMove(index + 1)}
-        className={ICON_BUTTON}
       >
-        <ChevronDown className="size-3.5" />
-      </button>
+        <ChevronDown />
+      </IconButton>
     </>
   );
 }
@@ -377,14 +380,13 @@ function IngredientGroupCard({
                 label="group"
                 onMove={onMove}
               />
-              <button
-                type="button"
+              <IconButton
+                size="xs"
                 aria-label={`Remove group ${group.title || groupIndex + 1}`}
                 onClick={onRemove}
-                className={ICON_BUTTON}
               >
-                <X className="size-3.5" />
-              </button>
+                <X />
+              </IconButton>
             </div>
           )}
         </div>
@@ -461,16 +463,15 @@ function IngredientGroupCard({
                       label={label}
                       onMove={(to) => setItems(moveItem(items, row, to))}
                     />
-                    <button
-                      type="button"
+                    <IconButton
+                      size="xs"
                       aria-label={`Remove ${label}`}
                       onClick={() =>
                         setItems(items.filter((_, i) => i !== row))
                       }
-                      className={ICON_BUTTON}
                     >
-                      <X className="size-3.5" />
-                    </button>
+                      <X />
+                    </IconButton>
                   </div>
                 </li>
               );
@@ -647,14 +648,9 @@ function CalloutEditor({
           onChange={(e) => onChange({ ...callout, label: e.target.value })}
           className={cn(GHOST_FIELD, "h-6 flex-1 text-12")}
         />
-        <button
-          type="button"
-          aria-label={`Remove ${label}`}
-          onClick={onRemove}
-          className={ICON_BUTTON}
-        >
-          <X className="size-3.5" />
-        </button>
+        <IconButton size="xs" aria-label={`Remove ${label}`} onClick={onRemove}>
+          <X />
+        </IconButton>
       </div>
       <AutoTextarea
         aria-label={`${label} text`}
@@ -689,12 +685,13 @@ function StepCard({
   return (
     <li>
       <Card className="group/step flex gap-3">
-        <span
+        <Disc
+          small
           aria-hidden
-          className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-500/15 type-badge text-primary-300 tabular-nums"
+          className="mt-1 bg-primary-500/15 text-primary-300 tabular-nums"
         >
           {n}
-        </span>
+        </Disc>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center gap-1">
             <input
@@ -714,14 +711,13 @@ function StepCard({
                 label={`step ${n}`}
                 onMove={onMove}
               />
-              <button
-                type="button"
+              <IconButton
+                size="xs"
                 aria-label={`Remove step ${n}`}
                 onClick={onRemove}
-                className={ICON_BUTTON}
               >
-                <X className="size-3.5" />
-              </button>
+                <X />
+              </IconButton>
             </div>
           </div>
           <AutoTextarea
@@ -808,37 +804,33 @@ export function RecipeEditor({
             onChange={(intro) => set({ intro })}
           />
           <div className="grid grid-cols-1 gap-2 @lg:grid-cols-3">
-            <label className="flex flex-col gap-1">
-              <span className="text-11 text-white/40">Makes</span>
-              <input
-                placeholder="e.g. 3 burgers"
-                value={value.yield_text ?? ""}
-                onChange={(e) => set({ yield_text: e.target.value })}
-                className={FIELD}
-              />
-            </label>
-            <div className="flex flex-col gap-1">
-              <span aria-hidden className="px-2.5 text-11 text-white/40">
-                Total time
-              </span>
+            <Field label="Makes">
+              {(id) => (
+                <input
+                  id={id}
+                  placeholder="e.g. 3 burgers"
+                  value={value.yield_text ?? ""}
+                  onChange={(e) => set({ yield_text: e.target.value })}
+                  className={FIELD}
+                />
+              )}
+            </Field>
+            <Field label="Total time">
               <MinutesInput
                 label="Total time in minutes"
                 placeholder="60"
                 value={value.total_minutes}
                 onChange={(total_minutes) => set({ total_minutes })}
               />
-            </div>
-            <div className="flex flex-col gap-1">
-              <span aria-hidden className="px-2.5 text-11 text-white/40">
-                Hands-on time
-              </span>
+            </Field>
+            <Field label="Hands-on time">
               <MinutesInput
                 label="Hands-on time in minutes"
                 placeholder="15"
                 value={value.active_minutes}
                 onChange={(active_minutes) => set({ active_minutes })}
               />
-            </div>
+            </Field>
           </div>
         </Card>
       </section>
@@ -909,16 +901,15 @@ export function RecipeEditor({
                   "flex-1 font-medium placeholder:font-normal",
                 )}
               />
-              <button
-                type="button"
+              <IconButton
+                size="xs"
                 aria-label={`Remove section ${section.title || i + 1}`}
                 onClick={() =>
                   set({ sections: sections.filter((_, j) => j !== i) })
                 }
-                className={ICON_BUTTON}
               >
-                <X className="size-3.5" />
-              </button>
+                <X />
+              </IconButton>
             </div>
             <AutoTextarea
               aria-label={`Section ${i + 1} text`}

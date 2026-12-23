@@ -10,6 +10,7 @@ import {
 import { FolderOpen, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ObsidianIcon } from "@/components/canvas/brand-icons";
+import { Badge } from "@/components/ui-kit";
 import type { VaultDefaultPath, VaultInfo } from "./vault-types";
 
 export interface VaultPickerProps {
@@ -74,11 +75,7 @@ function VaultCard({
             <span className="truncate text-13 font-medium text-white/85">
               {basenameOfPath(path)}
             </span>
-            {badge && (
-              <span className="shrink-0 rounded-full bg-primary-500/15 px-1.5 py-0.5 text-10 font-medium text-primary-300">
-                {badge}
-              </span>
-            )}
+            {badge && <Badge tone="accent">{badge}</Badge>}
           </div>
           <p className="truncate text-11 text-white/40">
             {disabled

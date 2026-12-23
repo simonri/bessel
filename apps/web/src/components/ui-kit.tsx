@@ -1,3 +1,4 @@
+import { Label } from "@bessel/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -11,7 +12,7 @@ import {
   type ControlSize,
 } from "@bessel/ui/lib/control-size";
 import { BUTTON_STYLE, FIELD_STYLE } from "@bessel/ui/lib/control-style";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import type {
   ButtonHTMLAttributes,
   ComponentProps,
@@ -19,6 +20,8 @@ import type {
   HTMLAttributes,
   ReactNode,
 } from "react";
+import { useId, useState } from "react";
+import { pastel } from "@/lib/pastel";
 import { cn } from "@/lib/utils";
 
 // App-wide building blocks for settings and page content. Everything here is
@@ -224,6 +227,179 @@ export function ChartTooltip({
   );
 }
 
+const BADGE_TONE = {
+  neutral: "border-white/10 bg-white/[0.04] text-white/60",
+  accent: "border-primary-500/25 bg-primary-500/10 text-primary-300",
+  success: "border-success/25 bg-success/10 text-success",
+  warning: "border-warning/25 bg-warning/10 text-warning",
+  danger: "border-danger/25 bg-danger/10 text-danger",
+} as const;
+
+/** A word or two about the thing beside it. Something to read, so it's square; a Chip is round. */
+export function Badge({
+  tone = "neutral",
+  className,
+  ...props
+}: ComponentProps<"span"> & { tone?: keyof typeof BADGE_TONE }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 type-badge [&_svg]:size-3",
+        BADGE_TONE[tone],
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** A small choice to press: a filter, a quick pick. Leave `pressed` out when it only opens something. */
+export function Chip({
+  pressed,
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { pressed?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      className={cn(
+        "inline-flex h-6 max-w-full shrink-0 items-center gap-1 rounded-full px-2.5 text-11 font-medium ring-1 outline-none transition-colors duration-150 focus-visible:ring-white/40 [&_svg]:size-3 [&_svg]:shrink-0",
+        pressed
+          ? "bg-white/[0.1] text-white/90 ring-white/15"
+          : "text-white/50 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white/80",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Something added to a list, with a way to take it off again. */
+export function RemovableChip({
+  children,
+  removeLabel,
+  onRemove,
+}: {
+  children: ReactNode;
+  removeLabel: string;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.08]">
+      <span className="truncate">{children}</span>
+      <button
+        type="button"
+        aria-label={removeLabel}
+        onClick={onRemove}
+        className="flex size-4 shrink-0 items-center justify-center rounded-full text-white/40 outline-none hover:bg-white/10 hover:text-white/80 focus-visible:ring-1 focus-visible:ring-white/25"
+      >
+        <X className="size-3" />
+      </button>
+    </span>
+  );
+}
+
+/**
+ * The round icon, initial or number that starts a row. `logo` takes its place
+ * as long as it loads. Small for steps and timelines, where it only marks a spot.
+ */
+export function Disc({
+  small,
+  hue,
+  logo,
+  className,
+  style,
+  children,
+  ...props
+}: ComponentProps<"span"> & {
+  small?: boolean;
+  /** Tints it in this hue. */
+  hue?: number;
+  logo?: string | null;
+}) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const showsLogo = !!logo && logo !== broken;
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium [&_svg]:size-3.5",
+        small ? "size-6 text-11" : "size-8 text-12",
+        className,
+        showsLogo && "bg-white",
+      )}
+      style={
+        hue === undefined || showsLogo
+          ? style
+          : { backgroundColor: pastel(hue, 0.16), color: pastel(hue), ...style }
+      }
+      {...props}
+    >
+      {showsLogo ? (
+        <img
+          src={logo}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover"
+          onError={() => setBroken(logo)}
+        />
+      ) : (
+        children
+      )}
+    </span>
+  );
+}
+
+/** Points right, and down once what it belongs to is open. Leave `open` out inside a CollapsibleTrigger with `group`. */
+export function FoldArrow({
+  open,
+  className,
+}: {
+  open?: boolean;
+  className?: string;
+}) {
+  return (
+    <ChevronRight
+      aria-hidden
+      className={cn(
+        "size-3.5 shrink-0 text-white/40 transition-transform duration-150",
+        open === undefined
+          ? "group-data-[state=open]:rotate-90"
+          : open && "rotate-90",
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * A form control under its name. Take the id from `children` when there's one
+ * control to point at; plain children are for what names itself, like a picker.
+ */
+export function Field({
+  label,
+  className,
+  children,
+}: {
+  label: ReactNode;
+  className?: string;
+  children: ReactNode | ((id: string) => ReactNode);
+}) {
+  const id = useId();
+  const pointsAtOne = typeof children === "function";
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-2", className)}>
+      <Label htmlFor={pointsAtOne ? id : undefined} asChild={!pointsAtOne}>
+        {pointsAtOne ? label : <span>{label}</span>}
+      </Label>
+      {pointsAtOne ? children(id) : children}
+    </div>
+  );
+}
+
 export function SectionLabel({
   children,
   action,
@@ -366,6 +542,24 @@ export function OptionSelect<T extends string>({
   );
 }
 
+const ICON_BUTTON =
+  "flex shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-30 aria-pressed:bg-white/[0.1] aria-pressed:text-white/85 [&_svg]:size-3.5";
+const ICON_BUTTON_HOVER = "hover:bg-white/[0.06] hover:text-white/85";
+
+export function IconLink({ className, ...props }: ComponentProps<"a">) {
+  return (
+    <a
+      className={cn(
+        CONTROL_SQUARE.sm,
+        ICON_BUTTON,
+        ICON_BUTTON_HOVER,
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export function IconButton({
   destructive,
   size = "sm",
@@ -380,10 +574,10 @@ export function IconButton({
       type="button"
       className={cn(
         CONTROL_SQUARE[size],
-        "flex shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-white/25 disabled:pointer-events-none disabled:opacity-30 [&_svg]:size-3.5",
+        ICON_BUTTON,
         destructive
           ? "hover:bg-danger/10 hover:text-danger"
-          : "hover:bg-white/[0.06] hover:text-white/85",
+          : ICON_BUTTON_HOVER,
         className,
       )}
       {...props}

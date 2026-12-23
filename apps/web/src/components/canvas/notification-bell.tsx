@@ -8,6 +8,7 @@ import { Popover, PopoverTrigger } from "@bessel/ui/components/popover";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowUpRight, Bell } from "lucide-react";
+import { IconButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import {
@@ -155,8 +156,8 @@ export function NotificationBell() {
                   )}
                 </div>
                 {n.link && (
-                  <button
-                    type="button"
+                  <IconButton
+                    size="xs"
                     onClick={(e) => {
                       e.stopPropagation();
                       window.electron?.shell.openExternal(n.link!);
@@ -166,7 +167,7 @@ export function NotificationBell() {
                     className={TOPBAR_PANEL_ROW_ICON}
                   >
                     <ArrowUpRight />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             ))

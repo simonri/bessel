@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
 import {
+  IconButton,
   PrimaryButton,
   QuietButton,
   SoftButton,
@@ -393,24 +394,25 @@ export function ProjectsDropdown({
                           : "Not configured on this device"}
                       </p>
                     </div>
-                    <button
-                      type="button"
+                    <IconButton
+                      size="xs"
                       onClick={() => startEdit(p)}
                       title="Edit"
                       aria-label={`Edit ${p.name}`}
                       className={TOPBAR_PANEL_ROW_ICON}
                     >
                       <Pencil />
-                    </button>
-                    <button
-                      type="button"
+                    </IconButton>
+                    <IconButton
+                      size="xs"
+                      destructive
                       onClick={() => setDeleting(p)}
                       title="Delete"
                       aria-label={`Delete ${p.name}`}
-                      className={cn(TOPBAR_PANEL_ROW_ICON, "hover:text-danger")}
+                      className={TOPBAR_PANEL_ROW_ICON}
                     >
                       <Trash2 />
-                    </button>
+                    </IconButton>
                   </div>
                 )}
               </div>

@@ -4,7 +4,6 @@ import {
 } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import {
@@ -18,9 +17,8 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/settings-ui";
-import { SoftButton } from "@/components/ui-kit";
+import { Disc, FoldArrow, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
-import { cn } from "@/lib/utils";
 
 /** Where Claude connects, as the API reports it: undefined until it has. */
 export function useConnectorAddress(): string | undefined {
@@ -66,10 +64,16 @@ function Connect() {
       {showSteps && (
         <ol className="space-y-1.5 py-3">
           {STEPS.map((step, i) => (
-            <li key={step} className="flex gap-2.5 text-13 text-white/75">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-11 text-white/55 tabular-nums">
+            <li
+              key={step}
+              className="flex items-center gap-3 text-13 text-white/75"
+            >
+              <Disc
+                small
+                className="bg-white/[0.07] text-white/55 tabular-nums"
+              >
                 {i + 1}
-              </span>
+              </Disc>
               {step}
             </li>
           ))}
@@ -117,12 +121,7 @@ function Note({
         onClick={() => setOpen((o) => !o)}
         className="group flex w-full items-center gap-2 py-3 text-left"
       >
-        <ChevronRight
-          className={cn(
-            "size-3.5 shrink-0 text-white/40 transition-transform",
-            open && "rotate-90",
-          )}
-        />
+        <FoldArrow open={open} />
         <span className="min-w-0 flex-1 truncate font-mono text-13 text-white/75 transition-colors group-hover:text-white/90">
           {noteKey}
         </span>{" "}

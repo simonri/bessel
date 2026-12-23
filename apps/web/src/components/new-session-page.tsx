@@ -1,11 +1,5 @@
 import { GLASS_SURFACE } from "@bessel/ui/lib/glass";
-import {
-  ArrowLeft,
-  Check,
-  ChevronRight,
-  Play,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowLeft, Check, Play, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { tileEvenly } from "@/components/canvas/layout-engine";
 import { MODULE_REGISTRY } from "@/components/canvas/module-registry";
@@ -29,6 +23,7 @@ import { ConversationPreview } from "@/components/claude-sessions/conversation-p
 import { useShowCanvas } from "@/components/claude-sessions/show-canvas-context";
 import { useOpenClaudeSession } from "@/components/claude-sessions/use-open-claude-session";
 import {
+  FoldArrow,
   Notice,
   PrimaryButton,
   QuietButton,
@@ -541,12 +536,7 @@ export function NewSessionPage({
           aria-expanded={showOptions}
           className="flex w-fit items-center gap-1.5 text-11 font-medium text-white/40 transition-colors hover:text-white/70"
         >
-          <ChevronRight
-            className={cn(
-              "size-3.5 transition-transform duration-150",
-              showOptions && "rotate-90",
-            )}
-          />
+          <FoldArrow open={showOptions} className="text-current" />
           Options
           {!showOptions && (
             <span className="normal-case tracking-normal text-white/30">

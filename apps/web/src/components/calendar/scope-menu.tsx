@@ -8,6 +8,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from "@bessel/ui/components/popover";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useState } from "react";
 import { SoftButton } from "@/components/ui-kit";
 
@@ -73,9 +74,6 @@ export function moveNeedsPrompt({
   return recurring || notifiesGuests;
 }
 
-const choiceClass =
-  "rounded-md px-2 py-1.5 text-left text-13 text-white/80 outline-none transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/[0.08]";
-
 /** Asks what a drag-and-drop applies to before it's saved: which occurrences
  *  of a repeating event, and whether guests are emailed about the change. */
 export function MovePrompt({
@@ -128,7 +126,7 @@ export function MovePrompt({
                   key={scope}
                   type="button"
                   onClick={() => onConfirm(scope, hasGuests && notify)}
-                  className={choiceClass}
+                  className={ROW_STYLE}
                 >
                   {SCOPE_LABELS[scope]}
                 </button>
@@ -144,14 +142,14 @@ export function MovePrompt({
               <button
                 type="button"
                 onClick={() => onConfirm("this", true)}
-                className={choiceClass}
+                className={ROW_STYLE}
               >
                 Send update
               </button>
               <button
                 type="button"
                 onClick={() => onConfirm("this", false)}
-                className={choiceClass}
+                className={ROW_STYLE}
               >
                 Don't send
               </button>

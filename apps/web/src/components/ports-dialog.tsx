@@ -5,6 +5,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { RefreshCw, X, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
@@ -114,10 +115,7 @@ export function PortsDialog({
             ) : (
               <div className="space-y-1">
                 {entries.map((entry) => (
-                  <div
-                    key={`${entry.port}-${entry.pid}`}
-                    className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-white/[0.04]"
-                  >
+                  <div key={`${entry.port}-${entry.pid}`} className={ROW_STYLE}>
                     <span className="w-14 shrink-0 font-mono text-13 text-white/85">
                       {entry.port}
                     </span>

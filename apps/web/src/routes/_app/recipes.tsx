@@ -59,6 +59,7 @@ import {
 import { RecipeTidyBanner } from "@/components/recipes/recipe-tidy-banner";
 import { useRecipeCooks } from "@/components/recipes/use-recipe-cooks";
 import {
+  Chip,
   IconButton,
   PrimaryButton,
   SearchInput,
@@ -93,22 +94,16 @@ function FilterChip({
   title?: string;
 }) {
   return (
-    <button
-      type="button"
+    <Chip
       title={title}
       aria-label={title}
-      aria-pressed={active}
+      pressed={active}
       onClick={onClick}
       style={active ? style : undefined}
-      className={cn(
-        "flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-11 font-medium transition-colors duration-150",
-        active
-          ? !style && "bg-white/10 text-white/85"
-          : "text-white/45 hover:bg-white/[0.05] hover:text-white/75",
-      )}
+      className="gap-0.5 px-1.5"
     >
       {children}
-    </button>
+    </Chip>
   );
 }
 
@@ -435,8 +430,8 @@ function Recipes() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <button
-            type="button"
+          <IconButton
+            size="default"
             onClick={() => setSort(sort === "title" ? "cooked" : "title")}
             title={
               sort === "title"
@@ -447,22 +442,16 @@ function Recipes() {
               sort === "title" ? "Sort by last cooked" : "Sort by name"
             }
             aria-pressed={sort === "cooked"}
-            className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-3.5",
-              sort === "cooked"
-                ? "bg-white/[0.1] text-white/85"
-                : "text-white/45 hover:bg-white/[0.05] hover:text-white/75",
-            )}
           >
             {sort === "title" ? <ArrowDownAZ /> : <History />}
-          </button>
+          </IconButton>
           <NewRecipeMenu
             onBlank={createRecipe}
             onPaste={() => setImportOpen(true)}
           />
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5 px-2.5 pb-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1 px-2.5 pb-2">
           <FilterChip
             active={typeFilter === null}
             onClick={() => setTypeFilter(null)}

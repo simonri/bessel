@@ -1,7 +1,7 @@
 import type { ContactSchema } from "@bessel/client";
-import { Tag, X } from "lucide-react";
+import { Tag } from "lucide-react";
 import { useId, useState } from "react";
-import { Card } from "@/components/ui-kit";
+import { Card, RemovableChip } from "@/components/ui-kit";
 import { Section } from "./contact-section";
 
 /** The user's own labels on a contact, kept in Bessel only. */
@@ -28,20 +28,13 @@ export function ContactTags({
       <Section icon={Tag} title="Tags">
         <div className="flex flex-wrap items-center gap-1.5">
           {contact.tags.map((tag) => (
-            <span
+            <RemovableChip
               key={tag}
-              className="flex h-6 max-w-full items-center gap-1 rounded-full bg-white/[0.06] pr-1 pl-2.5 text-12 text-white/80 ring-1 ring-white/[0.08]"
+              removeLabel={`Remove ${tag}`}
+              onRemove={() => onTags(contact.tags.filter((t) => t !== tag))}
             >
-              <span className="truncate">{tag}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${tag}`}
-                onClick={() => onTags(contact.tags.filter((t) => t !== tag))}
-                className="flex size-4 shrink-0 items-center justify-center rounded-full text-white/40 hover:bg-white/10 hover:text-white/80"
-              >
-                <X className="size-3" />
-              </button>
-            </span>
+              {tag}
+            </RemovableChip>
           ))}
           <input
             aria-label="Add tag"

@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { Minus, Plus, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import {
+  Disc,
   EmptyState,
   Panel,
   PeriodNav,
@@ -114,17 +115,16 @@ function TradeRow({ trade }: { trade: TradeSchema }) {
   const Icon = buy ? Plus : Minus;
   return (
     <li className="flex items-center gap-3 px-4 py-3">
-      <span
+      <Disc
         aria-hidden
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full",
           buy
             ? "bg-primary-500/15 text-primary-300"
             : "bg-success/10 text-success",
         )}
       >
-        <Icon className="size-3.5" />
-      </span>
+        <Icon />
+      </Disc>
       <div className="min-w-0 flex-1">
         <p className="truncate text-13 font-medium text-white/85">
           {buy ? "Bought" : "Sold"} {trade.security_name}

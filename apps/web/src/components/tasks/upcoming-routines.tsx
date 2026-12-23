@@ -1,7 +1,7 @@
 import type { TaskSchema } from "@bessel/client";
-import { ChevronRight, Repeat } from "lucide-react";
+import { Repeat } from "lucide-react";
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { FoldArrow } from "@/components/ui-kit";
 import { TaskRow } from "./task-row";
 
 /** Routines that aren't due yet, folded away at the bottom of the list; each joins Today on its day. */
@@ -33,12 +33,7 @@ export function UpcomingRoutines({
         <span className="text-12 tabular-nums text-white/40">
           {routines.length}
         </span>
-        <ChevronRight
-          className={cn(
-            "ml-auto size-3.5 text-white/35 transition-transform duration-150",
-            open && "rotate-90",
-          )}
-        />
+        <FoldArrow open={open} className="ml-auto" />
       </button>
       {open && (
         <div className="flex flex-col">

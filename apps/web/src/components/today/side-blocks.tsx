@@ -2,6 +2,7 @@ import {
   getAccountsOverviewOptions,
   getTransactionSummaryOptions,
 } from "@bessel/client";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import type { ReactNode } from "react";
@@ -41,7 +42,7 @@ function Sessions() {
             <button
               type="button"
               onClick={() => open(session)}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+              className={ROW_STYLE}
             >
               <StatusDot status={toAgentStatus(session.status)} />
               <span className="min-w-0 flex-1 truncate text-13 text-white/85">

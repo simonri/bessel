@@ -12,17 +12,10 @@ import {
   TooltipTrigger,
 } from "@bessel/ui/components/tooltip";
 import { formatDistanceToNow } from "date-fns";
-import {
-  AlertCircle,
-  Bell,
-  Check,
-  ChevronRight,
-  MoreHorizontal,
-  Plug,
-} from "lucide-react";
+import { AlertCircle, Bell, Check, MoreHorizontal, Plug } from "lucide-react";
 import { useState } from "react";
 import { useOpenSettings } from "@/components/settings-dialog";
-import { IconButton } from "@/components/ui-kit";
+import { FoldArrow, IconButton } from "@/components/ui-kit";
 import { useSettings } from "@/hooks/use-settings";
 import { cn } from "@/lib/utils";
 import type {
@@ -223,11 +216,11 @@ function AccountHeader({
           className="flex h-6 w-full min-w-0 items-center gap-1 rounded-md pr-1 pl-2 text-left text-11 text-white/40 outline-none transition-colors duration-150 hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25"
         >
           <span className="truncate">{account.email}</span>
-          <ChevronRight
+          <FoldArrow
+            open={expanded}
             className={cn(
-              "size-3 shrink-0 text-white/30 opacity-0 transition-[transform,opacity] duration-150 group-hover:opacity-100",
-              expanded && "rotate-90",
-              !expanded && "opacity-100",
+              "size-3 transition-[transform,opacity]",
+              expanded && "opacity-0 group-hover:opacity-100",
             )}
           />
         </button>

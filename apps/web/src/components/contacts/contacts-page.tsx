@@ -6,6 +6,7 @@ import type {
 } from "@bessel/client";
 import { listMemoryPeopleOptions } from "@bessel/client";
 import { Spinner } from "@bessel/ui/components/spinner";
+import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import {
@@ -30,6 +31,7 @@ import { ConnectInSettings } from "@/components/connect-in-settings";
 import { LifePerson } from "@/components/life/life-person";
 import {
   Card,
+  Chip,
   IconButton,
   PrimaryButton,
   QuietButton,
@@ -563,20 +565,13 @@ export function ContactsPage() {
                 (chip.filter.kind !== "tag" ||
                   (active.kind === "tag" && chip.filter.tag === active.tag));
               return (
-                <button
+                <Chip
                   key={chip.label}
-                  type="button"
-                  aria-pressed={pressed}
+                  pressed={pressed}
                   onClick={() => setFilter(chip.filter)}
-                  className={cn(
-                    "h-6 max-w-full truncate rounded-full px-2.5 text-11 font-medium ring-1 transition-colors duration-150",
-                    pressed
-                      ? "bg-white/[0.1] text-white/90 ring-white/15"
-                      : "text-white/50 ring-white/[0.06] hover:bg-white/[0.05] hover:text-white/80",
-                  )}
                 >
-                  {chip.label}
-                </button>
+                  <span className="truncate">{chip.label}</span>
+                </Chip>
               );
             })}
           </fieldset>
@@ -593,12 +588,7 @@ export function ContactsPage() {
                   key={row.id}
                   type="button"
                   onClick={() => open(row.id)}
-                  className={cn(
-                    "flex w-full min-w-0 items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors duration-150",
-                    row.id === selectedId
-                      ? "bg-white/[0.08] text-white/90"
-                      : "text-white/70 hover:bg-white/[0.05] hover:text-white/90",
-                  )}
+                  className={cn(ROW_STYLE, row.id === selectedId && ROW_PICKED)}
                 >
                   <Avatar
                     contact={

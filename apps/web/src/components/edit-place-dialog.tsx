@@ -11,7 +11,6 @@ import {
   DialogTrigger,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import { Textarea } from "@bessel/ui/components/textarea";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +21,7 @@ import { toast } from "sonner";
 import { CategorySelect } from "@/components/category-select";
 import { PlaceStatusPicker, RatingPicker } from "@/components/place-fields";
 import { TagInput } from "@/components/tag-input";
-import { IconButton } from "@/components/ui-kit";
+import { Field, IconButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 
 function getInitialVisitedAt(place: Record<string, unknown>): string {
@@ -128,77 +127,77 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
         >
           <form.Field name="name">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="edit-place-name">Name</Label>
-                <Input
-                  id="edit-place-name"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                  required
-                />
-              </div>
+              <Field label="Name">
+                {(id) => (
+                  <Input
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                    required
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
 
           <form.Field name="address">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="edit-place-address">Address</Label>
-                <Input
-                  id="edit-place-address"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                />
-              </div>
+              <Field label="Address">
+                {(id) => (
+                  <Input
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
 
           <div className="grid grid-cols-2 gap-3">
             <form.Field name="country">
               {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor="edit-place-country">Country</Label>
-                  <Input
-                    id="edit-place-country"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                  />
-                </div>
+                <Field label="Country">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                    />
+                  )}
+                </Field>
               )}
             </form.Field>
             <form.Field name="category">
               {(field) => (
-                <div className="space-y-2">
-                  <Label>Category</Label>
+                <Field label="Category">
                   <CategorySelect
                     value={field.state.value || null}
                     onChange={(v) => field.handleChange(v ?? "")}
                   />
-                </div>
+                </Field>
               )}
             </form.Field>
           </div>
 
           <form.Field name="tags">
             {(field) => (
-              <div className="space-y-2">
-                <Label>Tags</Label>
+              <Field label="Tags">
                 <TagInput
                   tags={field.state.value}
                   onChange={field.handleChange}
                 />
-              </div>
+              </Field>
             )}
           </form.Field>
 
           {/* Status selector */}
           <form.Field name="status">
             {(field) => (
-              <div className="space-y-2">
-                <Label>Status</Label>
+              <Field label="Status">
                 <PlaceStatusPicker
                   value={field.state.value}
                   onChange={(status) => {
@@ -214,7 +213,7 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
                     }
                   }}
                 />
-              </div>
+              </Field>
             )}
           </form.Field>
 
@@ -223,17 +222,16 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
               status === "visited" ? (
                 <form.Field name="visitedAt">
                   {(field) => (
-                    <div className="space-y-2">
-                      <Label htmlFor="edit-place-visited-at">
-                        Date visited
-                      </Label>
-                      <Input
-                        id="edit-place-visited-at"
-                        type="date"
-                        value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
-                      />
-                    </div>
+                    <Field label="Date visited">
+                      {(id) => (
+                        <Input
+                          id={id}
+                          type="date"
+                          value={field.state.value}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                        />
+                      )}
+                    </Field>
                   )}
                 </form.Field>
               ) : null
@@ -242,28 +240,28 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
 
           <form.Field name="rating">
             {(field) => (
-              <div className="space-y-2">
-                <Label>Rating</Label>
+              <Field label="Rating">
                 <RatingPicker
                   value={field.state.value}
                   onChange={field.handleChange}
                 />
-              </div>
+              </Field>
             )}
           </form.Field>
 
           <form.Field name="review">
             {(field) => (
-              <div className="space-y-2">
-                <Label htmlFor="edit-place-review">Notes</Label>
-                <Textarea
-                  id="edit-place-review"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  placeholder="Your thoughts, tips, what you ordered..."
-                  className="min-h-20"
-                />
-              </div>
+              <Field label="Notes">
+                {(id) => (
+                  <Textarea
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    placeholder="Your thoughts, tips, what you ordered..."
+                    className="min-h-20"
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
 

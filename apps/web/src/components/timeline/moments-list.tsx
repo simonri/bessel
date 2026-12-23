@@ -1,6 +1,8 @@
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { format } from "date-fns";
 import { Dumbbell, LogIn, MapPin, Monitor, Moon, Sun } from "lucide-react";
-import { pastel } from "./day-ribbon";
+import { Disc } from "@/components/ui-kit";
+import { cn } from "@/lib/utils";
 import { LANE_META, type Moment } from "./day-summary";
 
 const KIND: Record<Moment["kind"], { icon: typeof Moon; hue: number }> = {
@@ -23,7 +25,7 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
         return (
           <li
             key={`${m.ts}-${m.kind}-${m.text}`}
-            className="relative flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-white/[0.03]"
+            className={cn(ROW_STYLE, "relative")}
           >
             <span className="w-10 shrink-0 text-11 tabular-nums text-white/40">
               {format(new Date(m.ts * 1000), "HH:mm")}
@@ -43,15 +45,9 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
                   className={`${RAIL} top-[calc(50%+0.875rem)] -bottom-1.5`}
                 />
               )}
-              <span
-                className="flex size-6 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: pastel(hue, 0.18),
-                  color: pastel(hue),
-                }}
-              >
-                <Icon className="size-3" />
-              </span>
+              <Disc small hue={hue} className="[&_svg]:size-3">
+                <Icon />
+              </Disc>
             </span>
             <span className="min-w-0 flex-1 truncate text-13 text-white/80">
               {m.text}

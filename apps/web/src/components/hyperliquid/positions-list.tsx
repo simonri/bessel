@@ -1,5 +1,5 @@
 import { Skeleton } from "@bessel/ui/components/skeleton";
-import { Card } from "@/components/ui-kit";
+import { Badge, Card } from "@/components/ui-kit";
 import { atMark, type PerpState, type Position } from "@/lib/hyperliquid";
 import { cn } from "@/lib/utils";
 import {
@@ -15,8 +15,7 @@ import { CoinBadge } from "./coin-badge";
 
 export function LiveBadge({ live }: { live: boolean }) {
   return (
-    <span
-      className="flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2 py-px text-11 font-medium text-white/55 ring-1 ring-white/[0.06]"
+    <Badge
       title={
         live
           ? "Streaming from Hyperliquid"
@@ -30,7 +29,7 @@ export function LiveBadge({ live }: { live: boolean }) {
         )}
       />
       {live ? "Live" : "Reconnecting"}
-    </span>
+    </Badge>
   );
 }
 
@@ -73,14 +72,9 @@ function PositionCard({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="text-13 font-semibold text-white/90">{p.coin}</span>
-          <span
-            className={cn(
-              "rounded-full px-2 py-px type-badge",
-              long ? "bg-success/15 text-success" : "bg-danger/15 text-danger",
-            )}
-          >
+          <Badge tone={long ? "success" : "danger"}>
             {long ? "Long" : "Short"} {p.leverage}×
-          </span>
+          </Badge>
           <span className="truncate text-11 tabular-nums text-white/45">
             {formatAmount(Math.abs(p.size))} {p.coin} - {formatUsd(p.value)}
           </span>

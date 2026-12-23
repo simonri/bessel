@@ -1,21 +1,11 @@
 import type { TransactionDirection, UpcomingPayment } from "@bessel/client";
+import { Badge } from "@/components/ui-kit";
 import { Amount } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
 import { dueLabel } from "./recurring-utils";
 
-export const BADGE = "shrink-0 rounded-md border px-1.5 type-badge";
-
 export function CompanyBadge() {
-  return (
-    <span
-      className={cn(
-        BADGE,
-        "border-primary-500/25 bg-primary-500/10 text-primary-300",
-      )}
-    >
-      Company
-    </span>
-  );
+  return <Badge tone="accent">Company</Badge>;
 }
 
 export function signedAmount(

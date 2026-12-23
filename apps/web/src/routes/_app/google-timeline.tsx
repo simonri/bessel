@@ -29,6 +29,7 @@ import type { MapSelection } from "@/components/location-day-map";
 import { DayNav } from "@/components/timeline/day-nav";
 import {
   Card,
+  Disc,
   EmptyState,
   PageHeader,
   SoftButton,
@@ -436,9 +437,9 @@ function VisitContent({
   const url = mapsUrl(visit);
   return (
     <>
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-violet-400/15 text-violet-300">
-        <MapPin className="size-3.5" />
-      </span>
+      <Disc small className="mt-0.5 bg-violet-400/15 text-violet-300">
+        <MapPin />
+      </Disc>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span
@@ -508,9 +509,9 @@ function ActivityContent({
   ].filter(Boolean);
   return (
     <>
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-sky-400/10 text-sky-300">
-        <Icon className="size-3.5" />
-      </span>
+      <Disc small className="mt-0.5 bg-sky-400/10 text-sky-300">
+        <Icon />
+      </Disc>
       <span className="min-w-0 flex-1">
         <span className="block text-12 text-white/70">
           {label}

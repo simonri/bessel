@@ -36,11 +36,14 @@ import { Skeleton } from "@bessel/ui/components/skeleton";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ChevronRight, MoreHorizontal, Repeat } from "lucide-react";
+import { MoreHorizontal, Repeat } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
+  Badge,
   Card,
+  Disc,
   EmptyState,
+  FoldArrow,
   IconButton,
   PageHeader,
   Panel,
@@ -61,12 +64,7 @@ import {
   sectionsSummary,
   seriesSections,
 } from "./recurring-utils";
-import {
-  BADGE,
-  CompanyBadge,
-  signedAmount,
-  UpcomingList,
-} from "./upcoming-list";
+import { CompanyBadge, signedAmount, UpcomingList } from "./upcoming-list";
 import { type Review, useRecurring, useReviewSeries } from "./use-recurring";
 
 function useAccountNames(): Map<string, string> {
@@ -85,41 +83,23 @@ function SeriesIcon({
   kind: RecurringKind;
   logo?: string | null;
 }) {
-  const [broken, setBroken] = useState(false);
-  if (logo && !broken) {
-    return (
-      <span className="flex size-8 shrink-0 overflow-hidden rounded-full bg-white">
-        <img
-          src={logo}
-          alt=""
-          loading="lazy"
-          className="size-full object-cover"
-          onError={() => setBroken(true)}
-        />
-      </span>
-    );
-  }
   return (
-    <span
+    <Disc
       aria-hidden
+      logo={logo}
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full text-12 font-medium",
         kind === "subscription" && "bg-primary-500/15 text-primary-300",
         kind === "bill" && "bg-white/[0.06] text-white/60",
         kind === "income" && "bg-income/15 text-income",
       )}
     >
       {name.slice(0, 1).toUpperCase()}
-    </span>
+    </Disc>
   );
 }
 
 function LateBadge() {
-  return (
-    <span className={cn(BADGE, "border-warning/25 bg-warning/10 text-warning")}>
-      Late
-    </span>
-  );
+  return <Badge tone="warning">Late</Badge>;
 }
 
 /** What a month costs and brings in: your money first, then the company's, a line per currency. */
@@ -329,19 +309,14 @@ function SeriesRow({
           {series.is_business && <CompanyBadge />}
           {series.status === "late" && <LateBadge />}
           {change && (
-            <span
-              className={cn(
-                BADGE,
-                "border-white/10 bg-white/[0.04] text-white/60",
-              )}
-            >
+            <Badge>
               {change.new_amount > change.old_amount ? "Up" : "Down"} from{" "}
               <Amount
                 value={change.old_amount}
                 currency={series.currency}
                 exact
               />
-            </span>
+            </Badge>
           )}
         </p>
         <p className="truncate type-caption text-white/45">
@@ -427,7 +402,7 @@ function Folded({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Collapsible>
       <CollapsibleTrigger className="group flex items-center gap-1 text-13 text-white/50 hover:text-white/80">
-        <ChevronRight className="size-3.5 transition-transform group-data-[state=open]:rotate-90" />
+        <FoldArrow className="text-current" />
         {title}
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-3">{children}</CollapsibleContent>

@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { Spinner } from "@bessel/ui/components/spinner";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -32,9 +33,6 @@ import { cn } from "@/lib/utils";
 
 const READY_TIMEOUT_MS = 90_000;
 const READY_POLL_MS = 500;
-
-const ROW =
-  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-13 transition-colors duration-150";
 
 /** Why a session can't take tasks right now, or null when it can. */
 function busyReason(session: ClaudeSessionView): string | null {
@@ -172,7 +170,7 @@ export function SendToClaudeDialog({
                 disabled={reason !== null || sendingTo !== null}
                 onClick={() => run(session.key, () => deliver(session))}
                 className={cn(
-                  ROW,
+                  ROW_STYLE,
                   reason === null
                     ? "text-white/85 hover:bg-white/[0.06]"
                     : "cursor-not-allowed text-white/40",
@@ -204,7 +202,7 @@ export function SendToClaudeDialog({
               type="button"
               disabled={sendingTo !== null}
               onClick={() => startNew(project)}
-              className={cn(ROW, "text-white/75 hover:bg-white/[0.06]")}
+              className={ROW_STYLE}
             >
               <Plus className="size-3.5 shrink-0 text-white/40" />
               <span className="min-w-0 flex-1 truncate">In {project.name}</span>

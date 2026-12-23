@@ -7,10 +7,9 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
-import { PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { Field, PrimaryButton, SoftButton } from "@/components/ui-kit";
 
 const APP_PASSWORDS_URL = "https://account.apple.com/account/manage";
 
@@ -78,34 +77,36 @@ export function ICloudConnectDialog({
         >
           <form.Field name="appleId">
             {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>Apple ID</Label>
-                <Input
-                  id={field.name}
-                  type="email"
-                  autoComplete="username"
-                  placeholder="you@icloud.com"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  required
-                />
-              </div>
+              <Field label="Apple ID">
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="email"
+                    autoComplete="username"
+                    placeholder="you@icloud.com"
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
           <form.Field name="appPassword">
             {(field) => (
-              <div className="space-y-1.5">
-                <Label htmlFor={field.name}>App-specific password</Label>
-                <Input
-                  id={field.name}
-                  type="password"
-                  autoComplete="off"
-                  placeholder="xxxx-xxxx-xxxx-xxxx"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  required
-                />
-              </div>
+              <Field label="App-specific password">
+                {(id) => (
+                  <Input
+                    id={id}
+                    type="password"
+                    autoComplete="off"
+                    placeholder="xxxx-xxxx-xxxx-xxxx"
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    required
+                  />
+                )}
+              </Field>
             )}
           </form.Field>
 

@@ -3,9 +3,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@bessel/ui/components/collapsible";
-import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import {
+  FoldArrow,
   PageHeader,
   Panel,
   SearchInput,
@@ -332,7 +332,7 @@ export function WorldClimatePage() {
 
       <Collapsible>
         <CollapsibleTrigger className="group flex items-center gap-1 text-12 text-white/45 transition-colors duration-150 hover:text-white/75">
-          <ChevronRight className="size-3 transition-transform duration-150 group-data-[state=open]:rotate-90" />
+          <FoldArrow className="text-current" />
           Where the numbers come from, and how the score works
         </CollapsibleTrigger>
         <CollapsibleContent className="flex max-w-4xl flex-col gap-3 pt-3">

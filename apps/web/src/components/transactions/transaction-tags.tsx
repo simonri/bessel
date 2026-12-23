@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import {
   type MutationFunction,
   type QueryClient,
@@ -23,7 +24,7 @@ import { CheckCheck, Hash } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Tag, TagInput } from "@/components/tag-input";
-import { Card, SoftButton } from "@/components/ui-kit";
+import { Card, Disc, SoftButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import {
@@ -32,6 +33,7 @@ import {
   settleWhenIdle,
 } from "@/lib/optimistic";
 import { Amount } from "@/lib/privacy";
+import { cn } from "@/lib/utils";
 
 const MAX_LENGTH = 50;
 const transactionWrites = mutationFamily("transactions");
@@ -308,7 +310,7 @@ export function TagTotals({
             <button
               type="button"
               onClick={() => onPickTag(summary.tag)}
-              className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+              className={cn(ROW_STYLE, "justify-between")}
             >
               <span className="min-w-0">
                 <Tag tag={summary.tag} />
@@ -363,9 +365,9 @@ export function ToReview({
 }) {
   return (
     <Card label="To review" className="flex items-center gap-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-500/15 text-primary-300">
-        <CheckCheck className="size-3.5" aria-hidden />
-      </span>
+      <Disc className="bg-primary-500/15 text-primary-300">
+        <CheckCheck aria-hidden />
+      </Disc>
       <div className="min-w-0 flex-1">
         <p className="text-13 font-medium text-white/85">{count} to review</p>
         <p className="type-caption text-white/45">

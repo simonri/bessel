@@ -48,7 +48,12 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { TaskSelectionProvider } from "@/components/tasks/task-selection";
 import { isDueTodayOrEarlier } from "@/components/tasks/today-groups";
 import { TodayView } from "@/components/tasks/today-view";
-import { PrimaryButton, QuietButton, Segmented } from "@/components/ui-kit";
+import {
+  Chip,
+  PrimaryButton,
+  QuietButton,
+  Segmented,
+} from "@/components/ui-kit";
 import {
   taskMutationOptions,
   useTaskCacheHelpers,
@@ -57,7 +62,6 @@ import { useTaskStatusActions } from "@/hooks/use-task-status-actions";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { buildTaskPrompt, isRepeatingTask } from "@/lib/task-format";
-import { cn } from "@/lib/utils";
 import { BoardColumn } from "./-board-column";
 import { DragCard } from "./-task-card";
 import { useProjectFilter } from "./-use-project-filter";
@@ -591,23 +595,21 @@ function Tasks() {
               </Select>
             )}
             {canSelect && (
-              <button
-                type="button"
+              <Chip
                 onClick={() =>
                   selecting ? stopSelecting() : setSelecting(true)
                 }
-                aria-pressed={selecting}
+                pressed={selecting}
                 title="Pick tasks to send to Claude"
-                className={cn(
-                  "flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-12 font-medium transition-colors duration-150",
+                className={
                   selecting
-                    ? "bg-primary-500/15 text-primary-200"
-                    : "text-white/50 hover:bg-white/[0.06] hover:text-white/80",
-                )}
+                    ? "bg-primary-500/15 text-primary-200 ring-primary-500/25"
+                    : undefined
+                }
               >
-                <ListChecks className="size-3.5" />
+                <ListChecks />
                 {selecting ? "Done" : "Select"}
-              </button>
+              </Chip>
             )}
             <NewTaskButton defaultProject={projectFilter} />
           </div>

@@ -47,7 +47,7 @@ import { toast } from "sonner";
 import { useAccountActions } from "@/components/accounts/account-actions";
 import { BankLogo } from "@/components/bank-logo";
 import { FILE_BANKS } from "@/components/import-dialog";
-import { Card, PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { Card, Disc, PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { avanzaErrorMessage, syncAvanzaFromDesktop } from "@/lib/avanza-sync";
 import { client } from "@/lib/client";
@@ -305,10 +305,8 @@ function Assurance({
   children: ReactNode;
 }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-success/10 text-success [&_svg]:size-3.5">
-        {icon}
-      </span>
+    <li className="flex items-center gap-3">
+      <Disc className="bg-success/10 text-success">{icon}</Disc>
       <span className="text-13 text-white/75">{children}</span>
     </li>
   );

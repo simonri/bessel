@@ -2,7 +2,7 @@ import type { PlaceSchema, PlaceStatus } from "@bessel/client";
 import { Map as MapIcon, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EditPlaceDialog } from "@/components/edit-place-dialog";
-import { IconButton } from "@/components/ui-kit";
+import { Badge, IconButton, IconLink } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { RatingStars } from "./-rating-stars";
 import {
@@ -20,17 +20,9 @@ export function StatusBadge({
 }) {
   const visited = status === "visited";
   return (
-    <span
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-11 font-medium",
-        visited
-          ? "bg-success/10 text-success"
-          : "bg-primary-500/10 text-primary-300",
-        className,
-      )}
-    >
+    <Badge tone={visited ? "success" : "accent"} className={className}>
       {visited ? "Visited" : "Want to go"}
-    </span>
+    </Badge>
   );
 }
 
@@ -102,15 +94,14 @@ export function PlaceCard({
         className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
         onClick={(e) => e.stopPropagation()}
       >
-        <a
+        <IconLink
           href={getGoogleMapsUrl(place)}
           target="_blank"
           rel="noopener noreferrer"
           title="Open in Google Maps"
-          className="flex size-7 items-center justify-center rounded-md text-white/40 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85"
         >
           <MapIcon className="size-3.5" />
-        </a>
+        </IconLink>
         <EditPlaceDialog place={place} />
         <IconButton destructive title="Delete" onClick={onDelete}>
           <Trash2 />

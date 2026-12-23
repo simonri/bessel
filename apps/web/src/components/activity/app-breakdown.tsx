@@ -1,7 +1,8 @@
 import type { ActivityAppSummary } from "@bessel/client";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useState } from "react";
-import { pastel } from "@/components/timeline/day-ribbon";
-import { Card, Meter, QuietButton } from "@/components/ui-kit";
+import { Card, Disc, Meter, QuietButton } from "@/components/ui-kit";
+import { pastel } from "@/lib/pastel";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import { appHue } from "./activity-insights";
 
@@ -26,20 +27,10 @@ export function AppBreakdown({
           const name = displayName(app.app_class);
           const hue = appHue(app.app_class);
           return (
-            <div
-              key={app.app_class}
-              className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-white/[0.04]"
-            >
-              <span
-                aria-hidden
-                className="flex size-7 shrink-0 items-center justify-center rounded-full type-badge"
-                style={{
-                  backgroundColor: pastel(hue, 0.16),
-                  color: pastel(hue),
-                }}
-              >
+            <div key={app.app_class} className={ROW_STYLE}>
+              <Disc aria-hidden hue={hue}>
                 {name.slice(0, 1)}
-              </span>
+              </Disc>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-13 text-white/85">{name}</span>

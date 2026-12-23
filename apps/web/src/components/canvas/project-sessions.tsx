@@ -11,7 +11,6 @@ import {
 } from "@bessel/ui/components/context-menu";
 import {
   AppWindow,
-  ChevronRight,
   FolderInput,
   FolderPlus,
   LayoutTemplate,
@@ -60,7 +59,7 @@ import {
   useOpenClaudeSession,
 } from "@/components/claude-sessions/use-open-claude-session";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
-import { PrimaryButton } from "@/components/ui-kit";
+import { FoldArrow, PrimaryButton } from "@/components/ui-kit";
 import { useProjectMutations } from "@/hooks/use-project-mutations";
 import { useProjects } from "@/hooks/use-projects";
 import { client } from "@/lib/client";
@@ -506,12 +505,9 @@ function ProjectGroup({
         title={hasSessions ? name : startLabel}
         className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 text-left"
       >
-        <ChevronRight
-          className={cn(
-            "size-3.5 shrink-0 transition-[transform,color] duration-150",
-            hasSessions ? "text-white/35" : "text-transparent",
-            expanded && "rotate-90",
-          )}
+        <FoldArrow
+          open={expanded}
+          className={hasSessions ? undefined : "text-transparent"}
         />
         <span className="min-w-0 flex-1 truncate">{name}</span>
       </button>

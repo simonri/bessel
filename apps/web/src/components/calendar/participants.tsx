@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { IconButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import type {
   AttendeeResponse,
@@ -156,8 +157,7 @@ function ordered(attendees: CalendarAttendee[]): CalendarAttendee[] {
 
 /** Someone on the panel's icon grid: the avatar sits in the icon column, the
  *  name in the text column, and the email slides out on hover. */
-const rowButtonClass =
-  "flex size-6 shrink-0 items-center justify-center rounded-md text-white/40 outline-none transition-[opacity,colors] hover:bg-white/[0.08] hover:text-white/85 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-white/25 [&_svg]:size-3.5";
+const REVEALED = "transition-[opacity,colors] focus-visible:opacity-100";
 
 export function CopyButton({
   value,
@@ -175,17 +175,17 @@ export function CopyButton({
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <button
-      type="button"
+    <IconButton
+      size="xs"
       aria-label={copied ? "Copied" : label}
       title={copied ? "Copied" : label}
       onClick={() => {
         void navigator.clipboard?.writeText(value).then(() => setCopied(true));
       }}
-      className={cn(rowButtonClass, className)}
+      className={cn(REVEALED, className)}
     >
       {copied ? <Check className="text-success" /> : <Copy />}
-    </button>
+    </IconButton>
   );
 }
 
@@ -263,16 +263,16 @@ export function PersonRow({
             />
           )}
           {name !== null && (
-            <button
-              type="button"
+            <IconButton
+              size="xs"
               aria-expanded={expanded}
               aria-label={expanded ? "Hide email" : "Show email"}
               title={expanded ? "Hide email" : "Show email"}
               onClick={() => setExpanded((open) => !open)}
-              className={cn(rowButtonClass, !expanded && hoverOnly)}
+              className={cn(REVEALED, !expanded && hoverOnly)}
             >
               {expanded ? <ChevronsDownUp /> : <ChevronsUpDown />}
-            </button>
+            </IconButton>
           )}
           {action}
         </span>
@@ -382,19 +382,19 @@ export function ParticipantEditor({
               attendee={attendee}
               detail={attendee.isOrganizer ? "Organizer" : undefined}
               action={
-                <button
-                  type="button"
+                <IconButton
+                  size="xs"
                   aria-label={`Remove ${attendee.email}`}
                   onClick={() =>
                     onChange(emails.filter((e) => e !== attendee.email))
                   }
                   className={cn(
-                    rowButtonClass,
+                    REVEALED,
                     "opacity-0 group-hover/person:opacity-100",
                   )}
                 >
                   <X />
-                </button>
+                </IconButton>
               }
             />
           </li>

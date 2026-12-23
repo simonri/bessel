@@ -3,6 +3,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
+import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import {
   addDays,
   addMinutes,
@@ -175,8 +176,9 @@ export function TimeSelect({
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-13 text-white/80 outline-none hover:bg-white/[0.06] focus-visible:bg-white/[0.08]",
-                  selected && "bg-white/[0.08] text-white",
+                  ROW_STYLE,
+                  "justify-between",
+                  selected && ROW_PICKED,
                 )}
               >
                 {fmtTime(option.value)}

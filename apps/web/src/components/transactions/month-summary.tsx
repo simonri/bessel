@@ -5,6 +5,7 @@ import type {
 } from "@bessel/client";
 import { getTransactionSummaryOptions } from "@bessel/client";
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Tag } from "lucide-react";
@@ -284,7 +285,7 @@ function WhereItWent({
                 type="button"
                 title={`${category.count} transaction${category.count === 1 ? "" : "s"}`}
                 onClick={() => onPickCategory(category.category_id ?? null)}
-                className="block w-full rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+                className={cn(ROW_STYLE, "block")}
               >
                 <Share
                   label={category.name}
@@ -369,7 +370,7 @@ function Biggest({
             <button
               type="button"
               onClick={() => onPickMerchant(merchant.description)}
-              className="flex w-full items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+              className={cn(ROW_STYLE, "items-baseline justify-between")}
             >
               <span className="min-w-0 truncate text-13 text-white/75">
                 {merchant.description}

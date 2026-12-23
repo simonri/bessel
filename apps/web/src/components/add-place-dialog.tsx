@@ -15,7 +15,6 @@ import {
   DialogTrigger,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import { Textarea } from "@bessel/ui/components/textarea";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +25,7 @@ import { toast } from "sonner";
 import { CategorySelect } from "@/components/category-select";
 import { PlaceStatusPicker, RatingPicker } from "@/components/place-fields";
 import { TagInput } from "@/components/tag-input";
-import { PrimaryButton } from "@/components/ui-kit";
+import { Field, PrimaryButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 
 export function AddPlaceDialog() {
@@ -239,108 +238,111 @@ export function AddPlaceDialog() {
           >
             <form.Field name="name">
               {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor="place-name">Name</Label>
-                  <Input
-                    id="place-name"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    placeholder="Place name"
-                    required
-                  />
-                </div>
+                <Field label="Name">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder="Place name"
+                      required
+                    />
+                  )}
+                </Field>
               )}
             </form.Field>
 
             <form.Field name="address">
               {(field) => (
-                <div className="space-y-2">
-                  <Label htmlFor="place-address">Address</Label>
-                  <Input
-                    id="place-address"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    placeholder="Full address"
-                  />
-                </div>
+                <Field label="Address">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      placeholder="Full address"
+                    />
+                  )}
+                </Field>
               )}
             </form.Field>
 
             <div className="grid grid-cols-2 gap-3">
               <form.Field name="country">
                 {(field) => (
-                  <div className="space-y-2">
-                    <Label htmlFor="place-country">Country</Label>
-                    <Input
-                      id="place-country"
-                      value={field.state.value}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      onBlur={field.handleBlur}
-                      placeholder="e.g. Japan"
-                    />
-                  </div>
+                  <Field label="Country">
+                    {(id) => (
+                      <Input
+                        id={id}
+                        value={field.state.value}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        onBlur={field.handleBlur}
+                        placeholder="e.g. Japan"
+                      />
+                    )}
+                  </Field>
                 )}
               </form.Field>
               <form.Field name="category">
                 {(field) => (
-                  <div className="space-y-2">
-                    <Label>Category</Label>
+                  <Field label="Category">
                     <CategorySelect
                       value={field.state.value}
                       onChange={field.handleChange}
                     />
-                  </div>
+                  </Field>
                 )}
               </form.Field>
             </div>
 
             <form.Field name="tags">
               {(field) => (
-                <div className="space-y-2">
-                  <Label>Tags</Label>
+                <Field label="Tags">
                   <TagInput
                     tags={field.state.value}
                     onChange={field.handleChange}
                   />
-                </div>
+                </Field>
               )}
             </form.Field>
 
             <div className="grid grid-cols-2 gap-3">
               <form.Field name="latitude">
                 {(field) => (
-                  <div className="space-y-2">
-                    <Label htmlFor="place-lat">Latitude</Label>
-                    <Input
-                      id="place-lat"
-                      type="number"
-                      step="any"
-                      value={field.state.value}
-                      onChange={(e) =>
-                        field.handleChange(Number(e.target.value))
-                      }
-                      required
-                    />
-                  </div>
+                  <Field label="Latitude">
+                    {(id) => (
+                      <Input
+                        id={id}
+                        type="number"
+                        step="any"
+                        value={field.state.value}
+                        onChange={(e) =>
+                          field.handleChange(Number(e.target.value))
+                        }
+                        required
+                      />
+                    )}
+                  </Field>
                 )}
               </form.Field>
               <form.Field name="longitude">
                 {(field) => (
-                  <div className="space-y-2">
-                    <Label htmlFor="place-lng">Longitude</Label>
-                    <Input
-                      id="place-lng"
-                      type="number"
-                      step="any"
-                      value={field.state.value}
-                      onChange={(e) =>
-                        field.handleChange(Number(e.target.value))
-                      }
-                      required
-                    />
-                  </div>
+                  <Field label="Longitude">
+                    {(id) => (
+                      <Input
+                        id={id}
+                        type="number"
+                        step="any"
+                        value={field.state.value}
+                        onChange={(e) =>
+                          field.handleChange(Number(e.target.value))
+                        }
+                        required
+                      />
+                    )}
+                  </Field>
                 )}
               </form.Field>
             </div>
@@ -348,8 +350,7 @@ export function AddPlaceDialog() {
             {/* Status selector */}
             <form.Field name="status">
               {(field) => (
-                <div className="space-y-2">
-                  <Label>Status</Label>
+                <Field label="Status">
                   <PlaceStatusPicker
                     value={field.state.value}
                     onChange={(status) => {
@@ -365,7 +366,7 @@ export function AddPlaceDialog() {
                       }
                     }}
                   />
-                </div>
+                </Field>
               )}
             </form.Field>
 
@@ -378,42 +379,47 @@ export function AddPlaceDialog() {
                   <>
                     <form.Field name="visitedAt">
                       {(field) => (
-                        <div className="space-y-2">
-                          <Label htmlFor="place-visited-at">Date visited</Label>
-                          <Input
-                            id="place-visited-at"
-                            type="date"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                          />
-                        </div>
+                        <Field label="Date visited">
+                          {(id) => (
+                            <Input
+                              id={id}
+                              type="date"
+                              value={field.state.value}
+                              onChange={(e) =>
+                                field.handleChange(e.target.value)
+                              }
+                            />
+                          )}
+                        </Field>
                       )}
                     </form.Field>
 
                     <form.Field name="rating">
                       {(field) => (
-                        <div className="space-y-2">
-                          <Label>Rating</Label>
+                        <Field label="Rating">
                           <RatingPicker
                             value={field.state.value}
                             onChange={field.handleChange}
                           />
-                        </div>
+                        </Field>
                       )}
                     </form.Field>
 
                     <form.Field name="review">
                       {(field) => (
-                        <div className="space-y-2">
-                          <Label htmlFor="place-review">Notes</Label>
-                          <Textarea
-                            id="place-review"
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            placeholder="Your thoughts, tips, what you ordered..."
-                            className="min-h-20"
-                          />
-                        </div>
+                        <Field label="Notes">
+                          {(id) => (
+                            <Textarea
+                              id={id}
+                              value={field.state.value}
+                              onChange={(e) =>
+                                field.handleChange(e.target.value)
+                              }
+                              placeholder="Your thoughts, tips, what you ordered..."
+                              className="min-h-20"
+                            />
+                          )}
+                        </Field>
                       )}
                     </form.Field>
                   </>

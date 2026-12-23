@@ -1,6 +1,8 @@
 import { format } from "date-fns";
 import { ChevronRight, Dumbbell, MapPin, Monitor, Moon } from "lucide-react";
 import { useState } from "react";
+import { Disc } from "@/components/ui-kit";
+import { pastel } from "@/lib/pastel";
 import { cn } from "@/lib/utils";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import type { RibbonBlock, RibbonLane, RibbonLaneKey } from "./day-summary";
@@ -23,10 +25,6 @@ const LANE_ICONS: Record<RibbonLaneKey, typeof Moon> = {
 function placesCount(lane: RibbonLane): string {
   const n = new Set(lane.blocks.map((b) => b.name)).size;
   return `${n} ${n === 1 ? "place" : "places"}`;
-}
-
-export function pastel(hue: number, alpha = 1): string {
-  return `oklch(0.8 0.1 ${hue} / ${alpha})`;
 }
 
 function pctOf(ts: number, startTs: number, endTs: number): number {
@@ -108,12 +106,9 @@ function LaneLabel({
   const { hue } = LANE_META[lane.key];
   const content = (
     <>
-      <span
-        className="flex size-6 shrink-0 items-center justify-center rounded-full"
-        style={{ backgroundColor: pastel(hue, 0.16), color: pastel(hue) }}
-      >
-        <Icon className="size-3.5" />
-      </span>
+      <Disc small hue={hue}>
+        <Icon />
+      </Disc>
       <div className="flex min-w-0 flex-col leading-tight">
         <span className="truncate text-12 font-medium text-white/80">
           {lane.title}

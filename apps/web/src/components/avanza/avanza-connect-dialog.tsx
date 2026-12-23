@@ -7,10 +7,9 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
-import { PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { Field, PrimaryButton, SoftButton } from "@/components/ui-kit";
 import { desktopAvanza } from "@/lib/avanza-sync";
 
 export interface AvanzaLogin {
@@ -88,47 +87,50 @@ export function AvanzaConnectDialog({
           >
             <form.Field name="username">
               {(field) => (
-                <div className="space-y-1.5">
-                  <Label htmlFor="avanza-username">Username</Label>
-                  <Input
-                    id="avanza-username"
-                    autoComplete="username"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    required
-                  />
-                </div>
+                <Field label="Username">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      autoComplete="username"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
               )}
             </form.Field>
             <form.Field name="password">
               {(field) => (
-                <div className="space-y-1.5">
-                  <Label htmlFor="avanza-password">Password</Label>
-                  <Input
-                    id="avanza-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    required
-                  />
-                </div>
+                <Field label="Password">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      type="password"
+                      autoComplete="current-password"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
               )}
             </form.Field>
             <form.Field name="totpSecret">
               {(field) => (
-                <div className="space-y-1.5">
-                  <Label htmlFor="avanza-totp">TOTP secret</Label>
-                  <Input
-                    id="avanza-totp"
-                    type="password"
-                    autoComplete="off"
-                    placeholder="The code under “Can't scan the QR code?”"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    required
-                  />
-                </div>
+                <Field label="TOTP secret">
+                  {(id) => (
+                    <Input
+                      id={id}
+                      type="password"
+                      autoComplete="off"
+                      placeholder="The code under “Can't scan the QR code?”"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      required
+                    />
+                  )}
+                </Field>
               )}
             </form.Field>
 

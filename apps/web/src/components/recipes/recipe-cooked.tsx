@@ -4,11 +4,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { Check, ChefHat, History, X } from "lucide-react";
 import { useState } from "react";
-import { Card, PrimaryButton, TextInput } from "@/components/ui-kit";
+import {
+  Card,
+  Chip,
+  IconButton,
+  PrimaryButton,
+  TextInput,
+} from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { localIsoDay } from "@/lib/local-day";
 import { apiDay, cookedLabel, lastCookedDay } from "./recipe-meta";
@@ -55,14 +62,11 @@ export function CookedMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex h-5 items-center gap-1 rounded-full bg-white/[0.06] px-2 text-11 text-white/60 transition-colors hover:bg-white/[0.1] hover:text-white/85"
-        >
-          <History className="size-3" />
+        <Chip>
+          <History />
           {cookedLabel(last, today)}
           {recipe.cook_count > 1 && ` - ${recipe.cook_count} times`}
-        </button>
+        </Chip>
       </PopoverTrigger>
       <PopoverContent
         aria-label="Days cooked"
@@ -74,7 +78,7 @@ export function CookedMenu({
             key={day}
             type="button"
             onClick={() => log(day)}
-            className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-13 text-white/80 hover:bg-white/[0.06]"
+            className={ROW_STYLE}
           >
             <ChefHat className="size-3.5 text-primary-300" />
             {label}
@@ -114,14 +118,13 @@ export function CookedMenu({
                   className="group flex h-7 items-center justify-between rounded-md px-2 text-12 text-white/70 hover:bg-white/[0.04]"
                 >
                   {formatDay(day)}
-                  <button
-                    type="button"
+                  <IconButton
+                    size="xs"
                     aria-label={`Remove ${formatDay(day)}`}
                     onClick={() => onRemove(day)}
-                    className="flex size-5 items-center justify-center rounded text-white/30 hover:bg-white/[0.08] hover:text-white/75"
                   >
-                    <X className="size-3" />
-                  </button>
+                    <X />
+                  </IconButton>
                 </li>
               ))}
             </ul>

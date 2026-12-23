@@ -19,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
-import { Label } from "@bessel/ui/components/label";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -30,6 +29,7 @@ import { format } from "date-fns";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
+  Field,
   Panel,
   PrimaryButton,
   SoftButton,
@@ -195,76 +195,80 @@ function RuleForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <form.Field name="pattern">
           {(field) => (
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="rule-pattern">Bank text contains</Label>
-              <TextInput
-                id="rule-pattern"
-                value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
-                placeholder="For example ICA"
-                maxLength={255}
-                autoFocus
-              />
-            </div>
+            <Field label="Bank text contains" className="sm:col-span-2">
+              {(id) => (
+                <TextInput
+                  id={id}
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  placeholder="For example ICA"
+                  maxLength={255}
+                  autoFocus
+                />
+              )}
+            </Field>
           )}
         </form.Field>
         <form.Field name="categoryId">
           {(field) => (
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="rule-category">Category</Label>
-              <CategoryPicker
-                id="rule-category"
-                value={field.state.value}
-                onChange={field.handleChange}
-                categories={categories}
-              />
-            </div>
+            <Field label="Category" className="sm:col-span-2">
+              {(id) => (
+                <CategoryPicker
+                  id={id}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  categories={categories}
+                />
+              )}
+            </Field>
           )}
         </form.Field>
         <form.Field name="scope">
           {(field) => (
-            <div className="space-y-1.5">
-              <Label htmlFor="rule-scope">Accounts</Label>
-              <div className="[&>div]:w-full">
-                <NativeSelect
-                  id="rule-scope"
-                  value={field.state.value}
-                  onChange={(e) =>
-                    field.handleChange(e.target.value as RuleScope)
-                  }
-                  className="w-full"
-                >
-                  {(Object.keys(SCOPE_LABELS) as RuleScope[]).map((scope) => (
-                    <NativeSelectOption key={scope} value={scope}>
-                      {SCOPE_LABELS[scope]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-            </div>
+            <Field label="Accounts">
+              {(id) => (
+                <div className="[&>div]:w-full">
+                  <NativeSelect
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) =>
+                      field.handleChange(e.target.value as RuleScope)
+                    }
+                    className="w-full"
+                  >
+                    {(Object.keys(SCOPE_LABELS) as RuleScope[]).map((scope) => (
+                      <NativeSelectOption key={scope} value={scope}>
+                        {SCOPE_LABELS[scope]}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
+            </Field>
           )}
         </form.Field>
         <form.Field name="direction">
           {(field) => (
-            <div className="space-y-1.5">
-              <Label htmlFor="rule-direction">Direction</Label>
-              <div className="[&>div]:w-full">
-                <NativeSelect
-                  id="rule-direction"
-                  value={field.state.value}
-                  onChange={(e) =>
-                    field.handleChange(e.target.value as Direction)
-                  }
-                  className="w-full"
-                >
-                  {(Object.keys(DIRECTION_LABELS) as Direction[]).map((d) => (
-                    <NativeSelectOption key={d} value={d}>
-                      {DIRECTION_LABELS[d]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-            </div>
+            <Field label="Direction">
+              {(id) => (
+                <div className="[&>div]:w-full">
+                  <NativeSelect
+                    id={id}
+                    value={field.state.value}
+                    onChange={(e) =>
+                      field.handleChange(e.target.value as Direction)
+                    }
+                    className="w-full"
+                  >
+                    {(Object.keys(DIRECTION_LABELS) as Direction[]).map((d) => (
+                      <NativeSelectOption key={d} value={d}>
+                        {DIRECTION_LABELS[d]}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
+            </Field>
           )}
         </form.Field>
         <form.Field name="markBusiness">

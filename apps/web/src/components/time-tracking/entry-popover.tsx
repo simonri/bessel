@@ -6,8 +6,9 @@ import {
 } from "@bessel/ui/components/popover";
 import { format, isSameDay } from "date-fns";
 import { Check, Plus, Trash2, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
+  Field,
   IconButton,
   PrimaryButton,
   SoftButton,
@@ -125,7 +126,6 @@ function EntryForm({
   const [note, setNote] = useState(subject.note);
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
-  const noteId = useId();
   const seconds = (subject.end.getTime() - subject.start.getTime()) / 1000;
   const canSave = projectId !== null;
 
@@ -247,19 +247,18 @@ function EntryForm({
           </div>
         </fieldset>
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor={noteId} className="text-12 text-white/45">
-            Note
-          </label>
-          <TextInput
-            id={noteId}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="What you worked on (optional)"
-            maxLength={2000}
-            autoFocus={projects.length > 0}
-          />
-        </div>
+        <Field label="Note">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="What you worked on (optional)"
+              maxLength={2000}
+              autoFocus={projects.length > 0}
+            />
+          )}
+        </Field>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 border-t border-white/[0.06] px-4 py-2.5">

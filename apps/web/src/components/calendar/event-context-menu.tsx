@@ -15,6 +15,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@bessel/ui/components/tooltip";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { SoftButton } from "@/components/ui-kit";
@@ -94,9 +95,6 @@ export function EventContextMenu({
   );
 }
 
-const choiceClass =
-  "rounded-md px-2 py-1.5 text-left text-13 text-white/80 outline-none transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/[0.08]";
-
 /** Confirms a delete started from the right-click menu: which occurrences of
  *  a repeating event, and whether guests are emailed. */
 export function DeletePrompt({
@@ -151,7 +149,7 @@ export function DeletePrompt({
                 key={scope}
                 type="button"
                 onClick={() => onConfirm(scope, hasGuests && notify)}
-                className={cn(choiceClass, "text-danger")}
+                className={cn(ROW_STYLE, "text-danger")}
               >
                 {SCOPE_LABELS[scope]}
               </button>

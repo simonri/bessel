@@ -6,12 +6,10 @@ import {
 } from "@bessel/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { SettingsError, SettingsLoading } from "@/components/settings-ui";
-import { SoftButton } from "@/components/ui-kit";
-import { cn } from "@/lib/utils";
+import { FoldArrow, SoftButton } from "@/components/ui-kit";
 import { claudeSessionsApi } from "./claude-sessions-store";
 import type { ClaudeRequest, ClaudeRequestPart } from "./claude-sessions-types";
 
@@ -54,12 +52,7 @@ function Part({
         onClick={() => setOpen((o) => !o)}
         className="group flex w-full items-center gap-2 py-2 text-left"
       >
-        <ChevronRight
-          className={cn(
-            "size-3.5 shrink-0 text-white/40 transition-transform",
-            open && "rotate-90",
-          )}
-        />
+        <FoldArrow open={open} />
         <span className="shrink-0 text-13 text-white/75 transition-colors group-hover:text-white/90">
           {title}
         </span>{" "}

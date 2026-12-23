@@ -27,7 +27,7 @@ import {
 import { MonitorPage } from "@/components/settings-monitor-page";
 import { PagesPage } from "@/components/settings-pages-page";
 import { SettingsPageHeader } from "@/components/settings-ui";
-import { SearchInput } from "@/components/ui-kit";
+import { IconButton, SearchInput } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 
 const isDesktop = typeof window !== "undefined" && !!window.electron;
@@ -178,11 +178,10 @@ export function SettingsModal({
           <DialogDescription className="sr-only">
             {active.description}
           </DialogDescription>
-          <DialogClose
-            title="Close"
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-white/45 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85 focus-visible:ring-1 focus-visible:ring-white/25"
-          >
-            <X className="size-4" />
+          <DialogClose asChild>
+            <IconButton title="Close">
+              <X />
+            </IconButton>
           </DialogClose>
         </div>
 

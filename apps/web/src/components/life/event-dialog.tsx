@@ -18,6 +18,7 @@ import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { type FormEvent, useState } from "react";
 import {
+  Field,
   Notice,
   OptionSelect,
   PrimaryButton,
@@ -29,7 +30,6 @@ import { client } from "@/lib/client";
 import { apiDate, fromApiDate, useLocalDay } from "@/lib/local-day";
 import { CATEGORIES, PRECISIONS } from "./life-events";
 
-const FIELD = "flex flex-col gap-1 text-12 text-white/50";
 const SENSITIVITIES: { value: MemorySensitivity; label: string }[] = [
   { value: "normal", label: "Anywhere it helps" },
   { value: "health", label: "Only for health" },
@@ -108,54 +108,58 @@ function EventForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <label className={FIELD}>
-        What happened
-        <TextInput
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={300}
-          autoFocus
-        />
-      </label>
+      <Field label="What happened">
+        {(id) => (
+          <TextInput
+            id={id}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={300}
+            autoFocus
+          />
+        )}
+      </Field>
       <div className="grid grid-cols-2 gap-3">
-        <label className={FIELD}>
-          Day
-          <TextInput
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </label>
-        <label className={FIELD}>
-          Last day, if longer
-          <TextInput
-            type="date"
-            min={from}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </label>
+        <Field label="Day">
+          {(id) => (
+            <TextInput
+              id={id}
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Last day, if longer">
+          {(id) => (
+            <TextInput
+              id={id}
+              type="date"
+              min={from}
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          )}
+        </Field>
       </div>
       {(event?.kind ?? "event") === "event" && (
         <div className="grid grid-cols-2 gap-3">
-          <div className={FIELD}>
-            What you know of the date
+          <Field label="What you know of the date">
             <OptionSelect
               aria-label="What you know of the date"
               value={precision}
               onChange={setPrecision}
               options={PRECISIONS}
             />
-          </div>
-          <div className={FIELD}>
-            Kind
+          </Field>
+          <Field label="Kind">
             <OptionSelect
               aria-label="Kind"
               value={category}
               onChange={setCategory}
               options={CATEGORIES}
             />
-          </div>
+          </Field>
           <label className="col-span-2 flex items-center gap-2 text-12 text-white/65">
             <Checkbox
               checked={approximate}
@@ -165,54 +169,61 @@ function EventForm({
           </label>
         </div>
       )}
-      <label className={FIELD}>
-        Details
-        <Textarea
-          rows={3}
-          maxLength={4000}
-          value={detail}
-          onChange={(e) => setDetail(e.target.value)}
-        />
-      </label>
+      <Field label="Details">
+        {(id) => (
+          <Textarea
+            id={id}
+            rows={3}
+            maxLength={4000}
+            value={detail}
+            onChange={(e) => setDetail(e.target.value)}
+          />
+        )}
+      </Field>
       {category === "decision" && (
         <>
-          <label className={FIELD}>
-            Look back at it on
-            <TextInput
-              type="date"
-              value={reviewOn}
-              onChange={(e) => setReviewOn(e.target.value)}
-            />
-          </label>
-          <label className={FIELD}>
-            How it turned out
-            <Textarea
-              rows={2}
-              maxLength={2000}
-              value={outcome}
-              onChange={(e) => setOutcome(e.target.value)}
-            />
-          </label>
+          <Field label="Look back at it on">
+            {(id) => (
+              <TextInput
+                id={id}
+                type="date"
+                value={reviewOn}
+                onChange={(e) => setReviewOn(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="How it turned out">
+            {(id) => (
+              <Textarea
+                id={id}
+                rows={2}
+                maxLength={2000}
+                value={outcome}
+                onChange={(e) => setOutcome(e.target.value)}
+              />
+            )}
+          </Field>
         </>
       )}
       {!about && (
-        <label className={FIELD}>
-          With, separated by commas
-          <TextInput
-            value={people}
-            onChange={(e) => setPeople(e.target.value)}
-          />
-        </label>
+        <Field label="With, separated by commas">
+          {(id) => (
+            <TextInput
+              id={id}
+              value={people}
+              onChange={(e) => setPeople(e.target.value)}
+            />
+          )}
+        </Field>
       )}
-      <div className={FIELD}>
-        Claude may bring it up
+      <Field label="Claude may bring it up">
         <OptionSelect
           aria-label="When Claude may bring it up"
           value={sensitivity}
           onChange={setSensitivity}
           options={SENSITIVITIES}
         />
-      </div>
+      </Field>
       {save.isError && (
         <Notice tone="danger">
           {errorDetail(save.error, "Couldn't save it")}

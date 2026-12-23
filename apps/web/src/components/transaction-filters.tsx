@@ -9,6 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@bessel/ui/components/popover";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 // Note: date range filter removed — month navigation in transactions.tsx handles date scoping
 import { ChevronDown, Search, X } from "lucide-react";
@@ -97,8 +98,7 @@ const CHIP_IDLE_CLASS =
   "border-white/10 bg-white/[0.03] text-white/55 hover:bg-white/[0.06] hover:text-white/85";
 const CHIP_ACTIVE_CLASS =
   "border-primary-500/40 bg-primary-500/10 text-white/90";
-const OPTION_CLASS =
-  "flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-13 text-white/80 transition-colors duration-150 hover:bg-white/[0.06]";
+const OPTION_CLASS = `${ROW_STYLE} cursor-pointer`;
 
 // ─── Account multi-select ────────────────────────────────────────────────────
 

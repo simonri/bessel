@@ -4,7 +4,14 @@ import type { ReactNode } from "react";
 import { useAccountActions } from "@/components/accounts/account-actions";
 import { BankLogo } from "@/components/bank-logo";
 import { FILE_BANKS } from "@/components/import-dialog";
-import { Card, Meter, Panel, PanelRow, SoftButton } from "@/components/ui-kit";
+import {
+  Badge,
+  Card,
+  Meter,
+  Panel,
+  PanelRow,
+  SoftButton,
+} from "@/components/ui-kit";
 import {
   ACCOUNT_KINDS,
   accountKind,
@@ -170,9 +177,7 @@ export function NeedsAttention({ accounts }: { accounts: AccountOverview[] }) {
       title={
         <>
           Needs attention
-          <span className="rounded-full bg-warning/15 px-1.5 type-badge text-warning">
-            {problems.length}
-          </span>
+          <Badge tone="warning">{problems.length}</Badge>
         </>
       }
     >

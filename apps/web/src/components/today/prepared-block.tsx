@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@bessel/ui/components/dialog";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -190,7 +191,7 @@ export function PreparedBlock() {
               key={work.id}
               type="button"
               onClick={() => setOpenId(work.id)}
-              className="flex items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+              className={ROW_STYLE}
             >
               <span className="min-w-0 flex-1 wrap-break-word">
                 <span className="block text-14 text-white/90">

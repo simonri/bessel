@@ -9,13 +9,14 @@ import {
   getInvestmentAccountsOptions,
 } from "@bessel/client";
 import { Skeleton } from "@bessel/ui/components/skeleton";
+import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { AccountLogo } from "@/components/accounts/accounts-overview";
 import { BankLogo } from "@/components/bank-logo";
-import { Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
+import { Badge, Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { formatQuantity } from "@/lib/money";
@@ -295,10 +296,7 @@ function AccountPicker({
                 type="button"
                 aria-pressed={picked}
                 onClick={() => onScope(picked ? null : account.bank_account_id)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors duration-150",
-                  picked ? "bg-white/[0.07]" : "hover:bg-white/[0.04]",
-                )}
+                className={cn(ROW_STYLE, picked && ROW_PICKED)}
               >
                 <PickerLogo
                   account={overview?.accounts.find(
@@ -311,11 +309,7 @@ function AccountPicker({
                     <span className="truncate text-13 font-medium text-white/85">
                       {account.name}
                     </span>
-                    {account.is_business && (
-                      <span className="shrink-0 rounded-md border border-white/15 px-1.5 type-badge text-white/55">
-                        Company
-                      </span>
-                    )}
+                    {account.is_business && <Badge>Company</Badge>}
                   </span>
                   <span className="block truncate type-caption text-white/45">
                     {account.net_deposits >= 0 ? "Put in" : "Taken out"}{" "}

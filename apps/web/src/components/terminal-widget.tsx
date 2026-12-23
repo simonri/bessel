@@ -1,4 +1,4 @@
-import { FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
+import { FLOATING_SURFACE, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
@@ -19,8 +19,7 @@ import {
 } from "@/lib/terminal-sessions";
 import { cn } from "@/lib/utils";
 
-const MENU_ITEM =
-  "flex w-full items-center rounded-md px-2 py-1.5 text-13 text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white/90 disabled:pointer-events-none disabled:opacity-30";
+const MENU_ITEM = `${ROW_STYLE} disabled:pointer-events-none disabled:opacity-30`;
 
 interface ContextMenu {
   x: number;

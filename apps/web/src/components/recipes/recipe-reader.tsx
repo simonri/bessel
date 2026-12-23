@@ -8,7 +8,7 @@ import type {
 import { AlertTriangle, Clock, Flame, Lightbulb, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Prose } from "@/components/prose";
-import { Card } from "@/components/ui-kit";
+import { Badge, Card, Disc } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { describeRecipe, formatAmount, formatMinutes } from "./recipe-meta";
 import { RECIPE_TYPE_META, typeGradient, typeTint } from "./recipe-style";
@@ -30,10 +30,10 @@ function MetaChip({
   children: ReactNode;
 }) {
   return (
-    <span className="inline-flex h-5 items-center gap-1 rounded-full bg-white/[0.06] px-2 text-11 text-white/60">
-      <Icon className="size-3" />
+    <Badge>
+      <Icon />
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -144,9 +144,9 @@ function Callout({ callout }: { callout: RecipeCallout }) {
 function Step({ step, number }: { step: RecipeStep; number: number }) {
   return (
     <li className="flex gap-3">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-500/15 type-badge text-primary-300">
+      <Disc small className="bg-primary-500/15 text-primary-300">
         {number}
-      </span>
+      </Disc>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
         {(step.title || step.time_label) && (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -227,12 +227,9 @@ export function RecipeReader({
             {title || "Untitled"}
           </h1>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className="inline-flex h-5 items-center rounded-full px-2 text-11 font-medium"
-              style={typeTint(type)}
-            >
+            <Badge className="border-transparent" style={typeTint(type)}>
               {meta.label}
-            </span>
+            </Badge>
             {body.yield_text && (
               <MetaChip icon={Users}>{body.yield_text}</MetaChip>
             )}

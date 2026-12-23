@@ -24,13 +24,12 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   TOPBAR_PANEL_ROW,
-  TOPBAR_PANEL_ROW_ICON,
   TopbarPanelBody,
   TopbarPanelEmpty,
   TopbarPanelHeader,
 } from "@/components/canvas/topbar-panel";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
-import { SoftButton, TextInput } from "@/components/ui-kit";
+import { IconButton, SoftButton, TextInput } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
@@ -192,15 +191,14 @@ export function Counters() {
       <TopbarPanelHeader
         title="Time since"
         action={
-          <button
-            type="button"
+          <IconButton
+            size="xs"
             title="New counter"
             aria-label="New counter"
-            className={cn(TOPBAR_PANEL_ROW_ICON, "opacity-100")}
             onClick={startAdding}
           >
             <Plus />
-          </button>
+          </IconButton>
         }
       />
 
@@ -310,15 +308,15 @@ function CounterRow({
       <span className="shrink-0 tabular-nums text-white/45">
         {formatTimeSince(counter.last_reset_at)}
       </span>
-      <button
-        type="button"
+      <IconButton
+        size="xs"
         title="Mark as done"
         aria-label={`Mark ${counter.name} as done`}
-        className="flex size-6 shrink-0 items-center justify-center rounded-md text-white/25 transition-colors duration-150 hover:bg-white/[0.06] hover:text-success"
+        className="text-white/25 hover:text-success"
         onClick={onReset}
       >
-        <CheckCircle2 className="size-3.5" />
-      </button>
+        <CheckCircle2 />
+      </IconButton>
     </div>
   );
 }

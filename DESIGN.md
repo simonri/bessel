@@ -23,6 +23,12 @@ when a page goes its own way.
 | Any other button | `SoftButton`, with `destructive` for deleting |
 | Cancel, "Clear", "Show all" | `QuietButton` |
 | An icon alone | `IconButton`, or `PrimaryButton square` for the main action |
+| A filter or a quick pick | `Chip`; `RemovableChip` for something added to a list |
+| A word about the thing beside it | `Badge` with a tone |
+| The round icon, initial or logo that starts a row | `Disc`; `small` for steps and timelines |
+| A form control and its name | `Field` |
+| A line among others to press, in a card or menu | `ROW_STYLE`, with `ROW_PICKED` |
+| Folding something out | `FoldArrow` |
 | A line of text | `TextInput`; `SearchInput` to find something; `Textarea` for several lines |
 | A pick from a short list | `OptionSelect`, or `Select` when the items need more than a label |
 | Something to know, in place | `Notice` with a tone, and its buttons in `actions`; `flush` across the top of a widget |
@@ -48,7 +54,8 @@ Controls side by side line up because they share a size: `xs` 24 px, `sm` 28 px,
 
 Corners: `rounded-md` on small controls, `rounded-lg` on fields, rows and notices,
 `rounded-xl` on cards, panels, dialogs and anything that floats. `rounded-full` is for
-dots, avatars and meters. An inner corner is smaller than the one around it. No
+dots, avatars, meters and chips: what you press is round, what you only read (`Badge`)
+is square. An inner corner is smaller than the one around it. No
 bracketed radii.
 
 ## Space
@@ -67,7 +74,7 @@ its own component decides.
 - Text has two left edges on a page: the page's own, and the one inside cards.
 - A row or button that lights up on hover pulls its padding out (`-mx-2`), so its text
   still starts at the edge.
-- A box, picker, meter or chart tooltip built by hand fails `design-system.test.ts`; the few
+- One of these pieces built by hand fails `design-system.test.ts`; the few
   that aren't the shared one are listed there.
 - A button beside a title never makes the title's line taller.
 

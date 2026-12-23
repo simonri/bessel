@@ -18,7 +18,6 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { Input } from "@bessel/ui/components/input";
-import { Label } from "@bessel/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -39,6 +38,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Field } from "@/components/ui-kit";
 import {
   newTemplateId,
   newTemplateWidget,
@@ -233,19 +233,19 @@ function TemplateEditor({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="template-name">Name</Label>
-        <Input
-          id="template-name"
-          value={draft.name}
-          onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-          placeholder="e.g. Deep work - 4 terminals"
-          autoFocus
-        />
-      </div>
+      <Field label="Name">
+        {(id) => (
+          <Input
+            id={id}
+            value={draft.name}
+            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+            placeholder="e.g. Deep work - 4 terminals"
+            autoFocus
+          />
+        )}
+      </Field>
 
-      <div className="space-y-2">
-        <Label>Widgets</Label>
+      <Field label="Widgets">
         <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
           {draft.widgets.map((w) => (
             <WidgetRow
@@ -261,7 +261,7 @@ function TemplateEditor({
           <Plus className="size-3.5" />
           Add widget
         </Button>
-      </div>
+      </Field>
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
