@@ -261,6 +261,21 @@ final class ContactsStoreTests: XCTestCase {
         XCTAssertEqual(reminders.url?.query, "days=14")
     }
 
+    func testAnAddressBookThatDidntLoadIsNotAnEmptyOne() async {
+        let cache = ResponseCache(account: "alice", root: temporaryURL("cache"))
+        sent.failing = ["/v1/contacts"]
+        let failed = await loadedStore(cache: cache)
+        XCTAssertTrue(failed.hasLoaded)
+        XCTAssertFalse(failed.hasContent)
+
+        sent.failing = []
+        let loaded = await loadedStore(cache: cache)
+        XCTAssertTrue(loaded.hasContent)
+        sent.failing = ["/v1/contacts"]
+        let offline = await loadedStore(cache: cache)
+        XCTAssertTrue(offline.hasContent, "What was saved still counts")
+    }
+
     func testFollowUpsAnOlderBuildKeptAreCleared() {
         let cache = ResponseCache(account: "alice", root: temporaryURL("cache"))
         cache.save(["Lunch with Anna"], as: "contacts.follow-ups.v1")

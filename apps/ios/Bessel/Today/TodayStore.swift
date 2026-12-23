@@ -13,6 +13,8 @@ final class TodayStore {
     /// The ones whose events are shown.
     private(set) var calendars: [CalendarInfo] = []
     private(set) var hasLoaded = false
+    /// Whether the last try to get today's events didn't go through.
+    private(set) var agendaFailed = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
     /// A refresh that didn't go through; shown quietly over what's already there.
@@ -21,6 +23,8 @@ final class TodayStore {
     private var focus: DayFocus?
     private var moods: [MoodEntry] = []
     private var events: [CalendarEvent] = []
+    /// The day the events are for: yesterday's say nothing about today.
+    private var eventsDay: Date?
     private var skipped: Skipped?
 
     private let client: APIClient
@@ -35,6 +39,7 @@ final class TodayStore {
         var moods: [MoodEntry]
         var events: [CalendarEvent]
         var calendars: [CalendarInfo]
+        var eventsDay: Date?
     }
 
     /// Tasks put off with "Something else", forgotten the next day.
@@ -60,6 +65,7 @@ final class TodayStore {
             moods = snapshot.moods
             events = snapshot.events
             calendars = snapshot.calendars
+            eventsDay = snapshot.eventsDay
             hasLoaded = true
         }
     }
@@ -82,6 +88,10 @@ final class TodayStore {
         return events
             .filter { $0.start < dayEnd && $0.end > now && $0.myResponse != "declined" }
             .sorted(by: CalendarEvent.displayOrder)
+    }
+
+    func knowsAgenda(now: Date = Clock.now) -> Bool {
+        eventsDay.map { Calendar.current.isDate($0, inSameDayAs: now) } ?? false
     }
 
     /// Yesterday's, from the cache, isn't today's.
@@ -140,11 +150,13 @@ final class TodayStore {
             if let response = value(results.3) { moods = response.moods }
             let accounts = value(results.4)
             let shown = value(results.5)
+            agendaFailed = accounts == nil || shown == nil
             if let accounts, let shown {
                 // Not the ones you can't write to: holidays and week numbers.
                 calendars = accounts.accounts.flatMap(\.calendars).filter { !$0.hidden && $0.writable }
                 let ids = Set(calendars.map(\.id))
                 events = shown.events.filter { ids.contains($0.calendarId) }
+                eventsDay = dayStart
             }
         }
         save()
@@ -168,7 +180,7 @@ final class TodayStore {
         cache.save(
             Snapshot(
                 focus: focus, prepared: prepared, beingRedone: beingRedone, questions: questions,
-                moods: moods, events: events, calendars: calendars
+                moods: moods, events: events, calendars: calendars, eventsDay: eventsDay
             ),
             as: Self.cacheKey
         )

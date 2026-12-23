@@ -45,6 +45,8 @@ final class TasksStore {
     private(set) var done: [TaskItem] = []
     private(set) var projects: [String] = []
     private(set) var hasLoaded = false
+    /// Whether the tasks ever came over. Until then an empty list says nothing about them.
+    private(set) var hasContent = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
     /// A refresh that didn't go through; shown quietly over what's already there.
@@ -85,6 +87,7 @@ final class TasksStore {
             doneMaxPage = snapshot.doneMaxPage
             projects = snapshot.projects
             hasLoaded = true
+            hasContent = true
         }
     }
 
@@ -165,6 +168,7 @@ final class TasksStore {
             doneMaxPage = doneResponse.pagination.maxPage
             doneEpoch += 1
             projects = projectList.map(\.name).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+            hasContent = true
             loadError = nil
             loads.finish(ticket)
             cache.save(Snapshot(open: openItems, done: doneResponse.items, doneMaxPage: doneMaxPage, projects: projects), as: Self.cacheKey)

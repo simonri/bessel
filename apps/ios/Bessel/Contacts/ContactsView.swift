@@ -171,7 +171,9 @@ struct ContactsView<Header: View>: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if store.contacts.isEmpty {
+        if !store.hasContent {
+            EmptyState(emoji: "📡", title: "Couldn't load your contacts", detail: "Pull down to try again.")
+        } else if store.contacts.isEmpty {
             EmptyState(emoji: "📇", title: "No contacts yet", detail: "Connect your Google account in Calendar and the people in it show up here.")
         } else {
             EmptyState(emoji: "🔍", title: "No matches", detail: "Try a name, a company, a tag or part of a number.")

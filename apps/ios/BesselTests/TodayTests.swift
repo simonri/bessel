@@ -140,6 +140,35 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertNotNil(store.loadError)
     }
 
+    func testTasksThatDidntLoadAreNotNoTasks() async {
+        answers["GET /v1/tasks"] = (500, "{}")
+        let tasks = TasksStore(services: makeServices())
+        await tasks.load()
+        XCTAssertTrue(tasks.hasLoaded)
+        XCTAssertFalse(tasks.hasContent)
+
+        answers["GET /v1/tasks"] = (200, #"{"items":[],"pagination":{"total_count":0,"max_page":1}}"#)
+        answers["GET /v1/projects"] = (200, "[]")
+        await tasks.load()
+        XCTAssertTrue(tasks.hasContent)
+    }
+
+    func testYesterdaysCalendarSaysNothingAboutToday() async {
+        let services = makeServices()
+        let store = TodayStore(services: services)
+        await store.load(now: now)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now)!
+        XCTAssertTrue(store.knowsAgenda(now: now))
+        XCTAssertFalse(store.agendaFailed)
+
+        answers["GET /v1/calendars/events"] = (500, "{}")
+        let relaunched = relaunch(after: services)
+        XCTAssertTrue(relaunched.knowsAgenda(now: now))
+        await relaunched.load(now: tomorrow)
+        XCTAssertFalse(relaunched.knowsAgenda(now: tomorrow))
+        XCTAssertTrue(relaunched.agendaFailed)
+    }
+
     func testItOpensOnWhatItShowedLast() async {
         let services = makeServices()
         await TodayStore(services: services).load(now: now)

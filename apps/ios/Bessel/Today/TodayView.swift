@@ -125,7 +125,8 @@ struct TodayView: View {
                 .id(question.id)
                 .transition(.opacity)
             }
-            if !store.calendars.isEmpty {
+            // Yesterday's calendar waits for today's, unless that didn't come.
+            if !store.calendars.isEmpty, store.knowsAgenda(now: now) || store.agendaFailed || !store.agenda(now: now).isEmpty {
                 agendaSection(now: now)
             }
             tasksSection(plan, goesEasy: mood.map { $0.mood != .energetic } ?? false, now: now)
@@ -189,7 +190,7 @@ struct TodayView: View {
         let events = store.agenda(now: now)
         return TodaySection("On the calendar") {
             if events.isEmpty {
-                Text("Nothing more today.")
+                Text(store.knowsAgenda(now: now) ? "Nothing more today." : "Couldn't load your calendar. Pull down to try again.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.mutedForeground)
                     .padding(.horizontal, 4)
@@ -269,7 +270,8 @@ struct TodayView: View {
     }
 
     private func emptyTasks(_ plan: TodayPlan) -> String {
-        plan.focus != nil || plan.finished != nil
+        guard tasks.hasContent else { return "Couldn't load your tasks. Pull down to try again." }
+        return plan.focus != nil || plan.finished != nil
             ? "Nothing else is due. A good day to do something you like."
             : "Nothing due today. Pick something from your tasks when you're ready."
     }

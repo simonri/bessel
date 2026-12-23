@@ -19,6 +19,8 @@ final class ContactsStore {
     private(set) var dossiers: [UUID: PersonDossier] = [:]
     private(set) var dossierErrors: [UUID: String] = [:]
     private(set) var hasLoaded = false
+    /// Whether the contacts ever came over. Until then an empty list says nothing about them.
+    private(set) var hasContent = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
     /// A refresh that didn't go through; shown quietly over what's already there.
@@ -54,6 +56,7 @@ final class ContactsStore {
             sources = cache.load([ContactSource].self, key: Self.sourcesCacheKey) ?? []
             setPeople(cache.load([PersonBrief].self, key: Self.peopleCacheKey) ?? [])
             hasLoaded = true
+            hasContent = true
         }
     }
 
@@ -87,6 +90,7 @@ final class ContactsStore {
             let (loadedReminders, loadedPeople) = await (upcoming, known)
             guard loads.isCurrent(ticket) else { return }
             setContacts(loaded)
+            hasContent = true
             sources = loadedSources
             loadError = nil
             loads.finish(ticket)
