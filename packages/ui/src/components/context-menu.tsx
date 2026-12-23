@@ -1,6 +1,6 @@
 "use client";
 
-import { FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
+import { MENU_SURFACE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui";
@@ -86,10 +86,11 @@ function ContextMenuSubContent({
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.SubContent
         data-slot="context-menu-sub-content"
+        collisionPadding={12}
         sideOffset={sideOffset}
         className={cn(
           "z-50 min-w-[10rem] origin-(--radix-context-menu-content-transform-origin) overflow-hidden p-1.5",
-          FLOATING_SURFACE,
+          MENU_SURFACE,
           className,
         )}
         {...props}
@@ -106,9 +107,10 @@ function ContextMenuContent({
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
         data-slot="context-menu-content"
+        collisionPadding={12}
         className={cn(
           "z-50 max-h-(--radix-context-menu-content-available-height) min-w-[10rem] origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto p-1.5",
-          FLOATING_SURFACE,
+          MENU_SURFACE,
           className,
         )}
         {...props}

@@ -1,7 +1,7 @@
 "use client";
 
 import { CONTROL_HEIGHT, type ControlSize } from "@bessel/ui/lib/control-size";
-import { FIELD_STYLE, FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
+import { FIELD_STYLE, MENU_SURFACE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
@@ -74,7 +74,7 @@ function SelectContent({
         data-slot="select-content"
         className={cn(
           "relative z-50 max-h-(--radix-select-content-available-height) min-w-[10rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto ",
-          FLOATING_SURFACE,
+          MENU_SURFACE,
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,

@@ -1,6 +1,6 @@
 "use client";
 
-import { FLOATING_SURFACE } from "@bessel/ui/lib/control-style";
+import { MENU_SURFACE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
@@ -41,9 +41,10 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={12}
         className={cn(
           "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[10rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto p-1.5",
-          FLOATING_SURFACE,
+          MENU_SURFACE,
           className,
         )}
         {...props}
@@ -227,9 +228,10 @@ function DropdownMenuSubContent({
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
+      collisionPadding={12}
       className={cn(
         "z-50 min-w-[10rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden p-1.5",
-        FLOATING_SURFACE,
+        MENU_SURFACE,
         className,
       )}
       {...props}

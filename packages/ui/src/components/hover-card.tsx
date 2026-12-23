@@ -29,6 +29,7 @@ function HoverCardContent({
         data-slot="hover-card-content"
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={12}
         className={cn(
           FLOATING_SURFACE,
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 z-50 w-64 origin-(--radix-hover-card-content-transform-origin) p-4 outline-hidden",
