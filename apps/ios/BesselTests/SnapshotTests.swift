@@ -1,0 +1,126 @@
+import SnapshotTesting
+import SwiftUI
+import XCTest
+@testable import Bessel
+
+/// Pages and shared parts against their pictures in `__Snapshots__`. After a
+/// change that's meant to be seen, record new ones (README, "How it looks").
+@MainActor
+final class SnapshotTests: XCTestCase {
+    /// iOS draws a little differently from one version to the next.
+    private static let recordedOn = "26.0"
+
+    private enum Look: String, CaseIterable {
+        /// The narrowest iPhone, tall enough to show the whole page.
+        case narrow
+        /// The largest iPhone.
+        case wide
+        case dark
+        /// The narrowest, with text at an accessibility size.
+        case largeText = "large-text"
+
+        var size: CGSize {
+            switch self {
+            case .narrow: CGSize(width: 375, height: 2600)
+            case .wide, .dark: CGSize(width: 440, height: 956)
+            case .largeText: CGSize(width: 375, height: 2600)
+            }
+        }
+    }
+
+    private struct Shown {
+        let window: UIWindow
+        let name: String
+        let line: UInt
+    }
+
+    private var shown: [Shown] = []
+
+    override func setUp() async throws {
+        let version = UIDevice.current.systemVersion
+        guard version == Self.recordedOn || version.hasPrefix(Self.recordedOn + ".") else {
+            throw XCTSkip("The snapshots are from iOS \(Self.recordedOn), and this is \(version).")
+        }
+        UIView.setAnimationsEnabled(false)
+    }
+
+    override func tearDown() async throws {
+        UIView.setAnimationsEnabled(true)
+        Clock.stoppedAt = nil
+    }
+
+    func testComponents() async {
+        show(ComponentGallery(), "components", Look.allCases)
+        await compare()
+    }
+
+    func testToday() async {
+        await show(PreviewPages(.normal).today(), "normal", Look.allCases)
+        await show(PreviewPages(.empty).today(), "empty")
+        await show(PreviewPages(.loading).today(), "loading", [.wide])
+        await show(PreviewPages(.error).today(), "error")
+        await show(PreviewPages(.long).today(), "long", [.narrow, .wide, .largeText])
+        await show(PreviewPages(.done).today(), "done")
+        await compare()
+    }
+
+    func testPreparedWork() async {
+        await show(PreviewPages(.normal).preparedWork(), "normal", [.wide, .dark, .largeText])
+        await compare()
+    }
+
+    func testContacts() async {
+        await show(PreviewPages(.normal).contacts(), "normal", Look.allCases)
+        await show(PreviewPages(.empty).contacts(), "empty")
+        await show(PreviewPages(.loading).contacts(), "loading", [.wide])
+        await show(PreviewPages(.error).contacts(), "error")
+        await show(PreviewPages(.long).contacts(), "long")
+        await compare()
+    }
+
+    func testPerson() async {
+        await show(PreviewPages(.normal).contact(), "normal", Look.allCases)
+        await show(PreviewPages(.normal).contact(PreviewData.elsa), "nothing-known", [.wide])
+        await show(PreviewPages(.normal).contact(PreviewData.johan), "only-a-contact", [.wide])
+        await show(PreviewPages(.personLoading).contact(), "loading", [.narrow])
+        await show(PreviewPages(.personError).contact(), "error", [.narrow])
+        await show(PreviewPages(.long).contact(), "long", [.narrow, .largeText])
+        await compare()
+    }
+
+    /// Puts the page on a screen of its own for each look; `compare` takes the pictures.
+    private func show(_ page: some View, _ name: String, _ looks: [Look] = [.narrow, .wide], line: UInt = #line) {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first!
+        for look in looks {
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: look.size)
+            window.traitOverrides.userInterfaceStyle = look == .dark ? .dark : .light
+            window.traitOverrides.preferredContentSizeCategory = look == .largeText ? .accessibilityExtraLarge : .large
+            window.rootViewController = UIHostingController(rootView: page)
+            window.isHidden = false
+            window.layoutIfNeeded()
+            shown.append(Shown(window: window, name: "\(name)-\(look.rawValue)", line: line))
+        }
+    }
+
+    private func compare(file: StaticString = #filePath, testName: String = #function) async {
+        // For what SwiftUI measures first and lays out next, on all of them at once.
+        try? await Task.sleep(for: .milliseconds(400))
+        for page in shown {
+            assertSnapshot(of: picture(of: page.window), as: .image(precision: 0.9999, perceptualPrecision: 0.98), named: page.name, file: file, testName: testName, line: page.line)
+            page.window.isHidden = true
+            page.window.rootViewController = nil
+        }
+        shown = []
+    }
+
+    private func picture(of window: UIWindow) -> UIImage {
+        // A spinner stands still.
+        window.layer.speed = 0
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+    }
+}

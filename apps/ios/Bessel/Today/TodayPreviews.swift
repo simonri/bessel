@@ -1,0 +1,11 @@
+#if DEBUG
+import SwiftUI
+
+#Preview("Normal") { PreviewPage { await PreviewPages(.normal).today() } }
+#Preview("Empty") { PreviewPage { await PreviewPages(.empty).today() } }
+#Preview("Loading") { PreviewPage { await PreviewPages(.loading).today() } }
+#Preview("Error") { PreviewPage { await PreviewPages(.error).today() } }
+#Preview("Long text") { PreviewPage { await PreviewPages(.long).today() } }
+#Preview("Done and tired") { PreviewPage { await PreviewPages(.done).today() } }
+#Preview("Prepared work") { PreviewPage { await PreviewPages(.normal).preparedWork() } }
+#endif

@@ -42,6 +42,12 @@ pnpm test:stories          # Every story in Chromium at 320, 390 and 1280 px; on
 
 If `pnpm` fails with a mise "No version is set" error, use `corepack pnpm`.
 
+### iOS
+
+```bash
+apps/ios/scripts/test.sh   # All iOS tests, snapshots too; leaves the simulator on so the next run takes seconds
+```
+
 ### Client Generation
 
 ```bash

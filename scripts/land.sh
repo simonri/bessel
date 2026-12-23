@@ -37,19 +37,29 @@ fi
 step "Full checks"
 scripts/check.sh --full
 
+BEFORE="$(git rev-parse origin/master)"
 step "Pushing ${SHA:0:7} to master"
 git push --quiet origin "$SHA:refs/heads/master"
 
+DEPLOYED=()
+while IFS= read -r path; do
+  DEPLOYED+=(":(glob)$path")
+done < <(sed -n '/^    paths:/,/^  [a-z]/s/^ *- "\(.*\)"$/\1/p' .github/workflows/deploy.yml)
+if [ "${#DEPLOYED[@]}" -gt 0 ] && git diff --quiet "$BEFORE" "$SHA" -- "${DEPLOYED[@]}"; then
+  echo "Pushed ${SHA:0:7}. Nothing it deploys changed."
+  exit 0
+fi
+
 step "Waiting for the deploy of ${SHA:0:7}"
 RUN=""
-for _ in $(seq 30); do
+for _ in $(seq 100); do
   RUN="$("$GH" run list --workflow deploy.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId // empty')"
   [ -n "$RUN" ] && break
-  sleep 10
+  sleep 3
 done
 if [ -z "$RUN" ]; then
-  echo "No deploy started for ${SHA:0:7} (nothing it deploys changed)."
-  exit 0
+  echo "No deploy started for ${SHA:0:7} within five minutes, though it changes what is deployed." >&2
+  exit 1
 fi
 if ! "$GH" run watch "$RUN" --exit-status > /dev/null; then
   echo "Deploy $RUN failed: $("$GH" run view "$RUN" --json url --jq .url)" >&2

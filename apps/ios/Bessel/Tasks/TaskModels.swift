@@ -44,7 +44,7 @@ extension TaskUpdate {
 }
 
 extension TaskItem {
-    static func daysUntil(_ date: Date, now: Date = .now) -> Int {
+    static func daysUntil(_ date: Date, now: Date = Clock.now) -> Int {
         let calendar = Calendar.current
         return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
     }

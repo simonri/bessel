@@ -155,6 +155,14 @@ if $FULL; then
   if has '^apps/desktop/' && need_node "desktop tests"; then
     run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run --testTimeout=60000'
   fi
+  if has '^apps/ios/.*\.(swift|png|yml|xcconfig)$|^apps/ios/scripts/test\.sh$'; then
+    # CI has another iOS version, so the snapshots are only compared here.
+    if command -v xcodebuild > /dev/null; then
+      run "iOS tests" apps/ios/scripts/test.sh
+    else
+      skipped+=("iOS tests (needs a Mac with Xcode)")
+    fi
+  fi
 fi
 
 finish

@@ -34,6 +34,32 @@ starting tab. None of this is compiled into Release builds.
 The Xcode project is generated — `Bessel.xcodeproj` is gitignored. Source of truth
 is `project.yml` (XcodeGen).
 
+## How it looks
+
+Pages run on made-up data from `Bessel/Previews`, in each state they can be in:
+normal, empty, loading, error and long text. The same states are used twice:
+
+- **Previews**: open `TodayPreviews.swift`, `ContactPreviews.swift` or
+  `ComponentPreviews.swift` in Xcode to see them side by side.
+- **Snapshot tests** (`BesselTests/SnapshotTests.swift`) compare them with the
+  pictures in `BesselTests/__Snapshots__`: on the narrowest and the largest
+  iPhone, in dark mode and with large text.
+
+A picture that differs fails the test, and the result in Xcode shows both. When
+the change is meant to be seen, record new ones, look at them, and commit them:
+
+```bash
+TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed scripts/test.sh -only-testing:BesselTests/SnapshotTests
+```
+
+`scripts/test.sh` runs all the tests, and `scripts/land.sh` runs it before pushing a
+change to the app. The pictures are only compared on the iOS version they were
+recorded on. CI has a newer one, so it skips them and runs the rest. To move to a new
+version, change `recordedOn` in the test and record them all again.
+
+A new page gets its states in `PreviewData` and `PreviewPages`, its previews, and
+a snapshot test of the whole page. Its small parts don't need their own.
+
 ## Dev and prod apps
 
 Two build configurations produce two separate apps that install side by side:

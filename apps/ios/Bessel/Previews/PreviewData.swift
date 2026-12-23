@@ -1,0 +1,244 @@
+#if DEBUG
+import Foundation
+
+/// Made-up people, tasks and events. The repo is public: nothing real goes here.
+enum PreviewData {
+    typealias JSON = [String: Any]
+
+    /// Tuesday 22 December 2026, five past two in the afternoon.
+    static let now = date(22, 14, 5)
+
+    static let anna = UUID(uuidString: "00000000-0000-4000-8000-0000000000A1")!
+    /// Part of your life, but nothing is known yet.
+    static let elsa = UUID(uuidString: "00000000-0000-4000-8000-0000000000A2")!
+    /// Only in the address book.
+    static let johan = UUID(uuidString: "00000000-0000-4000-8000-0000000000A3")!
+
+    private static let annaPerson = "00000000-0000-4000-8000-0000000000B1"
+    private static let elsaPerson = "00000000-0000-4000-8000-0000000000B2"
+    private static let calendar = "00000000-0000-4000-8000-0000000000C1"
+    private static let focusTask = id(100)
+    private static let null: Any = NSNull()
+    private static let longTitle = "Ask the housing association about the noise from the ventilation on the fourth floor before the winter holidays"
+    private static let longName = "Maria-Alexandra Wallenstråle von Hammarskjöld-Lindqvist"
+
+    static func answer(_ url: URL, method: String, state: PreviewState) -> PreviewAPI.Answer {
+        guard method == "GET" else { return .json([:] as JSON) }
+        let path = url.path().lowercased()
+        switch state {
+        case .loading: return .never
+        case .error: return .failure
+        case .personLoading where path.hasPrefix("/v1/memory/people/"): return .never
+        case .personError where path.hasPrefix("/v1/memory/people/"): return .failure
+        default: break
+        }
+        let long = state == .long
+        let empty = state == .empty
+        switch path {
+        case "/v1/tasks":
+            let asksForOpen = url.query()?.contains("status=todo") ?? false
+            return .json(page(empty || !asksForOpen ? [] : tasks(state)))
+        case "/v1/projects": return .json([] as [JSON])
+        case "/v1/focus": return .json(["focus": empty ? null : focus(state) as Any])
+        case "/v1/prepared": return .json(["ready": empty || state == .done ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
+        case "/v1/questions": return .json(["questions": empty || state == .done ? [] : questions(long)])
+        case "/v1/moods": return .json(["moods": state == .done ? [["id": id(400), "mood": "tired", "why": null, "at": iso(date(22, 13))] as JSON] : []])
+        case "/v1/calendars/accounts": return .json(["accounts": [account]])
+        case "/v1/calendars/events": return .json(["events": empty ? [] : events(long)])
+        case "/v1/contacts": return .json(page(empty ? [] : contacts(long)))
+        case "/v1/contacts/sources": return .json([] as [JSON])
+        case "/v1/contacts/reminders": return .json(["dates": empty ? [] : reminders(long)])
+        case "/v1/memory/people": return .json(["people": empty ? [] : people])
+        case "/v1/memory/people/\(annaPerson.lowercased())": return .json(annaDossier(long))
+        case "/v1/memory/people/\(elsaPerson.lowercased())": return .json(dossier(people[1]))
+        default:
+            if let contact = contacts(long).first(where: { path == "/v1/contacts/\(($0["id"] as! String).lowercased())" }) { return .json(contact) }
+            return .failure
+        }
+    }
+
+    // MARK: - Today
+
+    private static func tasks(_ state: PreviewState) -> [JSON] {
+        let long = state == .long
+        var tasks = [
+            task(1, "Pick up the parcel", due: 21, priority: 3),
+            task(2, "Renew the travel card", due: 22),
+            task(3, "Water the plants", due: 22, repeats: true),
+            task(4, long ? longTitle : "Wrap the last presents", due: 22, project: long ? "The flat, the garden and everything around it" : "Family", priority: long ? 4 : 0, repeats: long),
+            task(5, "Send the invoice for November", due: 22, project: "Work", priority: 2),
+            task(6, "Book a haircut", due: 28),
+        ]
+        if state != .done { tasks.insert(task(0, long ? longTitle : "Call grandma about Christmas dinner", due: 22, project: "Family", id: focusTask), at: 0) }
+        return tasks
+    }
+
+    private static func task(_ number: Int, _ title: String, due: Int, project: String? = nil, priority: Int = 0, repeats: Bool = false, id taskID: String? = nil) -> JSON {
+        [
+            "id": taskID ?? id(100 + number), "title": title, "description": null, "status": "todo", "priority": priority,
+            "position": number * 1000, "due_date": day(due), "project": orNull(project), "is_recurring": repeats,
+            "rrule_frequency": orNull(repeats ? "daily" : nil), "rrule_interval": orNull(repeats ? 1 : nil),
+            "created_at": iso(date(1)), "completed_at": null, "attachments": [] as [JSON],
+        ]
+    }
+
+    private static func focus(_ state: PreviewState) -> JSON {
+        [
+            "id": id(200), "day": day(22), "title": state == .long ? longTitle : "Call grandma about Christmas dinner",
+            "why": state == .long
+                ? "She asked on Sunday and hasn't heard back. It takes ten minutes, it settles tomorrow for everyone, and you said last year that you wished you had called her earlier than the evening before."
+                : "She asked on Sunday and hasn't heard back.",
+            "task_id": focusTask, "done": state == .done,
+        ]
+    }
+
+    private static func prepared(_ long: Bool) -> [JSON] {
+        [
+            [
+                "id": id(300), "title": long ? longTitle : "Three times at the dentist", "why": "You have moved this one along since October",
+                "next_step": "Book the dentist for 8 January at 08:20",
+                "result": "**Best fit:** Friday 8 January at 08:20, before work.\n\nThe others:\n\n- Monday 11 January at 16:40\n- Wednesday 13 January at 12:10",
+                "unsure": "The price is from last year.", "private": false, "task_id": null, "created_at": iso(date(22, 8)),
+            ],
+            [
+                "id": id(301), "title": "Not shown", "why": "Not shown", "next_step": "Reply", "result": "A draft.",
+                "unsure": null, "private": true, "task_id": null, "created_at": iso(date(22, 8)),
+            ],
+        ]
+    }
+
+    private static func questions(_ long: Bool) -> [JSON] {
+        let question: JSON = [
+            "id": id(310), "kind": "question",
+            "text": long ? "You have cancelled the last two dinners the same day. Is Friday evening free for you, or have you promised it to someone else?" : "Is Friday evening free for you?",
+            "why": "You have cancelled the last two dinners the same day.",
+            "options": long ? ["Free for me, and I would like to keep it that way", "Dinner with the neighbours from the second floor", "Decide on the day"] : ["Free for me", "Dinner with Elsa"],
+            "multiple": long, "asked_at": iso(date(22, 9)),
+        ]
+        guard long else { return [question] }
+        return [question, question.merging(["id": id(311)]) { $1 }]
+    }
+
+    private static let account: JSON = [
+        "id": id(320), "provider": "google", "email": "demo@example.com", "can_write": true, "can_read_people": false,
+        "calendars": [["id": calendar, "name": "Home", "color": "#33b679", "hidden": false, "writable": true, "primary": true] as JSON],
+    ]
+
+    private static func events(_ long: Bool) -> [JSON] {
+        [
+            event(1, "Dad's birthday", allDay: true),
+            event(2, "Team wrap-up", from: date(22, 13, 30), to: date(22, 14, 30)),
+            event(3, long ? "Glögg at Elsa and Johan's, with everyone from the second floor and their children" : "Glögg at Elsa's", from: date(22, 17), to: date(22, 19)),
+        ]
+    }
+
+    private static func event(_ number: Int, _ title: String, allDay: Bool = false, from: Date? = nil, to: Date? = nil) -> JSON {
+        [
+            "id": id(330 + number), "calendar_id": calendar, "title": title, "all_day": allDay,
+            "start_at": orNull(from.map(iso)), "end_at": orNull(to.map(iso)),
+            "start_date": orNull(allDay ? day(22) : nil), "end_date": orNull(allDay ? day(23) : nil),
+            "attendees": [] as [JSON], "busy": true, "recurring": false, "editable": true, "color_id": null,
+        ]
+    }
+
+    // MARK: - Contacts
+
+    private static func contacts(_ long: Bool) -> [JSON] {
+        [
+            contact(anna, long ? longName : "Anna Berg", long: long, full: true),
+            contact(elsa, "Elsa Lund"),
+            contact(johan, "Johan Ek", organization: "Example AB"),
+        ]
+    }
+
+    private static func contact(_ contactID: UUID, _ name: String, organization: String? = nil, long: Bool = false, full: Bool = false) -> JSON {
+        func method(_ label: String, _ value: String, _ display: String? = nil) -> JSON { ["label": label, "value": value, "display": display ?? value] }
+        return [
+            "created_at": iso(date(1)), "modified_at": null, "id": contactID.uuidString, "source_id": id(500), "display_name": name,
+            "given_name": null, "family_name": null, "nickname": null, "photo_url": null, "external_url": null, "last_seen": null,
+            "organization": orNull(full ? (long ? "The Swedish Society for Industrial Design and Applied Arts" : "Acme") : organization),
+            "job_title": full ? (long ? "Senior Designer for Exhibitions and Public Spaces" : "Designer") : null as Any,
+            "birthday": orNull(full ? ["month": 12, "day": 25, "year": 1990] : nil),
+            "notes": orNull(full ? "Allergic to nuts." : nil),
+            "phones": [method("mobile", "+46701234567", "070-123 45 67")],
+            "emails": full ? [method("home", long ? "maria-alexandra.wallenstrale.von.hammarskjold@example.com" : "anna@example.com")] : [],
+            "addresses": full && long ? [method("home", "Storgatan 1, 2 tr\n111 22 Stockholm\nSweden")] : [],
+            "urls": [] as [JSON], "dates": [] as [JSON],
+            "tags": full ? (long ? ["Climbing", "Friends from school", "Book club", "Neighbours", "Christmas cards"] : ["Climbing"]) : [],
+        ]
+    }
+
+    private static func reminders(_ long: Bool) -> [JSON] {
+        [["contact": ["id": anna.uuidString, "display_name": long ? longName : "Anna Berg", "photo_url": null] as JSON, "label": "Birthday", "on": day(25), "years": 36]]
+    }
+
+    private static let people: [JSON] = [
+        ["id": annaPerson, "name": "Anna Berg", "aliases": ["Annie"], "relation": "Friend from school", "contact_id": anna.uuidString],
+        ["id": elsaPerson, "name": "Elsa Lund", "aliases": [] as [String], "relation": null, "contact_id": elsa.uuidString],
+    ]
+
+    private static func dossier(_ person: JSON, card: JSON = [:], facts: [JSON] = [], life: [JSON] = [], timeline: [JSON] = []) -> JSON {
+        let empty: JSON = ["birthday": null, "lives_in": null, "socials": [] as [JSON]]
+        return [
+            "known": true, "person": person.merging(empty) { $1 }.merging(card) { $1 }, "others": [] as [JSON], "facts": facts,
+            "life": life, "timeline": timeline, "contact": null, "other_contacts": [] as [String], "moments": [] as [JSON],
+        ]
+    }
+
+    private static func annaDossier(_ long: Bool) -> JSON {
+        var timeline = [
+            lifeEvent(1, "Ski trip to Åre", "2027-02-05", category: "travel", people: ["Johan Ek"]),
+            lifeEvent(2, "Lunch by the canal", "2026-11-23"),
+        ]
+        if long {
+            timeline += (3...9).map { lifeEvent($0, "Climbing at the new gym, and then dinner at her place with the others from the course", "2026-0\(12 - $0)-14", detail: "She told you about the new job, and that she's thinking of moving closer to the sea.") }
+        }
+        return dossier(
+            people[0],
+            card: ["lives_in": "Gothenburg", "socials": [["platform": "Instagram", "handle": "anna.example", "url": null, "note": null] as JSON]],
+            facts: [
+                fact(1, "Coffee", long ? "Drinks oat milk lattes, but never after three in the afternoon, since she then lies awake half the night" : "Oat milk lattes, never after three"),
+                fact(2, "Climbing", "Climbs on Tuesdays", guess: true),
+                fact(3, "Favourite café", "The one Anna showed you", mentioned: true),
+            ],
+            life: [
+                lifeEvent(20, "Born in Lund", "1990-12-25", category: "birth"),
+                lifeEvent(21, "Moved to Gothenburg", "2009-01-01", category: "move", precision: "year", approximate: true),
+                lifeEvent(22, "Started at Acme", "2022-06-01", category: "work", precision: "month", importance: 4, detail: "Her first job as a designer."),
+            ],
+            timeline: timeline
+        )
+    }
+
+    private static func lifeEvent(_ number: Int, _ title: String, _ on: String, category: String = "other", precision: String = "day", approximate: Bool = false, importance: Int = 3, detail: String? = nil, people: [String] = []) -> JSON {
+        [
+            "id": id(600 + number), "kind": "event", "about": null, "category": category, "precision": precision, "approximate": approximate,
+            "happened_on": on, "ended_on": null, "title": title, "detail": orNull(detail), "importance": importance,
+            "sensitivity": "normal", "people": people, "review_on": null, "outcome": null,
+        ]
+    }
+
+    private static func fact(_ number: Int, _ attribute: String, _ statement: String, guess: Bool = false, mentioned: Bool = false) -> JSON {
+        [
+            "id": id(700 + number), "area": "people", "attribute": attribute, "statement": statement, "kind": "stated",
+            "status": guess ? "hypothesis" : "confirmed", "importance": 3, "sensitivity": "normal", "confirmed_on": null, "mentioned": mentioned,
+        ]
+    }
+
+    // MARK: - Building blocks
+
+    private static func orNull(_ value: Any?) -> Any { value ?? null }
+
+    private static func page(_ items: [JSON]) -> JSON {
+        ["items": items, "pagination": ["total_count": items.count, "max_page": 1]]
+    }
+
+    private static func id(_ number: Int) -> String { String(format: "00000000-0000-4000-8000-%012d", number) }
+    private static func day(_ day: Int) -> String { String(format: "2026-12-%02d", day) }
+    private static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
+
+    private static func date(_ day: Int, _ hour: Int = 9, _ minute: Int = 0) -> Date {
+        Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+}
+#endif

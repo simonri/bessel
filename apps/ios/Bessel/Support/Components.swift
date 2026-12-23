@@ -25,7 +25,7 @@ struct Chip: View {
         .dynamicTypeSize(...Self.largestText)
     }
 
-    /// Pills and chips stop growing here: past it a word like "Today" wraps a
+    /// Pills, chips and buttons stop growing here: past it a word like "Today" wraps a
     /// letter per line. The text they label still grows in full.
     static let largestText = DynamicTypeSize.xxLarge
 }
@@ -222,6 +222,7 @@ struct PillButtonStyle: ButtonStyle {
             .padding(.vertical, 11)
             .background(isProminent ? Theme.primary : Theme.fill, in: Capsule())
             .contentShape(Capsule())
+            .dynamicTypeSize(...Chip.largestText)
             .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -237,6 +238,7 @@ struct QuietButtonStyle: ButtonStyle {
             .padding(.horizontal, 10)
             .padding(.vertical, 11)
             .contentShape(Rectangle())
+            .dynamicTypeSize(...Chip.largestText)
             .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.6 : 1)
     }
 }
@@ -258,9 +260,9 @@ struct EmptyState: View {
                 Text(detail)
                     .font(.subheadline)
                     .foregroundStyle(Theme.mutedForeground)
-                    .multilineTextAlignment(.center)
             }
         }
+        .multilineTextAlignment(.center)
         .padding(.horizontal, 40)
         .frame(maxWidth: .infinity)
     }

@@ -152,7 +152,7 @@ enum ContactText {
 
     /// When a date on the list falls: "Today", "Tomorrow", the weekday
     /// within a week, else the date ("Sat 7 Nov").
-    static func dayLabel(_ day: Date, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    static func dayLabel(_ day: Date, today: Date = Clock.now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         let days = daysBetween(today, and: day, calendar: calendar)
         switch days {
         case 0: return "Today"
@@ -167,7 +167,7 @@ enum ContactText {
 
     /// "Birthday, turns 37 - Friday", "Anniversary, 12 years - Today", or
     /// "Birthday - Friday" when the year isn't known.
-    static func comingUp(_ reminder: ContactDateReminder, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    static func comingUp(_ reminder: ContactDateReminder, today: Date = Clock.now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         let when = dayLabel(reminder.on, today: today, calendar: calendar, locale: locale)
         guard let years = reminder.years else { return "\(reminder.label) - \(when)" }
         return "\(reminder.label), \(age(years, isBirthday: reminder.label == birthdayLabel)) - \(when)"
@@ -175,7 +175,7 @@ enum ContactText {
 
     /// The next time a day of the year comes round, today included; 29
     /// February falls on the 28th in other years (as the API's next_birthday).
-    static func next(month: Int, day: Int, today: Date = .now, calendar: Calendar = .current) -> Date? {
+    static func next(month: Int, day: Int, today: Date = Clock.now, calendar: Calendar = .current) -> Date? {
         let start = calendar.startOfDay(for: today)
         let thisYear = calendar.component(.year, from: start)
         for year in [thisYear, thisYear + 1] {
@@ -187,12 +187,12 @@ enum ContactText {
 
     /// "7 November 1990, in 12 days, turns 36"; "7 November, tomorrow" when
     /// the year isn't known.
-    static func birthday(_ birthday: ContactBirthday, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    static func birthday(_ birthday: ContactBirthday, today: Date = Clock.now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         occasion(month: birthday.month, day: birthday.day, year: birthday.year, isBirthday: true, today: today, calendar: calendar, locale: locale)
     }
 
     /// An anniversary or another date Google keeps: "12 June 2014, in 30 days, 12 years".
-    static func date(_ date: ContactDate, today: Date = .now, calendar: Calendar = .current, locale: Locale = .current) -> String {
+    static func date(_ date: ContactDate, today: Date = Clock.now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         occasion(month: date.month, day: date.day, year: date.year, isBirthday: false, today: today, calendar: calendar, locale: locale)
     }
 

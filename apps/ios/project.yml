@@ -11,16 +11,27 @@ settings:
     DEVELOPMENT_TEAM: WQH84QWCFP
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.10"
+packages:
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    exactVersion: 1.19.7
+schemes:
+  Bessel:
+    build:
+      targets:
+        Bessel: all
+    test:
+      targets:
+        - BesselTests
+      # The snapshots hold dates, which follow the region.
+      language: en
+      region: SE
 targets:
   Bessel:
     type: application
     platform: iOS
     sources:
       - Bessel
-    scheme:
-      gatherCoverageData: false
-      testTargets:
-        - BesselTests
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
@@ -72,9 +83,12 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - BesselTests
+      - path: BesselTests
+        excludes:
+          - "**/__Snapshots__"
     dependencies:
       - target: Bessel
+      - package: SnapshotTesting
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
