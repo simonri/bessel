@@ -196,7 +196,7 @@ describe("timeline", () => {
       await screen.findByRole("button", { name: "Forget Dinner by the sea" }),
     );
     expect(api.forgotten).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Forget it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forget event" }));
     await waitFor(() => expect(api.forgotten).toEqual(["e1"]));
   });
 });
@@ -320,7 +320,7 @@ describe("people", () => {
   it("adds to their life, not yours", async () => {
     mountPerson();
     const life = await screen.findByRole("region", { name: "Their life" });
-    fireEvent.click(within(life).getByRole("button", { name: "Add" }));
+    fireEvent.click(within(life).getByRole("button", { name: "Add event" }));
     fireEvent.change(screen.getByLabelText("What happened"), {
       target: { value: "Moved to Oslo" },
     });

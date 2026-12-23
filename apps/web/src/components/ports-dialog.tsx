@@ -98,7 +98,11 @@ export function PortsDialog({
                   className={`size-3.5 ${loading ? "animate-spin" : ""}`}
                 />
               </button>
-              <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-soft">
+              <DialogClose
+                aria-label="Close"
+                title="Close"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-soft"
+              >
                 <X className="size-3.5" />
               </DialogClose>
             </div>
@@ -158,10 +162,11 @@ export function PortsDialog({
         open={killTarget != null}
         onOpenChange={(o) => !o && setKillTarget(null)}
         title={`Kill ${killTarget?.processName ?? ""}?`}
-        description={`This sends SIGTERM to pid ${killTarget?.pid} (port ${killTarget?.port}). Unsaved work in that process will be lost.`}
+        description={`It uses port ${killTarget?.port} (pid ${killTarget?.pid}). Unsaved work in it will be lost.`}
+        confirmLabel="Kill process"
         onConfirm={confirmKill}
         isPending={killing}
-        pendingLabel="Killing..."
+        pendingLabel="Killing…"
       />
     </>
   );

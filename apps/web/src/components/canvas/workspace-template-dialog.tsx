@@ -117,7 +117,14 @@ function WidgetRow({
             ))}
           </SelectContent>
         </Select>
-        <Button type="button" variant="ghost" size="icon" onClick={onRemove}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Remove widget"
+          title="Remove widget"
+          onClick={onRemove}
+        >
           <X className="size-4" />
         </Button>
       </div>
@@ -299,12 +306,12 @@ function UnsavedChangesDialog({
         </AlertDialogHeader>
         <div className="flex items-center justify-between gap-2">
           <AlertDialogAction variant="ghost" size="sm" onClick={onDiscard}>
-            Discard
+            Discard changes
           </AlertDialogAction>
           <div className="flex gap-2">
             <AlertDialogCancel size="sm">Keep editing</AlertDialogCancel>
             <AlertDialogAction size="sm" disabled={!canSave} onClick={onSave}>
-              Save
+              Save template
             </AlertDialogAction>
           </div>
         </div>
@@ -320,7 +327,7 @@ function TemplateList({
   onEdit: (template: WorkspaceTemplate) => void;
   onCreate: () => void;
 }) {
-  const { templates, deleteTemplate } = useWorkspaceTemplates();
+  const { templates, upsertTemplate, deleteTemplate } = useWorkspaceTemplates();
   const { applyTemplate } = useWindowManager();
 
   const apply = (template: WorkspaceTemplate, target: "current" | "new") => {
@@ -381,10 +388,12 @@ function TemplateList({
                 type="button"
                 variant="ghost"
                 size="iconSm"
-                title="Delete"
+                title="Delete template"
                 onClick={() => {
                   deleteTemplate(t.id);
-                  toast.success(`Deleted "${t.name}"`);
+                  toast.success(`Deleted "${t.name}"`, {
+                    action: { label: "Undo", onClick: () => upsertTemplate(t) },
+                  });
                 }}
               >
                 <Trash2 className="size-3.5" />

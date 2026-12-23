@@ -546,7 +546,7 @@ function Travel() {
                   )}
                   <IconButton
                     destructive
-                    title="Delete"
+                    title="Delete place"
                     className="ml-auto"
                     onClick={() => setDeleteTarget(selectedPlace)}
                   >
@@ -565,6 +565,7 @@ function Travel() {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="Delete place?"
+        confirmLabel="Delete place"
         description={
           <>
             &ldquo;{deleteTarget?.name}&rdquo; will be permanently removed. This

@@ -445,7 +445,7 @@ export function GitStatus() {
       : confirming && {
           title: `Discard changes to ${confirming.length === 1 ? `"${confirming[0]!.path}"` : `${confirming.length} files`}?`,
           description: "This can't be undone.",
-          confirmLabel: "Discard",
+          confirmLabel: "Discard changes",
           run: () => discardMutation.mutate(confirming),
         };
 

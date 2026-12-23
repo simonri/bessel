@@ -107,7 +107,7 @@ export function SendToClaudeDialog({
     for (const task of tasks) if (task.status === "todo") actions.start(task);
     toast.success(`Sent ${noun} to “${session.name}”`, {
       description: "Each moves to In review as Claude finishes it.",
-      action: { label: "Open", onClick: () => openSession(session) },
+      action: { label: "Open session", onClick: () => openSession(session) },
     });
     onSent();
     onOpenChange(false);

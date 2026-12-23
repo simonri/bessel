@@ -72,6 +72,7 @@ export function FileItem({
       )}
 
       <button
+        title={staged ? "Unstage" : "Stage"}
         type="button"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {

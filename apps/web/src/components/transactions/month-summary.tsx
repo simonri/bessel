@@ -399,7 +399,7 @@ function ToSort({ count, onSort }: { count: number; onSort: () => void }) {
       tone="warning"
       icon={<Tag />}
       title={`${count} without a category`}
-      actions={<SoftButton onClick={onSort}>Sort them</SoftButton>}
+      actions={<SoftButton onClick={onSort}>Choose categories</SoftButton>}
     >
       Sorted ones show up in where it went.
     </Notice>

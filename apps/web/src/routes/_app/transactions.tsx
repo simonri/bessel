@@ -56,6 +56,7 @@ import {
   TransactionFiltersBar,
   transactionFilterQuery,
 } from "@/components/transaction-filters";
+import { DeleteTransactionsDialog } from "@/components/transactions/delete-transactions-dialog";
 import { MonthSummary } from "@/components/transactions/month-summary";
 import { refreshTransactions } from "@/components/transactions/refresh";
 import {
@@ -485,13 +486,10 @@ function Transactions() {
     [unpairMutation.mutate],
   );
 
-  const handleDeleteRows = useCallback(
-    (ids: string[]) => {
-      if (ids.length === 0) return;
-      deleteMutation.mutate({ body: { ids } });
-    },
-    [deleteMutation.mutate],
-  );
+  const [deleting, setDeleting] = useState<string[] | null>(null);
+  const handleDeleteRows = useCallback((ids: string[]) => {
+    if (ids.length > 0) setDeleting(ids);
+  }, []);
 
   const handleBulkSuggestion = useCallback((info: BulkSuggestion) => {
     setBulkSuggestion(info);
@@ -688,7 +686,7 @@ function Transactions() {
                 disabled={reviewMutation.isPending}
               >
                 <CheckCheck />
-                Mark reviewed
+                Mark as reviewed
               </SoftButton>
 
               <SoftButton
@@ -697,7 +695,7 @@ function Transactions() {
                 destructive
               >
                 <Trash2 />
-                Delete
+                Delete {selectedCount}
               </SoftButton>
             </div>
           )}
@@ -792,6 +790,12 @@ function Transactions() {
         categories={categories}
         handlers={handlers}
         onOpenChange={(isOpen) => !isOpen && setOpenId(null)}
+      />
+
+      <DeleteTransactionsDialog
+        ids={deleting}
+        onConfirm={(ids) => deleteMutation.mutate({ body: { ids } })}
+        onClose={() => setDeleting(null)}
       />
 
       {/* Bulk categorize suggestion dialog */}

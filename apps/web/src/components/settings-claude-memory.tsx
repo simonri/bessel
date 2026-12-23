@@ -95,7 +95,7 @@ function FactRow({ fact }: { fact: MemoryFactSchema }) {
               disabled={forget.isPending}
               autoFocus
             >
-              Forget it
+              Forget this
             </SoftButton>
           ) : (
             <>

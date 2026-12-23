@@ -513,10 +513,12 @@ describe("ContactsPage", () => {
     fireEvent.click(await screen.findByText("Bo Ek"));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete contact" }));
     expect(api.remove).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete contact" }),
+    );
 
     await waitFor(() => expect(api.remove).toHaveBeenCalledTimes(1));
     expect(api.remove.mock.calls[0][0]).toMatchObject({

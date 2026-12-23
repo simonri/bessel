@@ -157,15 +157,15 @@ export function RecipeImportDialog({
           </Notice>
         )}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span
             className={cn("text-11", tooLong ? "text-danger" : "text-muted")}
           >
             {tooLong
               ? "That's a lot - paste just the recipe part"
-              : "Ctrl/⌘ + Enter to sort it"}
+              : "Ctrl/⌘ + Enter works too"}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-1.5">
             <QuietButton
               size="default"
               onClick={() => onOpenChange(false)}
@@ -179,7 +179,7 @@ export function RecipeImportDialog({
               ) : (
                 <Sparkles className="size-3.5" />
               )}
-              {structure.isPending ? "Sorting…" : "Sort it out"}
+              {structure.isPending ? "Making the recipe…" : "Make it a recipe"}
             </PrimaryButton>
           </div>
         </div>

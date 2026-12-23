@@ -75,7 +75,9 @@ describe("FileTree file opening", () => {
 describe("FileTree trash", () => {
   const askToTrash = async () => {
     fireEvent.contextMenu(screen.getByRole("button", { name: "Note" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Trash" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Move to trash" }),
+    );
     return screen.findByRole("alertdialog", {
       name: 'Move "Note" to trash?',
     });

@@ -105,7 +105,7 @@ export function CookedMenu({
             disabled={!otherDay}
             className="h-7 rounded-md px-2 text-12 font-medium text-primary-300 hover:bg-white/[0.06] disabled:text-faint disabled:hover:bg-transparent"
           >
-            Log
+            Log this day
           </button>
         </form>
         {days.length > 0 && (

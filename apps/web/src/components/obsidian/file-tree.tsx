@@ -162,7 +162,7 @@ const TreeRow = memo(function TreeRow({
       onSelect={() => setConfirmingTrash(true)}
     >
       <Trash2 />
-      Trash
+      Move to trash
     </ContextMenuItem>
   );
   const trashDialog = (

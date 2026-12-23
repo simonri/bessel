@@ -732,6 +732,7 @@ export function ContactsPage() {
         open={confirmDelete && !!selected}
         onOpenChange={setConfirmDelete}
         title="Delete this contact?"
+        confirmLabel="Delete contact"
         description={
           <>
             {selected?.display_name || "This contact"} is deleted from Google

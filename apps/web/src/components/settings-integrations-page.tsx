@@ -276,7 +276,7 @@ function HyperliquidDialog({
           {error && <p className="text-12 text-danger">{error}</p>}
           <DialogFooter>
             <PrimaryButton type="submit" disabled={!input.trim()}>
-              Add
+              Add wallet
             </PrimaryButton>
           </DialogFooter>
         </form>
@@ -544,7 +544,7 @@ export function IntegrationsPage({
               <>
                 {reader && local?.linked && !local.active && (
                   <DropdownMenuItem onSelect={localWhatsApp(reader.start)}>
-                    Start reading
+                    Start reading messages
                   </DropdownMenuItem>
                 )}
                 {reader && (
@@ -641,7 +641,7 @@ export function IntegrationsPage({
                 variant="destructive"
                 onSelect={() => update({ hyperliquidAddress: null })}
               >
-                Remove
+                Remove wallet
               </DropdownMenuItem>
             ),
           },
@@ -905,7 +905,7 @@ export function IntegrationsPage({
             Nothing changes in the account itself.
           </>
         }
-        confirmLabel="Disconnect"
+        confirmLabel="Disconnect account"
         onConfirm={() => {
           if (disconnecting) actions.disconnectAccount(disconnecting.id);
           setDisconnecting(null);
@@ -919,6 +919,7 @@ export function IntegrationsPage({
         open={deletingMessages}
         onOpenChange={setDeletingMessages}
         title="Delete the WhatsApp messages?"
+        confirmLabel="Delete messages"
         description="They leave Bessel for good, and stay in WhatsApp. New ones keep coming in as long as the reader runs on your computer."
         isPending={deleteMessages.isPending}
         onConfirm={() =>

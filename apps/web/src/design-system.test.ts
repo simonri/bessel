@@ -243,6 +243,27 @@ function sourceFiles(dir: string, extension = /\.tsx$/): string[] {
   });
 }
 
+const VAGUE =
+  "OK|Okay|Yes|No|Submit|Here|Click here|Proceed|Skip|Something else|Sort it out|Sort them|Tidy up";
+const VAGUE_LABEL = new RegExp(
+  `<(\\w*Button|button|AlertDialogAction|\\w+MenuItem)\\b(?:[^<>]|=>|<[^<>]*/>)*?>\\s*(?:<[^<>]*/>\\s*)*(?:\\{[^{}]*"(${VAGUE})"[^{}]*\\}|(${VAGUE}))\\s*</\\1>`,
+  "g",
+);
+const BARE_CONFIRM =
+  /confirmLabel[=:]\s*"(Delete|Remove|Discard|Disconnect|Forget|Forget it)"/g;
+
+/** Buttons that don't say what happens when pressed. */
+export function vagueLabels(source: string): string[] {
+  return [
+    ...source.matchAll(VAGUE_LABEL),
+    ...source.matchAll(BARE_CONFIRM),
+  ].map((match) => {
+    const line = source.slice(0, match.index).split("\n").length;
+    const label = match[3] ?? match[2] ?? match[1];
+    return `line ${line}: "${label}" - say what happens, see Words in DESIGN.md`;
+  });
+}
+
 export function heightOverrides(source: string): string[] {
   const tag = new RegExp(
     `<(${SIZED_CONTROLS.join("|")})\\b([^>]*?(?:\\{[^}]*\\}[^>]*?)*)/?>`,
@@ -261,6 +282,35 @@ export function heightOverrides(source: string): string[] {
 }
 
 describe("design system", () => {
+  it.each([
+    "<SoftButton onClick={skip}>\n  <X />\n  Something else\n</SoftButton>",
+    '<QuietButton onClick={() => go()}>{idea ? "Not for me" : "Skip"}</QuietButton>',
+    "<AlertDialogAction>OK</AlertDialogAction>",
+    "<DropdownMenuItem onSelect={tidy}>Tidy up</DropdownMenuItem>",
+    '<ConfirmDeleteDialog confirmLabel="Delete" />',
+    '{ confirmLabel: "Discard" }',
+  ])("asks what %s does", (source) => {
+    expect(vagueLabels(source)).toHaveLength(1);
+  });
+
+  it.each([
+    "<SoftButton>Show another task</SoftButton>",
+    "<QuietButton>Skip this month</QuietButton>",
+    '<NativeSelectOption value="skip">Skip</NativeSelectOption>',
+    '<ConfirmDeleteDialog confirmLabel="Delete recipe" />',
+  ])("knows what %s does", (source) => {
+    expect(vagueLabels(source)).toEqual([]);
+  });
+
+  it("has buttons that say what they do", () => {
+    const offenders = sourceFiles(SRC).flatMap((path) =>
+      vagueLabels(readFileSync(path, "utf8")).map(
+        (issue) => `${relative(SRC, path)} ${issue}`,
+      ),
+    );
+    expect(offenders, "See Words in DESIGN.md").toEqual([]);
+  });
+
   it("detects height classes on sized controls", () => {
     expect(
       heightOverrides('<SoftButton className="h-7 px-2">x</SoftButton>'),

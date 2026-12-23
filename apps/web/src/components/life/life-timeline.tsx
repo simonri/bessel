@@ -89,7 +89,7 @@ export function LifeTimeline() {
         />
         <PrimaryButton onClick={() => setEditing("new")}>
           <Plus />
-          Add
+          Add event
         </PrimaryButton>
       </div>
       {isLoading ? (
@@ -135,8 +135,8 @@ export function LifeTimeline() {
         onOpenChange={(open) => !open && setForgetting(null)}
         title="Forget this event?"
         description={`Claude will no longer know about "${forgetting?.title}".`}
-        confirmLabel="Forget it"
-        pendingLabel="Forgetting..."
+        confirmLabel="Forget event"
+        pendingLabel="Forgetting…"
         isPending={forget.isPending}
         onConfirm={() =>
           forgetting && forget.mutate({ path: { event_id: forgetting.id } })

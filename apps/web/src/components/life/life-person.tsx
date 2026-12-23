@@ -244,7 +244,7 @@ export function LifePerson({
                 onClick={() => setEditing({ event: null, theirs: true })}
               >
                 <Plus />
-                Add
+                Add event
               </SoftButton>
             }
           >
@@ -315,8 +315,8 @@ export function LifePerson({
             onOpenChange={(open) => !open && setForgetting(null)}
             title="Forget this event?"
             description={`Claude will no longer know about "${forgetting?.title}".`}
-            confirmLabel="Forget it"
-            pendingLabel="Forgetting..."
+            confirmLabel="Forget event"
+            pendingLabel="Forgetting…"
             isPending={forgetEvent.isPending}
             onConfirm={() =>
               forgetting &&
@@ -328,8 +328,8 @@ export function LifePerson({
             onOpenChange={setRemoving}
             title={`Remove ${person.name}?`}
             description="Their card and their own life go away. What you did together and facts about them stay until you forget those too."
-            confirmLabel="Remove"
-            pendingLabel="Removing..."
+            confirmLabel="Remove person"
+            pendingLabel="Removing…"
             isPending={remove.isPending}
             onConfirm={() => remove.mutate({ path: { person_id: id } })}
           />

@@ -132,17 +132,17 @@ describe("EventPopover", () => {
 
   it("hides the save bar until something changes", () => {
     render(popover(event("a", "First")));
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save event" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Location"), {
       target: { value: "Cafe" },
     });
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save event" })).toBeTruthy();
   });
 
   it("always offers Create for a new event", () => {
     render(popover(null));
-    expect(screen.getByRole("button", { name: "Create" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create event" })).toBeTruthy();
     expect(screen.queryByTitle("More actions")).toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe("EventPopover", () => {
     fireEvent.click(screen.getByLabelText(/^End time: /));
     fireEvent.click(screen.getByRole("option", { name: /12:30/ }));
     expect(screen.getByLabelText(/^End time: /).textContent).toBe("12:30");
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save event" }));
 
     expect(onSave).toHaveBeenCalledWith({
       changes: {

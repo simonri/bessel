@@ -57,7 +57,7 @@ export function PromptNotice({ session }: { session: ClaudeSessionView }) {
       actions={
         prompt.state === "unsent" ? (
           <SoftButton disabled={switching} onClick={switchNow}>
-            Change now
+            Use new prompt now
           </SoftButton>
         ) : (
           prompt.state === "using" && (

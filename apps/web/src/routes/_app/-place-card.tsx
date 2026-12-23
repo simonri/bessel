@@ -103,7 +103,7 @@ export function PlaceCard({
           <MapIcon className="size-3.5" />
         </IconLink>
         <EditPlaceDialog place={place} />
-        <IconButton destructive title="Delete" onClick={onDelete}>
+        <IconButton destructive title="Delete place" onClick={onDelete}>
           <Trash2 />
         </IconButton>
       </div>

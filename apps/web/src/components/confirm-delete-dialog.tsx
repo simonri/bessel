@@ -17,8 +17,8 @@ export function ConfirmDeleteDialog({
   description,
   onConfirm,
   isPending,
-  pendingLabel = "Deleting...",
-  confirmLabel = "Delete",
+  pendingLabel = "Deleting…",
+  confirmLabel,
   variant = "destructive",
   size = "default",
 }: {
@@ -29,7 +29,8 @@ export function ConfirmDeleteDialog({
   onConfirm: () => void;
   isPending?: boolean;
   pendingLabel?: string;
-  confirmLabel?: string;
+  /** Says what goes: "Delete recipe", never just "Delete". */
+  confirmLabel: string;
   variant?: "default" | "destructive";
   size?: "default" | "sm";
 }) {

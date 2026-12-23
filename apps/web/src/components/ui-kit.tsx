@@ -293,6 +293,7 @@ export function RemovableChip({
       <button
         type="button"
         aria-label={removeLabel}
+        title={removeLabel}
         onClick={onRemove}
         className="flex size-4 shrink-0 items-center justify-center rounded-full text-faint outline-none hover:bg-white/10 hover:text-normal focus-visible:ring-1 focus-visible:ring-white/25"
       >
@@ -579,6 +580,7 @@ export function IconButton({
           : ICON_BUTTON_HOVER,
         className,
       )}
+      title={props["aria-label"]}
       {...props}
     />
   );

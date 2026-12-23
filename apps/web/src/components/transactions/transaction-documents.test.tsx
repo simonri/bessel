@@ -241,7 +241,7 @@ describe("TransactionDocuments", () => {
     const confirm = await screen.findByRole("alertdialog");
     fireEvent.click(
       Array.from(confirm.querySelectorAll("button")).find(
-        (b) => b.textContent === "Remove",
+        (b) => b.textContent === "Remove file",
       ) as HTMLButtonElement,
     );
 

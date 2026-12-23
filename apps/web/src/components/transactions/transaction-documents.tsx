@@ -82,7 +82,7 @@ export function TransactionDocuments({
     ...removeTransactionDocumentMutation({ client }),
     onSuccess: () => {
       setOpen(null);
-      toast.success("Removed");
+      toast.success("File removed");
     },
     onError: (error) => toast.error(errorDetail(error, "Couldn't remove it")),
     onSettled: refresh,
@@ -164,7 +164,7 @@ export function TransactionDocuments({
             className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/15 text-muted transition-colors duration-150 hover:border-white/30 hover:text-normal"
           >
             <Plus className="size-4" aria-hidden />
-            <span className="type-caption">Add</span>
+            <span className="type-caption">Add file</span>
           </button>
         </li>
       </ul>
@@ -341,9 +341,9 @@ function DocumentViewer({
               size="sm"
               open={confirming}
               onOpenChange={setConfirming}
-              title="Remove it from this transaction?"
+              title="Remove the file from this transaction?"
               description="If no other transaction has it, the file is deleted."
-              confirmLabel="Remove"
+              confirmLabel="Remove file"
               pendingLabel="Removing…"
               isPending={removing}
               onConfirm={() => {

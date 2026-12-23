@@ -81,7 +81,7 @@ function PreparedDialog({
                 size="sm"
                 disabled={pending || !note.trim()}
               >
-                Send back
+                Ask for changes
               </PrimaryButton>
               <QuietButton onClick={() => setChanging(false)}>
                 Cancel
@@ -104,13 +104,13 @@ function PreparedDialog({
                 disabled={pending}
                 onClick={() => setChanging(true)}
               >
-                Change something
+                Ask for changes…
               </SoftButton>
               <QuietButton
                 disabled={pending}
                 onClick={() => onDecide({ status: "discarded", note: null })}
               >
-                Not needed
+                Discard this
               </QuietButton>
             </div>
           </div>
@@ -163,7 +163,9 @@ export function PreparedBlock() {
     onSuccess: (_, { path, body }) => {
       setOpenId(null);
       toast.success(
-        body.status === "changes" ? "Sent back for a new version" : "Dropped",
+        body.status === "changes"
+          ? "Asked for changes - a new version will come"
+          : "Discarded",
         {
           action: {
             label: "Undo",
@@ -210,7 +212,7 @@ export function PreparedBlock() {
       </div>
       {redone > 0 && (
         <p className="mt-3 text-13 text-muted">
-          {redone} sent back, waiting for a new version
+          {redone} waiting for a new version
         </p>
       )}
       {open && (

@@ -284,7 +284,7 @@ describe("TaskDetailDialogController", () => {
 
   it("completes an open task and reopens a done one", async () => {
     await mount();
-    fireEvent.click(screen.getByRole("button", { name: /Complete/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Mark as done/ }));
     await waitFor(() => expect(api.complete).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button", { name: /Reopen/ })).toBeNull();
     cleanup();
@@ -292,7 +292,7 @@ describe("TaskDetailDialogController", () => {
     await mount(
       makeTask({ status: "done", completed_at: new Date(2026, 9, 20, 9) }),
     );
-    expect(screen.queryByRole("button", { name: /Complete/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Mark as done/ })).toBeNull();
     expect(screen.getByText("20 Oct 2026, 09:00")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Reopen/ }));
     await waitFor(() => expect(api.reopen).toHaveBeenCalledTimes(1));

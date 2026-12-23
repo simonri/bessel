@@ -20,6 +20,7 @@ export function CompleteCheck({
     <button
       type="button"
       aria-label={label}
+      title={label}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();

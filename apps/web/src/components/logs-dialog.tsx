@@ -86,7 +86,11 @@ export function LogsDialog({
             >
               <FolderOpen className="size-3.5" />
             </button>
-            <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-soft">
+            <DialogClose
+              aria-label="Close"
+              title="Close"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-soft"
+            >
               <X className="size-3.5" />
             </DialogClose>
           </div>

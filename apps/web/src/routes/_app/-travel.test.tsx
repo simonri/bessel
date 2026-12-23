@@ -53,7 +53,7 @@ async function openDelete(name: string) {
   );
   await screen.findByText(name);
   const at = api.places.findIndex((place) => place.name === name);
-  fireEvent.click(screen.getAllByTitle("Delete")[at]);
+  fireEvent.click(screen.getAllByTitle("Delete place")[at]);
 }
 
 beforeEach(() => {
@@ -76,7 +76,7 @@ describe("deleting a saved place", () => {
     await openDelete("Harbour");
     expect(api.remove).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete place" }));
 
     await waitFor(() => expect(screen.queryByText("Harbour")).toBeNull());
     expect(api.remove.mock.calls[0][0].path).toEqual({ place_id: "harbour" });
@@ -92,7 +92,7 @@ describe("deleting a saved place", () => {
         }),
     );
     await openDelete("Harbour");
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete place" }));
     await waitFor(() => expect(screen.queryByText("Harbour")).toBeNull());
 
     fail(new Error("no"));

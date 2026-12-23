@@ -24,7 +24,7 @@ export function RecipeTidyBanner({
         actions={
           <PrimaryButton size="sm" onClick={onTidy} disabled={disabled}>
             {pending ? <Loader2 className="animate-spin" /> : <Sparkles />}
-            {pending ? "Tidying…" : "Tidy up"}
+            {pending ? "Splitting…" : "Split into steps"}
           </PrimaryButton>
         }
       >

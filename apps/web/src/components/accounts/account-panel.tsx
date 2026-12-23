@@ -211,7 +211,7 @@ function PanelBody({
         onOpenChange={setRemoving}
         title={`Remove ${account.name}?`}
         description="It's removed from Bessel with its transactions. Nothing changes at your bank. You can undo for a few seconds."
-        confirmLabel="Remove"
+        confirmLabel="Remove account"
         onConfirm={() => {
           setRemoving(false);
           onRemove(account);
@@ -616,7 +616,7 @@ function Connection({ account }: { account: AccountOverview }) {
         onOpenChange={setDisconnecting}
         title={`Disconnect ${source.label}?`}
         description="Bessel stops importing from it. Everything already imported stays."
-        confirmLabel="Disconnect"
+        confirmLabel={`Disconnect ${source.label}`}
         pendingLabel="Disconnecting…"
         isPending={
           disconnectBank.isPending ||

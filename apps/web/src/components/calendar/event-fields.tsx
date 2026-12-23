@@ -219,6 +219,7 @@ function MonthPicker({
           <button
             type="button"
             aria-label="Previous month"
+            title="Previous month"
             onClick={() => setMonth((m) => addMonths(m, -1))}
             className="rounded-md p-1 text-muted hover:bg-white/[0.06] hover:text-strong"
           >
@@ -227,6 +228,7 @@ function MonthPicker({
           <button
             type="button"
             aria-label="Next month"
+            title="Next month"
             onClick={() => setMonth((m) => addMonths(m, 1))}
             className="rounded-md p-1 text-muted hover:bg-white/[0.06] hover:text-strong"
           >

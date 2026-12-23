@@ -232,6 +232,7 @@ export function SpotifyWidget() {
           type="button"
           onClick={togglePlayPause}
           aria-label={isPlaying ? "Pause" : "Play"}
+          title={isPlaying ? "Pause" : "Play"}
           className={SPOTIFY_BUTTON}
         >
           {isPlaying ? (
@@ -243,7 +244,8 @@ export function SpotifyWidget() {
         <button
           type="button"
           onClick={skip}
-          aria-label="Skip"
+          aria-label="Next song"
+          title="Next song"
           className={SPOTIFY_BUTTON}
         >
           <SkipForward className="fill-current" />

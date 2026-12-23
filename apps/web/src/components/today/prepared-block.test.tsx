@@ -131,13 +131,13 @@ describe("PreparedBlock", () => {
     mount(work("a"));
     await screen.findByText("Plan a");
     click(/Plan a/);
-    click("Change something");
-    const send = screen.getByRole("button", { name: "Send back" });
+    click("Ask for changes…");
+    const send = screen.getByRole("button", { name: "Ask for changes" });
     expect(send).toHaveProperty("disabled", true);
     fireEvent.change(screen.getByLabelText("What should be different"), {
       target: { value: " Cheaper " },
     });
-    click("Send back");
+    click("Ask for changes");
     await waitFor(() =>
       expect(api.decided).toEqual([
         ["a", { status: "changes", note: "Cheaper" }],
@@ -149,7 +149,7 @@ describe("PreparedBlock", () => {
     mount(work("a"));
     await screen.findByText("Plan a");
     click(/Plan a/);
-    click("Not needed");
+    click("Discard this");
     await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
     expect(api.decided).toEqual([["a", { status: "discarded", note: null }]]);
 
@@ -187,9 +187,7 @@ describe("PreparedBlock", () => {
   it("says what is being redone, and is gone when nothing is", async () => {
     api.redone = 1;
     const block = mount();
-    expect(
-      await screen.findByText("1 sent back, waiting for a new version"),
-    ).toBeTruthy();
+    expect(await screen.findByText("1 waiting for a new version")).toBeTruthy();
     block.unmount();
     api.redone = 0;
     mount();

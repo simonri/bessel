@@ -101,7 +101,7 @@ describe("disconnecting an account's source", () => {
     expect(screen.getByText(/Everything already imported stays/)).toBeTruthy();
     expect(api[kind]).not.toHaveBeenCalled();
 
-    press("Disconnect");
+    press(`Disconnect ${label}`);
 
     await waitFor(() => expect(api[kind]).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -115,7 +115,7 @@ describe("disconnecting an account's source", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Disconnect Testbanken" }),
     );
-    press("Disconnect");
+    press("Disconnect Testbanken");
     await waitFor(() => expect(api.bank).toHaveBeenCalledTimes(1));
     expect(api.bank.mock.calls[0][0].path).toEqual({
       connection_id: "this-bank",
@@ -126,7 +126,7 @@ describe("disconnecting an account's source", () => {
     api.avanza.mockRejectedValue(new Error("no"));
     mount("avanza", "Avanza");
     press("Disconnect Avanza");
-    press("Disconnect");
+    press("Disconnect Avanza");
     await waitFor(() => expect(api.toastError).toHaveBeenCalledTimes(1));
     expect(api.forget).not.toHaveBeenCalled();
   });
@@ -140,7 +140,7 @@ describe("removing an account", () => {
     expect(onRemove).not.toHaveBeenCalled();
 
     press("Remove account");
-    press("Remove");
+    press("Remove account");
     expect(onRemove.mock.calls).toEqual([[account]]);
   });
 });

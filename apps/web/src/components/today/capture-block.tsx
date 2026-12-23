@@ -25,7 +25,7 @@ export function CaptureBlock() {
         queryKey: listMemoryEventsQueryKey({ client }),
       });
       toast("Added to your timeline as private", {
-        action: { label: "Open", onClick: () => openPage("life") },
+        action: { label: "Open Life", onClick: () => openPage("life") },
       });
     },
     onError: () => toast.error("Couldn't save it"),
@@ -53,7 +53,7 @@ export function CaptureBlock() {
           size="default"
           disabled={!text.trim() || save.isPending}
         >
-          Save
+          Add to Life
         </SoftButton>
       </form>
     </Block>

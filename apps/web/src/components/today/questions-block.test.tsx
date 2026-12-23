@@ -91,7 +91,7 @@ describe("QuestionsBlock", () => {
     click("No");
     click("Yes");
     expect(api.answered).toEqual([]);
-    click("Answer");
+    click("Send answer");
     await waitFor(() =>
       expect(api.answered).toEqual([["a", { chosen: ["No"], note: null }]]),
     );
@@ -100,13 +100,13 @@ describe("QuestionsBlock", () => {
   it("takes one's own words, beside an option too", async () => {
     mount(question("a"));
     await screen.findByText("Question a?");
-    click("Something else");
+    click("Write my own answer");
     click("No");
     expect(api.answered).toEqual([]);
     fireEvent.change(screen.getByLabelText("Your own answer"), {
       target: { value: " Not yet " },
     });
-    click("Answer");
+    click("Send answer");
     await waitFor(() =>
       expect(api.answered).toEqual([
         ["a", { chosen: ["No"], note: "Not yet" }],
@@ -117,7 +117,7 @@ describe("QuestionsBlock", () => {
   it("lets an idea go", async () => {
     mount(question("a", { kind: "idea" }));
     expect(await screen.findByRole("region", { name: "An idea" })).toBeTruthy();
-    click("Not for me");
+    click("Don't suggest this");
     await waitFor(() => expect(api.skipped).toEqual(["a"]));
     await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
   });

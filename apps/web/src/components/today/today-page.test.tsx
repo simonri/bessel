@@ -107,13 +107,13 @@ describe("the task to start with", () => {
   it("starts it", () => {
     mount(<TasksPart now={NOW} tasks={tasks} />);
     expect(focus().textContent).toContain("First");
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start task" }));
     expect(actions.start).toHaveBeenCalledWith(tasks[0]);
   });
 
   it("offers something else, remembered for the day and forgotten the next", () => {
     const first = mount(<TasksPart now={NOW} tasks={tasks} />);
-    fireEvent.click(screen.getByRole("button", { name: "Something else" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show another task" }));
     expect(focus().textContent).toContain("Second");
     first.unmount();
 
@@ -128,7 +128,9 @@ describe("the task to start with", () => {
   it("comes back round after the last one", () => {
     mount(<TasksPart now={NOW} tasks={tasks} />);
     const other = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Something else" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show another task" }),
+      );
     other();
     other();
     expect(focus().textContent).toContain("First");
@@ -139,8 +141,8 @@ describe("the task to start with", () => {
   it("only asks to finish what's started", () => {
     const started = task("Started", { status: "in_progress" });
     mount(<TasksPart now={NOW} tasks={[started]} />);
-    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("button", { name: "Start task" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     expect(actions.complete).toHaveBeenCalledWith(started);
   });
 });
@@ -171,7 +173,7 @@ describe("what Claude chose for the day", () => {
     daily.update.mockResolvedValue(chosen({ done: true }));
     mount(<TasksPart now={NOW} tasks={tasks} />);
     await screen.findByText("It's due tomorrow");
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     await waitFor(() => expect(focus().textContent).toContain("First"));
     expect(daily.update.mock.calls[0][0]).toMatchObject({
       path: { focus_id: "f1" },
@@ -189,7 +191,7 @@ describe("what Claude chose for the day", () => {
     expect(
       screen.getByRole("region", { name: "Then" }).textContent,
     ).not.toContain("Second");
-    fireEvent.click(screen.getByRole("button", { name: "Already done" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     expect(actions.complete).toHaveBeenCalledWith(tasks[1]);
   });
 
@@ -197,7 +199,7 @@ describe("what Claude chose for the day", () => {
     daily.focus = chosen();
     mount(<TasksPart now={NOW} tasks={tasks} />);
     await screen.findByText("It's due tomorrow");
-    fireEvent.click(screen.getByRole("button", { name: "Something else" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show another task" }));
     expect(focus().textContent).toContain("First");
     expect(screen.queryByText("Pay the invoice")).toBeNull();
   });
@@ -219,7 +221,7 @@ describe("Claude's choice while the page stays open", () => {
     daily.focus = pick();
     mount(<TasksPart now={NOW} tasks={tasks} />);
     await screen.findByText("It's due tomorrow");
-    fireEvent.click(screen.getByRole("button", { name: "Something else" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show another task" }));
     expect(focus().textContent).toContain("Second");
   });
 
@@ -298,7 +300,7 @@ describe("CaptureBlock", () => {
     fireEvent.change(screen.getByLabelText("What happened today"), {
       target: { value: " Met an old friend " },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to Life" }));
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
     expect(saved.mock.calls[0][0].body).toMatchObject({
       title: "Met an old friend",

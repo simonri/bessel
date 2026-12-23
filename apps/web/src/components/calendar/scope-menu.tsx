@@ -144,14 +144,14 @@ export function MovePrompt({
                 onClick={() => onConfirm("this", true)}
                 className={ROW_STYLE}
               >
-                Send update
+                Move and email guests
               </button>
               <button
                 type="button"
                 onClick={() => onConfirm("this", false)}
                 className={ROW_STYLE}
               >
-                Don't send
+                Move without emailing
               </button>
             </div>
           </>

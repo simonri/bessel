@@ -128,7 +128,7 @@ export function MonitorPage() {
                   }
                   disabled={loading || status.failed}
                 >
-                  {status.active ? "Stop" : "Start"}
+                  {status.active ? "Stop tracking" : "Start tracking"}
                 </SoftButton>
               </SettingsRow>
               <SettingsToggleRow
@@ -163,9 +163,9 @@ export function MonitorPage() {
               ),
             )
           }
-          label="Install Service"
+          label="Install and start tracking"
           loadingLabel="Installing…"
-          hint="Installs a systemd user service that tracks your active window and syncs to the API."
+          hint="Notes which window is active, in the background, and sends it to Bessel."
         />
       )}
 
@@ -182,7 +182,7 @@ export function MonitorPage() {
           disabled={loading}
           className="w-full text-center text-11 text-muted transition-colors duration-150 hover:text-normal disabled:opacity-40"
         >
-          {loading ? "Reinstalling…" : "Reinstall (updates bundled files)"}
+          {loading ? "Reinstalling…" : "Reinstall with the latest version"}
         </button>
       )}
 

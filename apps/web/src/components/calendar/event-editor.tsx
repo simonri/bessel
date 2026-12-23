@@ -529,7 +529,7 @@ export function EventEditor({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <PrimaryButton size="sm" disabled={saving}>
-                  {saving ? "Saving…" : "Save"}
+                  {saving ? "Saving…" : "Save event"}
                 </PrimaryButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -542,7 +542,7 @@ export function EventEditor({
             </DropdownMenu>
           ) : (
             <PrimaryButton size="sm" disabled={saving} onClick={save}>
-              {saving ? "Saving…" : isNew ? "Create" : "Save"}
+              {saving ? "Saving…" : isNew ? "Create event" : "Save event"}
             </PrimaryButton>
           )}
         </div>

@@ -441,7 +441,7 @@ export function ContactEditor({
             className="ml-auto hover:text-danger"
           >
             <Trash2 className="size-3.5" />
-            Delete
+            Delete contact
           </QuietButton>
         )}
       </div>

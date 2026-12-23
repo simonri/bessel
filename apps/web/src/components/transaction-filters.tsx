@@ -445,6 +445,7 @@ function SearchInput({
           type="button"
           onClick={() => onChange("")}
           aria-label="Clear search"
+          title="Clear search"
           className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted transition-colors duration-150 hover:bg-white/10 hover:text-strong"
         >
           <X className="size-3" />

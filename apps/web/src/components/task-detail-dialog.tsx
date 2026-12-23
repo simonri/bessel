@@ -391,7 +391,7 @@ export function TaskDetailDialog({
             disabled={completePending}
           >
             <CheckCircle2 className="mr-1.5 size-3.5" />
-            Complete
+            Mark as done
           </Button>
         ) : (
           <Button
@@ -402,7 +402,7 @@ export function TaskDetailDialog({
             disabled={reopenPending}
           >
             <RotateCcw className="mr-1.5 size-3.5" />
-            Reopen
+            Reopen task
           </Button>
         )}
         <Button
@@ -425,7 +425,7 @@ export function TaskDetailDialog({
           onClick={onDelete}
         >
           <Trash2 className="mr-1.5 size-3.5" />
-          Delete
+          Delete task
         </Button>
       </div>
     </DialogContent>
@@ -627,6 +627,7 @@ export function TaskDetailDialogController({
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete task?"
+        confirmLabel="Delete task"
         description={
           <>
             &ldquo;{task?.title}&rdquo; will be permanently removed. This

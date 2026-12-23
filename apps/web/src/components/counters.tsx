@@ -433,7 +433,7 @@ function CounterDetailDialog({
                 disabled={!pickedDay}
                 className="h-7 rounded-md bg-white/[0.06] px-2 text-12 text-normal transition-colors hover:bg-white/10 hover:text-strong disabled:opacity-40"
               >
-                Add
+                Add this day
               </button>
             </form>
           </div>
@@ -488,6 +488,7 @@ function CounterDetailDialog({
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete counter?"
+        confirmLabel="Delete counter"
         description={`"${counter.name}" and all its history will be deleted.`}
         onConfirm={() => {
           setDeleteOpen(false);

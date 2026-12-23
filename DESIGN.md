@@ -149,8 +149,33 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 - Sentence case everywhere, including headings and buttons. No all-caps.
 - "-" between parts, never a middle dot or an em dash.
 - Say what happened and what to do: "Couldn't create folder", not "Error".
-- Buttons say what they do: "Discard", not "OK".
 - No emoji in the app's own words.
+
+### Buttons
+
+Someone who reads only the button should know what happens when they press it.
+
+- A verb and a thing: "Save rule", "Delete recipe". A verb alone is fine when the thing is right
+  there: "Edit" in the heading of a contact, "Save" in a small form with a title.
+- Say the result, not the mood: "Make it a recipe", not "Sort it out".
+- What's unexpected is said before the press: that it's for good, that it covers several, or
+  that someone gets an email. "Don't ask again", not "Skip".
+- The button answers the title: "Delete this recipe?" gets "Delete recipe" and "Cancel".
+- What can't be undone asks first. Anything else happens at once and offers "Undo".
+- "…" at the end means there's one more step before anything happens.
+- An icon without words shows its name under the pointer. `IconButton` takes it from `aria-label`.
+
+One word for one thing:
+
+| Word | Means |
+|------|-------|
+| Delete | Gone for good |
+| Remove | Taken away from here, still there where it came from |
+| Discard | Changes or a draft that were never saved |
+| Disconnect | Bessel stops reading from a service |
+| Forget | Claude no longer knows it |
+| Mark as done | A task is finished |
+| Cancel | Close without changing anything |
 
 ## Dates, times and money
 

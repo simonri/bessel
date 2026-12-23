@@ -49,7 +49,7 @@ function mount() {
   );
   const textarea = screen.getByLabelText("Recipe text") as HTMLTextAreaElement;
   const submit = screen.getByRole("button", {
-    name: /sort it out/i,
+    name: /make it a recipe/i,
   }) as HTMLButtonElement;
   return { textarea, submit, onImported, onOpenChange };
 }

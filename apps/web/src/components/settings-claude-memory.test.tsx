@@ -203,7 +203,7 @@ describe("KnownAboutYou", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Forget skostorlek" }));
     expect(api.forgotten).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Forget it" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forget this" }));
 
     await waitFor(() => expect(screen.queryByText("44 (EU)")).toBeNull());
     expect(api.forgotten).toEqual(["2"]);

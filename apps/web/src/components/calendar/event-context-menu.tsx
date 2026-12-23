@@ -164,7 +164,7 @@ export function DeletePrompt({
               onClick={() => onConfirm("this", hasGuests && notify)}
               destructive
             >
-              Delete
+              Delete event
             </SoftButton>
           )}
         </div>

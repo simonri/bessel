@@ -112,7 +112,7 @@ export function ProjectsPopover({
             maxLength={200}
           />
           <PrimaryButton size="sm" type="submit" disabled={!newName.trim()}>
-            Add
+            Add project
           </PrimaryButton>
         </form>
       </PopoverContent>
@@ -268,7 +268,7 @@ function ProjectEditor({
         disabled={!valid || !dirty}
         className="self-end"
       >
-        Save
+        Save project
       </PrimaryButton>
     </form>
   );

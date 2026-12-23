@@ -106,6 +106,8 @@ function SshFolderPicker({
         <button
           type="button"
           onClick={onCancel}
+          aria-label="Close"
+          title="Close"
           className="shrink-0 text-muted transition-colors hover:text-normal"
         >
           <X className="size-3.5" />
@@ -395,7 +397,7 @@ export function ProjectsDropdown({
                     <IconButton
                       size="xs"
                       onClick={() => startEdit(p)}
-                      title="Edit"
+                      title="Edit project"
                       aria-label={`Edit ${p.name}`}
                       className={TOPBAR_PANEL_ROW_ICON}
                     >
@@ -405,7 +407,7 @@ export function ProjectsDropdown({
                       size="xs"
                       destructive
                       onClick={() => setDeleting(p)}
-                      title="Delete"
+                      title="Delete project"
                       aria-label={`Delete ${p.name}`}
                       className={TOPBAR_PANEL_ROW_ICON}
                     >
@@ -454,6 +456,7 @@ export function ProjectsDropdown({
         onOpenChange={(next) => !next && setDeleting(null)}
         title={`Delete ${deleting?.name}?`}
         description="The project is removed from Bessel and its tasks are left without one. The files in the folder stay. This can't be undone."
+        confirmLabel="Delete project"
         onConfirm={deleteProject}
       />
       <NewProjectDialog

@@ -53,7 +53,7 @@ describe("PromptNotice", () => {
   it("offers to change now when unsent text holds it back", async () => {
     claudeSessions.switchPrompt.mockRejectedValueOnce(new Error("Not free"));
     mount({ state: "unsent", custom: true });
-    fireEvent.click(screen.getByRole("button", { name: "Change now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use new prompt now" }));
     expect(claudeSessions.switchPrompt).toHaveBeenCalledWith("k1");
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not free"));
   });

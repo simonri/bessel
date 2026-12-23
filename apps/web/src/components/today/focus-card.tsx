@@ -54,23 +54,23 @@ export function FocusCard({
         {started || !onStart ? (
           <PrimaryButton onClick={onComplete}>
             <Check />
-            Done
+            Mark as done
           </PrimaryButton>
         ) : (
           <>
             <PrimaryButton onClick={onStart}>
               <Play />
-              Start
+              Start task
             </PrimaryButton>
             <SoftButton size="default" onClick={onComplete}>
               <Check />
-              Already done
+              Mark as done
             </SoftButton>
           </>
         )}
         {onSkip && (
           <QuietButton size="default" onClick={onSkip}>
-            Something else
+            Show another task
           </QuietButton>
         )}
       </div>

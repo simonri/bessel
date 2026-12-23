@@ -608,7 +608,7 @@ function Tasks() {
                 }
               >
                 <ListChecks />
-                {selecting ? "Done" : "Select"}
+                {selecting ? "Cancel" : "Select"}
               </Chip>
             )}
             <NewTaskButton defaultProject={projectFilter} />

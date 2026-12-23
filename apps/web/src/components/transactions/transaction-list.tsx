@@ -408,7 +408,7 @@ export function RowMenu({
           <DropdownMenuItem
             onClick={() => handlers.onToggleBusiness(transaction.id, !business)}
           >
-            {business ? "Not a company expense" : "Company expense"}
+            {business ? "Mark as personal" : "Mark as company expense"}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -416,11 +416,13 @@ export function RowMenu({
             handlers.onReview([transaction.id], !(transaction.reviewed ?? true))
           }
         >
-          {(transaction.reviewed ?? true) ? "Back to review" : "Mark reviewed"}
+          {(transaction.reviewed ?? true)
+            ? "Mark as not reviewed"
+            : "Mark as reviewed"}
         </DropdownMenuItem>
         {transaction.transfer_id && (
           <DropdownMenuItem onClick={() => handlers.onUnpair(transaction.id)}>
-            Not a transfer
+            Not a transfer between my accounts
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
@@ -428,7 +430,7 @@ export function RowMenu({
           onClick={() => handlers.onDelete([transaction.id])}
         >
           <Trash2 className="size-4" />
-          Delete
+          Delete transaction
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

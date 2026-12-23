@@ -101,23 +101,23 @@ function QuestionCard({
             onChange={(e) => setNote(e.target.value)}
           />
         )}
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {(writing || question.multiple) && (
             <PrimaryButton
               type="submit"
               size="sm"
               disabled={pending || (chosen.length === 0 && !note.trim())}
             >
-              Answer
+              Send answer
             </PrimaryButton>
           )}
           {!writing && (
             <QuietButton onClick={() => setWriting(true)}>
-              Something else
+              Write my own answer
             </QuietButton>
           )}
           <QuietButton disabled={pending} onClick={onSkip}>
-            {idea ? "Not for me" : "Skip"}
+            {idea ? "Don't suggest this" : "Don't ask again"}
           </QuietButton>
         </div>
       </form>

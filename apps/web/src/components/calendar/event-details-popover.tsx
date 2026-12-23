@@ -600,7 +600,7 @@ export function EventPopover({
                         onClose();
                       }}
                     >
-                      Discard
+                      Discard changes
                     </SoftButton>
                     <QuietButton onClick={() => setConfirmDiscard(false)}>
                       Keep editing

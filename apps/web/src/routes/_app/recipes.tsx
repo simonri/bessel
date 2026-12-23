@@ -145,7 +145,7 @@ function NewRecipeMenu({
           <span className="flex flex-col gap-0.5">
             <span className="text-13 text-strong">Paste a recipe</span>
             <span className="text-11 text-muted">
-              From anywhere - it gets sorted for you
+              Text from anywhere becomes ingredients and steps
             </span>
           </span>
         </DropdownMenuItem>
@@ -275,7 +275,7 @@ function Recipes() {
         path: { recipe_id: recipe.id },
         body: { title, body: result.body },
       });
-      toast.success("All tidied up", {
+      toast.success("Split into ingredients and steps", {
         description: "Ingredients, steps and timers are sorted.",
         action: {
           label: "Undo",
@@ -665,6 +665,7 @@ function Recipes() {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="Delete this recipe?"
+        confirmLabel="Delete recipe"
         description={
           <>"{deleteTarget?.title || "Untitled"}" will be gone for good.</>
         }
