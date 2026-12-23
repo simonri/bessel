@@ -110,3 +110,10 @@ export async function findOverflow(): Promise<string[]> {
   }
   return found;
 }
+
+/** Pictures that came back as something the browser can't show. */
+export function findBrokenPictures(): string[] {
+  return [...document.images]
+    .filter((image) => image.src && image.complete && !image.naturalWidth)
+    .map((image) => image.src.slice(0, 80));
+}

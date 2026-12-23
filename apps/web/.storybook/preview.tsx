@@ -1,4 +1,5 @@
 import "./fonts.css";
+import "./map.css";
 import "../src/styles.css";
 import { Toaster } from "@bessel/ui/components/sonner";
 import { TooltipProvider } from "@bessel/ui/components/tooltip";
@@ -12,7 +13,7 @@ import { useState } from "react";
 import { SettingsProvider } from "@/hooks/use-settings";
 import { client } from "@/lib/client";
 import { makeQueryClient } from "@/providers/react-query";
-import { findOverflow } from "./overflow";
+import { findBrokenPictures, findOverflow } from "./overflow";
 import { HEIGHT, WIDTHS } from "./widths";
 
 declare module "storybook/internal/csf" {
@@ -125,6 +126,10 @@ export default definePreview({
     const overflow = await findOverflow();
     if (unanswered.length > 0) {
       throw new Error(`No mocked answer for ${unanswered.join(", ")}`);
+    }
+    const broken = findBrokenPictures();
+    if (testedWidth && broken.length > 0) {
+      throw new Error(`Broken picture: ${[...new Set(broken)].join(", ")}`);
     }
     const mustStickOut = window.innerWidth < (parameters.sticksOutBelow ?? 0);
     if (mustStickOut && overflow.length === 0) {

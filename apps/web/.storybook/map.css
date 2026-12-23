@@ -1,0 +1,4 @@
+/* Leaflet fades tiles in by the clock, which stands still in stories. */
+.leaflet-container .leaflet-tile-loaded {
+  opacity: 1 !important;
+}

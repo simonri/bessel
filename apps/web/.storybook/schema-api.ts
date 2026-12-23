@@ -134,7 +134,16 @@ function sample(
   }
 }
 
-const PICTURES = ["https://server.arcgisonline.com/*", "https://example.com/a"];
+const svg = (body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${body}</svg>`;
+const PHOTO = svg(
+  '<rect width="256" height="256" fill="#35506b"/><circle cx="184" cy="72" r="28" fill="#f2c98a"/><path d="M0 200 88 104l64 68 32-28 72 72v40H0Z" fill="#1f3040"/>',
+);
+const MAP_TILE = svg(
+  '<rect width="256" height="256" fill="#1c1c1e"/><path d="M0 96h256M112 0v256" stroke="#2c2c2e" stroke-width="6"/>',
+);
+const picture = (image: string) =>
+  new HttpResponse(image, { headers: { "Content-Type": "image/svg+xml" } });
 
 interface Operation {
   responses: Record<string, { content?: Record<string, { schema?: Schema }> }>;
@@ -144,7 +153,8 @@ interface Operation {
 export function wholeApi(state: ApiState) {
   const { baseUrl } = client.getConfig();
   const extras = [
-    ...PICTURES.map((url) => http.get(url, () => HttpResponse.text(""))),
+    http.get("https://example.com/a", () => picture(PHOTO)),
+    http.get("https://server.arcgisonline.com/*", () => picture(MAP_TILE)),
     // The stream that says something changed, and the sync a page starts by itself.
     http.get(`${baseUrl}/v1/calendars/changes`, () => HttpResponse.text("")),
     http.post(`${baseUrl}/v1/contacts/sync`, () => HttpResponse.json(null)),
@@ -160,6 +170,8 @@ export function wholeApi(state: ApiState) {
       if (state === "failing") {
         return HttpResponse.json({ detail: "Made to fail" }, { status: 500 });
       }
+      // An endpoint that returns a file has an empty schema.
+      if (schema && Object.keys(schema).length === 0) return picture(PHOTO);
       return HttpResponse.json(
         (schema ? sample(schema, state) : null) as object | null,
       );
