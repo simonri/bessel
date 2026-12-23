@@ -22,6 +22,7 @@ import { useOpenPage } from "@/components/open-page-context";
 import { Prose } from "@/components/prose";
 import {
   Card,
+  CardList,
   PrimaryButton,
   QuietButton,
   SoftButton,
@@ -196,7 +197,7 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
   const open = ready.find((work) => work.id === openId);
   return (
     <Card title="Ready for you">
-      <div className="-mx-2 -my-1 flex flex-col">
+      <CardList as="div">
         {ready.map((work) => (
           <button
             key={work.id}
@@ -227,7 +228,7 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
             <ChevronRight className="size-4 shrink-0 text-faint" />
           </button>
         )}
-      </div>
+      </CardList>
       {redone > 0 && (
         <p className="mt-3 text-13 text-muted">
           {redone} waiting for a new version

@@ -27,7 +27,7 @@ when a page goes its own way.
 | A word about the thing beside it | `Badge` with a tone |
 | The round icon, initial or logo that starts a row | `Disc`; `small` for steps and timelines |
 | A form control and its name | `Field` |
-| A line among others to press, in a card or menu | `ROW_STYLE`, with `ROW_PICKED` |
+| A line among others to press, in a card or menu | `ROW_STYLE`, with `ROW_PICKED`; in a card, inside a `CardList` |
 | Folding something out | `FoldArrow` |
 | A line of text | `TextInput`; `SearchInput` to find something; `Textarea` for several lines |
 | A pick from a short list | `OptionSelect`, or `Select` when the items need more than a label |
@@ -88,8 +88,8 @@ its own component decides.
 
 - Things that belong together sit closer than things that don't, about half as far apart.
 - Text has two left edges on a page: the page's own, and the one inside cards.
-- A row or button that lights up on hover pulls its padding out (`-mx-2`), so its text
-  still starts at the edge.
+- Rows that light up go in a `CardList`. Their text starts where the card's title does, and
+  the lit row is 8 from the card's sides and 8 from its bottom. Never pull a list out by hand.
 - One of these pieces built by hand fails `design-system.test.ts`; the few
   that aren't the shared one are listed there.
 - A button beside a title never makes the title's line taller.

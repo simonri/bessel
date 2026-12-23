@@ -107,7 +107,10 @@ export function Card({
       )}
     >
       {(title || action) && (
-        <div className="mb-3 flex min-h-4 items-center justify-between gap-3">
+        <div
+          data-action={action ? "" : undefined}
+          className="mb-3 flex min-h-4 items-center justify-between gap-3"
+        >
           <h3 className="flex min-w-0 items-center gap-2 type-label text-soft">
             {title}
           </h3>
@@ -120,6 +123,25 @@ export function Card({
       )}
       {children}
     </section>
+  );
+}
+
+/**
+ * Rows in a `Card` that light up. Their text lines up with the card's title,
+ * and the lit row is as far from the card's bottom as from its sides. Under a
+ * button it keeps clear of it.
+ */
+export function CardList({
+  as: List = "ul",
+  children,
+}: {
+  as?: "ul" | "ol" | "div";
+  children: ReactNode;
+}) {
+  return (
+    <List className="-mx-2 -mt-1 flex flex-col first:-mt-2 last:-mb-2 [[data-action]+&]:mt-0">
+      {children}
+    </List>
   );
 }
 

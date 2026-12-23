@@ -9,7 +9,7 @@ import {
 } from "react";
 import { TaskFormDialog } from "@/components/create-task-dialog";
 import { useOpenSettings } from "@/components/settings-dialog";
-import { Card, QuietButton, SoftButton } from "@/components/ui-kit";
+import { Card, CardList, QuietButton, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
@@ -87,7 +87,7 @@ function Step({
   return (
     <li
       aria-label={`${title} - ${done ? "done" : "to do"}`}
-      className="flex items-center gap-3 py-2"
+      className="flex items-center gap-3 p-2"
     >
       <span
         className={cn(
@@ -172,7 +172,7 @@ export function GetStartedCard() {
         </QuietButton>
       }
     >
-      <ol className="-my-2 flex flex-col">
+      <CardList as="ol">
         <Step
           done={googleDone}
           title="Connect Google"
@@ -206,7 +206,7 @@ export function GetStartedCard() {
             )
           }
         />
-      </ol>
+      </CardList>
     </Card>
   );
 }

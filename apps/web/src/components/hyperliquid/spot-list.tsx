@@ -1,6 +1,6 @@
 import { Skeleton } from "@bessel/ui/components/skeleton";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
-import { Card, Meter } from "@/components/ui-kit";
+import { Card, CardList, Meter } from "@/components/ui-kit";
 import { type SpotBalance, spotValue } from "@/lib/hyperliquid";
 import { formatAmount, formatUsd } from "@/routes/_app/-hyperliquid-format";
 import { CoinBadge } from "./coin-badge";
@@ -31,7 +31,7 @@ export function SpotList({
   const total = rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
   return (
     <Card>
-      <div className="-m-2 flex flex-col gap-1">
+      <CardList as="div">
         {rows.map(({ balance, value }) => (
           <div key={balance.coin} className={ROW_STYLE}>
             <CoinBadge coin={balance.coin} />
@@ -55,7 +55,7 @@ export function SpotList({
             </div>
           </div>
         ))}
-      </div>
+      </CardList>
     </Card>
   );
 }

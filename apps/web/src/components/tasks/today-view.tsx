@@ -12,8 +12,12 @@ import { WHEN_STYLE } from "./when-icon";
 function GroupHeader({ group }: { group: WhenGroup }) {
   const style = WHEN_STYLE[group.key];
   return (
-    <div className="flex h-8 items-center gap-3 px-2.5">
-      <span className={cn("flex shrink-0", style.color)}>{style.icon}</span>
+    <div className="flex h-8 items-center gap-3 px-2">
+      <span
+        className={cn("flex w-[18px] shrink-0 justify-center", style.color)}
+      >
+        {style.icon}
+      </span>
       <span className="text-13 font-medium text-strong">{group.label}</span>
       <span className="text-12 tabular-nums text-muted">
         {group.tasks.length}

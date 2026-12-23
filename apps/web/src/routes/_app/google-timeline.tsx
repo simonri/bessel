@@ -29,6 +29,7 @@ import type { MapSelection } from "@/components/location-day-map";
 import { DayNav } from "@/components/timeline/day-nav";
 import {
   Card,
+  CardList,
   Disc,
   EmptyState,
   PageHeader,
@@ -337,7 +338,7 @@ function TimelineDay({
               {data ? "Nothing recorded this day." : "Loading…"}
             </p>
           ) : (
-            <ol className="-m-2">
+            <CardList as="ol">
               {entries.map((entry) => (
                 <EntryRow
                   key={
@@ -349,7 +350,7 @@ function TimelineDay({
                   onSelect={setSelection}
                 />
               ))}
-            </ol>
+            </CardList>
           )}
         </Card>
         <div className="h-80 min-h-0 overflow-hidden rounded-xl border border-white/[0.07] @3xl:h-auto @3xl:min-h-[24rem]">

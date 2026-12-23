@@ -106,6 +106,14 @@ const OWN_ROW = new Set([
   "components/task-detail-dialog.tsx",
 ]);
 
+// Fields in a card, and pages that reach the window's edge.
+const OWN_PULL = new Set([
+  "components/contacts/contacts-page.tsx",
+  "components/recipes/recipe-editor.tsx",
+  "components/ui-kit.tsx",
+  "routes/_app/recipes.tsx",
+]);
+
 const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
   {
     pattern:
@@ -215,6 +223,12 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     pattern:
       /\bfocus(?:-visible|-within)?:(?:ring-(?!0\b|1\b|inset\b|offset-|white\/)|border-(?!primary-500\/50\b))\S+|\bshadow-xs\b|\b(?:ring|border)-ring\b/,
     use: "FIELD_STYLE for a field, FOCUS_RING for the rest",
+  },
+  {
+    pattern:
+      /<(?:ul|ol|div)\b[^>]*[\s"'`]-m(?:[xyb]-\S+ (?:[^"'`]* )?-m[xyb]|-)\S*/,
+    use: "CardList",
+    except: OWN_PULL,
   },
   { pattern: /<Label\b/, use: "Field", except: OWN_LABEL },
   {
@@ -446,6 +460,8 @@ describe("design system", () => {
     'className="focus-visible:ring-2"',
     'className="focus:ring-primary-400/40"',
     'className="shadow-xs"',
+    '<ul className="-mx-2 -my-1.5">',
+    '<div className="-m-2 flex flex-col gap-1">',
     "<SoftButton onClick={close}>Cancel</SoftButton>",
   ])("flags %s", (source) => {
     expect(styleIssues(source)).toHaveLength(1);

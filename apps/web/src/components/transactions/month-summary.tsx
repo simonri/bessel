@@ -22,6 +22,7 @@ import {
 } from "recharts";
 import {
   Card,
+  CardList,
   ChartTooltip,
   Meter,
   Notice,
@@ -278,7 +279,7 @@ function WhereItWent({
       {shown.length === 0 ? (
         <p className="type-caption text-muted">Nothing spent yet.</p>
       ) : (
-        <ul className="-mx-2 -my-1.5">
+        <CardList>
           {shown.map((category) => (
             <li key={category.category_id ?? "none"}>
               <button
@@ -312,7 +313,7 @@ function WhereItWent({
               />
             </li>
           )}
-        </ul>
+        </CardList>
       )}
     </Card>
   );
@@ -364,7 +365,7 @@ function Biggest({
   if (merchants.length === 0) return null;
   return (
     <Card title="Biggest spending">
-      <ul className="-mx-2 -my-1.5">
+      <CardList>
         {merchants.slice(0, TOP_MERCHANTS).map((merchant) => (
           <li key={merchant.description}>
             <button
@@ -388,7 +389,7 @@ function Biggest({
             </button>
           </li>
         ))}
-      </ul>
+      </CardList>
     </Card>
   );
 }

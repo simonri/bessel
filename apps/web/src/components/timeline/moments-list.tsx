@@ -1,7 +1,7 @@
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { format } from "date-fns";
 import { Dumbbell, LogIn, MapPin, Monitor, Moon, Sun } from "lucide-react";
-import { Disc } from "@/components/ui-kit";
+import { CardList, Disc } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { LANE_META, type Moment } from "./day-summary";
 
@@ -19,7 +19,7 @@ const RAIL = "absolute left-1/2 w-px -translate-x-1/2 bg-white/10";
 export function MomentsList({ moments }: { moments: Moment[] }) {
   if (moments.length === 0) return null;
   return (
-    <ol className="-m-2 flex flex-col">
+    <CardList as="ol">
       {moments.map((m, i) => {
         const { icon: Icon, hue } = KIND[m.kind] ?? { icon: LogIn, hue: 0 };
         return (
@@ -60,6 +60,6 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
           </li>
         );
       })}
-    </ol>
+    </CardList>
   );
 }

@@ -17,7 +17,13 @@ import { type ReactNode, useMemo, useState } from "react";
 import { AccountLogo } from "@/components/accounts/accounts-overview";
 import { BankLogo } from "@/components/bank-logo";
 import { CompanyBadge } from "@/components/recurring/upcoming-list";
-import { Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
+import {
+  Card,
+  CardList,
+  EmptyState,
+  Panel,
+  PanelRow,
+} from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { formatQuantity } from "@/lib/money";
@@ -288,7 +294,7 @@ function AccountPicker({
   const { data: overview } = useQuery(getAccountsOverviewOptions({ client }));
   return (
     <Card title="Accounts">
-      <ul className="-mx-2 -my-2">
+      <CardList>
         {accounts.map((account) => {
           const picked = scope === account.bank_account_id;
           return (
@@ -337,7 +343,7 @@ function AccountPicker({
             </li>
           );
         })}
-      </ul>
+      </CardList>
     </Card>
   );
 }
