@@ -13,10 +13,12 @@ import {
   DialogTitle,
 } from "@bessel/ui/components/dialog";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { useOpenPage } from "@/components/open-page-context";
 import { Prose } from "@/components/prose";
 import {
   Card,
@@ -120,8 +122,12 @@ function PreparedDialog({
   );
 }
 
-/** What Claude did the first part of overnight, to take over, send back or drop. */
-export function PreparedBlock() {
+/**
+ * What Claude did the first part of overnight, to take over, send back or drop.
+ * What's private waits in Life, and Today only says how many do.
+ */
+export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
+  const openPage = useOpenPage();
   const queryClient = useQueryClient();
   const { settings } = useSettings();
   const { invalidateAll: refreshTasks } = useTaskCacheHelpers();
@@ -179,36 +185,48 @@ export function PreparedBlock() {
     onError: failed,
   });
 
-  const ready = data?.ready ?? [];
-  const redone = data?.being_redone ?? 0;
-  if (ready.length === 0 && redone === 0) return null;
+  const all = data?.ready ?? [];
+  const ready =
+    on === "life"
+      ? all.filter((work) => work.private)
+      : all.filter((work) => !work.private || settings.showSensitive);
+  const inLife = on === "life" ? 0 : all.length - ready.length;
+  const redone = on === "life" ? 0 : (data?.being_redone ?? 0);
+  if (ready.length + inLife + redone === 0) return null;
   const open = ready.find((work) => work.id === openId);
   return (
     <Card title="Ready for you">
       <div className="-mx-2 -my-1 flex flex-col">
-        {ready.map((work) => {
-          const hidden = work.private && !settings.showSensitive;
-          return (
-            <button
-              key={work.id}
-              type="button"
-              onClick={() => setOpenId(work.id)}
-              className={ROW_STYLE}
-            >
-              <span className="min-w-0 flex-1 wrap-break-word">
-                <span className="block text-14 text-strong">
-                  {hidden ? "Something private" : work.title}
-                </span>
-                {!hidden && (
-                  <span className="mt-0.5 block text-13 text-muted">
-                    {work.why}
-                  </span>
-                )}
+        {ready.map((work) => (
+          <button
+            key={work.id}
+            type="button"
+            onClick={() => setOpenId(work.id)}
+            className={ROW_STYLE}
+          >
+            <span className="min-w-0 flex-1 wrap-break-word">
+              <span className="block text-14 text-strong">{work.title}</span>
+              <span className="mt-0.5 block text-13 text-muted">
+                {work.why}
               </span>
-              <ChevronRight className="size-4 shrink-0 text-faint" />
-            </button>
-          );
-        })}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-faint" />
+          </button>
+        ))}
+        {inLife > 0 && (
+          <button
+            type="button"
+            onClick={() => openPage("life")}
+            className={cn(ROW_STYLE, "text-soft")}
+          >
+            <span className="min-w-0 flex-1">
+              {ready.length > 0
+                ? `${inLife} more in Life`
+                : `${inLife} in Life`}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-faint" />
+          </button>
+        )}
       </div>
       {redone > 0 && (
         <p className="mt-3 text-13 text-muted">

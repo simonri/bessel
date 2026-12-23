@@ -58,6 +58,9 @@ const api = vi.hoisted(() => ({
   updated: [] as unknown[],
 }));
 
+vi.mock("@/components/today/prepared-block", () => ({
+  PreparedBlock: ({ on }: { on?: string }) => <p>Prepared work on {on}</p>,
+}));
 vi.mock("@/components/settings-claude-memory", () => ({
   KnownAboutYou: () => null,
 }));
@@ -161,6 +164,11 @@ beforeEach(() => {
   api.updated = [];
 });
 afterEach(cleanup);
+
+it("has the private work that Today leaves out", () => {
+  mount();
+  expect(screen.getByText("Prepared work on life")).toBeTruthy();
+});
 
 describe("timeline", () => {
   it("shows what happened, with whom and how private it is, and leaves out the diary", async () => {

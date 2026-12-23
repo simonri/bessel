@@ -193,7 +193,7 @@ One word for one thing:
 - `PageHeader`'s line says something the page doesn't show at a glance. Leave it out rather than describe the page.
 - Pages you read share one width, `mx-auto w-full max-w-6xl`, so nothing jumps between them. Lists with a detail pane, maps, calendars and boards use the full area.
 - Pages that belong together share a sidebar row (`PAGE_GROUPS`) and get a tab each at the top.
-- Today shows nothing marked private or sensitive: it's what's open when someone looks over your shoulder.
+- Today shows nothing marked private or sensitive: it's what's open when someone looks over your shoulder. It says where the rest is ("1 more in Life"), never that something is hidden.
 - Figures go in a line or a small table, not one box each, and without a decorative icon.
 - Details at the end of a row are plain text. A pill or a coloured band is for a status that needs you.
 - A status that's fine isn't mentioned.

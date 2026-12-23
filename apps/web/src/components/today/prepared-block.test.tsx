@@ -17,12 +17,16 @@ const api = vi.hoisted(() => ({
   fails: false,
   showSensitive: false,
   refreshTasks: vi.fn(),
+  openPage: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-settings", () => ({
   useSettings: () => ({ settings: { showSensitive: api.showSensitive } }),
+}));
+vi.mock("@/components/open-page-context", () => ({
+  useOpenPage: () => api.openPage,
 }));
 vi.mock("@/hooks/use-task-cache", () => ({
   useTaskCacheHelpers: () => ({ invalidateAll: api.refreshTasks }),
@@ -76,16 +80,18 @@ const work = (id: string, extra = {}) => ({
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
+let on: "today" | "life" = "today";
 function mount(...ready: { id: string }[]) {
   api.ready = ready;
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <PreparedBlock />
+      <PreparedBlock on={on} />
     </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
+  on = "today";
   Object.assign(api, {
     redone: 0,
     approved: [],
@@ -170,18 +176,34 @@ describe("PreparedBlock", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("keeps something private off the page until it's opened", async () => {
-    const hidden = mount(work("a", { private: true }));
-    await screen.findByText("Something private");
+  it("keeps what's private in Life, and only counts it on Today", async () => {
+    const both = [work("a", { private: true }), work("b")];
+    const today = mount(...both);
+    await screen.findByText("Plan b");
     expect(screen.queryByText("Plan a")).toBeNull();
     expect(screen.queryByText("Because a")).toBeNull();
-    click("Something private");
-    expect(screen.getByText("Plan a")).toBeTruthy();
-    hidden.unmount();
+    click("1 more in Life");
+    expect(api.openPage).toHaveBeenCalledWith("life");
+    today.unmount();
 
-    api.showSensitive = true;
-    mount(work("a", { private: true }));
+    on = "life";
+    api.redone = 1;
+    const life = mount(...both);
     expect(await screen.findByText("Plan a")).toBeTruthy();
+    expect(screen.queryByText("Plan b")).toBeNull();
+    expect(screen.queryByText(/waiting for a new version/)).toBeNull();
+    life.unmount();
+
+    on = "today";
+    api.showSensitive = true;
+    mount(...both);
+    expect(await screen.findByText("Plan a")).toBeTruthy();
+    expect(screen.queryByText(/in Life/)).toBeNull();
+  });
+
+  it("says where it is when all of it is private", async () => {
+    mount(work("a", { private: true }));
+    expect(await screen.findByText("1 in Life")).toBeTruthy();
   });
 
   it("says what is being redone, and is gone when nothing is", async () => {

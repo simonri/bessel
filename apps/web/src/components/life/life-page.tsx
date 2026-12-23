@@ -5,6 +5,7 @@ import {
   TabsTrigger,
 } from "@bessel/ui/components/tabs";
 import { KnownAboutYou } from "@/components/settings-claude-memory";
+import { PreparedBlock } from "@/components/today/prepared-block";
 import { PageHeader } from "@/components/ui-kit";
 import { LifeChanges } from "./life-changes";
 import { LifeStory } from "./life-story";
@@ -18,6 +19,7 @@ export function LifePage() {
       className="@container mx-auto flex w-full max-w-6xl flex-col gap-6"
     >
       <PageHeader title="Life" />
+      <PreparedBlock on="life" />
       <TabsList>
         <TabsTrigger value="timeline">Timeline</TabsTrigger>
         <TabsTrigger value="story">Story</TabsTrigger>
