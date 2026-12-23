@@ -30,6 +30,10 @@ vi.mock("./ipc.js", () => ({
   ipcHandle: (name: string, handler: (...args: unknown[]) => unknown) =>
     world.handlers.set(name, handler),
 }));
+vi.mock("./service-installer.js", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  resolvePayloadSrcDir: () => path.join(world.home, "bundled"),
+}));
 vi.mock("node:os", async (importOriginal) => {
   const real = await importOriginal<typeof import("node:os")>();
   world.home = `${real.tmpdir()}/whatsapp-test-${process.pid}`;
@@ -75,6 +79,10 @@ beforeEach(() => {
   const reader = path.join(world.home, ".local/bin/bessel-whatsapp-reader");
   fs.mkdirSync(path.dirname(reader), { recursive: true });
   fs.writeFileSync(reader, "");
+  const bundled = path.join(world.home, "bundled");
+  fs.mkdirSync(path.join(bundled, "build"), { recursive: true });
+  fs.writeFileSync(path.join(bundled, "build/whatsapp-reader"), "");
+  fs.writeFileSync(path.join(bundled, "bessel-whatsapp.service"), "");
   Object.assign(world, {
     linked: true,
     unlinkFails: false,
