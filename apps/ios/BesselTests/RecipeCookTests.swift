@@ -82,6 +82,24 @@ final class RecipeCookStoreTests: XCTestCase {
         return (store, ToastCenter())
     }
 
+    func testRecipesThatDidntLoadAreNotNoRecipes() async {
+        let client = makeTestClient(retryPolicy: RetryPolicy(maxAttempts: 1, baseDelay: 0, maxRetryAfter: 0))
+        let cache = ResponseCache(account: "alice", root: temporaryURL("cache"))
+        func makeStore() -> RecipesStore {
+            RecipesStore(client: client, outbox: DeleteOutbox(client: client, account: "alice", fileURL: temporaryURL("deletes.json")), cache: cache)
+        }
+        MockURLProtocol.responder = { _ in (500, [:], Data("{}".utf8)) }
+        let store = makeStore()
+        await store.load()
+        XCTAssertTrue(store.hasLoaded)
+        XCTAssertFalse(store.hasContent)
+
+        MockURLProtocol.responder = { _ in (200, [:], Data(#"{"items":[],"pagination":{"total_count":0,"max_page":1}}"#.utf8)) }
+        await store.load()
+        XCTAssertTrue(store.hasContent)
+        XCTAssertTrue(makeStore().hasContent, "What was saved still counts")
+    }
+
     func testLoggingTodayPutsTheLocalDayAndShowsItAsCooked() async throws {
         let today = DateParsing.dateOnly.string(from: .now)
         let (store, toasts) = await loadedStore(cookResult: #"{"recipe":\#(recipeJSON(lastCookedOn: today, cookCount: 1)),"created":true}"#)

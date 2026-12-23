@@ -214,7 +214,9 @@ struct RecipesView<Header: View>: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if store.recipes.isEmpty {
+        if store.recipes.isEmpty, !store.hasContent {
+            EmptyState(emoji: "📡", title: "Couldn't load your recipes", detail: "Pull down to try again.")
+        } else if store.recipes.isEmpty {
             VStack(spacing: 16) {
                 EmptyState(emoji: "🍳", title: "What are we cooking?", detail: "Paste a recipe from anywhere and Bessel tidies it into ingredients and steps.")
                 Button("Paste a recipe") { sheet = .paste }

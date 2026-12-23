@@ -7,6 +7,8 @@ import SwiftUI
 final class RecipesStore {
     private(set) var recipes: [RecipeItem] = []
     private(set) var hasLoaded = false
+    /// Whether the recipes ever came over. Until then an empty list says nothing about them.
+    private(set) var hasContent = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
     /// A refresh that didn't go through; shown quietly over what's already there.
@@ -30,6 +32,7 @@ final class RecipesStore {
         if let saved = cache.load([RecipeItem].self, key: Self.cacheKey) {
             recipes = saved.filter { !outbox.pendingIDs.contains($0.id) }
             hasLoaded = true
+            hasContent = true
         }
     }
 
@@ -53,6 +56,7 @@ final class RecipesStore {
             guard loads.isCurrent(ticket) else { return }
             let pending = outbox.pendingIDs
             recipes = items.filter { !pending.contains($0.id) }
+            hasContent = true
             loadError = nil
             loads.finish(ticket)
             cache.save(items, as: Self.cacheKey)

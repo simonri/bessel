@@ -38,6 +38,7 @@ enum PreviewData {
         case "/v1/tasks":
             let asksForOpen = url.query()?.contains("status=todo") ?? false
             return .json(page(empty || !asksForOpen ? [] : tasks(state)))
+        case "/v1/recipes" where empty: return .json(page([]))
         case "/v1/projects": return .json([] as [JSON])
         case "/v1/focus": return .json(["focus": empty ? null : focus(state) as Any])
         case "/v1/prepared": return .json(["ready": empty || state == .done ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)

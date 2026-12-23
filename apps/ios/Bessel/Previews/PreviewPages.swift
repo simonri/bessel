@@ -48,6 +48,25 @@ struct PreviewPages {
         return shell(PreparedWorkSheet(work: store.prepared[0], store: store) {})
     }
 
+    func tasks(_ mode: TasksStore.Mode = .today) async -> some View {
+        let store = TasksStore(services: services)
+        store.mode = mode
+        await store.load()
+        showLoadError(store.loadError)
+        return shell(TasksView(auth: auth, store: store, isActive: false))
+    }
+
+    func recipes() async -> some View {
+        let store = RecipesStore(services: services)
+        await store.load()
+        showLoadError(store.loadError)
+        return shell(NavigationStack {
+            RecipesView(store: store, isActive: false, path: .constant([])) {}
+                .navigationTitle("Recipes")
+                .toolbarTitleDisplayMode(.inlineLarge)
+        })
+    }
+
     func contacts() async -> some View {
         let store = ContactsStore(services: services)
         if state != .loading {

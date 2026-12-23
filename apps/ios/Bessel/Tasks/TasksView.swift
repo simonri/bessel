@@ -154,11 +154,7 @@ struct TasksView: View {
 
         let groups = store.whenGroups()
         if groups.isEmpty {
-            Section {
-                EmptyState(emoji: "🌷", title: "All clear", detail: "Enjoy your day. Add something below whenever you're ready.")
-                    .padding(.vertical, 40)
-                    .listRowBackground(Color.clear)
-            }
+            emptySection(EmptyState(emoji: "🌷", title: "All clear", detail: "Enjoy your day. Add something below whenever you're ready."))
         }
         ForEach(groups) { group in
             Section {
@@ -184,11 +180,7 @@ struct TasksView: View {
     @ViewBuilder
     private var boardContent: some View {
         if store.boardTodo.isEmpty && store.boardDoing.isEmpty && store.boardReview.isEmpty {
-            Section {
-                EmptyState(emoji: "🫧", title: "Nothing on the board", detail: "Add a task below to get started.")
-                    .padding(.vertical, 40)
-                    .listRowBackground(Color.clear)
-            }
+            emptySection(EmptyState(emoji: "🫧", title: "Nothing on the board", detail: "Add a task below to get started."))
         }
         boardSection("In review", tasks: store.boardReview, status: .inReview)
         boardSection("Doing", tasks: store.boardDoing, status: .inProgress)
@@ -255,6 +247,8 @@ struct TasksView: View {
                     .task { await store.loadMoreDone() }
                 }
             }
+        } else if !store.hasContent {
+            couldNotLoad
         } else {
             Section {
                 Text("Finished tasks land here.")
@@ -262,6 +256,29 @@ struct TasksView: View {
                     .foregroundStyle(Theme.mutedForeground)
                     .listRowBackground(Theme.card)
             }
+        }
+    }
+
+    // MARK: - Nothing to show
+
+    @ViewBuilder
+    private func emptySection(_ empty: EmptyState) -> some View {
+        if store.hasContent {
+            section(empty)
+        } else {
+            couldNotLoad
+        }
+    }
+
+    private var couldNotLoad: some View {
+        section(EmptyState(emoji: "📡", title: "Couldn't load your tasks", detail: "Pull down to try again."))
+    }
+
+    private func section(_ state: EmptyState) -> some View {
+        Section {
+            state
+                .padding(.vertical, 40)
+                .listRowBackground(Color.clear)
         }
     }
 

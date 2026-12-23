@@ -69,6 +69,20 @@ final class SnapshotTests: XCTestCase {
         await compare()
     }
 
+    func testTasks() async {
+        for mode in TasksStore.Mode.allCases {
+            await show(PreviewPages(.empty).tasks(mode), "empty-\(mode)", [.wide])
+            await show(PreviewPages(.error).tasks(mode), "error-\(mode)", [.wide])
+        }
+        await compare()
+    }
+
+    func testRecipes() async {
+        await show(PreviewPages(.empty).recipes(), "empty", [.wide])
+        await show(PreviewPages(.error).recipes(), "error", [.wide])
+        await compare()
+    }
+
     func testContacts() async {
         await show(PreviewPages(.normal).contacts(), "normal", Look.allCases)
         await show(PreviewPages(.empty).contacts(), "empty")
