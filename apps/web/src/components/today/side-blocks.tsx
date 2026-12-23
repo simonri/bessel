@@ -48,7 +48,7 @@ function Sessions() {
               <span className="min-w-0 flex-1 truncate text-13 text-white/85">
                 {session.name}
               </span>
-              <span className="shrink-0 text-12 text-white/45">
+              <span className="shrink-0 text-12 text-white/50">
                 {STATUS_LABEL[session.status]}
               </span>
             </button>
@@ -114,7 +114,7 @@ export function MoneyBlock({ now }: { now: Date }) {
           <Figure label={`Spent in ${format(now, "MMMM")}`}>
             <Amount value={flow.spending} currency={flow.currency} />
             {!!flow.average_spending && (
-              <span className="ml-1.5 font-normal text-white/45">
+              <span className="ml-1.5 font-normal text-white/50">
                 of usual{" "}
                 <Amount
                   value={flow.average_spending}
@@ -133,7 +133,7 @@ export function MoneyBlock({ now }: { now: Date }) {
       {stale.length > 0 && (
         <ul
           aria-label="Not up to date"
-          className="mt-3 flex flex-col gap-1.5 border-t border-white/[0.06] pt-3"
+          className="mt-3 flex flex-col gap-1.5 border-t border-white/[0.07] pt-3"
         >
           {stale.map((account) => (
             <li key={account.id} className="text-12">

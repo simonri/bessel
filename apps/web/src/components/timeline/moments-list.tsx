@@ -13,7 +13,7 @@ const KIND: Record<Moment["kind"], { icon: typeof Moon; hue: number }> = {
   place: { icon: MapPin, hue: LANE_META.places.hue },
 };
 
-const RAIL = "absolute left-1/2 w-px -translate-x-1/2 bg-white/[0.08]";
+const RAIL = "absolute left-1/2 w-px -translate-x-1/2 bg-white/10";
 
 /** The day as a short, readable story. */
 export function MomentsList({ moments }: { moments: Moment[] }) {
@@ -27,7 +27,7 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
             key={`${m.ts}-${m.kind}-${m.text}`}
             className={cn(ROW_STYLE, "relative")}
           >
-            <span className="w-10 shrink-0 text-11 tabular-nums text-white/40">
+            <span className="w-10 shrink-0 text-11 tabular-nums text-white/50">
               {format(new Date(m.ts * 1000), "HH:mm")}
             </span>
             {/* The rail is drawn per row, above and below each icon, so it
@@ -53,7 +53,7 @@ export function MomentsList({ moments }: { moments: Moment[] }) {
               {m.text}
             </span>
             {m.detail && (
-              <span className="shrink-0 pr-1 text-11 tabular-nums text-white/35">
+              <span className="shrink-0 pr-1 text-11 tabular-nums text-white/50">
                 {m.detail}
               </span>
             )}

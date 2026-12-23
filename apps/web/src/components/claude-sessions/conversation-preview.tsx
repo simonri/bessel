@@ -113,15 +113,15 @@ function PreviewBody({ state }: { state: PreviewState }) {
     return (
       <div className="flex flex-col gap-2" aria-busy="true">
         <Skeleton className="ml-auto h-7 w-3/5 bg-white/[0.06]" />
-        <Skeleton className="h-10 w-full bg-white/[0.04]" />
+        <Skeleton className="h-10 w-full bg-white/[0.06]" />
         <Skeleton className="ml-auto h-7 w-2/5 bg-white/[0.06]" />
-        <Skeleton className="h-10 w-full bg-white/[0.04]" />
+        <Skeleton className="h-10 w-full bg-white/[0.06]" />
       </div>
     );
   const preview = state.status === "ready" ? state.preview : null;
   if (!preview || preview.exchanges.length === 0)
     return (
-      <p className="text-12 text-white/40">
+      <p className="text-12 text-white/50">
         {state.status === "error"
           ? "Couldn't read this conversation."
           : "Nothing said in this conversation yet."}
@@ -131,17 +131,17 @@ function PreviewBody({ state }: { state: PreviewState }) {
     <div className="flex flex-col gap-3">
       {preview.opening && (
         <div className="flex flex-col gap-1">
-          <span className="type-section text-white/40">Started with</span>
+          <span className="type-section text-white/50">Started with</span>
           <p className="line-clamp-2 text-12 text-white/60">
             {preview.opening}
           </p>
           <span
             aria-hidden
-            className="mt-1 flex items-center gap-2 text-11 text-white/25"
+            className="mt-1 flex items-center gap-2 text-11 text-white/50"
           >
-            <span className="h-px flex-1 bg-white/[0.08]" />
+            <span className="h-px flex-1 bg-white/10" />
             Latest
-            <span className="h-px flex-1 bg-white/[0.08]" />
+            <span className="h-px flex-1 bg-white/10" />
           </span>
         </div>
       )}
@@ -185,11 +185,11 @@ function PreviewCard({
   }, [state]);
   return (
     <>
-      <div className="flex flex-col gap-1 border-b border-white/[0.06] px-3.5 pb-2.5 pt-3">
+      <div className="flex flex-col gap-1 border-b border-white/[0.07] px-3.5 pb-2.5 pt-3">
         <p className="line-clamp-2 text-13 font-medium text-white/90">
           {conversation.title}
         </p>
-        <div className="flex items-center gap-1.5 text-11 text-white/40">
+        <div className="flex items-center gap-1.5 text-11 text-white/50">
           <span className="tabular-nums">
             {format(latest?.at ?? conversation.updatedAt, "EEE d MMM, HH:mm")}
           </span>
@@ -200,7 +200,7 @@ function PreviewCard({
               <span className="truncate">{conversation.worktree}</span>
             </span>
           )}
-          <span className="ml-auto shrink-0 font-mono text-11 text-white/30">
+          <span className="ml-auto shrink-0 font-mono text-11 text-white/50">
             {conversation.sessionId.slice(0, 8)}
           </span>
         </div>

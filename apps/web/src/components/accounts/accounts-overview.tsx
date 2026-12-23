@@ -155,7 +155,7 @@ function Share({
         tone={owed ? "danger" : "primary"}
         className="my-1.5"
       />
-      <p className="type-caption text-white/40">{detail}</p>
+      <p className="type-caption text-white/50">{detail}</p>
     </div>
   );
 }
@@ -233,7 +233,7 @@ export function AccountList({
           <section key={kind} aria-label={label}>
             <div className="mb-2 flex items-baseline justify-between gap-3 pr-11">
               <h2 className="type-section text-white/55">{label}</h2>
-              <p className="type-caption text-white/45">
+              <p className="type-caption text-white/50">
                 {[...groupTotals(inGroup)].map(([currency, total], i) => (
                   <span key={currency}>
                     {i > 0 && " + "}
@@ -273,7 +273,7 @@ function AccountRow({
         <p className="truncate text-13 font-medium text-white/85">
           {account.name}
         </p>
-        <p className="flex flex-wrap items-center gap-x-1.5 type-caption text-white/45">
+        <p className="flex flex-wrap items-center gap-x-1.5 type-caption text-white/50">
           <span className="max-w-full truncate">
             {accountTypeLabel(account)}
           </span>
@@ -288,14 +288,14 @@ function AccountRow({
           currency={account.currency}
           className={cn(
             "text-13 font-medium",
-            account.include_in_net_worth ? "text-white/85" : "text-white/45",
+            account.include_in_net_worth ? "text-white/85" : "text-white/50",
           )}
         />
         {!account.include_in_net_worth && (
-          <p className="type-caption text-white/35">Not in net worth</p>
+          <p className="type-caption text-white/50">Not in net worth</p>
         )}
       </div>
-      <ChevronRight className="size-4 shrink-0 text-white/20 transition-colors group-hover:text-white/55" />
+      <ChevronRight className="size-4 shrink-0 text-white/35 transition-colors group-hover:text-white/55" />
     </PanelRow>
   );
 }

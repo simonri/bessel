@@ -88,9 +88,9 @@ function SeriesIcon({
       aria-hidden
       logo={logo}
       className={cn(
-        kind === "subscription" && "bg-primary-500/15 text-primary-300",
-        kind === "bill" && "bg-white/[0.06] text-white/60",
-        kind === "income" && "bg-income/15 text-income",
+        kind === "income"
+          ? "bg-income/15 text-income"
+          : "bg-white/[0.06] text-white/60",
       )}
     >
       {name.slice(0, 1).toUpperCase()}
@@ -124,7 +124,7 @@ function Totals({ totals }: { totals: RecurringTotal[] }) {
               <span className="w-16 text-13 text-white/60">{owner}</span>
             )}
             {figures.map((figure) => (
-              <span key={figure.label} className="text-12 text-white/45">
+              <span key={figure.label} className="text-12 text-white/50">
                 {figure.label}{" "}
                 <Amount
                   value={figure.value}
@@ -319,7 +319,7 @@ function SeriesRow({
             </Badge>
           )}
         </p>
-        <p className="truncate type-caption text-white/45">
+        <p className="truncate type-caption text-white/50">
           {seriesCaption(series, account, today)}
         </p>
       </div>
@@ -335,7 +335,7 @@ function SeriesRow({
           )}
         />
         {(series.variable || series.cadence !== "monthly") && (
-          <span className="type-caption text-white/40">
+          <span className="type-caption text-white/50">
             {series.variable ? (
               "Varies"
             ) : (
@@ -381,7 +381,7 @@ function SeriesList({
           highlight && "border-primary-500/25 bg-primary-500/[0.04]",
         )}
       >
-        <ul className="divide-y divide-white/[0.06]">
+        <ul className="divide-y divide-white/[0.07]">
           {series.map((s) => (
             <SeriesRow
               key={`${s.key}-${s.typical_amount}`}
@@ -450,7 +450,7 @@ function RecurringBody({
             <UpcomingList payments={upcoming} today={today} />
           </Card>
         ) : (
-          <p className="text-13 text-white/45">
+          <p className="text-13 text-white/50">
             Nothing due in the next 30 days.
           </p>
         )}

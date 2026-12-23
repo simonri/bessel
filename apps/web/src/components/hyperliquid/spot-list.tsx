@@ -13,7 +13,7 @@ export function SpotList({
   mids: Record<string, number> | undefined;
 }) {
   if (!spot) {
-    return <Skeleton className="h-28 rounded-xl bg-white/[0.04]" />;
+    return <Skeleton className="h-28 rounded-xl bg-white/[0.06]" />;
   }
   const rows = spot
     .map((balance) => ({ balance, value: spotValue(balance, mids) }))
@@ -22,7 +22,7 @@ export function SpotList({
     return (
       <Card className="text-center">
         <p className="text-13 font-medium text-white/75">No spot balances</p>
-        <p className="mt-0.5 text-12 text-white/40">
+        <p className="mt-0.5 text-12 text-white/50">
           Coins you hold outright land here.
         </p>
       </Card>
@@ -39,7 +39,7 @@ export function SpotList({
               <div className="flex items-baseline justify-between gap-3 tabular-nums">
                 <span className="truncate text-13 font-medium text-white/85">
                   {balance.coin}
-                  <span className="ml-1.5 text-11 font-normal text-white/40">
+                  <span className="ml-1.5 text-11 font-normal text-white/50">
                     {formatAmount(balance.total)}
                     {balance.hold > 0 &&
                       ` - ${formatAmount(balance.hold)} held`}

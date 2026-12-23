@@ -274,7 +274,7 @@ export function EditPlaceDialog({ place }: { place: PlaceSchema }) {
           <DialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => setOpen(false)}
             >
               Cancel

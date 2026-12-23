@@ -46,7 +46,7 @@ export function FileItem({
       className={`group flex cursor-pointer items-center gap-1.5 border-l-2 py-[3px] pl-[14px] pr-2 ${
         isSelected
           ? "border-primary-500 bg-primary-500/15"
-          : "border-transparent hover:bg-white/[0.04]"
+          : "border-transparent hover:bg-white/[0.06]"
       }`}
     >
       <FileTypeDot filename={name} />
@@ -65,7 +65,7 @@ export function FileItem({
             onDiscard();
           }}
           title="Discard changes"
-          className="flex size-4 shrink-0 items-center justify-center rounded text-white/25 opacity-0 transition-opacity hover:text-red-400/70 group-hover:opacity-100"
+          className="flex size-4 shrink-0 items-center justify-center rounded text-white/35 opacity-0 transition-opacity hover:text-red-400/70 group-hover:opacity-100"
         >
           <Trash2 className="size-3" />
         </button>
@@ -78,7 +78,7 @@ export function FileItem({
           e.stopPropagation();
           staged ? onUnstage?.() : onStage?.();
         }}
-        className="flex size-4 shrink-0 items-center justify-center rounded text-white/25 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100"
+        className="flex size-4 shrink-0 items-center justify-center rounded text-white/35 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100"
       >
         {staged ? <Minus className="size-3" /> : <Plus className="size-3" />}
       </button>
@@ -131,7 +131,7 @@ export function SectionHeader({
             type="button"
             onClick={onStageAll}
             title="Stage all"
-            className="flex size-4 items-center justify-center rounded text-white/30 hover:text-white/70"
+            className="flex size-4 items-center justify-center rounded text-white/35 hover:text-white/70"
           >
             <Plus className="size-3" />
           </button>
@@ -141,7 +141,7 @@ export function SectionHeader({
             type="button"
             onClick={onUnstageAll}
             title="Unstage all"
-            className="flex size-4 items-center justify-center rounded text-white/30 hover:text-white/70"
+            className="flex size-4 items-center justify-center rounded text-white/35 hover:text-white/70"
           >
             <Minus className="size-3" />
           </button>
@@ -151,7 +151,7 @@ export function SectionHeader({
             type="button"
             onClick={onDiscardAll}
             title="Discard all changes"
-            className="flex size-4 items-center justify-center rounded text-white/30 hover:text-red-400/70"
+            className="flex size-4 items-center justify-center rounded text-white/35 hover:text-red-400/70"
           >
             <Trash2 className="size-3" />
           </button>

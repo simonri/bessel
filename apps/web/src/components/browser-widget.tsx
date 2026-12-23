@@ -190,16 +190,16 @@ const BrowserToolbar = memo(function BrowserToolbar({
         }}
       >
         {isSecure ? (
-          <Lock className="size-3 shrink-0 text-white/30" />
+          <Lock className="size-3 shrink-0 text-white/35" />
         ) : (
-          <Search className="size-3 shrink-0 text-white/30" />
+          <Search className="size-3 shrink-0 text-white/35" />
         )}
         <input
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           onFocus={(e) => e.target.select()}
           placeholder="Search or enter address"
-          className="min-w-0 flex-1 bg-transparent text-12 text-white/80 placeholder:text-white/30 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-12 text-white/80 placeholder:text-white/40 focus:outline-none"
           spellCheck={false}
         />
       </form>
@@ -393,7 +393,7 @@ export function BrowserWidget({ initialUrl, onUrlChange }: BrowserWidgetProps) {
                   key={url}
                   type="button"
                   onClick={() => navigate(url)}
-                  className="flex flex-col items-center gap-1.5 rounded-xl p-2 transition hover:bg-white/5"
+                  className="flex flex-col items-center gap-1.5 rounded-xl p-2 transition hover:bg-white/[0.06]"
                 >
                   <span
                     className={`flex size-9 items-center justify-center rounded-full ${className}`}
@@ -409,7 +409,7 @@ export function BrowserWidget({ initialUrl, onUrlChange }: BrowserWidgetProps) {
 
         {failed && !showHome && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-neutral-950 px-6 text-center">
-            <ShieldAlert className="size-6 text-white/30" />
+            <ShieldAlert className="size-6 text-white/35" />
             <div>
               <div className="text-13 text-white/70">
                 Couldn't load {hostOf(currentUrl)}

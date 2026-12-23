@@ -139,7 +139,7 @@ export function TransactionDocuments({
       <div className="mb-2 flex items-baseline justify-between">
         <h3 className="type-section text-white/55">Invoices and receipts</h3>
         {documents.length > 0 && (
-          <span className="type-caption text-white/40">{documents.length}</span>
+          <span className="type-caption text-white/50">{documents.length}</span>
         )}
       </div>
 
@@ -172,7 +172,7 @@ export function TransactionDocuments({
         </li>
       </ul>
       {!isLoading && documents.length === 0 && uploading === 0 && (
-        <p className="mt-2 type-caption text-white/40">
+        <p className="mt-2 type-caption text-white/50">
           Drop a PDF or photo here, paste one, or add it from your files.
         </p>
       )}
@@ -306,12 +306,12 @@ function DocumentViewer({
       <DialogContent className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl">
         {document && (
           <>
-            <div className="flex items-center gap-3 border-b border-white/[0.06] px-5 py-3 pr-12">
+            <div className="flex items-center gap-3 border-b border-white/[0.07] px-5 py-3 pr-12">
               <div className="min-w-0 flex-1">
                 <DialogTitle className="truncate type-heading text-white/90">
                   {document.filename}
                 </DialogTitle>
-                <DialogDescription className="type-caption text-white/45">
+                <DialogDescription className="type-caption text-white/50">
                   {document.content_type === "application/pdf"
                     ? `PDF - ${document.page_count} page${document.page_count === 1 ? "" : "s"}`
                     : "Photo"}
@@ -372,7 +372,7 @@ function Page({ documentId, page }: { documentId: string; page: number }) {
   );
   if (!url) {
     return (
-      <div className="flex aspect-[3/4] items-center justify-center rounded-md bg-white/[0.04]">
+      <div className="flex aspect-[3/4] items-center justify-center rounded-md bg-white/[0.06]">
         {failed ? (
           <p className="px-6 text-center type-caption text-white/50">
             Page {page} couldn't be shown. Download the file to see it.

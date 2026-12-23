@@ -98,7 +98,7 @@ export function WorkDayHint({ timeZone }: { timeZone: string }) {
   if (toWallClock(now, timeZone).getHours() >= DAY_START_HOUR) return null;
   const dayStart = format(new Date(2000, 0, 1, DAY_START_HOUR), "HH:mm");
   return (
-    <span className="text-12 text-white/40">
+    <span className="text-12 text-white/50">
       Before {dayStart} - still counting{" "}
       {format(workDay(timeZone, now), "EEE d")}
     </span>
@@ -467,7 +467,7 @@ function CalendarTime({
           <SelectTrigger
             size="sm"
             aria-label="Days shown"
-            className="w-auto min-w-24 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+            className="w-auto min-w-24 border-transparent bg-white/[0.06] font-medium text-white/75 shadow-none hover:border-transparent hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10"
           >
             <SelectValue />
           </SelectTrigger>
@@ -516,7 +516,7 @@ function CalendarTime({
                   style={{ background: project?.color ?? FALLBACK_COLOR }}
                 />
                 {project?.name ?? "Project"}
-                <span className="tabular-nums text-white/45">
+                <span className="tabular-nums text-white/50">
                   {formatHours(seconds)}
                 </span>
               </li>
@@ -640,7 +640,7 @@ function MonthsTime({
             onOpenMonth={onOpenMonth}
           />
         ) : (
-          <p className="py-10 text-center text-13 text-white/45">
+          <p className="py-10 text-center text-13 text-white/50">
             Add a project and log some time to see your months here.
           </p>
         )}

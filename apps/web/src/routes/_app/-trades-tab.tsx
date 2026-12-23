@@ -84,7 +84,7 @@ export function TradesTab() {
       <Panel className="divide-y-0">
         {groupByMonth(trades).map((group) => (
           <section key={group.key} aria-label={group.label}>
-            <h3 className="bg-white/[0.02] px-4 pt-3 pb-2 type-section text-white/50">
+            <h3 className="bg-white/[0.03] px-4 pt-3 pb-2 type-section text-white/50">
               {group.label}
             </h3>
             <ul>
@@ -118,9 +118,7 @@ function TradeRow({ trade }: { trade: TradeSchema }) {
       <Disc
         aria-hidden
         className={cn(
-          buy
-            ? "bg-primary-500/15 text-primary-300"
-            : "bg-success/10 text-success",
+          buy ? "bg-white/[0.06] text-white/60" : "bg-success/10 text-success",
         )}
       >
         <Icon />
@@ -129,7 +127,7 @@ function TradeRow({ trade }: { trade: TradeSchema }) {
         <p className="truncate text-13 font-medium text-white/85">
           {buy ? "Bought" : "Sold"} {trade.security_name}
         </p>
-        <p className="truncate type-caption text-white/45">
+        <p className="truncate type-caption text-white/50">
           {format(fromApiDate(trade.trade_date), "d MMM")} -{" "}
           {formatQuantity(trade.quantity)} ×{" "}
           <Amount

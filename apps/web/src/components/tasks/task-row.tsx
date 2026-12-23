@@ -70,7 +70,7 @@ export function TaskRow({
           : undefined
       }
       className={cn(
-        "group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.05] has-[button:focus-visible]:bg-white/[0.06]",
+        "group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 outline-none transition-[background-color,opacity,transform] duration-200 ease-out hover:bg-white/[0.06] has-[button:focus-visible]:bg-white/[0.06]",
         phase === "leaving" && "pointer-events-none -translate-x-1 opacity-0",
         picked && "bg-primary-500/[0.08] hover:bg-primary-500/[0.12]",
       )}
@@ -86,7 +86,7 @@ export function TaskRow({
             e.stopPropagation();
             onReopen();
           }}
-          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-white/45 transition-colors hover:bg-white/15 hover:text-white/80"
+          className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-white/10 text-white/45 transition-colors hover:bg-white/15 hover:text-white/80"
         >
           <RotateCcw className="size-3" />
         </button>
@@ -105,7 +105,7 @@ export function TaskRow({
           className={cn(
             "min-w-0 flex-[1_1_14rem] cursor-pointer text-left text-13 outline-none leading-snug transition-colors duration-300",
             checked
-              ? "text-white/40 line-through decoration-white/30"
+              ? "text-white/50 line-through decoration-white/30"
               : "text-white/85",
           )}
         >

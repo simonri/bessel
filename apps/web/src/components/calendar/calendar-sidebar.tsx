@@ -79,7 +79,7 @@ export function CalendarSidebar({
   const [collapsed, toggleCollapsed] = useCollapsedAccounts();
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col overflow-y-auto border-r border-white/[0.06] px-2 py-3">
+    <aside className="flex w-60 shrink-0 flex-col overflow-y-auto border-r border-white/[0.07] px-2 py-3">
       <MiniMonth
         selected={date}
         view={view}
@@ -89,7 +89,7 @@ export function CalendarSidebar({
 
       <div className="mt-5 space-y-4">
         {accounts.length === 0 && (
-          <p className="px-2 text-11 leading-relaxed text-white/35">
+          <p className="px-2 text-11 leading-relaxed text-white/50">
             Your calendars show up here once a Google or iCloud account is
             connected.
           </p>
@@ -125,7 +125,7 @@ export function CalendarSidebar({
         onClick={() =>
           openSettings("integrations", accounts.length ? "connected" : "add")
         }
-        className="mt-3 flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-12 text-white/45 outline-none transition-colors duration-150 hover:bg-white/[0.05] hover:text-white/75 focus-visible:ring-1 focus-visible:ring-white/25"
+        className="mt-3 flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-12 text-white/50 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/75 focus-visible:ring-1 focus-visible:ring-white/25"
       >
         <Plug className="size-3.5" />
         {accounts.length ? "Manage accounts" : "Connect an account"}
@@ -213,7 +213,7 @@ function AccountHeader({
           aria-expanded={expanded}
           onClick={onToggle}
           title={status}
-          className="flex h-6 w-full min-w-0 items-center gap-1 rounded-md pr-1 pl-2 text-left text-11 text-white/40 outline-none transition-colors duration-150 hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25"
+          className="flex h-6 w-full min-w-0 items-center gap-1 rounded-md pr-1 pl-2 text-left text-11 text-white/50 outline-none transition-colors duration-150 hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25"
         >
           <span className="truncate">{account.email}</span>
           <FoldArrow
@@ -242,7 +242,7 @@ function AccountHeader({
         </Tooltip>
       ) : (
         !account.lastSyncedAt && (
-          <span className="shrink-0 text-10 text-white/30">Syncing…</span>
+          <span className="shrink-0 text-10 text-white/50">Syncing…</span>
         )
       )}
       <DropdownMenu>
@@ -256,13 +256,13 @@ function AccountHeader({
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <p className="max-w-56 px-2.5 py-1.5 text-11 text-white/40">
+          <p className="max-w-56 px-2.5 py-1.5 text-11 text-white/50">
             {status}
           </p>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={onSync}>Sync now</DropdownMenuItem>
           {account.provider === "google" && !account.canReadPeople && (
-            <p className="max-w-56 px-2.5 pb-1.5 text-11 text-white/40">
+            <p className="max-w-56 px-2.5 pb-1.5 text-11 text-white/50">
               Reconnect in Settings to show guests' names and photos.
             </p>
           )}
@@ -288,7 +288,7 @@ function CalendarToggle({
       type="button"
       aria-pressed={visible}
       onClick={onToggle}
-      className="flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-13 outline-none transition-colors duration-150 hover:bg-white/[0.05] focus-visible:ring-1 focus-visible:ring-white/25"
+      className="flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-13 outline-none transition-colors duration-150 hover:bg-white/[0.06] focus-visible:ring-1 focus-visible:ring-white/25"
     >
       <span
         className="flex size-3.5 shrink-0 items-center justify-center rounded-sm border-[1.5px]"
@@ -303,7 +303,7 @@ function CalendarToggle({
       </span>
       <span
         className={
-          visible ? "truncate text-white/80" : "truncate text-white/40"
+          visible ? "truncate text-white/80" : "truncate text-white/50"
         }
       >
         {calendar.name}

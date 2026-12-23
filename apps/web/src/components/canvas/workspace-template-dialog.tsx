@@ -257,14 +257,14 @@ function TemplateEditor({
             />
           ))}
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={addWidget}>
+        <Button type="button" variant="secondary" size="sm" onClick={addWidget}>
           <Plus className="size-3.5" />
           Add widget
         </Button>
       </Field>
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="button" disabled={!canSave} onClick={save}>
@@ -298,20 +298,12 @@ function UnsavedChangesDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex items-center justify-between gap-2">
-          <AlertDialogAction variant="link" size="sm" onClick={onDiscard}>
+          <AlertDialogAction variant="ghost" size="sm" onClick={onDiscard}>
             Discard
           </AlertDialogAction>
           <div className="flex gap-2">
-            <AlertDialogCancel size="sm" shape="pill">
-              Keep editing
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="contrast"
-              size="sm"
-              shape="pill"
-              disabled={!canSave}
-              onClick={onSave}
-            >
+            <AlertDialogCancel size="sm">Keep editing</AlertDialogCancel>
+            <AlertDialogAction size="sm" disabled={!canSave} onClick={onSave}>
               Save
             </AlertDialogAction>
           </div>
@@ -402,7 +394,7 @@ function TemplateList({
         </div>
       )}
 
-      <Button type="button" variant="outline" onClick={onCreate}>
+      <Button type="button" variant="secondary" onClick={onCreate}>
         <Plus className="size-4" />
         New template
       </Button>

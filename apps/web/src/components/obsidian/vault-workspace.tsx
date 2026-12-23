@@ -73,14 +73,14 @@ function targetToRel(target: string, folderOfActive: string): string {
 function EmptyNoteState({ onNewNote }: { onNewNote: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-      <FileText className="size-8 text-white/15" />
+      <FileText className="size-8 text-white/35" />
       <p className="text-13 text-white/50">No note open</p>
-      <p className="flex items-center gap-1 text-11 text-white/35">
+      <p className="flex items-center gap-1 text-11 text-white/50">
         <span>Select a note in the sidebar or</span>
         <button
           type="button"
           onClick={onNewNote}
-          className="flex items-center gap-1 text-white/35 underline-offset-2 hover:text-white/60 hover:underline"
+          className="flex items-center gap-1 text-white/50 underline-offset-2 hover:text-white/80 hover:underline"
         >
           <Kbd>Ctrl</Kbd>
           <Kbd>N</Kbd>

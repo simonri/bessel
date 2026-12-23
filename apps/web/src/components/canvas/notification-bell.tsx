@@ -90,7 +90,7 @@ export function NotificationBell() {
               <span
                 aria-hidden
                 className={cn(
-                  "absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary-500 px-1 text-9 font-semibold tabular-nums leading-none text-white",
+                  "absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary-500 px-1 text-9 font-semibold tabular-nums leading-none text-primary-foreground",
                   TOPBAR_BADGE_RING,
                 )}
               >
@@ -145,12 +145,12 @@ export function NotificationBell() {
                     >
                       {n.title}
                     </p>
-                    <span className="shrink-0 text-12 text-white/40">
+                    <span className="shrink-0 text-12 text-white/50">
                       {formatDistanceToNowStrict(new Date(n.created_at))}
                     </span>
                   </div>
                   {n.body && (
-                    <p className="mt-0.5 text-12 leading-snug text-white/45">
+                    <p className="mt-0.5 text-12 leading-snug text-white/50">
                       {n.body}
                     </p>
                   )}

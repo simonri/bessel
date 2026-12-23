@@ -15,7 +15,7 @@ function GroupHeader({ group }: { group: WhenGroup }) {
     <div className="flex h-8 items-center gap-3 px-2.5">
       <span className={cn("flex shrink-0", style.color)}>{style.icon}</span>
       <span className="text-13 font-medium text-white/85">{group.label}</span>
-      <span className="text-12 tabular-nums text-white/40">
+      <span className="text-12 tabular-nums text-white/50">
         {group.tasks.length}
       </span>
     </div>
@@ -49,7 +49,7 @@ export function TodayView({
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-3">
         <div className="flex flex-1 flex-col items-center justify-center gap-1 py-10 text-center">
           <p className="text-13 font-medium text-white/80">All clear</p>
-          <p className="text-12 text-white/45">
+          <p className="text-12 text-white/50">
             Enjoy your day. New tasks show up here.
           </p>
         </div>

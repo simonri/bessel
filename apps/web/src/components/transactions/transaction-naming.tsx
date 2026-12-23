@@ -132,12 +132,12 @@ export function NameHeading({
           <span className="truncate">{displayName(transaction)}</span>
           <Pencil
             aria-hidden
-            className="size-3 shrink-0 text-white/0 transition-colors group-hover:text-white/40 group-focus-visible:text-white/40 pointer-coarse:text-white/30"
+            className="size-3 shrink-0 text-white/0 transition-colors group-hover:text-white/40 group-focus-visible:text-white/40 pointer-coarse:text-white/35"
           />
         </button>,
       )}
       {transaction.name && transaction.description && (
-        <p className="truncate type-caption text-white/40">
+        <p className="truncate type-caption text-white/50">
           Bank text: {transaction.description}
           <button
             type="button"
@@ -192,7 +192,7 @@ export function NameSuggestions({
               <span className="block truncate text-13 text-white/75">
                 {suggestion.description}
               </span>
-              <span className="type-caption text-white/40">
+              <span className="type-caption text-white/50">
                 {suggestion.description === description
                   ? `${suggestion.count} more with this bank text, and later ones`
                   : `${suggestion.count} ${suggestion.count === 1 ? "transaction" : "transactions"}, and later ones`}

@@ -88,7 +88,7 @@ export function DevicesPage() {
               ) : (
                 <div className="min-w-0">
                   <p className="truncate text-13 text-white/85">{d.name}</p>
-                  <p className="mt-0.5 text-12 text-white/45">
+                  <p className="mt-0.5 text-12 text-white/50">
                     Last active {formatLastSeen(d.last_seen_at)}
                   </p>
                 </div>

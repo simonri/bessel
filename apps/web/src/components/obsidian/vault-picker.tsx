@@ -75,9 +75,9 @@ function VaultCard({
             <span className="truncate text-13 font-medium text-white/85">
               {basenameOfPath(path)}
             </span>
-            {badge && <Badge tone="accent">{badge}</Badge>}
+            {badge && <Badge>{badge}</Badge>}
           </div>
-          <p className="truncate text-11 text-white/40">
+          <p className="truncate text-11 text-white/50">
             {disabled
               ? "Folder not found"
               : info
@@ -94,7 +94,7 @@ function VaultCard({
             onRemove();
           }}
           title="Remove from recents"
-          className="absolute top-2 right-2 rounded p-1 text-white/20 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100"
+          className="absolute top-2 right-2 rounded p-1 text-white/50 opacity-0 transition-opacity hover:text-white/70 group-hover:opacity-100"
         >
           <X className="size-3" />
         </button>
@@ -158,7 +158,7 @@ export function VaultPicker({
             />
           ))}
           <Button
-            variant="outline"
+            variant="secondary"
             className="mt-1 w-full"
             onClick={chooseFolder}
           >

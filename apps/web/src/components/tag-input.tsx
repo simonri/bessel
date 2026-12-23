@@ -160,7 +160,7 @@ export function TagInput({
               setTimeout(() => setShowSuggestions(false), 150);
             }}
             placeholder={tags.length === 0 ? placeholder : ""}
-            className="bg-transparent text-13 outline-none flex-1 min-w-[80px] placeholder:text-white/25"
+            className="bg-transparent text-13 outline-none flex-1 min-w-[80px] placeholder:text-white/40"
           />
         </div>
 

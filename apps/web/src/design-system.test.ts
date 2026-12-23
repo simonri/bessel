@@ -65,6 +65,12 @@ const OWN_PICKER = new Set([
   "components/world-climate/world-climate-page.tsx",
 ]);
 const KIT = new Set(["components/ui-kit.tsx"]);
+// Stars left empty in a rating, and the flag of a task without a priority.
+const OWN_FAINT = new Set([
+  "components/place-fields.tsx",
+  "lib/task-format.ts",
+  "routes/_app/-rating-stars.tsx",
+]);
 const OWN_LABEL = new Set([...KIT, "ui-stories/fields.stories.tsx"]);
 // The "now" flag on a time axis, a page count on a thumbnail, and a map colour's key.
 const OWN_BADGE = new Set([
@@ -177,6 +183,30 @@ const FORBIDDEN: { pattern: RegExp; use: string; except?: Set<string> }[] = [
     use: "ROW_STYLE",
     except: OWN_ROW,
   },
+  {
+    // Below 50 % white, words fall under a contrast of 4.5. An icon has its size on the same line.
+    pattern:
+      /^(?!.*(?:\bsize-|\bh-\d+ w-\d)).*(?<![\w-]:)\btext-white\/(?:[1-9]|[1-3]\d|4\d)\b.*$/,
+    use: "text-white/50 or stronger for words",
+    except: OWN_FAINT,
+  },
+  {
+    pattern:
+      /\bbg-white\/(?!\[0\.03\]|\[0\.06\]|10\b|15\b|20\b|25\b|50\b|90\b)\S+/,
+    use: "bg-white/[0.03] for a surface, /[0.06] for hover, /10 for picked",
+  },
+  {
+    pattern: /\bbg-primary-[45]00 (?:[^"'`]* )?text-white\b(?!\/)/,
+    use: "text-primary-foreground",
+  },
+  {
+    pattern: /\bdisabled:opacity-(?!40\b)\d+/,
+    use: "disabled:opacity-40",
+  },
+  {
+    pattern: /<(?:SoftButton|PrimaryButton)\b[^>]*>\s*(?:Cancel|Not now)\s*</,
+    use: "QuietButton",
+  },
   { pattern: /(?<!\w)-?rotate-90\b/, use: "FoldArrow", except: KIT },
   { pattern: /<Label\b/, use: "Field", except: OWN_LABEL },
   {
@@ -282,17 +312,22 @@ describe("design system", () => {
     "date.toLocaleDateString()",
     "<select value={x}>",
     'className="rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/[0.06]"',
-    'className="border border-white/10 bg-white/[0.04] rounded-xl"',
-    'className="flex rounded-lg bg-white/[0.05] p-0.5"',
+    'className="border border-white/10 bg-white/[0.03] rounded-xl"',
+    'className="flex rounded-lg bg-white/[0.06] p-0.5"',
     'className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10"',
     'className="bg-neutral-900/95 px-3"',
     'className="rounded-full bg-success/15 px-2 type-badge"',
     'className="inline-flex h-6 items-center rounded-full px-2.5 text-11"',
     'className="flex size-8 items-center justify-center rounded-full"',
     'className="flex size-6 items-center justify-center rounded-md hover:bg-white/10"',
-    'className="flex rounded-lg px-2 py-1.5 text-left hover:bg-white/5"',
+    'className="flex rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.06]"',
     'className={cn("size-3", open && "rotate-90")}',
     '<Label htmlFor="name">Name</Label>',
+    'className="text-12 text-white/45"',
+    'className="p-2 hover:bg-white/[0.05]"',
+    'className="bg-primary-500 px-1 text-white"',
+    'className="disabled:opacity-50"',
+    "<SoftButton onClick={close}>Cancel</SoftButton>",
   ])("flags %s", (source) => {
     expect(styleIssues(source)).toHaveLength(1);
   });
@@ -303,11 +338,15 @@ describe("design system", () => {
     'format(date, "EEE d MMM, HH:mm")',
     'variant="destructive"',
     "<SelectTrigger>",
-    'className="rounded-lg bg-white/[0.04] p-3"',
+    'className="rounded-lg bg-white/[0.03] p-3"',
     'className="size-2 rounded-full"',
+    'className="size-3.5 text-white/40"',
+    'className="placeholder:text-white/40 disabled:text-white/25"',
+    'className="bg-white/[0.06] hover:bg-white/10"',
+    "<QuietButton onClick={close}>Cancel</QuietButton>",
     'className="truncate type-badge"',
     '<Field label="Name">',
-    'className="rounded-xl hover:bg-white/[0.05] px-2"',
+    'className="rounded-xl hover:bg-white/[0.06] px-2"',
   ])("accepts %s", (source) => {
     expect(styleIssues(source)).toEqual([]);
   });

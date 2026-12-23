@@ -234,13 +234,13 @@ export function PersonRow({
           {name ?? attendee.email}
         </span>
         {detail && (
-          <span className="block text-12 leading-4 text-white/40">
+          <span className="block text-12 leading-4 text-white/50">
             {detail}
           </span>
         )}
         {emailShown && (
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate text-12 leading-4 text-white/40">
+            <span className="truncate text-12 leading-4 text-white/50">
               {attendee.email}
             </span>
             {!showEmail && (
@@ -289,7 +289,7 @@ function ParticipantsHeader({ attendees }: { attendees: CalendarAttendee[] }) {
           {attendees.length}{" "}
           {attendees.length === 1 ? "participant" : "participants"}
         </span>
-        <span className="ml-2 text-12 text-white/40">
+        <span className="ml-2 text-12 text-white/50">
           {responseSummary(attendees)}
         </span>
       </span>
@@ -323,7 +323,7 @@ export function ParticipantList({
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className={cn(plainControlClass, "text-white/45")}
+            className={cn(plainControlClass, "text-white/50")}
           >
             Show all {all.length}
           </button>
@@ -496,13 +496,13 @@ export function RsvpBar({
   return (
     <fieldset
       aria-label="Going?"
-      className="mx-1.5 mt-1 flex min-w-0 gap-0.5 rounded-lg border-0 bg-white/[0.05] p-0.5"
+      className="mx-1.5 mt-1 flex min-w-0 gap-0.5 rounded-lg border-0 bg-white/[0.06] p-0.5"
     >
       {REPLIES.map(({ reply, label }) => {
         const className = cn(
           segmentClass,
           value === reply
-            ? "bg-white/[0.12] text-white"
+            ? "bg-white/10 text-white"
             : "text-white/60 hover:bg-white/[0.06] hover:text-white/85",
         );
         if (!recurring) {

@@ -42,14 +42,14 @@ function Liquidation({
 }) {
   const distance = liquidationDistance(mark, liquidationPrice);
   if (liquidationPrice === null) {
-    return <span className="text-white/35">No liquidation price</span>;
+    return <span className="text-white/50">No liquidation price</span>;
   }
   return (
     <span className="flex items-center gap-1.5">
-      <span className="text-white/40">Liq.</span>
+      <span className="text-white/50">Liq.</span>
       <span className="text-white/65">{formatPrice(liquidationPrice)}</span>
       {distance !== null && (
-        <span className="text-white/40">
+        <span className="text-white/50">
           {Math.round(distance * 100)}% away
         </span>
       )}
@@ -75,12 +75,12 @@ function PositionCard({
           <Badge tone={long ? "success" : "danger"}>
             {long ? "Long" : "Short"} {p.leverage}×
           </Badge>
-          <span className="truncate text-11 tabular-nums text-white/45">
+          <span className="truncate text-11 tabular-nums text-white/50">
             {formatAmount(Math.abs(p.size))} {p.coin} - {formatUsd(p.value)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-11 tabular-nums">
-          <span className="text-white/40">
+          <span className="text-white/50">
             {formatPrice(p.entryPrice)} →{" "}
             <span className="text-white/70">
               {mark === undefined ? "—" : formatPrice(mark)}
@@ -112,7 +112,7 @@ export function PositionsList({
     return (
       <div className="flex flex-col gap-3">
         {[0, 1].map((i) => (
-          <Skeleton key={i} className="h-16 rounded-xl bg-white/[0.04]" />
+          <Skeleton key={i} className="h-16 rounded-xl bg-white/[0.06]" />
         ))}
       </div>
     );
@@ -121,7 +121,7 @@ export function PositionsList({
     return (
       <Card className="text-center">
         <p className="text-13 font-medium text-white/75">No open positions</p>
-        <p className="mt-0.5 text-12 text-white/40">
+        <p className="mt-0.5 text-12 text-white/50">
           Enjoying the calm. New trades show up here live.
         </p>
       </Card>

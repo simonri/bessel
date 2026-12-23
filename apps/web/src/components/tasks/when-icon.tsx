@@ -76,6 +76,6 @@ export const WHEN_STYLE: Record<
   },
   someday: {
     icon: <DashedCircle />,
-    color: "text-white/40",
+    color: "text-white/50",
   },
 };

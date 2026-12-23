@@ -92,7 +92,7 @@ function Step({
       <span
         className={cn(
           "flex size-[18px] shrink-0 items-center justify-center rounded-full",
-          done ? "bg-primary-500/20 text-primary-300" : "bg-white/[0.08]",
+          done ? "bg-primary-500/20 text-primary-300" : "bg-white/10",
         )}
       >
         {done && <Check className="size-3" />}
@@ -101,12 +101,12 @@ function Step({
         <p
           className={cn(
             "text-13",
-            done ? "text-white/45 line-through" : "text-white/85",
+            done ? "text-white/50 line-through" : "text-white/85",
           )}
         >
           {title}
         </p>
-        <p className="mt-0.5 text-12 text-white/45">{hint}</p>
+        <p className="mt-0.5 text-12 text-white/50">{hint}</p>
       </div>
       {action}
     </li>

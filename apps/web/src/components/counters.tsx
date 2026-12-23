@@ -204,7 +204,7 @@ export function Counters() {
 
       <TopbarPanelBody>
         {addingName !== null && (
-          <div className={cn(TOPBAR_PANEL_ROW, "bg-white/[0.04]")}>
+          <div className={cn(TOPBAR_PANEL_ROW, "bg-white/[0.06]")}>
             <input
               ref={addInputRef}
               type="text"
@@ -217,7 +217,7 @@ export function Counters() {
               onBlur={handleAddSubmit}
               placeholder="Counter name…"
               aria-label="Counter name"
-              className="min-w-0 flex-1 bg-transparent text-white/85 outline-none placeholder:text-white/30"
+              className="min-w-0 flex-1 bg-transparent text-white/85 outline-none placeholder:text-white/40"
             />
           </div>
         )}
@@ -305,14 +305,14 @@ function CounterRow({
       >
         {counter.name}
       </button>
-      <span className="shrink-0 tabular-nums text-white/45">
+      <span className="shrink-0 tabular-nums text-white/50">
         {formatTimeSince(counter.last_reset_at)}
       </span>
       <IconButton
         size="xs"
         title="Mark as done"
         aria-label={`Mark ${counter.name} as done`}
-        className="text-white/25 hover:text-success"
+        className="text-white/50 hover:text-success"
         onClick={onReset}
       >
         <CheckCircle2 />
@@ -431,7 +431,7 @@ function CounterDetailDialog({
               <button
                 type="submit"
                 disabled={!pickedDay}
-                className="h-7 rounded-md bg-white/[0.06] px-2 text-12 text-white/70 transition-colors hover:bg-white/[0.1] hover:text-white/90 disabled:opacity-40"
+                className="h-7 rounded-md bg-white/[0.06] px-2 text-12 text-white/70 transition-colors hover:bg-white/10 hover:text-white/90 disabled:opacity-40"
               >
                 Add
               </button>
@@ -451,14 +451,14 @@ function CounterDetailDialog({
                     key={reset.id}
                     className="group flex items-center gap-2 rounded px-1 py-1.5"
                   >
-                    <Clock className="size-3 shrink-0 text-white/20" />
+                    <Clock className="size-3 shrink-0 text-white/35" />
                     <span className="flex-1 text-12 text-white/55">
                       {formatDateTime(reset.occurred_at)}
                     </span>
                     <button
                       type="button"
                       title="Undo this reset"
-                      className="shrink-0 text-white/15 opacity-0 transition-[opacity,color] hover:text-warning group-hover:opacity-100"
+                      className="shrink-0 text-white/50 opacity-0 transition-[opacity,color] hover:text-warning group-hover:opacity-100"
                       onClick={() => onUndo(reset.id)}
                     >
                       <RotateCcw className="size-3" />

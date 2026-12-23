@@ -95,7 +95,7 @@ export const Submenu = meta.story({
 export const RightClickAtTheEdge = meta.story({
   render: () => (
     <ContextMenu>
-      <ContextMenuTrigger className="block h-40 w-full bg-white/5">
+      <ContextMenuTrigger className="block h-40 w-full bg-white/[0.06]">
         Right-click here
       </ContextMenuTrigger>
       <ContextMenuContent>

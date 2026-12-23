@@ -64,9 +64,9 @@ const ZoneRow = memo(function ZoneRow({
       tabIndex={-1}
       onPointerMove={() => onHover(index)}
       onClick={() => onPick(option.id)}
-      className={cn(rowClass, active && "bg-white/[0.08]")}
+      className={cn(rowClass, active && "bg-white/10")}
     >
-      <span className="w-[4.75rem] shrink-0 tabular-nums text-white/40">
+      <span className="w-[4.75rem] shrink-0 tabular-nums text-white/50">
         {option.offset}
       </span>
       <span
@@ -76,7 +76,7 @@ const ZoneRow = memo(function ZoneRow({
         )}
       >
         {option.name}
-        <span className="text-white/40"> – </span>
+        <span className="text-white/50"> – </span>
         {option.city}
       </span>
       {current && (
@@ -164,7 +164,7 @@ function ZoneList({
             listRef.current?.scrollTo({ top: 0 });
           }}
           onKeyDown={onKeyDown}
-          className="h-10 min-w-0 flex-1 bg-transparent text-13 text-white/85 outline-none placeholder:text-white/30"
+          className="h-10 min-w-0 flex-1 bg-transparent text-13 text-white/85 outline-none placeholder:text-white/40"
         />
       </div>
       <div
@@ -186,11 +186,11 @@ function ZoneList({
             className={cn(
               rowClass,
               "gap-2 text-white/75",
-              active === 0 && "bg-white/[0.08]",
+              active === 0 && "bg-white/10",
             )}
           >
             Use system time zone
-            <span className="text-white/40">
+            <span className="text-white/50">
               {system.split("/").at(-1)?.replaceAll("_", " ")}
             </span>
           </button>
@@ -207,7 +207,7 @@ function ZoneList({
           />
         ))}
         {visible.length === 0 && (
-          <p className="py-6 text-center text-12 text-white/40">
+          <p className="py-6 text-center text-12 text-white/50">
             No time zone found.
           </p>
         )}
@@ -243,8 +243,8 @@ export function TimeZonePicker({
           onPointerEnter={() => currentTimeZoneOptions()}
           onFocus={() => currentTimeZoneOptions()}
           className={cn(
-            "rounded px-1 py-0.5 text-10 text-white/35 outline-none transition-colors duration-150 hover:bg-white/[0.08] hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25",
-            open && "bg-white/[0.1] text-white/80",
+            "rounded px-1 py-0.5 text-10 text-white/50 outline-none transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/70 focus-visible:ring-1 focus-visible:ring-white/25",
+            open && "bg-white/10 text-white/80",
             timeZone !== system && "text-primary-300/80",
           )}
         >

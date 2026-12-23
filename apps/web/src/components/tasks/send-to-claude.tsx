@@ -156,7 +156,7 @@ export function SendToClaudeDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
           {candidates.length > 0 && (
-            <p className="px-3 pt-1 pb-1 text-12 text-white/40">
+            <p className="px-3 pt-1 pb-1 text-12 text-white/50">
               Your sessions
             </p>
           )}
@@ -173,7 +173,7 @@ export function SendToClaudeDialog({
                   ROW_STYLE,
                   reason === null
                     ? "text-white/85 hover:bg-white/[0.06]"
-                    : "cursor-not-allowed text-white/40",
+                    : "cursor-not-allowed text-white/50",
                 )}
               >
                 <StatusDot status={toAgentStatus(session.status)} />
@@ -181,7 +181,7 @@ export function SendToClaudeDialog({
                 {busy ? (
                   <Spinner className="size-3.5 text-white/50" />
                 ) : (
-                  <span className="shrink-0 text-12 text-white/40">
+                  <span className="shrink-0 text-12 text-white/50">
                     {reason ?? "Free"}
                   </span>
                 )}
@@ -190,7 +190,7 @@ export function SendToClaudeDialog({
           })}
 
           {startIn.length > 0 && (
-            <p className="px-3 pt-3 pb-1 text-12 text-white/40">
+            <p className="px-3 pt-3 pb-1 text-12 text-white/50">
               {candidates.some((s) => busyReason(s) === null)
                 ? "Or start a new session"
                 : "No session is free. Start a new one"}
@@ -207,7 +207,7 @@ export function SendToClaudeDialog({
               <Plus className="size-3.5 shrink-0 text-white/40" />
               <span className="min-w-0 flex-1 truncate">In {project.name}</span>
               {sendingTo === `new-${project.id}` && (
-                <span className="flex shrink-0 items-center gap-2 text-12 text-white/45">
+                <span className="flex shrink-0 items-center gap-2 text-12 text-white/50">
                   <Spinner className="size-3.5" /> Starting…
                 </span>
               )}

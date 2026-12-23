@@ -16,7 +16,8 @@ import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { AccountLogo } from "@/components/accounts/accounts-overview";
 import { BankLogo } from "@/components/bank-logo";
-import { Badge, Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
+import { CompanyBadge } from "@/components/recurring/upcoming-list";
+import { Card, EmptyState, Panel, PanelRow } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { isDesktop } from "@/lib/environment";
 import { formatQuantity } from "@/lib/money";
@@ -186,7 +187,7 @@ function Overview({
           of={totals.netDeposits}
           currency={currency}
         />
-        <span className="text-white/40">since you started</span>
+        <span className="text-white/50">since you started</span>
       </p>
 
       <dl className="mt-6 grid grid-cols-3 gap-4">
@@ -204,7 +205,7 @@ function Overview({
 
       {slices.length > 0 && (
         <div className="mt-6">
-          <p className="mb-2 type-caption text-white/45">What it's in</p>
+          <p className="mb-2 type-caption text-white/50">What it's in</p>
           <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
             {slices.map((slice, index) => (
               <span
@@ -233,7 +234,7 @@ function CostsThisYear({ totals }: { totals: InvestmentTotals }) {
   ].filter((c) => c.value !== 0);
   if (costs.length === 0) return null;
   return (
-    <p className="mt-3 type-caption text-white/45">
+    <p className="mt-3 type-caption text-white/50">
       This year{" "}
       {costs.map((cost, i) => (
         <span key={cost.label}>
@@ -254,7 +255,7 @@ function CostsThisYear({ totals }: { totals: InvestmentTotals }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="type-caption text-white/45">{label}</dt>
+      <dt className="type-caption text-white/50">{label}</dt>
       <dd className="mt-0.5 text-13 font-medium text-white/85">{children}</dd>
     </div>
   );
@@ -309,9 +310,9 @@ function AccountPicker({
                     <span className="truncate text-13 font-medium text-white/85">
                       {account.name}
                     </span>
-                    {account.is_business && <Badge>Company</Badge>}
+                    {account.is_business && <CompanyBadge />}
                   </span>
-                  <span className="block truncate type-caption text-white/45">
+                  <span className="block truncate type-caption text-white/50">
                     {account.net_deposits >= 0 ? "Put in" : "Taken out"}{" "}
                     <Amount
                       value={Math.abs(account.net_deposits)}
@@ -370,7 +371,7 @@ function HoldingList({
               <p className="truncate text-13 font-medium text-white/85">
                 {h.security_name}
               </p>
-              <p className="truncate type-caption text-white/45">
+              <p className="truncate type-caption text-white/50">
                 {units} {h.asset_type === "stock" ? "shares" : "units"}
                 {showAccount &&
                   h.bank_account_id &&
@@ -385,7 +386,7 @@ function HoldingList({
                   className="block text-13 font-medium text-white/85"
                 />
               ) : (
-                <span className="block text-13 text-white/40">No price</span>
+                <span className="block text-13 text-white/50">No price</span>
               )}
               {h.gain_loss != null && (
                 <Growth

@@ -70,7 +70,7 @@ function Meta({
   since: number;
 }) {
   return (
-    <p className="mt-0.5 truncate text-11 text-white/45">
+    <p className="mt-0.5 truncate text-11 text-white/50">
       {status}
       {project ? ` - ${project}` : ""} - {shortenPath(cwd)}
       {since > 0 && ` - ${formatDistanceToNow(since, { addSuffix: true })}`}
@@ -102,7 +102,7 @@ function SessionRow({
           since={session.endedAt ?? session.createdAt}
         />
         {session.prompt && (
-          <p className="mt-0.5 text-11 text-primary-300">
+          <p className="mt-0.5 text-11 text-white/55">
             {promptChangeText(session.prompt)}
           </p>
         )}

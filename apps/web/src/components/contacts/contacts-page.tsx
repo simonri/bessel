@@ -140,7 +140,7 @@ function ListAge({
   return (
     <span
       title={`${age} years old`}
-      className="shrink-0 text-11 text-white/35 tabular-nums"
+      className="shrink-0 text-11 text-white/50 tabular-nums"
     >
       {age}
     </span>
@@ -206,7 +206,7 @@ function MethodRows({
             {m.display}
           </a>
           {m.label && (
-            <span className="min-w-0 text-11 text-white/35">{m.label}</span>
+            <span className="min-w-0 text-11 text-white/50">{m.label}</span>
           )}
         </li>
       ))}
@@ -305,7 +305,7 @@ function ContactDetail({
             {firstPhone && (
               <a
                 href={telUrl(firstPhone)}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-12 font-medium text-white/80 ring-1 ring-white/10 hover:bg-white/[0.1]"
+                className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-12 font-medium text-white/80 ring-1 ring-white/10 hover:bg-white/10"
               >
                 <Phone className="size-3.5" />
                 Call
@@ -314,7 +314,7 @@ function ContactDetail({
             {firstEmail && (
               <a
                 href={`mailto:${firstEmail}`}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-12 font-medium text-white/80 ring-1 ring-white/10 hover:bg-white/[0.1]"
+                className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-12 font-medium text-white/80 ring-1 ring-white/10 hover:bg-white/10"
               >
                 <Mail className="size-3.5" />
                 Email
@@ -343,7 +343,7 @@ function ContactDetail({
         {birthday && (
           <Section icon={Cake} title="Birthday">
             <p className="text-13 text-white/85">{birthday.date}</p>
-            <p className="text-11 text-white/40">{birthday.next}</p>
+            <p className="text-11 text-white/50">{birthday.next}</p>
           </Section>
         )}
         {contact.dates.map((d) => {
@@ -355,7 +355,7 @@ function ContactDetail({
               title={d.label}
             >
               <p className="text-13 text-white/85">{when.date}</p>
-              <p className="text-11 text-white/40">{when.next}</p>
+              <p className="text-11 text-white/50">{when.next}</p>
             </Section>
           );
         })}
@@ -379,7 +379,7 @@ function ContactDetail({
           !contact.addresses.length &&
           !birthday &&
           !contact.notes && (
-            <p className="text-center text-12 text-white/40">
+            <p className="text-center text-12 text-white/50">
               Nothing more saved for this person.
             </p>
           )}
@@ -389,7 +389,7 @@ function ContactDetail({
 
       {tags}
 
-      <footer className="flex flex-col items-center gap-2 text-11 text-white/35">
+      <footer className="flex flex-col items-center gap-2 text-11 text-white/50">
         {source?.can_edit ? (
           <SoftButton size="default" onClick={onEdit}>
             <Pencil className="size-3.5" />
@@ -496,7 +496,7 @@ export function ContactsPage() {
     <div className="@container -m-4 flex min-h-0 flex-1">
       <aside
         className={cn(
-          "flex w-60 shrink-0 flex-col border-r border-white/[0.06] bg-white/[0.015] @max-xl:w-full @max-xl:border-r-0 @2xl:w-72",
+          "flex w-60 shrink-0 flex-col border-r border-white/[0.07] bg-white/[0.03] @max-xl:w-full @max-xl:border-r-0 @2xl:w-72",
           showsDetail && "@max-xl:hidden",
         )}
       >
@@ -535,7 +535,7 @@ export function ContactsPage() {
           )}
         </div>
         {(error || (sources.length > 0 && !lastSynced)) && (
-          <p className="shrink-0 px-3.5 pb-2 text-11 text-white/45">
+          <p className="shrink-0 px-3.5 pb-2 text-11 text-white/50">
             {error ?? "Fetching your contacts…"}
           </p>
         )}
@@ -580,7 +580,7 @@ export function ContactsPage() {
         <div className="flex-1 overflow-y-auto px-1.5 pb-2">
           {groups.map(({ letter, contacts: people }) => (
             <div key={letter}>
-              <h4 className="px-2.5 pt-2.5 pb-1 text-11 font-semibold text-white/35">
+              <h4 className="px-2.5 pt-2.5 pb-1 text-11 font-semibold text-white/50">
                 {letter}
               </h4>
               {people.map((row) => (
@@ -604,7 +604,7 @@ export function ContactsPage() {
                       {row.display_name || "No name"}
                     </span>
                     {subtitleOf(row) && (
-                      <span className="truncate text-11 text-white/35">
+                      <span className="truncate text-11 text-white/50">
                         {subtitleOf(row)}
                       </span>
                     )}
@@ -617,7 +617,7 @@ export function ContactsPage() {
             </div>
           ))}
           {!isLoading && filtered.length === 0 && (
-            <p className="px-2 py-6 text-center text-12 text-white/40">
+            <p className="px-2 py-6 text-center text-12 text-white/50">
               {rows.length ? "No matches" : "Nobody here yet"}
             </p>
           )}
@@ -707,20 +707,20 @@ export function ContactsPage() {
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-            <Users className="size-8 text-white/25" />
+            <Users className="size-8 text-white/35" />
             {unconnected ? (
               <>
                 <p className="text-13 font-medium text-white/80">
                   No address book connected
                 </p>
-                <p className="max-w-xs text-12 text-white/45">
+                <p className="max-w-xs text-12 text-white/50">
                   Connect a Google account and its contacts show up here, kept
                   in sync both ways.
                 </p>
                 <ConnectInSettings label="Connect Google" />
               </>
             ) : (
-              <p className="text-12 text-white/45">
+              <p className="text-12 text-white/50">
                 Pick someone to see how to reach them and what you share.
               </p>
             )}

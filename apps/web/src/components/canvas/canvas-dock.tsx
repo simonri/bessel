@@ -89,7 +89,7 @@ export const CanvasDock = memo(function CanvasDock() {
     <div
       role="toolbar"
       aria-label="Add to canvas"
-      className="flex h-10 shrink-0 select-none items-center gap-0.5 overflow-x-auto border-t border-white/[0.06] bg-chrome px-2"
+      className="flex h-10 shrink-0 select-none items-center gap-0.5 overflow-x-auto border-t border-white/[0.07] bg-chrome px-2"
     >
       {MODULE_ORDER.map((key) => {
         const config = MODULE_REGISTRY[key];

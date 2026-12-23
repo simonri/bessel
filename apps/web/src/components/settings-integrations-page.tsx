@@ -97,7 +97,7 @@ interface Item {
 
 function Healthy({ children }: { children: ReactNode }) {
   return (
-    <span className="flex min-w-0 items-center gap-2 text-12 text-white/45">
+    <span className="flex min-w-0 items-center gap-2 text-12 text-white/50">
       <Check className="size-4 shrink-0 text-white/80" aria-hidden />
       <span className="truncate">{children}</span>
     </span>
@@ -117,7 +117,7 @@ function Problem({ children }: { children: string }) {
 }
 
 function Waiting({ children }: { children: ReactNode }) {
-  return <span className="truncate text-12 text-white/40">{children}</span>;
+  return <span className="truncate text-12 text-white/50">{children}</span>;
 }
 
 /** When it last synced, what went wrong, or that the first sync is still running. */
@@ -152,7 +152,7 @@ function Row({ item }: { item: Item }) {
         COLUMNS,
         // A hovered row becomes one rounded highlight: its own divider and the
         // one above it (the previous row's) step aside.
-        "min-h-14 rounded-lg max-md:py-2.5 border-b border-white/[0.06] px-2 transition-colors duration-150 hover:border-transparent hover:bg-white/[0.06] [&:has(+tr:hover)]:border-transparent",
+        "min-h-14 rounded-lg max-md:py-2.5 border-b border-white/[0.07] px-2 transition-colors duration-150 hover:border-transparent hover:bg-white/[0.06] [&:has(+tr:hover)]:border-transparent",
       )}
     >
       <td className="flex min-w-0 items-center gap-3">
@@ -160,7 +160,7 @@ function Row({ item }: { item: Item }) {
         <div className="min-w-0">
           <p className="truncate text-13 text-white/90">{item.name}</p>
           {item.detail && (
-            <p className="truncate text-12 text-white/45">{item.detail}</p>
+            <p className="truncate text-12 text-white/50">{item.detail}</p>
           )}
         </div>
       </td>
@@ -195,7 +195,7 @@ function Table({ items, empty }: { items: Item[]; empty: ReactNode }) {
           <tr
             className={cn(
               COLUMNS,
-              "h-9 border-b border-white/10 px-2 text-12 text-white/45",
+              "h-9 border-b border-white/10 px-2 text-12 text-white/50",
             )}
           >
             <th className="text-left font-normal">Integration</th>
@@ -211,7 +211,7 @@ function Table({ items, empty }: { items: Item[]; empty: ReactNode }) {
         </tbody>
       </table>
       {items.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-14 text-center text-13 text-white/45">
+        <div className="flex flex-col items-center gap-3 py-14 text-center text-13 text-white/50">
           {empty}
         </div>
       )}

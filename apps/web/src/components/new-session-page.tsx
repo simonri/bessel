@@ -84,7 +84,7 @@ function RadioOption({
         htmlFor={id}
         className={cn(
           OPTION,
-          "peer-disabled:cursor-not-allowed peer-disabled:opacity-35",
+          "peer-disabled:cursor-not-allowed peer-disabled:opacity-40",
           className,
         )}
       >
@@ -106,8 +106,8 @@ function Field({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-11 font-medium text-white/40">{label}</span>
-        {hint && <span className="text-11 text-white/35">{hint}</span>}
+        <span className="text-11 font-medium text-white/50">{label}</span>
+        {hint && <span className="text-11 text-white/50">{hint}</span>}
       </div>
       {children}
     </div>
@@ -143,12 +143,12 @@ function ProjectOption({
       />
       <label
         htmlFor={id}
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-white/70 transition-colors hover:bg-white/5 peer-checked:bg-white/10 peer-checked:text-white/95 peer-focus-visible:bg-white/5 peer-checked:[&>svg]:opacity-100"
+        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-white/70 transition-colors hover:bg-white/[0.06] peer-checked:bg-white/10 peer-checked:text-white/95 peer-focus-visible:bg-white/[0.06] peer-checked:[&>svg]:opacity-100"
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-13 font-medium">{label}</span>
           {sublabel && (
-            <span className="block truncate text-11 text-white/45">
+            <span className="block truncate text-11 text-white/50">
               {sublabel}
             </span>
           )}
@@ -173,7 +173,7 @@ function LayoutPreview({ count, agent }: { count: Count; agent: AgentModule }) {
       {tiles.map((t) => (
         <div
           key={`${t.x},${t.y}`}
-          className="absolute flex items-center justify-center rounded-md border border-white/15 bg-white/[0.07] transition-[inset] duration-300 ease-out"
+          className="absolute flex items-center justify-center rounded-md border border-white/15 bg-white/[0.06] transition-[inset] duration-300 ease-out"
           style={{
             left: `calc(${(t.x / GRID_COLS) * 100}% + 4px)`,
             top: `calc(${(t.y / PREVIEW_ROWS) * 100}% + 4px)`,
@@ -268,7 +268,7 @@ function ConversationOption({
       />
       <label
         htmlFor={id}
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-white/70 transition-colors hover:bg-white/5 peer-checked:bg-white/10 peer-checked:text-white/95 peer-focus-visible:bg-white/5 peer-checked:[&>svg]:opacity-100"
+        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-white/70 transition-colors hover:bg-white/[0.06] peer-checked:bg-white/10 peer-checked:text-white/95 peer-focus-visible:bg-white/[0.06] peer-checked:[&>svg]:opacity-100"
       >
         <span className="min-w-0 flex-1 truncate text-13">
           {conversation ? conversation.title : "New conversation"}
@@ -279,7 +279,7 @@ function ConversationOption({
           </span>
         )}
         {conversation && (
-          <span className="shrink-0 text-11 tabular-nums text-white/40">
+          <span className="shrink-0 text-11 tabular-nums text-white/50">
             {timeAgo(conversation.updatedAt)}
           </span>
         )}
@@ -418,7 +418,7 @@ export function NewSessionPage({
         <button
           type="button"
           onClick={onCancel}
-          className="flex w-fit items-center gap-1 text-12 text-white/45 transition-colors hover:text-white/75"
+          className="flex w-fit items-center gap-1 text-12 text-white/50 transition-colors hover:text-white/75"
         >
           <ArrowLeft className="size-3.5" />
           Back
@@ -437,7 +437,7 @@ export function NewSessionPage({
         <fieldset
           className={cn(
             GLASS_SURFACE,
-            "max-h-56 divide-y divide-white/[0.06] overflow-y-auto rounded-lg border border-white/10",
+            "max-h-56 divide-y divide-white/[0.07] overflow-y-auto rounded-lg border border-white/10",
           )}
         >
           <legend className="sr-only">Folder</legend>
@@ -499,7 +499,7 @@ export function NewSessionPage({
           <fieldset
             className={cn(
               GLASS_SURFACE,
-              "max-h-56 divide-y divide-white/[0.06] overflow-y-auto rounded-lg border border-white/10",
+              "max-h-56 divide-y divide-white/[0.07] overflow-y-auto rounded-lg border border-white/10",
             )}
           >
             <legend className="sr-only">Conversation</legend>
@@ -534,12 +534,12 @@ export function NewSessionPage({
           type="button"
           onClick={() => setShowOptions((v) => !v)}
           aria-expanded={showOptions}
-          className="flex w-fit items-center gap-1.5 text-11 font-medium text-white/40 transition-colors hover:text-white/70"
+          className="flex w-fit items-center gap-1.5 text-11 font-medium text-white/50 transition-colors hover:text-white/70"
         >
           <FoldArrow open={showOptions} className="text-current" />
           Options
           {!showOptions && (
-            <span className="normal-case tracking-normal text-white/30">
+            <span className="normal-case tracking-normal text-white/50">
               {optionsSummary}
             </span>
           )}
@@ -568,7 +568,7 @@ export function NewSessionPage({
                       </RadioOption>
                     ))}
                   </fieldset>
-                  <span className="text-12 text-white/40">
+                  <span className="text-12 text-white/50">
                     session{effectiveCount > 1 ? "s" : ""}, tiled evenly
                   </span>
                 </div>

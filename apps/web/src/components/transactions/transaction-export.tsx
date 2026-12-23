@@ -101,7 +101,7 @@ export function TransactionsMenu({
           <Sheet className="mt-0.5 size-3.5 shrink-0 text-white/50" />
           <span className="flex flex-col gap-0.5">
             <span className="text-13 text-white/85">Export spreadsheet</span>
-            <span className="text-11 text-white/40">
+            <span className="text-11 text-white/50">
               A CSV of what's listed - opens in Excel and Google Sheets
             </span>
           </span>
@@ -110,7 +110,7 @@ export function TransactionsMenu({
           <FileArchive className="mt-0.5 size-3.5 shrink-0 text-white/50" />
           <span className="flex flex-col gap-0.5">
             <span className="text-13 text-white/85">Export with receipts</span>
-            <span className="text-11 text-white/40">
+            <span className="text-11 text-white/50">
               A zip of the CSV and every invoice and receipt, for your
               bookkeeper
             </span>
@@ -121,7 +121,7 @@ export function TransactionsMenu({
           <ListFilter className="mt-0.5 size-3.5 shrink-0 text-white/50" />
           <span className="flex flex-col gap-0.5">
             <span className="text-13 text-white/85">Rules and categories</span>
-            <span className="text-11 text-white/40">
+            <span className="text-11 text-white/50">
               How new transactions are sorted by themselves
             </span>
           </span>

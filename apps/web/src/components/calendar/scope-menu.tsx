@@ -10,7 +10,7 @@ import {
 } from "@bessel/ui/components/popover";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useState } from "react";
-import { SoftButton } from "@/components/ui-kit";
+import { QuietButton } from "@/components/ui-kit";
 
 export const SCOPE_LABELS: Record<EditScope, string> = {
   this: "This event",
@@ -47,7 +47,7 @@ export function ScopeMenuItems({
 }) {
   return (
     <>
-      <DropdownMenuLabel className="text-11 font-normal text-white/45">
+      <DropdownMenuLabel className="text-11 font-normal text-white/50">
         {label}
       </DropdownMenuLabel>
       {scopes.map((scope) => (
@@ -157,7 +157,7 @@ export function MovePrompt({
           </>
         )}
         <div className="mt-2 flex justify-end">
-          <SoftButton onClick={onCancel}>Cancel</SoftButton>
+          <QuietButton onClick={onCancel}>Cancel</QuietButton>
         </div>
       </PopoverContent>
     </Popover>

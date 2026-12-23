@@ -108,12 +108,12 @@ function SshFolderPicker({
         <button
           type="button"
           onClick={onCancel}
-          className="shrink-0 text-white/30 transition-colors hover:text-white/70"
+          className="shrink-0 text-white/50 transition-colors hover:text-white/70"
         >
           <X className="size-3.5" />
         </button>
       </div>
-      <div className="truncate border-b border-white/5 px-3 py-1.5 text-11 text-white/50">
+      <div className="truncate border-b border-white/[0.07] px-3 py-1.5 text-11 text-white/50">
         {cwd ?? (initialPath || "~")}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -128,7 +128,7 @@ function SshFolderPicker({
             <button
               type="button"
               onClick={() => load("~")}
-              className="rounded border border-white/10 bg-white/5 px-2 py-1 text-11 text-white/60 transition-colors hover:bg-white/10 hover:text-white/80"
+              className="rounded border border-white/10 bg-white/[0.06] px-2 py-1 text-11 text-white/60 transition-colors hover:bg-white/10 hover:text-white/80"
             >
               Go to home directory
             </button>
@@ -140,7 +140,7 @@ function SshFolderPicker({
               <button
                 type="button"
                 onClick={() => cwd && load(parentDir(cwd))}
-                className="px-3 py-1.5 text-left text-12 text-white/50 transition-colors hover:bg-white/5"
+                className="px-3 py-1.5 text-left text-12 text-white/50 transition-colors hover:bg-white/[0.06]"
               >
                 ../
               </button>
@@ -155,7 +155,7 @@ function SshFolderPicker({
                 type="button"
                 key={d}
                 onClick={() => cwd && load(joinDir(cwd, d))}
-                className="truncate px-3 py-1.5 text-left text-12 text-white/70 transition-colors hover:bg-white/5"
+                className="truncate px-3 py-1.5 text-left text-12 text-white/70 transition-colors hover:bg-white/[0.06]"
               >
                 {d}/
               </button>
@@ -336,7 +336,7 @@ export function ProjectsDropdown({
                       placeholder="Name"
                       ref={focusOnMount}
                     />
-                    <p className="text-11 text-white/30">
+                    <p className="text-11 text-white/50">
                       Location on this device
                     </p>
                     <TextInput
@@ -386,7 +386,7 @@ export function ProjectsDropdown({
                   <div className={TOPBAR_PANEL_ROW}>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-white/85">{p.name}</p>
-                      <p className="truncate text-12 text-white/45">
+                      <p className="truncate text-12 text-white/50">
                         {p.path
                           ? p.ssh_host
                             ? `${p.ssh_host}:${p.path}`

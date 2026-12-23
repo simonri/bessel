@@ -36,7 +36,7 @@ export function SelectBox({
       className={cn(
         "flex size-[18px] shrink-0 items-center justify-center rounded-md transition-colors duration-150",
         checked
-          ? "bg-primary-500 text-white"
+          ? "bg-primary-500 text-primary-foreground"
           : "shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.3)]",
         className,
       )}

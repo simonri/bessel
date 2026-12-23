@@ -108,7 +108,7 @@ function SelectLabel({
     <SelectPrimitive.Label
       data-slot="select-label"
       className={cn(
-        "px-2.5 pt-2 pb-1 text-10 font-semibold tracking-wide text-white/35",
+        "px-2.5 pt-2 pb-1 text-10 font-semibold tracking-wide text-white/50",
         className,
       )}
       {...props}
@@ -125,7 +125,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-13 text-white/75 outline-hidden select-none focus:bg-white/[0.06] focus:text-white/95 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-white/40",
+        "relative flex w-full cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-13 text-white/75 outline-hidden select-none focus:bg-white/[0.06] focus:text-white/95 data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-white/50",
         className,
       )}
       {...props}

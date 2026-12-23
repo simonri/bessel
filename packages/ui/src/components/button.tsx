@@ -7,7 +7,7 @@ import type * as React from "react";
 const buttonVariants = cva(
   [
     "box-border relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-md",
-    "disabled:pointer-events-none disabled:opacity-50",
+    "disabled:pointer-events-none disabled:opacity-40",
     "selection:text-current",
     "transition-[background-color,color] duration-150",
     "focus:outline-none",
@@ -24,13 +24,8 @@ const buttonVariants = cva(
         default: BUTTON_STYLE.primary,
         primary: BUTTON_STYLE.primary,
         secondary: BUTTON_STYLE.soft,
-        outline:
-          "ring-1 ring-inset ring-white/10 bg-white/[0.03] text-white/75 hover:bg-white/[0.06] hover:text-white/90",
-        ghost:
-          "bg-transparent text-white/55 hover:text-white/85 hover:bg-white/[0.06]",
-        link: "bg-transparent text-white/55 hover:text-white/85",
+        ghost: BUTTON_STYLE.quiet,
         destructive: BUTTON_STYLE.danger,
-        contrast: "bg-foreground text-background hover:bg-foreground/90",
       },
       size: {
         default:
@@ -51,23 +46,6 @@ const buttonVariants = cva(
         pill: "rounded-full",
       },
     },
-    compoundVariants: [
-      {
-        variant: "ghost",
-        size: "icon",
-        className: "text-muted-foreground hover:text-foreground",
-      },
-      {
-        variant: "ghost",
-        size: "iconSm",
-        className: "text-muted-foreground hover:text-foreground",
-      },
-      {
-        variant: "ghost",
-        size: "iconMd",
-        className: "text-muted-foreground hover:text-foreground",
-      },
-    ],
     defaultVariants: {
       align: "center",
       variant: "default",

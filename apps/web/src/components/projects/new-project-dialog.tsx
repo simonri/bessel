@@ -65,7 +65,7 @@ function Header({
       <DialogTitle className="flex items-baseline gap-2">
         {title}
         {step && (
-          <span className="text-13 font-normal text-white/40">
+          <span className="text-13 font-normal text-white/50">
             Step {step} of 3
           </span>
         )}
@@ -81,7 +81,7 @@ function Header({
 
 function Footer({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] px-3 py-2.5">
+    <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] px-3 py-2.5">
       {children}
     </div>
   );
@@ -156,7 +156,7 @@ function StartStep({
           type="button"
           onClick={onLocal}
           disabled={creating}
-          className="flex items-center gap-3 rounded-xl bg-white/[0.05] p-3 text-left ring-1 ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.08] disabled:opacity-50"
+          className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-3 text-left ring-1 ring-white/[0.07] transition-colors duration-150 hover:bg-white/10 disabled:opacity-40"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300">
             <Laptop className="size-4" />
@@ -167,11 +167,11 @@ function StartStep({
             </span>
             <span className="block text-12 text-white/50">Choose a folder</span>
           </span>
-          <ChevronRight className="size-4 shrink-0 text-white/30" />
+          <ChevronRight className="size-4 shrink-0 text-white/35" />
         </button>
 
         <div className="flex flex-col gap-2">
-          <p className="text-12 text-white/45">Or on a server over SSH</p>
+          <p className="text-12 text-white/50">Or on a server over SSH</p>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
@@ -220,7 +220,7 @@ function StartStep({
                   onMouseEnter={() => setHighlight(i)}
                   className={cn(
                     ROW_STYLE,
-                    i === highlight && "bg-white/[0.05]",
+                    i === highlight && "bg-white/[0.06]",
                   )}
                 >
                   {recent ? (
@@ -230,7 +230,7 @@ function StartStep({
                   )}
                   <span className="min-w-0 flex-1 truncate">{host}</span>
                   {recent && (
-                    <span className="text-12 text-white/35">Recent</span>
+                    <span className="text-12 text-white/50">Recent</span>
                   )}
                 </button>
               ))}
@@ -239,7 +239,7 @@ function StartStep({
         </div>
       </div>
       <Footer>
-        <p className="px-2 text-12 text-white/40">
+        <p className="px-2 text-12 text-white/50">
           Signs in with your SSH keys. Password logins aren't supported.
         </p>
         {configExists && (
@@ -297,7 +297,7 @@ function ConnectingStep({
             <button
               type="button"
               onClick={() => setShowDetails((v) => !v)}
-              className="w-fit text-12 text-white/45 transition-colors hover:text-white/75"
+              className="w-fit text-12 text-white/50 transition-colors hover:text-white/75"
             >
               {showDetails ? "Hide details" : "Show details"}
             </button>
@@ -348,7 +348,7 @@ function Breadcrumb({
       >
         {host}
       </button>
-      <span className="shrink-0 text-white/25">:</span>
+      <span className="shrink-0 text-white/50">:</span>
       <button
         type="button"
         onClick={() => onNavigate("/")}
@@ -373,7 +373,7 @@ function Breadcrumb({
           >
             {part}
           </button>
-          {i < parts.length - 1 && <span className="text-white/25">/</span>}
+          {i < parts.length - 1 && <span className="text-white/50">/</span>}
         </span>
       ))}
     </>
@@ -431,7 +431,7 @@ function BrowseStep({
       <div className="flex flex-col gap-2 px-5">
         <div className="flex min-w-0 items-center gap-0.5 text-13">
           <Breadcrumb host={host} cwd={cwd} onNavigate={onNavigate} />
-          <span className="shrink-0 px-0.5 text-white/25">/</span>
+          <span className="shrink-0 px-0.5 text-white/50">/</span>
           <input
             ref={filterRef}
             value={filter}
@@ -447,7 +447,7 @@ function BrowseStep({
             placeholder="Filter, or type a path…"
             aria-label="Filter folders"
             spellCheck={false}
-            className="min-w-24 flex-1 bg-transparent text-white/85 outline-none placeholder:text-white/30"
+            className="min-w-24 flex-1 bg-transparent text-white/85 outline-none placeholder:text-white/40"
           />
         </div>
         <div className="flex items-center justify-between">
@@ -475,7 +475,7 @@ function BrowseStep({
       <div className="relative mx-3 mt-1 h-72 overflow-y-auto">
         {newFolder !== null && (
           <form
-            className={cn(ROW_STYLE, "bg-white/[0.05] hover:bg-white/[0.05]")}
+            className={cn(ROW_STYLE, "bg-white/[0.06] hover:bg-white/10")}
             onSubmit={(e) => {
               e.preventDefault();
               if (newFolder.trim()) onCreateFolder(newFolder.trim());
@@ -490,9 +490,9 @@ function BrowseStep({
               placeholder="Folder name"
               aria-label="New folder name"
               spellCheck={false}
-              className="min-w-0 flex-1 bg-transparent text-white/90 outline-none placeholder:text-white/30"
+              className="min-w-0 flex-1 bg-transparent text-white/90 outline-none placeholder:text-white/40"
             />
-            <span className="text-11 text-white/35">Enter to create</span>
+            <span className="text-11 text-white/50">Enter to create</span>
           </form>
         )}
         {error && (
@@ -503,14 +503,14 @@ function BrowseStep({
             key={d}
             type="button"
             onClick={() => onNavigate(join(d))}
-            className={cn(ROW_STYLE, d.startsWith(".") && "text-white/45")}
+            className={cn(ROW_STYLE, d.startsWith(".") && "text-white/50")}
           >
             <Folder className="size-3.5 shrink-0 text-white/40" />
             <span className="min-w-0 flex-1 truncate">{d}</span>
           </button>
         ))}
         {shown.length === 0 && !error && (
-          <p className="px-2.5 py-2 text-13 text-white/40">
+          <p className="px-2.5 py-2 text-13 text-white/50">
             {needle ? "No folders match" : "No folders here"}
           </p>
         )}
@@ -526,7 +526,7 @@ function BrowseStep({
           Back <Hint>Esc</Hint>
         </QuietButton>
         <div className="flex min-w-0 items-center gap-3">
-          <span className="min-w-0 truncate text-12 text-white/40">
+          <span className="min-w-0 truncate text-12 text-white/50">
             {folderName(cwd) || "/"}
           </span>
           <PrimaryButton onClick={onOpen} disabled={busy}>

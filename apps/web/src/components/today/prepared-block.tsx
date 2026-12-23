@@ -60,7 +60,7 @@ function PreparedDialog({
         </DialogHeader>
         <Prose text={work.result} className="text-13 text-white/80" />
         {work.unsure && (
-          <div className="rounded-lg bg-white/[0.04] p-3 text-13 text-white/70">
+          <div className="rounded-lg bg-white/[0.06] p-3 text-13 text-white/70">
             <p className="font-medium text-white/85">Not certain</p>
             <p className="mt-1">{work.unsure}</p>
           </div>
@@ -203,13 +203,13 @@ export function PreparedBlock() {
                   </span>
                 )}
               </span>
-              <ChevronRight className="size-4 shrink-0 text-white/30" />
+              <ChevronRight className="size-4 shrink-0 text-white/35" />
             </button>
           );
         })}
       </div>
       {redone > 0 && (
-        <p className="mt-3 text-13 text-white/45">
+        <p className="mt-3 text-13 text-white/50">
           {redone} sent back, waiting for a new version
         </p>
       )}

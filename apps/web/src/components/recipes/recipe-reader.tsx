@@ -16,7 +16,7 @@ import { RECIPE_TYPE_META, typeGradient, typeTint } from "./recipe-style";
 function SectionHeading({ children }: { children: ReactNode }) {
   return (
     <h3 className="mb-2 flex items-center gap-2 text-13 font-semibold text-white/80">
-      <span aria-hidden className="size-1.5 rounded-full bg-primary-400" />
+      <span aria-hidden className="size-1.5 rounded-full bg-white/25" />
       {children}
     </h3>
   );
@@ -60,7 +60,7 @@ function IngredientRow({
         type="button"
         aria-pressed={checked}
         onClick={onToggle}
-        className="group flex w-full items-start gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-white/[0.04]"
+        className="group flex w-full items-start gap-2.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-white/[0.06]"
       >
         <span
           aria-hidden
@@ -72,7 +72,10 @@ function IngredientRow({
           )}
         >
           {checked && (
-            <svg viewBox="0 0 16 16" className="size-2.5 text-white">
+            <svg
+              viewBox="0 0 16 16"
+              className="size-2.5 text-primary-foreground"
+            >
               <path
                 d="M3.5 8.5l3 3 6-7"
                 fill="none"
@@ -87,14 +90,14 @@ function IngredientRow({
         <span
           className={cn(
             "flex min-w-0 flex-1 gap-2 leading-snug transition-colors duration-200",
-            checked && "text-white/35 line-through decoration-white/30",
+            checked && "text-white/50 line-through decoration-white/30",
           )}
         >
           {/* A fixed column, so every name starts on the same line. */}
           <span
             className={cn(
               "w-16 shrink-0 font-medium tabular-nums",
-              checked ? "text-white/35" : "text-white/90",
+              checked ? "text-white/50" : "text-white/90",
             )}
           >
             {quantity}
@@ -102,7 +105,7 @@ function IngredientRow({
           <span className="min-w-0">
             {item.name}
             {item.note && (
-              <span className={cn(checked ? "text-white/25" : "text-white/45")}>
+              <span className={cn(checked ? "text-white/50" : "text-white/65")}>
                 , {item.note}
               </span>
             )}
@@ -122,13 +125,13 @@ function Callout({ callout }: { callout: RecipeCallout }) {
         "flex gap-2.5 rounded-xl px-3.5 py-2.5 ring-1",
         warning
           ? "bg-warning/10 text-warning/90 ring-warning/15"
-          : "bg-primary-500/10 text-primary-200/90 ring-primary-400/15",
+          : "bg-white/[0.06] text-white/75 ring-white/10",
       )}
     >
       <Icon
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          warning ? "text-warning" : "text-primary-300",
+          warning ? "text-warning" : "text-white/60",
         )}
       />
       <div className="min-w-0 leading-relaxed">
@@ -144,7 +147,7 @@ function Callout({ callout }: { callout: RecipeCallout }) {
 function Step({ step, number }: { step: RecipeStep; number: number }) {
   return (
     <li className="flex gap-3">
-      <Disc small className="bg-primary-500/15 text-primary-300">
+      <Disc small className="bg-white/[0.06] text-white/60">
         {number}
       </Disc>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
@@ -213,7 +216,7 @@ export function RecipeReader({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 px-5 py-5 text-13 text-white/75">
       <div
-        className="flex items-center gap-4 rounded-2xl px-4 py-4 ring-1 ring-white/[0.06]"
+        className="flex items-center gap-4 rounded-2xl px-4 py-4 ring-1 ring-white/[0.07]"
         style={typeGradient(type)}
       >
         <span
@@ -252,7 +255,7 @@ export function RecipeReader({
       </div>
 
       {isEmpty(body) ? (
-        <p className="py-6 text-center text-12 text-white/40">
+        <p className="py-6 text-center text-12 text-white/50">
           Nothing written yet - switch to Edit to add ingredients and steps.
         </p>
       ) : (

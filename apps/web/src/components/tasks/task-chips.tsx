@@ -8,7 +8,7 @@ const META = "inline-flex items-center gap-1.5 whitespace-nowrap text-12";
 const DUE_TONE: Record<DueTone, string> = {
   overdue: "text-white/75",
   today: "text-primary-300",
-  upcoming: "text-white/45",
+  upcoming: "text-white/50",
 };
 
 export function DueLabel({ due }: { due: Date | string | null | undefined }) {
@@ -19,7 +19,7 @@ export function DueLabel({ due }: { due: Date | string | null | undefined }) {
 
 export function ProjectLabel({ name }: { name: string }) {
   return (
-    <span className={cn(META, "min-w-0 max-w-full text-white/45")}>
+    <span className={cn(META, "min-w-0 max-w-full text-white/50")}>
       <span
         aria-hidden
         className="size-1.5 shrink-0 rounded-full"
@@ -32,7 +32,7 @@ export function ProjectLabel({ name }: { name: string }) {
 
 export function RecurrenceLabel({ label }: { label: string }) {
   return (
-    <span className={cn(META, "text-white/45")}>
+    <span className={cn(META, "text-white/50")}>
       <Repeat className="size-3" />
       {label}
     </span>

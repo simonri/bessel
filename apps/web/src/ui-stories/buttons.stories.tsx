@@ -12,11 +12,8 @@ const meta = preview.meta({ title: "UI/Buttons" });
 const VARIANTS = [
   "primary",
   "secondary",
-  "outline",
   "ghost",
-  "link",
   "destructive",
-  "contrast",
 ] as const satisfies ButtonProps["variant"][];
 
 export const Variants = meta.story({

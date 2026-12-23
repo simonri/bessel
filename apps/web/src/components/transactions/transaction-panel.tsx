@@ -93,7 +93,7 @@ function Body({
   const [suggestions, setSuggestions] = useState<NameSuggestion[]>([]);
   return (
     <div className="flex min-h-full flex-col">
-      <header className="flex items-center gap-3 border-b border-white/[0.06] px-5 pt-5 pr-12 pb-4">
+      <header className="flex items-center gap-3 border-b border-white/[0.07] px-5 pt-5 pr-12 pb-4">
         <TransactionIcon
           logo={transaction.logo_url}
           kind={transaction.investment_kind}
@@ -110,7 +110,7 @@ function Body({
               </SheetTitle>
             )}
           />
-          <SheetDescription className="type-caption text-white/45">
+          <SheetDescription className="type-caption text-white/50">
             {format(
               fromApiDate(transaction.transaction_date),
               "EEEE d MMMM yyyy",
@@ -208,7 +208,7 @@ function Body({
         {transaction.transfer_id && (
           <Card label="Moved between your accounts">
             <p className="text-13 text-white/80">Moved between your accounts</p>
-            <p className="mt-0.5 type-caption text-white/45">
+            <p className="mt-0.5 type-caption text-white/50">
               It counts as neither money in nor money out.
             </p>
             <SoftButton
@@ -221,7 +221,7 @@ function Body({
         )}
       </div>
 
-      <footer className="mt-auto border-t border-white/[0.06] px-5 py-4">
+      <footer className="mt-auto border-t border-white/[0.07] px-5 py-4">
         <button
           type="button"
           onClick={() => {
@@ -253,7 +253,7 @@ function Detail({
     <div className="flex min-h-10 items-center justify-between gap-4 py-1.5">
       <dt className="min-w-0 flex-1">
         <span className="block text-13 text-white/60">{label}</span>
-        {hint && <span className="type-caption text-white/35">{hint}</span>}
+        {hint && <span className="type-caption text-white/50">{hint}</span>}
       </dt>
       <dd
         className={cn(

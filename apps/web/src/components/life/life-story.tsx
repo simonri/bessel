@@ -17,10 +17,10 @@ function Beat({ event }: { event: EventBrief }) {
         aria-hidden
         className={cn(
           "absolute top-2 -left-8 size-2 -translate-x-1/2 rounded-full ring-4 ring-surface",
-          turning ? "bg-primary-400" : chapter ? "bg-white/50" : "bg-white/20",
+          turning ? "bg-white/90" : chapter ? "bg-white/50" : "bg-white/20",
         )}
       />
-      <p className="text-12 text-white/40">{eventDays(event)}</p>
+      <p className="text-12 text-white/50">{eventDays(event)}</p>
       <h4
         className={cn(
           "text-white/90",
@@ -72,10 +72,10 @@ export function LifeStory() {
           aria-label={String(year)}
           className="grid gap-x-10 gap-y-4 @2xl:grid-cols-[7rem_1fr]"
         >
-          <h3 className="type-display text-white/25 tabular-nums @2xl:sticky @2xl:top-0 @2xl:self-start">
+          <h3 className="type-display text-white/50 tabular-nums @2xl:sticky @2xl:top-0 @2xl:self-start">
             {year}
           </h3>
-          <ol className="ml-2 flex flex-col gap-7 border-l border-white/[0.08] pl-8">
+          <ol className="ml-2 flex flex-col gap-7 border-l border-white/[0.07] pl-8">
             {events.map((event) => (
               <Beat key={event.id} event={event} />
             ))}
@@ -83,7 +83,7 @@ export function LifeStory() {
         </section>
       ))}
       {first && data && data.total <= data.events.length && (
-        <p className="text-center text-12 text-white/35">
+        <p className="text-center text-12 text-white/50">
           And that's how it began, in{" "}
           {fromApiDate(first.happened_on).getFullYear()}.
         </p>

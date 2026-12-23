@@ -323,7 +323,7 @@ function Travel() {
                 <SelectTrigger
                   size="sm"
                   aria-label="Sort by"
-                  className="w-auto min-w-0 gap-1.5 rounded-lg border-white/10 bg-white/[0.04] text-white/70 shadow-none hover:border-white/15 hover:bg-white/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.06] [&_svg:not([class*='text-'])]:text-white/40"
+                  className="w-auto min-w-0 gap-1.5 rounded-lg border-white/10 bg-white/[0.06] text-white/70 shadow-none hover:border-white/15 hover:bg-white/10 dark:bg-white/[0.06] dark:hover:bg-white/10 [&_svg:not([class*='text-'])]:text-white/50"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -433,7 +433,7 @@ function Travel() {
                     const Icon = getCategoryIcon(selectedPlace.category);
                     return (
                       <div className="flex h-24 w-full items-center justify-center rounded-xl bg-white/[0.03]">
-                        <Icon className="size-7 text-white/25" />
+                        <Icon className="size-7 text-white/35" />
                       </div>
                     );
                   })()
@@ -469,7 +469,7 @@ function Travel() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={selectedPlace.status} />
                   {!!selectedPlace.visited_at && (
-                    <span className="text-12 tabular-nums text-white/45">
+                    <span className="text-12 tabular-nums text-white/50">
                       {formatVisitedDate(selectedPlace.visited_at)}
                     </span>
                   )}
@@ -525,7 +525,7 @@ function Travel() {
 
                 {selectedPlace.review && (
                   <div>
-                    <p className="mb-1.5 type-section text-white/40">Review</p>
+                    <p className="mb-1.5 type-section text-white/50">Review</p>
                     <p className="whitespace-pre-wrap rounded-lg border-l-2 border-primary-500/40 bg-white/[0.03] px-3 py-2 text-12 leading-relaxed text-white/70">
                       {selectedPlace.review}
                     </p>

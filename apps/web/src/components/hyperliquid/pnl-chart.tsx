@@ -33,7 +33,7 @@ export function PnlChart({ points, range }: { points: Point[]; range: Range }) {
         <p className="text-13 font-medium text-white/75">
           Nothing to chart yet
         </p>
-        <p className="text-12 text-white/40">
+        <p className="text-12 text-white/50">
           Try a longer range once there's some history.
         </p>
       </div>
@@ -84,7 +84,7 @@ export function PnlChart({ points, range }: { points: Point[]; range: Range }) {
               if (!active || !point) return null;
               return (
                 <div className="rounded-lg border border-white/10 bg-popover px-3 py-2 text-11 shadow-xl">
-                  <p className="text-white/45">
+                  <p className="text-white/50">
                     {formatTime(point.ts, range, true)}
                   </p>
                   <p

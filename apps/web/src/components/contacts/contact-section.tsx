@@ -13,7 +13,7 @@ export function Section({
     <section className="flex gap-3">
       <Icon className="mt-0.5 size-4 shrink-0 text-white/35" />
       <div className="min-w-0 flex-1">
-        <h3 className="mb-1 text-11 text-white/40">{title}</h3>
+        <h3 className="mb-1 text-11 text-white/50">{title}</h3>
         {children}
       </div>
     </section>

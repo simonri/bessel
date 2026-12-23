@@ -573,7 +573,7 @@ export const NoteView = forwardRef<NoteViewHandle, NoteViewProps>(
           </ToggleGroup>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 px-5 pt-1 pb-2 text-11 text-white/40">
+        <div className="flex shrink-0 items-center gap-1.5 px-5 pt-1 pb-2 text-11 text-white/50">
           <span>{statusLabel}</span>
           <span>-</span>
           <span>

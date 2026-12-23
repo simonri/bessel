@@ -46,7 +46,7 @@ export function RhythmChart({
 
   return (
     <div className="flex gap-3">
-      <div className="relative h-44 w-14 shrink-0 text-right text-10 tabular-nums text-white/35">
+      <div className="relative h-44 w-14 shrink-0 text-right text-10 tabular-nums text-white/50">
         {avgBedtime !== null && (
           <span
             className="absolute right-0 -translate-y-1/2"
@@ -92,8 +92,8 @@ export function RhythmChart({
                   aria-label={label}
                   aria-pressed={active}
                   className={cn(
-                    "group relative flex-1 rounded-lg transition-colors duration-150 hover:bg-white/[0.04]",
-                    active && "bg-white/[0.05]",
+                    "group relative flex-1 rounded-lg transition-colors duration-150 hover:bg-white/[0.06]",
+                    active && "bg-white/10",
                   )}
                 >
                   {bed !== null && wake !== null ? (
@@ -125,7 +125,7 @@ export function RhythmChart({
                 key={dateKey(d)}
                 className={cn(
                   "flex flex-1 flex-col items-center text-10 leading-tight tabular-nums",
-                  active ? "font-semibold text-white/85" : "text-white/35",
+                  active ? "font-semibold text-white/85" : "text-white/50",
                 )}
               >
                 <span>{format(d, "EEEEE")}</span>

@@ -20,7 +20,7 @@ export function StatusBadge({
 }) {
   const visited = status === "visited";
   return (
-    <Badge tone={visited ? "success" : "accent"} className={className}>
+    <Badge tone={visited ? "success" : "neutral"} className={className}>
       {visited ? "Visited" : "Want to go"}
     </Badge>
   );
@@ -47,8 +47,8 @@ export function PlaceCard({
       className={cn(
         "group flex min-w-0 cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors duration-150",
         isSelected
-          ? "relative bg-white/[0.07] before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary-400"
-          : "pointer-fine:hover:bg-white/[0.04]",
+          ? "relative bg-white/10 before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary-400"
+          : "pointer-fine:hover:bg-white/[0.06]",
       )}
       onClick={onSelect}
     >
@@ -61,7 +61,7 @@ export function PlaceCard({
           className="size-9 shrink-0 rounded-lg border border-white/[0.07] object-cover"
         />
       ) : (
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.04]">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.06]">
           <Icon className="size-4 text-white/40" />
         </div>
       )}
@@ -70,7 +70,7 @@ export function PlaceCard({
           {place.name}
         </span>
         {(place.country || place.category) && (
-          <span className="block truncate text-12 capitalize text-white/45">
+          <span className="block truncate text-12 capitalize text-white/50">
             {[place.country, place.category?.replace(/_/g, " ")]
               .filter(Boolean)
               .join(" - ")}
@@ -86,7 +86,7 @@ export function PlaceCard({
         <StatusBadge status={place.status} className="hidden @md:inline-flex" />
       )}
       {isVisited && !!place.visited_at && (
-        <span className="hidden w-20 shrink-0 text-right text-11 tabular-nums text-white/40 @md:block">
+        <span className="hidden w-20 shrink-0 text-right text-11 tabular-nums text-white/50 @md:block">
           {formatVisitedDate(place.visited_at)}
         </span>
       )}

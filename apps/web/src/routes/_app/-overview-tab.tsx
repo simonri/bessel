@@ -144,7 +144,7 @@ function ValueChart({
   const hidden = useAmountsHidden();
   if (data.length < 2) {
     return (
-      <p className="mt-6 mb-2 type-caption text-white/40">
+      <p className="mt-6 mb-2 type-caption text-white/50">
         The chart fills in as your broker reports what you hold, from the first
         sync on.
       </p>
@@ -252,7 +252,7 @@ function ReturnFigure({
           >
             {formatReturn(value)}
           </p>
-          <p className="type-caption text-white/40">
+          <p className="type-caption text-white/50">
             {perYear != null && formatReturn(perYear) !== formatReturn(value)
               ? `${formatReturn(perYear)} a year - ${explain}`
               : explain}
@@ -260,8 +260,8 @@ function ReturnFigure({
         </>
       ) : (
         <>
-          <p className="mt-0.5 type-metric text-white/35">-</p>
-          <p className="type-caption text-white/40">
+          <p className="mt-0.5 type-metric text-white/50">-</p>
+          <p className="type-caption text-white/50">
             {unavailable ?? "Not available"}
           </p>
         </>
@@ -311,9 +311,9 @@ function PerformancePanel({
           className="block type-display text-white"
         />
       ) : (
-        <p className="type-display text-white/35">-</p>
+        <p className="type-display text-white/50">-</p>
       )}
-      <p className="mt-1.5 type-caption text-white/40">
+      <p className="mt-1.5 type-caption text-white/50">
         {returns?.gain != null && returns.start && returns.end ? (
           <>
             <Amount
@@ -366,7 +366,7 @@ function PerformancePanel({
         </div>
       )}
       {leftOut.map((l) => (
-        <p key={l.name} className="mt-4 type-caption text-white/40">
+        <p key={l.name} className="mt-4 type-caption text-white/50">
           Returns leave out {l.name}. {l.reason}
         </p>
       ))}
@@ -397,7 +397,7 @@ function AccountReturns({
     <Card
       title="Returns by account"
       action={
-        <span className="type-caption text-white/40">
+        <span className="type-caption text-white/50">
           Time - money weighted
         </span>
       }
@@ -427,13 +427,13 @@ function AccountReturns({
                 >
                   {found?.time_weighted == null &&
                   found?.money_weighted == null ? (
-                    <span className="text-white/40">Not available</span>
+                    <span className="text-white/50">Not available</span>
                   ) : (
                     <>
                       {found.time_weighted != null
                         ? formatReturn(found.time_weighted)
                         : "-"}
-                      <span className="text-white/30"> - </span>
+                      <span className="text-white/50"> - </span>
                       {found.money_weighted != null
                         ? formatReturn(found.money_weighted)
                         : "-"}
@@ -463,7 +463,7 @@ function SegmentedBar({
   if (slices.length === 0) return null;
   return (
     <section aria-label={label} className="mt-4 first:mt-0">
-      <p className="mb-2 type-caption text-white/45">{label}</p>
+      <p className="mb-2 type-caption text-white/50">{label}</p>
       {/* A 2px gap in the surface colour separates the parts. */}
       <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
         {slices.map((slice) => (
@@ -489,7 +489,7 @@ function SegmentedBar({
             <span className="min-w-0 flex-1 truncate text-white/75">
               {slice.label}
             </span>
-            <span className="shrink-0 tabular-nums text-white/45">
+            <span className="shrink-0 tabular-nums text-white/50">
               {formatShare(slice.share)}
             </span>
             <Amount
@@ -531,7 +531,7 @@ function AllocationPanel({
         currency={currency}
       />
       {(allocation.borrowed < 0 || allocation.unpriced > 0) && (
-        <p className="mt-4 type-caption text-white/40">
+        <p className="mt-4 type-caption text-white/50">
           {allocation.borrowed < 0 && (
             <>
               Borrowed{" "}

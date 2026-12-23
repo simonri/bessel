@@ -8,7 +8,7 @@ import { useDelayedComplete } from "@/components/tasks/use-delayed-complete";
 import { cn } from "@/lib/utils";
 
 const CARD =
-  "rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/[0.06] transition-[background-color,box-shadow,opacity,transform] duration-200 ease-out";
+  "rounded-xl bg-white/[0.06] p-3 ring-1 ring-white/[0.07] transition-[background-color,box-shadow,opacity,transform] duration-200 ease-out";
 
 function CardBody({
   task,
@@ -61,7 +61,7 @@ export function TaskCard({
       onClick={selection ? () => selection.toggle(task.id) : onSelect}
       className={cn(
         CARD,
-        "cursor-grab last:mb-3 active:cursor-grabbing pointer-fine:hover:bg-white/[0.07] pointer-fine:hover:ring-white/10",
+        "cursor-grab last:mb-3 active:cursor-grabbing pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:ring-white/10",
         isDragging && "opacity-30",
         selection && "cursor-pointer active:cursor-pointer",
         picked && "bg-primary-500/[0.1] ring-primary-400/40",
@@ -92,7 +92,7 @@ export function DragCard({ task }: { task: TaskSchema }) {
     <div
       className={cn(
         CARD,
-        "cursor-grabbing bg-white/[0.09] shadow-2xl ring-white/15",
+        "cursor-grabbing bg-white/10 shadow-2xl ring-white/15",
       )}
     >
       <CardBody

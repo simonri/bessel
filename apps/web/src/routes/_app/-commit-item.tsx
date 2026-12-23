@@ -17,7 +17,7 @@ export function CommitItem({ commit }: { commit: GitCommit }) {
   const refs = commit.refs ? commit.refs.split(", ").filter(Boolean) : [];
 
   return (
-    <div className="cursor-default px-3 py-1.5 hover:bg-white/[0.04]">
+    <div className="cursor-default px-3 py-1.5 hover:bg-white/[0.06]">
       <div className="flex items-baseline gap-2">
         <span className="flex-1 truncate text-12 leading-tight text-white/70">
           {commit.subject}

@@ -79,7 +79,7 @@ export function BankLogo({
       aria-hidden
       data-variant="initials"
       className={cn(
-        "flex shrink-0 items-center justify-center bg-white/[0.08] font-semibold text-white/70",
+        "flex shrink-0 items-center justify-center bg-white/10 font-semibold text-white/70",
         SIZES[size],
         className,
       )}

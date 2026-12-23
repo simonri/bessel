@@ -102,7 +102,7 @@ function NotConnected() {
           <h2 className="type-heading text-white/90">
             Connect your Hyperliquid account
           </h2>
-          <p className="text-12 leading-relaxed text-white/45">
+          <p className="text-12 leading-relaxed text-white/50">
             Add your wallet address in Settings. It's read-only: Hyperliquid
             account data is public.
           </p>
@@ -194,7 +194,7 @@ function HyperliquidAccount({ master }: { master: string }) {
       {failed && (
         <Card className="flex flex-col items-center gap-1 py-8 text-center">
           <p className="text-13 font-medium text-white/80">Hang tight</p>
-          <p className="max-w-sm text-12 leading-relaxed text-white/45">
+          <p className="max-w-sm text-12 leading-relaxed text-white/50">
             Hyperliquid didn't answer just now. Bessel keeps trying in the
             background, so this page fills in again on its own.
           </p>
@@ -274,7 +274,7 @@ function HyperliquidAccount({ master }: { master: string }) {
             {series ? (
               <PnlChart points={series.pnl} range={range} />
             ) : (
-              <Skeleton className="h-64 w-full rounded-xl bg-white/[0.04]" />
+              <Skeleton className="h-64 w-full rounded-xl bg-white/[0.06]" />
             )}
           </Card>
 
@@ -292,7 +292,7 @@ function HyperliquidAccount({ master }: { master: string }) {
                 <span className="flex items-baseline gap-2">
                   Open positions
                   {positionCount > 0 && (
-                    <span className="text-white/35">{positionCount}</span>
+                    <span className="text-white/50">{positionCount}</span>
                   )}
                   {unrealized !== null && (
                     <span className={cn("tabular-nums", pnlTone(unrealized))}>
@@ -342,7 +342,7 @@ function AccountPicker({
 }) {
   if (accounts.length === 1) {
     return (
-      <span className="rounded-full bg-white/[0.04] px-3 py-1.5 font-mono text-11 text-white/55 ring-1 ring-white/[0.06]">
+      <span className="rounded-full bg-white/[0.06] px-3 py-1.5 font-mono text-11 text-white/55 ring-1 ring-white/[0.07]">
         {shortAddress(selected)}
       </span>
     );
@@ -359,11 +359,11 @@ function AccountPicker({
             <SelectItem key={account.address} value={account.address}>
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{account.name}</span>
-                <span className="font-mono text-11 text-white/35">
+                <span className="font-mono text-11 text-white/50">
                   {shortAddress(account.address)}
                 </span>
                 {value !== null && (
-                  <span className="text-11 tabular-nums text-white/45">
+                  <span className="text-11 tabular-nums text-white/50">
                     {formatUsd(value)}
                   </span>
                 )}

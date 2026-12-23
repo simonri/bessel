@@ -93,14 +93,14 @@ export function SystemPromptSection() {
             disabled={loadOriginal.isPending}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <p className="text-12 text-white/45">
+          <p className="text-12 text-white/50">
             <span className="font-mono">{"{{memory_dir}}"}</span> becomes the
             project's memory folder. Without the memory part, Claude may stop
             saving what it learns.
           </p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {unsaved && text.trim() && (
-              <span className="mr-auto text-12 text-white/45">
+              <span className="mr-auto text-12 text-white/50">
                 Not in use until you save
               </span>
             )}

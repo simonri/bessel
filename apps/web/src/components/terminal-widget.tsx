@@ -19,7 +19,7 @@ import {
 } from "@/lib/terminal-sessions";
 import { cn } from "@/lib/utils";
 
-const MENU_ITEM = `${ROW_STYLE} disabled:pointer-events-none disabled:opacity-30`;
+const MENU_ITEM = `${ROW_STYLE} disabled:pointer-events-none disabled:opacity-40`;
 
 interface ContextMenu {
   x: number;

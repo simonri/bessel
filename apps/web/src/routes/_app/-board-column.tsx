@@ -25,12 +25,12 @@ export function BoardColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex-1 min-w-0 flex flex-col min-h-0 rounded-xl transition-colors ${isOver ? "bg-white/[0.04]" : ""}`}
+      className={`flex-1 min-w-0 flex flex-col min-h-0 rounded-xl transition-colors ${isOver ? "bg-white/[0.06]" : ""}`}
     >
       <div className="flex items-center gap-2 mb-2 px-1.5 shrink-0">
         <Icon className={`size-3.5 ${config.color}`} />
         <span className="type-section text-white/55">{config.label}</span>
-        <span className="text-10 font-medium text-white/40 tabular-nums">
+        <span className="text-10 font-medium text-white/50 tabular-nums">
           {tasks.length}
         </span>
       </div>
@@ -48,7 +48,7 @@ export function BoardColumn({
             />
           ))}
           {tasks.length === 0 && (
-            <div className="rounded-xl bg-white/[0.02] p-6 text-center text-11 text-white/35">
+            <div className="rounded-xl bg-white/[0.03] p-6 text-center text-11 text-white/50">
               {status === "in_progress"
                 ? "Drag a task here when you start it"
                 : status === "in_review"

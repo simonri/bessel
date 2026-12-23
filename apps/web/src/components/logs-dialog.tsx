@@ -50,7 +50,7 @@ export function LogsDialog({
         showCloseButton={false}
         className="h-[70vh] max-w-3xl gap-0 overflow-hidden p-0"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5">
           <div>
             <DialogTitle>Logs</DialogTitle>
             <DialogDescription className="mt-0.5">
@@ -63,7 +63,7 @@ export function LogsDialog({
               onClick={load}
               disabled={loading}
               title="Refresh"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/5 hover:text-white/75 disabled:opacity-40"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75 disabled:opacity-40"
             >
               <RefreshCw
                 className={`size-3.5 ${loading ? "animate-spin" : ""}`}
@@ -74,7 +74,7 @@ export function LogsDialog({
               onClick={copy}
               disabled={!logs}
               title="Copy to clipboard"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/5 hover:text-white/75 disabled:opacity-40"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75 disabled:opacity-40"
             >
               <Copy className="size-3.5" />
             </button>
@@ -82,11 +82,11 @@ export function LogsDialog({
               type="button"
               onClick={() => window.electron!.logs.reveal()}
               title="Reveal log file"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/5 hover:text-white/75"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75"
             >
               <FolderOpen className="size-3.5" />
             </button>
-            <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/25 transition-colors pointer-fine:hover:bg-white/5 pointer-fine:hover:text-white/60">
+            <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/35 transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-white/60">
               <X className="size-3.5" />
             </DialogClose>
           </div>
@@ -103,7 +103,7 @@ export function LogsDialog({
           )}
         </div>
         {copied && (
-          <div className="border-t border-white/[0.06] px-5 py-2 text-11 text-success">
+          <div className="border-t border-white/[0.07] px-5 py-2 text-11 text-success">
             Copied to clipboard
           </div>
         )}

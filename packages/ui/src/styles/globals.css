@@ -248,7 +248,7 @@
   --popover-foreground: oklch(0.96 0 0);
   /* Interactive — hue-driven */
   --primary: oklch(0.7 calc(0.18 * var(--accent-chroma)) var(--accent-hue));
-  --primary-foreground: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.18 0 0);
   --primary-300: oklch(
     0.84 calc(0.13 * var(--accent-chroma)) var(--accent-hue)
   );

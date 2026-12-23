@@ -507,11 +507,11 @@ function CommandPaletteContent({
         )}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3.5">
+        <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3.5">
           {mode === "add-task" ? (
             <Plus className="size-4 shrink-0 text-primary-300" />
           ) : (
-            <Search className="size-4 shrink-0 text-white/30" />
+            <Search className="size-4 shrink-0 text-white/35" />
           )}
           <input
             ref={inputRef}
@@ -524,7 +524,7 @@ function CommandPaletteContent({
                 ? "New task, e.g. Call the bank fri #Home !"
                 : "Search tasks, events, recipes, places, notes - or jump to a page"
             }
-            className="flex-1 bg-transparent text-13 text-white/90 outline-none placeholder:text-white/30"
+            className="flex-1 bg-transparent text-13 text-white/90 outline-none placeholder:text-white/40"
           />
           <kbd className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-10 text-white/50">
             esc
@@ -560,7 +560,7 @@ function CommandPaletteContent({
                   return (
                     <p
                       key={row.key}
-                      className="px-4 pt-2.5 pb-1 text-11 font-medium text-white/40"
+                      className="px-4 pt-2.5 pb-1 text-11 font-medium text-white/50"
                     >
                       {row.title}
                     </p>
@@ -580,13 +580,13 @@ function CommandPaletteContent({
                     }}
                     className={cn(
                       "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
-                      selected && "bg-white/[0.08]",
+                      selected && "bg-white/10",
                     )}
                   >
                     <Icon
                       className={cn(
                         "size-4 shrink-0",
-                        item.isOpen ? "text-primary-400" : "text-white/40",
+                        item.isOpen ? "text-primary-400" : "text-white/50",
                       )}
                     />
                     <div className="min-w-0 flex-1">
@@ -616,7 +616,7 @@ function CommandPaletteContent({
           </div>
         )}
 
-        <div className="flex items-center gap-4 border-t border-white/[0.06] px-4 py-2">
+        <div className="flex items-center gap-4 border-t border-white/[0.07] px-4 py-2">
           {mode === "add-task" ? (
             <>
               <span className="text-11 text-white/50">↵ add</span>

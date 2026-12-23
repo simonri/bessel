@@ -54,7 +54,7 @@ export function AboutPage() {
           label="Updates"
           description={
             status === "idle" ? (
-              <span className="text-white/40">Not checked yet</span>
+              <span className="text-white/50">Not checked yet</span>
             ) : status === "checking" ? (
               <span className="text-white/50">Checking…</span>
             ) : status === "up-to-date" ? (

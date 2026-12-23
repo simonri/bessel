@@ -65,7 +65,7 @@ const PROGRESS_POLL_MS = 1000;
 function Cover({ url }: { url: string | undefined }) {
   const [failed, setFailed] = useState(false);
   if (!url || failed) {
-    return <span className="size-6 shrink-0 rounded-full bg-white/[0.08]" />;
+    return <span className="size-6 shrink-0 rounded-full bg-white/10" />;
   }
   return (
     <img
@@ -215,7 +215,7 @@ export function SpotifyWidget() {
     <div
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
-      className="relative isolate flex h-8 min-w-0 max-w-[26rem] items-center gap-2 rounded-full bg-white/[0.05] pr-1 pl-1 ring-1 ring-white/[0.07] backdrop-blur-md"
+      className="relative isolate flex h-8 min-w-0 max-w-[26rem] items-center gap-2 rounded-full bg-white/[0.06] pr-1 pl-1 ring-1 ring-white/[0.07] backdrop-blur-md"
     >
       <CoverHalo key={`halo-${data.coverUrl}`} url={data.coverUrl} />
       <Cover key={data.coverUrl ?? "none"} url={data.coverUrl} />
@@ -225,7 +225,7 @@ export function SpotifyWidget() {
         className="min-w-0 flex-1 truncate text-12 text-white/85 max-sm:hidden"
       >
         {data.title}
-        {data.artist && <span className="text-white/45"> - {data.artist}</span>}
+        {data.artist && <span className="text-white/50"> - {data.artist}</span>}
       </div>
       <div className="flex shrink-0 items-center">
         <button

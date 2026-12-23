@@ -29,9 +29,10 @@ import {
 } from "lucide-react";
 import { memo, useMemo } from "react";
 import { type BulkSuggestion, CategoryCell } from "@/components/category-cell";
+import { CompanyBadge } from "@/components/recurring/upcoming-list";
 import { displayName } from "@/components/transactions/transaction-naming";
 import { TagChips } from "@/components/transactions/transaction-tags";
-import { Badge, Disc, IconButton, Panel } from "@/components/ui-kit";
+import { Disc, IconButton, Panel } from "@/components/ui-kit";
 import { fromApiDate } from "@/lib/local-day";
 import { Amount } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
@@ -159,7 +160,7 @@ export function TransactionList({
 
   return (
     <Panel className="divide-y-0">
-      <div className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-2">
+      <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-2">
         <Checkbox
           checked={allSelected || (selecting && "indeterminate")}
           onCheckedChange={(on) =>
@@ -169,17 +170,17 @@ export function TransactionList({
           }
           aria-label="Select all"
         />
-        <span className="type-caption text-white/45">
+        <span className="type-caption text-white/50">
           {selecting ? `${selected.size} selected` : "Select all"}
         </span>
       </div>
       {groups.map((group) => (
         <section key={group.key} aria-label={dayLabel(group.day)}>
-          <div className="flex items-baseline justify-between gap-3 bg-white/[0.02] px-4 pt-3 pb-2">
+          <div className="flex items-baseline justify-between gap-3 bg-white/[0.03] px-4 pt-3 pb-2">
             <h3 className="type-section text-white/50">
               {dayLabel(group.day)}
             </h3>
-            <span className="type-caption text-white/40">
+            <span className="type-caption text-white/50">
               {[...dayTotal(group.transactions)].map(([currency, total]) => (
                 <Amount
                   key={currency}
@@ -275,7 +276,7 @@ const TransactionRow = memo(function TransactionRow({
           <span className="max-w-full truncate text-13 font-medium text-white/85">
             {description}
           </span>
-          {isCompanyMoney(transaction) && <Badge tone="accent">Company</Badge>}
+          {isCompanyMoney(transaction) && <CompanyBadge />}
           {!!transaction.document_count && (
             <Paperclip
               className="size-3.5 shrink-0 text-white/40"
@@ -290,7 +291,7 @@ const TransactionRow = memo(function TransactionRow({
             <TagChips tags={transaction.tags} />
           </span>
         </span>
-        <span className="block truncate type-caption text-white/45">
+        <span className="block truncate type-caption text-white/50">
           {account ?? "Unknown account"}
           <span className="@2xl:hidden">
             {" - "}
@@ -300,7 +301,7 @@ const TransactionRow = memo(function TransactionRow({
       </button>
       <div className="hidden w-44 shrink-0 items-center @2xl:flex">
         {transaction.transfer_id || transaction.investment_kind ? (
-          <span className="type-caption text-white/40">
+          <span className="type-caption text-white/50">
             {filedAs(transaction, category)}
           </span>
         ) : (

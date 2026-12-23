@@ -72,10 +72,10 @@ import { ProjectsDropdown } from "./projects-dropdown";
 
 const ROW =
   "flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-12 font-medium transition-[background-color,color] duration-150";
-const ROW_ACTIVE = "bg-white/12 text-white/90";
+const ROW_ACTIVE = "bg-white/10 text-white/90";
 const ROW_IDLE = "text-white/55 hover:bg-white/[0.06] hover:text-white/75";
 const ICON_BUTTON =
-  "flex size-5 shrink-0 items-center justify-center rounded text-white/35 transition-[background-color,color,opacity] duration-150 hover:bg-white/[0.1] hover:text-white/80";
+  "flex size-5 shrink-0 items-center justify-center rounded text-white/35 transition-[background-color,color,opacity] duration-150 hover:bg-white/10 hover:text-white/80";
 const MENU_SURFACE = "bg-popover min-w-44";
 
 const COLLAPSED_KEY = "bessel:collapsedProjects";
@@ -186,7 +186,7 @@ function RenameInput({
           e.currentTarget.blur();
         }
       }}
-      className="h-5 min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-1 text-12 text-white/90 outline-none placeholder:text-white/30 focus:border-primary-500/50"
+      className="h-5 min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-1 text-12 text-white/90 outline-none placeholder:text-white/40 focus:border-primary-500/50"
     />
   );
 }
@@ -361,7 +361,7 @@ function BackgroundSessionRow({
               "group/bg",
               ROW,
               "gap-1 pl-7.5 pr-1",
-              "text-white/45 hover:bg-white/[0.06] hover:text-white/75",
+              "text-white/50 hover:bg-white/[0.06] hover:text-white/75",
             )}
           >
             <button
@@ -488,12 +488,12 @@ function ProjectGroup({
         ROW,
         "pr-1",
         unconfigured
-          ? "text-white/35"
+          ? "text-white/50"
           : containsActive && collapsed
             ? "text-white/80"
             : "text-white/65",
         "hover:bg-white/[0.06] hover:text-white/85",
-        quickStartOpen && "bg-white/[0.06] text-white/85",
+        quickStartOpen && "bg-white/10 text-white/85",
       )}
     >
       <button
@@ -633,7 +633,7 @@ function FirstProjectCard({ onAdd }: { onAdd: () => void }) {
       <p className="text-12 font-medium text-white/80">
         Add your first code folder
       </p>
-      <p className="text-11 leading-relaxed text-white/45">
+      <p className="text-11 leading-relaxed text-white/50">
         Pick a folder you work in. Bessel opens Claude, terminals and git there.
       </p>
       <PrimaryButton size="sm" onClick={onAdd} className="w-fit">
@@ -771,12 +771,12 @@ export function ProjectSessions({
             type="button"
             title="All sessions, ended ones too"
             onClick={onShowAll}
-            className="-ml-1 rounded px-1 text-12 font-medium text-white/40 transition-colors duration-150 hover:text-white/80"
+            className="-ml-1 rounded px-1 text-12 font-medium text-white/50 transition-colors duration-150 hover:text-white/80"
           >
             Code
           </button>
         ) : (
-          <span className="text-12 font-medium text-white/40">Code</span>
+          <span className="text-12 font-medium text-white/50">Code</span>
         )}
         <HeaderActions
           newProjectOpen={newProjectOpen}

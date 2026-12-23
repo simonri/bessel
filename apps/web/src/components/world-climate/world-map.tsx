@@ -151,7 +151,7 @@ export function WorldMap({
             </span>
           </p>
           {hoveredFacts && (
-            <p className="mt-0.5 text-11 text-white/45">
+            <p className="mt-0.5 text-11 text-white/50">
               {formatSalary(hoveredFacts.salary)} a month
               {hoveredFacts.tapWater &&
                 ` - tap water ${hoveredFacts.tapWater === "safe" ? "safe" : "not safe"}`}

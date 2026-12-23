@@ -79,7 +79,7 @@ export function PortsDialog({
           showCloseButton={false}
           className="h-[70vh] max-w-2xl gap-0 overflow-hidden p-0"
         >
-          <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5">
             <div>
               <DialogTitle>Ports</DialogTitle>
               <DialogDescription className="mt-0.5">
@@ -92,13 +92,13 @@ export function PortsDialog({
                 onClick={load}
                 disabled={loading}
                 title="Refresh"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/5 hover:text-white/75 disabled:opacity-40"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white/75 disabled:opacity-40"
               >
                 <RefreshCw
                   className={`size-3.5 ${loading ? "animate-spin" : ""}`}
                 />
               </button>
-              <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/25 transition-colors pointer-fine:hover:bg-white/5 pointer-fine:hover:text-white/60">
+              <DialogClose className="flex h-7 w-7 items-center justify-center rounded-lg text-white/35 transition-colors pointer-fine:hover:bg-white/[0.06] pointer-fine:hover:text-white/60">
                 <X className="size-3.5" />
               </DialogClose>
             </div>
@@ -122,17 +122,17 @@ export function PortsDialog({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 text-13 text-white/75">
                         <span className="font-mono">{entry.processName}</span>
-                        <span className="text-11 text-white/35">
+                        <span className="text-11 text-white/50">
                           pid {entry.pid}
                         </span>
                         {entry.ageSeconds != null && (
-                          <span className="text-11 text-white/35">
+                          <span className="text-11 text-white/50">
                             {formatAge(entry.ageSeconds)}
                           </span>
                         )}
                       </div>
                       <div
-                        className="truncate font-mono text-11 text-white/40"
+                        className="truncate font-mono text-11 text-white/50"
                         title={entry.cmdline}
                       >
                         {entry.cwd ?? entry.cmdline}
@@ -142,7 +142,7 @@ export function PortsDialog({
                       type="button"
                       onClick={() => setKillTarget(entry)}
                       title="Kill process"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/30 transition-colors hover:bg-danger/10 hover:text-danger"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/35 transition-colors hover:bg-danger/10 hover:text-danger"
                     >
                       <XCircle className="size-3.5" />
                     </button>

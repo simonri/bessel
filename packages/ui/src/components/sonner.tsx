@@ -20,7 +20,7 @@ const CLASS_NAMES: NonNullable<ToasterProps["toastOptions"]>["classNames"] = {
   title: "leading-5 break-words",
   description: "mt-0.5 text-12 leading-snug text-white/50!",
   actionButton:
-    "-my-1 h-7 shrink-0 self-center rounded-md bg-white/[0.06] px-2.5 text-12 font-medium text-white/75 transition-colors duration-150 hover:bg-white/[0.1] hover:text-white/90",
+    "-my-1 h-7 shrink-0 self-center rounded-md bg-white/[0.06] px-2.5 text-12 font-medium text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white/90",
   cancelButton:
     "-my-1 h-7 shrink-0 self-center rounded-md px-2.5 text-12 font-medium text-white/55 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white/85",
   // First in the DOM, last on the line. Sonner colours this and the

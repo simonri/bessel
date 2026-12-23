@@ -3,7 +3,7 @@ function ImagePane({ label, src }: { label: string; src: string }) {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-2">
       <span className="shrink-0 text-10 text-white/50">{label}</span>
       {/* Checkerboard so transparency in the image itself stays visible. */}
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-auto rounded-md border border-white/[0.06] bg-[image:repeating-conic-gradient(#ffffff0d_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] p-2">
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-auto rounded-md border border-white/[0.07] bg-[image:repeating-conic-gradient(#ffffff0d_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] p-2">
         <img
           src={src}
           alt={label}

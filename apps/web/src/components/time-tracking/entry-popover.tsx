@@ -11,7 +11,7 @@ import {
   Field,
   IconButton,
   PrimaryButton,
-  SoftButton,
+  QuietButton,
   TextInput,
 } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
@@ -180,7 +180,7 @@ function EntryForm({
 
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-3">
         <fieldset className="flex flex-col gap-0.5">
-          <legend className="mb-1 text-12 text-white/45">Project</legend>
+          <legend className="mb-1 text-12 text-white/50">Project</legend>
           {projects.map((project, i) => {
             const picked = project.id === projectId;
             return (
@@ -192,8 +192,8 @@ function EntryForm({
                 className={cn(
                   "flex h-8 items-center gap-2 rounded-md px-2 text-left text-13 transition-colors duration-150",
                   picked
-                    ? "bg-white/[0.08] text-white/90"
-                    : "text-white/70 hover:bg-white/[0.04]",
+                    ? "bg-white/10 text-white/90"
+                    : "text-white/70 hover:bg-white/[0.06]",
                 )}
               >
                 <span
@@ -204,14 +204,14 @@ function EntryForm({
                 <span className="min-w-0 flex-1 truncate">
                   {project.name}
                   {project.client && (
-                    <span className="text-white/40"> - {project.client}</span>
+                    <span className="text-white/50"> - {project.client}</span>
                   )}
                 </span>
                 {picked ? (
                   <Check className="size-3.5 text-white/70" />
                 ) : (
                   i < 9 && (
-                    <span className="text-11 tabular-nums text-white/25">
+                    <span className="text-11 tabular-nums text-white/50">
                       {i + 1}
                     </span>
                   )
@@ -261,14 +261,14 @@ function EntryForm({
         </Field>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 border-t border-white/[0.06] px-4 py-2.5">
+      <div className="flex shrink-0 items-center gap-2 border-t border-white/[0.07] px-4 py-2.5">
         {subject.entryId && (
           <IconButton title="Delete entry" destructive onClick={onDelete}>
             <Trash2 />
           </IconButton>
         )}
         <span className="flex-1" />
-        <SoftButton onClick={onClose}>Cancel</SoftButton>
+        <QuietButton onClick={onClose}>Cancel</QuietButton>
         <PrimaryButton size="sm" type="submit" disabled={!canSave}>
           {subject.entryId ? "Save" : "Log time"}
         </PrimaryButton>

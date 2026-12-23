@@ -9,7 +9,7 @@ import {
 import { Input } from "@bessel/ui/components/input";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
-import { Field, PrimaryButton, SoftButton } from "@/components/ui-kit";
+import { Field, PrimaryButton, QuietButton } from "@/components/ui-kit";
 
 const APP_PASSWORDS_URL = "https://account.apple.com/account/manage";
 
@@ -113,7 +113,9 @@ export function ICloudConnectDialog({
           {error && <p className="text-12 text-danger">{error}</p>}
 
           <DialogFooter>
-            <SoftButton onClick={() => onOpenChange(false)}>Cancel</SoftButton>
+            <QuietButton onClick={() => onOpenChange(false)}>
+              Cancel
+            </QuietButton>
             <form.Subscribe selector={(state) => state.isSubmitting}>
               {(isSubmitting) => (
                 <PrimaryButton type="submit" disabled={isSubmitting}>
