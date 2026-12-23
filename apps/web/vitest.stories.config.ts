@@ -20,6 +20,8 @@ export default defineConfig({
       },
       test: {
         name: `${width} px`,
+        // Large tables are slow while every other check runs beside them.
+        testTimeout: 60_000,
         env: { VITE_STORY_WIDTH: `${width}` },
         browser: {
           enabled: true,

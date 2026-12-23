@@ -78,7 +78,8 @@ export default definePreview({
         ]),
       ),
     },
-    a11y: { test: "todo" },
+    // Warnings only, for whoever has Storybook open. In a test run they would be slow and unread.
+    a11y: { test: testedWidth ? "off" : "todo" },
   },
   decorators: [
     (Story, { parameters }) => (
