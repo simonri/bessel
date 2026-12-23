@@ -253,9 +253,7 @@ export function ProjectQuickStart({
       {/* Disabled: the anchor's own clicks belong to the row; the menu is
           opened by the parent through `open`. */}
       <DropdownMenuTrigger asChild disabled>
-        <div aria-expanded={undefined}>
-          {children}
-        </div>
+        <div aria-expanded={undefined}>{children}</div>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         ref={contentRef}
