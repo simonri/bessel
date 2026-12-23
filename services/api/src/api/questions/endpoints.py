@@ -21,6 +21,12 @@ async def answer_question(question_id: UUID, answer: Answer, session: DBSession,
   await question_service.answer(session, current_user, question_id, answer)
 
 
+@router.post("/{question_id}/reopen", summary="Reopen Question", status_code=204)
+async def reopen_question(question_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
+  """Take back an answer and what it did to a task."""
+  await question_service.reopen(session, current_user, question_id)
+
+
 @router.post("/{question_id}/skip", summary="Skip Question", status_code=204)
 async def skip_question(question_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
   """Leave it unanswered; it isn't asked again."""

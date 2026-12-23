@@ -12482,9 +12482,27 @@ export const QuestionSchemaSchema = {
       format: "date-time",
       title: "Asked At",
     },
+    steps: {
+      items: {
+        $ref: "#/components/schemas/StepSchema",
+      },
+      type: "array",
+      title: "Steps",
+      description:
+        "What a click on an option does to a task. An option without one is only an answer.",
+    },
   },
   type: "object",
-  required: ["id", "kind", "text", "why", "options", "multiple", "asked_at"],
+  required: [
+    "id",
+    "kind",
+    "text",
+    "why",
+    "options",
+    "multiple",
+    "asked_at",
+    "steps",
+  ],
   title: "QuestionSchema",
 } as const;
 
@@ -13967,6 +13985,48 @@ export const Social_OutputSchema = {
   type: "object",
   required: ["platform", "handle", "url", "note"],
   title: "Social",
+} as const;
+
+export const StepKindSchema = {
+  type: "string",
+  enum: ["move", "done", "drop"],
+  title: "StepKind",
+} as const;
+
+export const StepSchemaSchema = {
+  properties: {
+    option: {
+      type: "string",
+      title: "Option",
+    },
+    task_id: {
+      type: "string",
+      format: "uuid",
+      title: "Task Id",
+    },
+    task_title: {
+      type: "string",
+      title: "Task Title",
+    },
+    do: {
+      $ref: "#/components/schemas/StepKind",
+    },
+    day: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Day",
+    },
+  },
+  type: "object",
+  required: ["option", "task_id", "task_title", "do", "day"],
+  title: "StepSchema",
 } as const;
 
 export const SummaryCategorySchema = {

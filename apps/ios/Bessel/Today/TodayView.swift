@@ -116,7 +116,7 @@ struct TodayView: View {
             }
             if let question = store.questions.first {
                 QuestionCard(question: question, left: store.questions.count - 1) { chosen, note in
-                    await store.answer(question, chosen: chosen, note: note)
+                    await store.answer(question, chosen: chosen, note: note, tasks: tasks, toasts: toasts)
                     await store.loadIfStale()
                 } onSkip: {
                     await store.skip(question)

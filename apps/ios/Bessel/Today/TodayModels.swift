@@ -17,6 +17,42 @@ extension PreparedWork: Identifiable {
 
 extension ClaudeQuestion: Identifiable {
     var isIdea: Bool { kind == .idea }
+
+    /// What a tap on `option` does to a task. Your own words do nothing by themselves.
+    func step(for option: String) -> API.StepSchema? {
+        multiple ? nil : steps.first { $0.option == option && $0.do != .unknown }
+    }
+}
+
+extension API.StepSchema {
+    /// Day first, like every date in Bessel.
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "d MMM"
+        return formatter
+    }()
+
+    private var dayLabel: String { day.map(Self.dayFormatter.string) ?? "" }
+
+    /// Said on the button, before the tap.
+    var promise: String {
+        switch self.do {
+        case .move: "Moves \u{201C}\(taskTitle)\u{201D} to \(dayLabel)"
+        case .done: "Ticks off \u{201C}\(taskTitle)\u{201D}"
+        case .drop: "Cancels \u{201C}\(taskTitle)\u{201D}"
+        case .unknown: ""
+        }
+    }
+
+    var outcome: String {
+        switch self.do {
+        case .move: "\u{201C}\(taskTitle)\u{201D} moved to \(dayLabel)"
+        case .done: "\u{201C}\(taskTitle)\u{201D} done"
+        case .drop: "\u{201C}\(taskTitle)\u{201D} cancelled"
+        case .unknown: ""
+        }
+    }
 }
 
 extension Mood {

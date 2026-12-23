@@ -7582,6 +7582,12 @@ export type QuestionSchema = {
    * Asked At
    */
   asked_at: Date;
+  /**
+   * Steps
+   *
+   * What a click on an option does to a task. An option without one is only an answer.
+   */
+  steps: Array<StepSchema>;
 };
 
 /**
@@ -8548,6 +8554,43 @@ export type SocialOutput = {
    * What it is, when there are several: 'jokes about dates'.
    */
   note: string | null;
+};
+
+/**
+ * StepKind
+ */
+export const StepKind = {
+  MOVE: "move",
+  DONE: "done",
+  DROP: "drop",
+} as const;
+
+/**
+ * StepKind
+ */
+export type StepKind = (typeof StepKind)[keyof typeof StepKind];
+
+/**
+ * StepSchema
+ */
+export type StepSchema = {
+  /**
+   * Option
+   */
+  option: string;
+  /**
+   * Task Id
+   */
+  task_id: string;
+  /**
+   * Task Title
+   */
+  task_title: string;
+  do: StepKind;
+  /**
+   * Day
+   */
+  day: Date | null;
 };
 
 /**
@@ -11405,6 +11448,38 @@ export type AnswerQuestionResponses = {
 
 export type AnswerQuestionResponse =
   AnswerQuestionResponses[keyof AnswerQuestionResponses];
+
+export type ReopenQuestionData = {
+  body?: never;
+  path: {
+    /**
+     * Question Id
+     */
+    question_id: string;
+  };
+  query?: never;
+  url: "/v1/questions/{question_id}/reopen";
+};
+
+export type ReopenQuestionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ReopenQuestionError =
+  ReopenQuestionErrors[keyof ReopenQuestionErrors];
+
+export type ReopenQuestionResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type ReopenQuestionResponse =
+  ReopenQuestionResponses[keyof ReopenQuestionResponses];
 
 export type SkipQuestionData = {
   body?: never;

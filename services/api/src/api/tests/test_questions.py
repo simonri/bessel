@@ -1,6 +1,8 @@
+from datetime import timedelta
 from typing import Any
 
 import pytest
+from api.common.utils import utc_now
 from api.tests.fixtures.mcp import ConnectFixture, mcp_call, mcp_call_error
 from httpx import AsyncClient
 
@@ -102,3 +104,128 @@ class TestQuestions:
     assert (await mcp_call(connect, "get_answers", token="token-b"))["questions"] == []
     assert len((await ask(connect, PLACE, token="token-b"))["asked"]) == 1
     assert len(await waiting(client)) == 1
+
+
+TODAY = utc_now().date()
+FAR = (TODAY + timedelta(days=30)).isoformat()
+
+
+async def add_task(client: AsyncClient, **fields: Any) -> dict[str, Any]:
+  return (await client.post("/v1/tasks", json={"title": "Film the video", "due_date": TODAY.isoformat(), **fields})).json()
+
+
+async def get_task(client: AsyncClient, task: dict[str, Any]) -> dict[str, Any]:
+  return (await client.get(f"/v1/tasks/{task['id']}")).json()
+
+
+async def ask_about(connect: ConnectFixture, client: AsyncClient, task: dict[str, Any]) -> dict[str, Any]:
+  steps = [
+    {"option": "Later", "task_id": task["id"], "do": "move", "day": FAR},
+    {"option": "It's done", "task_id": task["id"], "do": "done"},
+    {"option": "Let it go", "task_id": task["id"], "do": "drop"},
+  ]
+  await ask(connect, {"text": "What about the video?", "options": ["Later", "It's done", "Let it go", "Not sure"], "steps": steps})
+  [question] = await waiting(client)
+  return question
+
+
+class TestSteps:
+  """An answer can do what it says to a task, at once, and be taken back."""
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("option", "due", "status"),
+    [
+      ("Later", FAR, "in_progress"),
+      ("It's done", TODAY.isoformat(), "done"),
+      ("Let it go", TODAY.isoformat(), "cancelled"),
+      ("Not sure", TODAY.isoformat(), "in_progress"),
+    ],
+  )
+  async def test_the_click_does_it_and_reopening_puts_it_back(self, connect: ConnectFixture, client: AsyncClient, option: str, due: str, status: str) -> None:
+    task = await add_task(client, status="in_progress")
+    question = await ask_about(connect, client, task)
+    assert [(s["option"], s["task_title"], s["do"], s["day"]) for s in question["steps"]] == [
+      ("Later", "Film the video", "move", FAR),
+      ("It's done", "Film the video", "done", None),
+      ("Let it go", "Film the video", "drop", None),
+    ]
+
+    assert await answer(client, question, chosen=[option]) == 204
+
+    after = await get_task(client, task)
+    assert (after["due_date"], after["status"]) == (due, status)
+    [read] = (await mcp_call(connect, "get_answers"))["questions"]
+    assert (read["taken"] or {}).get("option") == (None if option == "Not sure" else option)
+
+    assert (await client.post(f"/v1/questions/{question['id']}/reopen")).status_code == 204
+
+    back = await get_task(client, task)
+    assert (back["due_date"], back["status"], back["completed_at"]) == (TODAY.isoformat(), "in_progress", None)
+    assert [q["id"] for q in await waiting(client)] == [question["id"]]
+    assert (await client.post(f"/v1/questions/{question['id']}/reopen")).status_code == 409
+
+  @pytest.mark.asyncio
+  async def test_ones_own_words_win_over_the_click(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    task = await add_task(client)
+    question = await ask_about(connect, client, task)
+    assert await answer(client, question, chosen=["Let it go"], note="After the summer") == 204
+    assert (await get_task(client, task))["status"] == "todo"
+
+  @pytest.mark.asyncio
+  async def test_reopening_leaves_what_changed_since(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    task = await add_task(client)
+    question = await ask_about(connect, client, task)
+    await answer(client, question, chosen=["Later"])
+    moved_again = (TODAY + timedelta(days=3)).isoformat()
+    await client.patch(f"/v1/tasks/{task['id']}", json={"due_date": moved_again})
+    await client.post(f"/v1/questions/{question['id']}/reopen")
+    assert (await get_task(client, task))["due_date"] == moved_again
+
+  @pytest.mark.asyncio
+  async def test_a_closed_task_takes_no_step(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    task = await add_task(client)
+    question = await ask_about(connect, client, task)
+    await client.post(f"/v1/tasks/{task['id']}/complete")
+    [question] = await waiting(client)
+    assert question["steps"] == []
+    assert await answer(client, question, chosen=["Let it go"]) == 204
+    assert (await get_task(client, task))["status"] == "done"
+
+  @pytest.mark.asyncio
+  async def test_a_day_that_has_passed_is_no_longer_offered(self, connect: ConnectFixture, client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    task = await add_task(client)
+    await ask_about(connect, client, task)
+    monkeypatch.setattr("api.questions.service.today_for", lambda _: TODAY + timedelta(days=31))
+    [question] = await waiting(client)
+    assert [step["do"] for step in question["steps"]] == ["done", "drop"]
+    assert await answer(client, question, chosen=["Later"]) == 204
+    assert (await get_task(client, task))["due_date"] == TODAY.isoformat()
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("step", "more", "says"),
+    [
+      ({"option": "Home", "do": "move"}, {}, "goes with move"),
+      ({"option": "Home", "do": "done", "day": FAR}, {}, "goes with move"),
+      ({"option": "Home", "do": "move", "day": "yesterday"}, {}, "already passed"),
+      ({"option": "Elsewhere", "do": "done"}, {}, "one of the options"),
+      ({"option": "Home", "do": "done"}, {"multiple": True}, "one answer"),
+    ],
+  )
+  async def test_steps_that_make_no_sense_are_refused(
+    self, connect: ConnectFixture, client: AsyncClient, step: dict[str, Any], more: dict[str, Any], says: str
+  ) -> None:
+    task = await add_task(client)
+    question = {**PLACE, **more, "steps": [{**step, "task_id": task["id"]}]}
+    assert says in await mcp_call_error(connect, "ask_questions", {"questions": [question]})
+    assert await waiting(client) == []
+
+  @pytest.mark.asyncio
+  async def test_only_ones_own_tasks(self, connect: ConnectFixture, client: AsyncClient, other_client: AsyncClient) -> None:
+    task = await add_task(other_client)
+    question = {**PLACE, "steps": [{"option": "Home", "task_id": task["id"], "do": "drop"}]}
+    assert "not found" in await mcp_call_error(connect, "ask_questions", {"questions": [question]})
+    mine = await ask_about(connect, client, await add_task(client))
+    await answer(client, mine, chosen=["Later"])
+    assert (await other_client.post(f"/v1/questions/{mine['id']}/reopen")).status_code == 404

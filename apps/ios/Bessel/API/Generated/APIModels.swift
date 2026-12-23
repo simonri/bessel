@@ -2241,6 +2241,7 @@ enum API {
         var options: [String]
         var multiple: Bool
         var askedAt: Date
+        @Lossy var steps: [StepSchema]
     }
 
     struct QuestionsResponse: Codable, Hashable {
@@ -2564,6 +2565,23 @@ enum API {
         var handle: String?
         var url: String?
         var note: String?
+    }
+
+    enum StepKind: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case move
+        case done
+        case drop
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [StepKind] = [.move, .done, .drop]
+    }
+
+    struct StepSchema: Codable, Hashable {
+        var option: String
+        var taskId: UUID
+        var taskTitle: String
+        var `do`: StepKind
+        var day: Date?
     }
 
     struct SummaryCategory: Codable, Hashable {
@@ -11385,6 +11403,7 @@ extension API.QuestionSchema {
         case options
         case multiple
         case askedAt
+        case steps
     }
 
     init(from decoder: Decoder) throws {
@@ -11396,6 +11415,7 @@ extension API.QuestionSchema {
         self.options = try container.decode([String].self, forKey: .options)
         self.multiple = try container.decode(Bool.self, forKey: .multiple)
         self.askedAt = try container.decode(Date.self, forKey: .askedAt)
+        self._steps = try container.decode(Lossy<API.StepSchema>.self, forKey: .steps)
     }
 
     private enum EncodingKeys: String, CodingKey {
@@ -11406,6 +11426,7 @@ extension API.QuestionSchema {
         case options
         case multiple
         case askedAt = "asked_at"
+        case steps
     }
 
     func encode(to encoder: Encoder) throws {
@@ -11417,6 +11438,7 @@ extension API.QuestionSchema {
         try container.encode(self.options, forKey: .options)
         try container.encode(self.multiple, forKey: .multiple)
         try container.encode(API.Instant(self.askedAt), forKey: .askedAt)
+        try container.encode(self.steps, forKey: .steps)
     }
 }
 
@@ -12513,6 +12535,42 @@ extension API.SocialOutput {
         try container.encodeIfPresent(self.handle, forKey: .handle)
         try container.encodeIfPresent(self.url, forKey: .url)
         try container.encodeIfPresent(self.note, forKey: .note)
+    }
+}
+
+extension API.StepSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case option
+        case taskId
+        case taskTitle
+        case `do`
+        case day
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.option = try container.decode(String.self, forKey: .option)
+        self.taskId = try container.decode(UUID.self, forKey: .taskId)
+        self.taskTitle = try container.decode(String.self, forKey: .taskTitle)
+        self.do = try container.decode(API.StepKind.self, forKey: .`do`)
+        self.day = try container.decodeIfPresent(Date.self, forKey: .day)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case option
+        case taskId = "task_id"
+        case taskTitle = "task_title"
+        case `do`
+        case day
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.option, forKey: .option)
+        try container.encode(self.taskId, forKey: .taskId)
+        try container.encode(self.taskTitle, forKey: .taskTitle)
+        try container.encode(self.do, forKey: .`do`)
+        try container.encodeIfPresent(self.day.map(API.Day.init), forKey: .day)
     }
 }
 

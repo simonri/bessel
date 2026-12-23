@@ -205,8 +205,15 @@ struct QuestionCard: View {
         let isChosen = chosen.contains(option)
         return Button { pick(option) } label: {
             HStack {
-                Text(option)
-                    .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option)
+                    if !isWriting, let step = question.step(for: option) {
+                        Text(step.promise)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.mutedForeground)
+                    }
+                }
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if isChosen { Image(systemName: "checkmark") }
             }

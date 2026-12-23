@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   questions: [] as { id: string }[],
   answered: [] as unknown[],
   skipped: [] as string[],
+  reopened: [] as string[],
 }));
 
 vi.mock("@bessel/client", async (importOriginal) => {
@@ -35,6 +36,11 @@ vi.mock("@bessel/client", async (importOriginal) => {
         drop(call.path.question_id);
       },
     }),
+    reopenQuestionMutation: () => ({
+      mutationFn: async ({ path }: { path: { question_id: string } }) => {
+        api.reopened.push(path.question_id);
+      },
+    }),
     skipQuestionMutation: () => ({
       mutationFn: async ({ path }: { path: { question_id: string } }) => {
         api.skipped.push(path.question_id);
@@ -43,6 +49,9 @@ vi.mock("@bessel/client", async (importOriginal) => {
     }),
   };
 });
+
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 const { QuestionsBlock } = await import("./questions-block");
 
@@ -71,6 +80,8 @@ function mount(...questions: { id: string }[]) {
 beforeEach(() => {
   api.answered = [];
   api.skipped = [];
+  api.reopened = [];
+  toast.mockClear();
 });
 afterEach(cleanup);
 
@@ -120,5 +131,71 @@ describe("QuestionsBlock", () => {
     click("Don't suggest this");
     await waitFor(() => expect(api.skipped).toEqual(["a"]));
     await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
+  });
+
+  describe("when an answer does something to a task", () => {
+    const step = {
+      option: "Yes",
+      task_id: "t",
+      task_title: "Film the video",
+      do: "move",
+      day: new Date("2027-01-08T00:00:00Z"),
+    };
+
+    it("says so on the button, then does it, and can be undone", async () => {
+      mount(question("a", { steps: [step] }));
+      expect(await screen.findByText("Task: “Film the video”")).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole("button", { name: /^Yes ?Moves the task to 8 Jan$/ }),
+      );
+      await waitFor(() => expect(toast).toHaveBeenCalled());
+      const [text, { action }] = toast.mock.calls[0];
+      expect(text).toBe("“Film the video” moved to 8 Jan");
+      action.onClick();
+      await waitFor(() => expect(api.reopened).toEqual(["a"]));
+    });
+
+    it("names the task on each button when there are several", async () => {
+      const other = {
+        ...step,
+        option: "No",
+        task_id: "u",
+        task_title: "Call the bank",
+      };
+      mount(
+        question("a", {
+          steps: [
+            { ...step, do: "done", day: null },
+            { ...other, do: "drop", day: null },
+          ],
+        }),
+      );
+      expect(
+        await screen.findByText("Ticks off “Film the video”"),
+      ).toBeTruthy();
+      expect(screen.getByText("Cancels “Call the bank”")).toBeTruthy();
+    });
+
+    it("promises nothing for an answer in one's own words", async () => {
+      mount(question("a", { steps: [step] }));
+      await screen.findByText("Question a?");
+      click("Write my own answer");
+      expect(screen.queryByText(/Moves the task/)).toBeNull();
+      click("Yes");
+      fireEvent.change(screen.getByLabelText("Your own answer"), {
+        target: { value: "Not yet" },
+      });
+      click("Send answer");
+      await waitFor(() => expect(api.answered).toHaveLength(1));
+      expect(toast).not.toHaveBeenCalled();
+    });
+
+    it("says nothing extra when the answer picked has no step", async () => {
+      mount(question("a", { steps: [step] }));
+      await screen.findByText("Question a?");
+      click("No");
+      await waitFor(() => expect(api.answered).toHaveLength(1));
+      expect(toast).not.toHaveBeenCalled();
+    });
   });
 });

@@ -615,6 +615,9 @@ import type {
   RenameTransactionData,
   RenameTransactionErrors,
   RenameTransactionResponses,
+  ReopenQuestionData,
+  ReopenQuestionErrors,
+  ReopenQuestionResponses,
   ReopenTaskData,
   ReopenTaskErrors,
   ReopenTaskResponses,
@@ -1139,6 +1142,24 @@ export const answerQuestion = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Reopen Question
+ *
+ * Take back an answer and what it did to a task.
+ */
+export const reopenQuestion = <ThrowOnError extends boolean = false>(
+  options: Options<ReopenQuestionData, ThrowOnError>,
+): RequestResult<ReopenQuestionResponses, ReopenQuestionErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ReopenQuestionResponses,
+    ReopenQuestionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/questions/{question_id}/reopen",
+    ...options,
   });
 
 /**

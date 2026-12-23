@@ -256,13 +256,31 @@ final class TodayStoreTests: XCTestCase {
     func testAnAnswerThatDoesNotGoThroughKeepsTheQuestion() async {
         answers["POST /v1/questions/\(questionID)/answer"] = (500, "{}")
         let store = await loaded()
-        await store.answer(store.questions[0], chosen: ["Tea"], note: nil)
+        await store.answer(store.questions[0], chosen: ["Tea"], note: nil, tasks: TasksStore(services: makeServices()), toasts: toasts)
         XCTAssertEqual(store.questions.count, 1)
         XCTAssertNotNil(store.errorMessage)
 
         answers["POST /v1/questions/\(questionID)/answer"] = (204, "")
-        await store.answer(store.questions[0], chosen: ["Tea"], note: nil)
+        await store.answer(store.questions[0], chosen: ["Tea"], note: nil, tasks: TasksStore(services: makeServices()), toasts: toasts)
         XCTAssertTrue(store.questions.isEmpty)
+    }
+
+    func testAnAnswerThatMovesATaskSaysSoAndIsUndone() async throws {
+        answers["GET /v1/questions"] = (200, #"{"questions":[{"id":"\#(questionID)","kind":"question","text":"Film it?","why":null,"options":["Later","No"],"multiple":false,"asked_at":"2026-12-22T08:00:00Z","steps":[{"option":"Later","task_id":"\#(UUID())","task_title":"Film the video","do":"move","day":"2027-01-08"}]}]}"#)
+        answers["POST /v1/questions/\(questionID)/answer"] = (204, "")
+        answers["POST /v1/questions/\(questionID)/reopen"] = (204, "")
+        let store = await loaded()
+        let question = store.questions[0]
+        XCTAssertEqual(question.step(for: "Later")?.promise, "Moves \u{201C}Film the video\u{201D} to 8 Jan")
+        XCTAssertNil(question.step(for: "No"))
+
+        await store.answer(question, chosen: ["Later"], note: nil, tasks: TasksStore(services: makeServices()), toasts: toasts)
+
+        XCTAssertEqual(toasts.current?.message, "\u{201C}Film the video\u{201D} moved to 8 Jan")
+        XCTAssertTrue(store.questions.isEmpty)
+        try XCTUnwrap(toasts.current?.action)()
+        for _ in 0..<100 where store.questions.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(store.questions.map(\.id), [questionID])
     }
 
     func testAFeelingFadesAfterSixHours() async {

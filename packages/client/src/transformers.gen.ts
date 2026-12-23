@@ -195,8 +195,18 @@ export const updateDailyFocusResponseTransformer = async (
   return data;
 };
 
+const stepSchemaSchemaResponseTransformer = (data: any) => {
+  if (data.day) {
+    data.day = new Date(data.day);
+  }
+  return data;
+};
+
 const questionSchemaSchemaResponseTransformer = (data: any) => {
   data.asked_at = new Date(data.asked_at);
+  data.steps = data.steps.map((item: any) =>
+    stepSchemaSchemaResponseTransformer(item),
+  );
   return data;
 };
 

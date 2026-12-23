@@ -183,6 +183,7 @@ import {
   removeRecipeCooked,
   removeTransactionDocument,
   renameTransaction,
+  reopenQuestion,
   reopenTask,
   reorderTasks,
   reportAvanzaSyncFailed,
@@ -713,6 +714,9 @@ import type {
   RenameTransactionData,
   RenameTransactionError,
   RenameTransactionResponse,
+  ReopenQuestionData,
+  ReopenQuestionError,
+  ReopenQuestionResponse,
   ReopenTaskData,
   ReopenTaskError,
   ReopenTaskResponse,
@@ -1402,6 +1406,35 @@ export const answerQuestionMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await answerQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Reopen Question
+ *
+ * Take back an answer and what it did to a task.
+ */
+export const reopenQuestionMutation = (
+  options?: Partial<Options<ReopenQuestionData>>,
+): UseMutationOptions<
+  ReopenQuestionResponse,
+  ReopenQuestionError,
+  Options<ReopenQuestionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReopenQuestionResponse,
+    ReopenQuestionError,
+    Options<ReopenQuestionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await reopenQuestion({
         ...options,
         ...fnOptions,
         throwOnError: true,

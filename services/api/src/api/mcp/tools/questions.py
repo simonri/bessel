@@ -22,7 +22,8 @@ class Answers(Schema):
 async def ask_questions(ctx: Context, questions: Annotated[list[NewQuestion], Field(min_length=1, max_length=10)]) -> Asked:
   """Ask the user something, or suggest something for fun, to click on in Bessel when it suits them. Use it when nobody is
   there to answer now, such as in a scheduled run; in a conversation, just ask. Only what memory doesn't hold and whose
-  answer changes something. Read the answers later with get_answers."""
+  answer changes something. When an answer means a task should move, be ticked off or be dropped, say so in `steps`:
+  the click then does it at once. Read the answers later with get_answers."""
   async with user_session(ctx) as (session, user):
     asked, already = await question_service.ask(session, user, questions)
   return Asked(asked=asked, already_asked=already)

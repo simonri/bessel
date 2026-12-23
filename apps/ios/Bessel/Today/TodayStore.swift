@@ -277,10 +277,23 @@ final class TodayStore {
 
     // MARK: - Questions
 
-    func answer(_ question: ClaudeQuestion, chosen: [String], note: String?) async {
-        await settle(question) {
+    func answer(_ question: ClaudeQuestion, chosen: [String], note: String?, tasks: TasksStore, toasts: ToastCenter) async {
+        let answered = await settle(question) {
             try await client.postNoContent("/v1/questions/\(question.id)/answer", body: API.Answer(chosen: chosen, note: note))
         }
+        guard answered, note == nil, let step = chosen.first.flatMap(question.step(for:)) else { return }
+        toasts.show(step.outcome) { [weak self] in
+            Task { await self?.reopen(question, tasks: tasks) }
+        }
+        await tasks.load()
+    }
+
+    private func reopen(_ question: ClaudeQuestion, tasks: TasksStore) async {
+        let reopened = await change {
+            try await client.postNoContent("/v1/questions/\(question.id)/reopen")
+            withAnimation(.snappy) { questions.insert(question, at: 0) }
+        }
+        if reopened { await tasks.load() }
     }
 
     func skip(_ question: ClaudeQuestion) async {
@@ -289,7 +302,8 @@ final class TodayStore {
         }
     }
 
-    private func settle(_ question: ClaudeQuestion, _ send: () async throws -> Void) async {
+    @discardableResult
+    private func settle(_ question: ClaudeQuestion, _ send: () async throws -> Void) async -> Bool {
         await change {
             try await send()
             withAnimation(.snappy) { questions.removeAll { $0.id == question.id } }

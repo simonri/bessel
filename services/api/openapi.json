@@ -915,6 +915,48 @@
         }
       }
     },
+    "/v1/questions/{question_id}/reopen": {
+      "post": {
+        "tags": [
+          "questions"
+        ],
+        "summary": "Reopen Question",
+        "description": "Take back an answer and what it did to a task.",
+        "operationId": "reopen_question",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/questions/{question_id}/skip": {
       "post": {
         "tags": [
@@ -24932,6 +24974,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Asked At"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepSchema"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "What a click on an option does to a task. An option without one is only an answer."
           }
         },
         "type": "object",
@@ -24942,7 +24992,8 @@
           "why",
           "options",
           "multiple",
-          "asked_at"
+          "asked_at",
+          "steps"
         ],
         "title": "QuestionSchema"
       },
@@ -26490,6 +26541,56 @@
           "note"
         ],
         "title": "Social"
+      },
+      "StepKind": {
+        "type": "string",
+        "enum": [
+          "move",
+          "done",
+          "drop"
+        ],
+        "title": "StepKind"
+      },
+      "StepSchema": {
+        "properties": {
+          "option": {
+            "type": "string",
+            "title": "Option"
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "task_title": {
+            "type": "string",
+            "title": "Task Title"
+          },
+          "do": {
+            "$ref": "#/components/schemas/StepKind"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "option",
+          "task_id",
+          "task_title",
+          "do",
+          "day"
+        ],
+        "title": "StepSchema"
       },
       "SummaryCategory": {
         "properties": {
