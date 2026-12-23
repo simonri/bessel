@@ -37,7 +37,7 @@ const BY_NAME: [RegExp, string][] = [
   [/colou?r/, "#4986e7"],
   [/currency/, "SEK"],
   [/time_?zone|^tz$/, "Europe/Stockholm"],
-  [/url|link|href|website/, "https://example.com/a"],
+  [/url|link|href|website|logo|picture/, "https://example.com/a"],
   [/email/, "someone@example.com"],
   [/country_code/, "SE"],
   [/^birthday$/, "1990-05-05"],
