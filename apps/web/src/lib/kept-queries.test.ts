@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import {
+  getMontroseQueryKey,
+  listBankConnectionsQueryKey,
+  listCategoryRulesQueryKey,
   listMemoryFactsQueryKey,
+  listRecipesQueryKey,
   listTasksQueryKey,
   listTransactionsQueryKey,
 } from "@bessel/client";
@@ -87,6 +91,20 @@ it("leaves memory and what was searched for off the disk", async () => {
   expect(kept).toContain("tasks");
   expect(kept).not.toContain("private");
   expect(kept).not.toContain("searched");
+});
+
+it("asks again for what is edited whole or acted on", async () => {
+  await visit([
+    [TASKS, "tasks"],
+    [listRecipesQueryKey({ client }), "acted on"],
+    [listCategoryRulesQueryKey({ client }), "acted on"],
+    [listBankConnectionsQueryKey({ client }), "acted on"],
+    [getMontroseQueryKey({ client }), "acted on"],
+  ]);
+
+  const kept = JSON.stringify([...disk.values()]);
+  expect(kept).toContain("tasks");
+  expect(kept).not.toContain("acted on");
 });
 
 it("starts over after a week, and when the API's answers changed shape", async () => {

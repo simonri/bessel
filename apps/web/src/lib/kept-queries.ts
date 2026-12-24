@@ -12,7 +12,10 @@ import { userStorageKey } from "@/lib/user-storage";
  * catches up while you look at it, instead of waiting for the server.
  *
  * Left out on purpose: memory, moods, questions, prepared work, people and
- * where you have been, which are too private to leave lying on a disk.
+ * where you have been, which are too private to leave lying on a disk. Also
+ * what a page acts on rather than shows: recipes and category rules are edited
+ * and saved whole, so an old copy would undo what was changed elsewhere, and
+ * the bank connections tell whether a new one just came in.
  */
 const KEPT = [
   "getMe",
@@ -22,8 +25,6 @@ const KEPT = [
   "listCalendarEvents",
   "getAccountsOverview",
   "listBankAccounts",
-  "listBankConnections",
-  "getMontrose",
   "getAvanza",
   "getNetWorthHistory",
   "listTransactions",
@@ -33,14 +34,12 @@ const KEPT = [
   "spendingByCategory",
   "listRecurringPayments",
   "listCategories",
-  "listCategoryRules",
   "getInvestmentAccounts",
   "getInvestmentPerformance",
   "getInvestmentAllocation",
   "getHoldings",
   "listTrades",
   "listCounters",
-  "listRecipes",
   "listTimeProjects",
 ] as const;
 
