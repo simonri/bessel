@@ -187,11 +187,11 @@ instance over Tailscale, and write `{"host": "user@mac"}` to
   doesn't know (enums fall back to `.unknown`, lists skip items they can't
   decode), and PATCH bodies hold double optionals: nil leaves a field out,
   `.some(nil)` sends an explicit null.
-- `Bessel/Tasks` — an observable store and the Board / Done / All views (complete, reopen,
+- `Bessel/Tasks` — an observable store and the Today, Board and Done views (complete, reopen,
   create, edit, delete, reorder, project filter, done-list paging).
-- `Bessel/Support/Theme.swift` — the web dark palette
-  (`packages/ui/src/styles/globals.css` `.dark`) converted oklch → sRGB.
-  Dark-mode only, per DESIGN.md.
+- `Bessel/Support/Theme.swift` — the web's light and dark palettes
+  (`packages/ui/src/styles/globals.css`) converted oklch → sRGB, following the
+  system appearance.
 
 Not implemented yet: creating recurring tasks from the form (recurring tasks
 created on web display and complete correctly, spawning the next instance),

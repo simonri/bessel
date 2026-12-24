@@ -83,6 +83,8 @@ Work directly on `master` in the main checkout (`/home/simon/dev/metron`): no fe
 
 ## Architecture
 
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts work, from a request to a deploy. Keep it true when you change that.
+
 ### Backend Structure
 
 - **`services/api/src/api/`**: Code organized into modules (e.g. `places/`, `workouts/`, `transactions/`)
@@ -97,6 +99,7 @@ Work directly on `master` in the main checkout (`/home/simon/dev/metron`): no fe
 ### Frontend Structure
 
 - **`apps/web/`**: Vite+ / TanStack Start SPA
+- **`apps/desktop/`**, **`apps/ios/`**, **`apps/landing/`**: Electron app, iPhone app, public site
 - **`packages/`**: Shared packages
   - `ui/`: shadcn components (Radix UI + Tailwind v4)
   - `client/`: Auto-generated TypeScript API client (@hey-api/openapi-ts)
@@ -124,7 +127,7 @@ Never call `session.commit()` directly in business logic. The API backend automa
 - TanStack Query for data fetching, TanStack Router for routing, TanStack Form for forms
 - UI components from shared `@bessel/ui` package (shadcn/Radix)
 - Tailwind CSS v4 for styling
-- File-based routing under `src/routes/`
+- Pages are registered in `src/components/pages.ts`; the URL doesn't choose the page, so open one with `useOpenPage`, not `<Link>`
 
 ### Testing
 

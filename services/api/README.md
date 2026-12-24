@@ -1,37 +1,11 @@
-Running the API:
+# API
 
-```
-uv run task api
-```
+FastAPI server, MCP server and Dramatiq worker. [ARCHITECTURE.md](../../ARCHITECTURE.md#backend) explains how it works.
 
-Running the worker:
-
-```
+```bash
+docker compose up -d       # PostgreSQL and Redis
+uv run task db_migrate
+uv run task api            # http://127.0.0.1:8100, docs at /docs
 uv run task worker
-```
-
-OpenAPI url:
-http://localhost:8000/docs
-
-```
-[
-  {
-    "AllowedOrigins": [
-      "http://localhost:3000",
-      "http://127.0.0.1:5173"
-    ],
-    "AllowedMethods": [
-      "PUT",
-      "GET",
-      "POST"
-    ],
-    "AllowedHeaders": [
-      "*"
-    ],
-    "ExposeHeaders": [
-      "ETag"
-    ],
-    "MaxAgeSeconds": 3600
-  }
-]
+uv run task test
 ```

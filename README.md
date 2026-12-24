@@ -12,7 +12,7 @@ Bessel is a personal life dashboard that aggregates data across all domains of y
 
 ## Development
 
-See [CLAUDE.md](CLAUDE.md) for architecture overview and development commands.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and [CLAUDE.md](CLAUDE.md) for the development commands.
 
 ## Connect Claude (MCP)
 
@@ -43,20 +43,7 @@ The local API serves the same endpoint at `http://localhost:8100/mcp`. Claude's 
 
 Sign-in goes through Auth0. For it to work, the tenant needs an API whose identifier exactly matches each MCP URL. It also needs Dynamic Client Registration and the Resource Parameter Compatibility Profile turned on, and the login connection promoted to domain level. The tools live in `services/api/src/api/mcp/`.
 
-## Desktop app (macOS)
+## Desktop app
 
-The macOS build isn't code-signed or notarized, so Gatekeeper will refuse to
-open it and say **"Bessel is damaged and can't be opened, you should move it
-to the Trash"**. The app isn't actually damaged — macOS just shows this for
-any unsigned app downloaded via a browser. To open it, clear the quarantine
-flag after installing:
-
-```bash
-xattr -cr /Applications/Bessel.app
-```
-
-## Desktop app (Windows)
-
-The Windows build isn't code-signed either, so SmartScreen will show **"Windows
-protected your PC"** on first launch. Click **More info → Run anyway** to
-proceed.
+Released for Linux, as an AppImage that updates itself: [bessel-releases](https://github.com/simonri/bessel-releases/releases).
+Builds for macOS and Windows are paused.

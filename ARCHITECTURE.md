@@ -1,0 +1,195 @@
+# Architecture
+
+How Bessel is put together, and how a change gets from a checkout to production. [CLAUDE.md](CLAUDE.md) has the commands
+and working rules, [PHILOSOPHY.md](PHILOSOPHY.md) what Bessel is for, [DESIGN.md](DESIGN.md) how it looks.
+
+## The parts
+
+```mermaid
+flowchart LR
+  subgraph devices[Your devices]
+    web[Web app]
+    desktop[Desktop app]
+    ios[iPhone app]
+    monitor[Activity monitor]
+    wa[WhatsApp reader]
+  end
+  claude[Claude] -->|/mcp| api
+  web -->|/v1| api
+  desktop -->|/v1| api
+  ios -->|/v1| api
+  monitor -->|ingest token| api
+  wa -->|ingest token| api
+  desktop -. installs .-> monitor & wa
+  api[API] --> pg[(PostgreSQL)]
+  api --> redis[(Redis)]
+  redis --> worker[Worker]
+  worker --> pg
+  api --> files[(R2 files)]
+  api & worker --> outside[Google, iCloud, banks, brokers]
+```
+
+| Path | What |
+|---|---|
+| `services/api` | FastAPI server, MCP server and Dramatiq worker: one codebase, one image |
+| `apps/web` | The app itself: a single-page app, also bundled inside the desktop app |
+| `apps/desktop` | Electron shell: terminals, git, notes, sign-ins that need a real browser, background uploads |
+| `apps/ios` | Native SwiftUI app |
+| `apps/landing` | Public site, on Cloudflare Pages |
+| `packages/client` | TypeScript API client, generated from `services/api/openapi.json` |
+| `packages/ui` | Shared components and design tokens |
+| `services/monitor` | Python service that records the focused window and idle time |
+| `services/whatsapp` | Go service that reads WhatsApp messages; it never sends |
+
+## Backend
+
+### A request
+
+Middlewares, outermost first (`app.py`): body size limit, request id and log context, CORS, minimum client version (426 to
+iPhone builds too old), one database session per request, sending queued jobs, rate limits, idempotency.
+
+- **Commit.** `DBSession` (`postgres.py`) commits before the response is sent and rolls back on any error. Jobs queued
+  during a request reach Redis only after that commit. Business logic never commits; edits to calendars and contacts are
+  the exception, as they must commit while holding the account's lock.
+- **Idempotency** (`idempotency.py`). A write with an `Idempotency-Key` is done once; a repeat within 24 hours gets the
+  first answer.
+- **Errors.** `BesselError` and its kinds (`exceptions.py`) carry the status code; answers are `{error, detail}`.
+
+| Who | How | Where |
+|---|---|---|
+| Apps | Auth0 access token | nearly all of `/v1` (`users/dependencies.py`, `CurrentDBUser`) |
+| Monitor, WhatsApp reader | `bsl_` ingest token in `X-Api-Key`, stored hashed | `/v1/activity/batch`, `/v1/whatsapp/messages` |
+| Claude | Auth0 token for the MCP address | `/mcp` (`mcp/auth.py`) |
+| Google | Channel token | the calendar webhook (`calendars/push.py`) |
+
+### Modules
+
+Each domain in `services/api/src/api/` has `endpoints.py`, `service.py`, `repository.py` and `schemas.py`; models are
+shared in `models/`. Queries live in repositories, on the base in `common/repository/base.py`. Larger domains split
+further: `calendars` and `contacts` into editing, providers and push; `transactions` into names, tags, transfers, export
+and parsers; `memory` into facts, events, people and search. `mail` exists only for MCP, and `patterns` only computes.
+
+### Data
+
+- Records have a UUID and `created_at`, `modified_at` and `deleted_at` (`models/base.py`). Deletion is soft or real
+  depending on the domain, so check the repository.
+- Everything belongs to a user, by `user_id` or through its parent. `get_owned_or_404` answers 404 for another's record.
+  `tests/test_isolation.py` fails when a new route isn't listed as checked between two users.
+- Money is whole minor units with a currency. MCP converts to currency units; currencies are never added together.
+- Secrets for outside services are encrypted before they are stored (`common/encryption.py`).
+- Activity is by far the largest table. Its sums are made in SQL (`activity/repository.py`), not from loaded rows.
+
+### Jobs
+
+`worker/` runs Dramatiq with three queues and a scheduler in the same container. Actors don't retry: the next scheduled
+run is the retry.
+
+| When | What |
+|---|---|
+| Every minute | Ask iCloud calendars whether anything changed |
+| Every 15 minutes | Sync all calendars and contacts |
+| 06:00 and 18:00 | Banks (Enable Banking) |
+| 07:40 and 18:40 | Montrose |
+| Every 6 hours | Warn about syncs that have stopped |
+| At night | Clear deleted contacts and old window titles |
+| On demand | A calendar after Google says it changed, or a sync someone asked for |
+
+Avanza and Klarna aren't synced by the server: the desktop app signs in, and uploads or passes on what it gets.
+
+### MCP
+
+`mcp/server.py` is a stateless server with one module per area in `mcp/tools/`. Tools share the services above and go
+through `user_session`, which finds the user and commits. Money is read-only, mail is only drafted, and nothing deletes.
+
+### Redis
+
+Job queue, rate limits, idempotent answers, account locks, calendar change messages and small caches (weather, prices,
+place names). Only keys with an expiry may be evicted, so jobs aren't lost when it fills up.
+
+## Web app
+
+- **Start** (`routes/_app.tsx`): Auth0, then the user's own storage, then answers kept from the last visit, then the app.
+- **Pages** come from `PAGE_REGISTRY` (`components/pages.ts`), not from the URL: the active page is state in
+  `components/app-shell.tsx`. The files in `routes/_app/` hold the pages, and the same components are widgets on the
+  desktop canvas (`components/canvas/module-registry.tsx`). A page's code loads when it is opened or pointed at.
+- **Data** is TanStack Query over the generated client. Changes show at once and are sent in order
+  (`lib/optimistic.ts`); invalidate with the generated query keys and `{ client }`. The calendar also listens for changes
+  from the server.
+- **Kept on the device** (`lib/kept-queries.ts`): an allow-list of answers in IndexedDB, for a week, per user, removed at
+  logout. Private kinds are left out, and so is anything a page edits and saves whole. When the latest can't be fetched,
+  `OldDataNotice` says how old the page is.
+- **Settings and layout** are in localStorage, per user (`lib/user-storage.ts`), not on the server.
+- **Design** is held by `design-system.test.ts`, tokens in `packages/ui/src/styles/globals.css` and shared parts in
+  `components/ui-kit.tsx`.
+
+## Desktop app
+
+The renderer is the bundled web app on `app://localhost`, sandboxed. `src/preload.ts` offers it `window.electron`, and
+`src/ipc.ts` checks who calls. Features are a plain `*-core.ts` that can be tested and a thin Electron wrapper. The
+content security policy (`src/csp.ts`) is what keeps other code out of the renderer, which may start programs.
+
+- Tokens are encrypted with the system keyring. Without one, nothing is saved.
+- Updates come from a public releases repository and install when the user says so. Old builds stay in use, so the API must
+  keep working with them.
+- It uploads Claude Code usage and Avanza data in the background, and installs the monitor and the WhatsApp reader as
+  systemd user services.
+
+## iPhone app
+
+Each feature has an observable store over one `APIClient`, with a cache per account. New tasks, gym changes and deletes
+wait in a queue on disk when there is no connection; other edits need one. HealthKit's place in the data moves only when
+the server has accepted it.
+
+The API models are generated (`scripts/generate_swift_models.py`). They accept values and list items they don't know, so a
+newer server doesn't blank a screen. A job on a Mac (`apps/ios/scripts/keep_current.py`) builds and installs new versions.
+
+## Local services
+
+Both write to a local database first, send in batches, and move on only when the server has answered, so an outage loses
+nothing. The server ignores rows it has seen.
+
+## From a change to production
+
+Work happens on `master`.
+
+1. **While working:** `scripts/check.sh` checks format, lint, types and migrations on what changed. A Stop hook runs it
+   before Claude may stop, and another refuses force pushes and bare stashes.
+2. **Landing:** `scripts/land.sh` merges `origin/master`, runs `check.sh --full` (affected tests, all or affected stories,
+   generated clients, API compatibility), pushes, and waits for the deploy.
+3. **Deploy** (`.github/workflows/deploy.yml`): runs on a push that changes what is deployed. API tests in five parts, the
+   API contract and the images run side by side, then the server pulls the images by commit, migrates and restarts what
+   changed. `latest` moves only after a healthy deploy.
+
+The web tests, stories, desktop tests and iPhone snapshots run in step 2 only. A push that skips `land.sh` skips them.
+
+| Workflow | When | Usually |
+|---|---|---|
+| Deploy | push to master that changes the API, web app or packages | 2-3 min |
+| CI | pull requests, or by hand | 3 min |
+| iOS | the iPhone app changes | 5-15 min, mostly waiting for a Mac |
+| Deploy Landing | the landing page changes | 1 min |
+| Release Desktop | a `v*` tag, made by `apps/desktop/scripts/release.mjs` | 2-4 min |
+
+### Changing the API
+
+Run `make clients` and commit the result. `scripts/check_api_compat.sh` compares the spec with the one that is deployed and
+stops what would break installed apps. It can't see a field that stays but changes meaning.
+
+### Running
+
+The API, worker, web server, PostgreSQL and Redis are containers in `docker-compose.prod.yml` on one server, behind a
+shared reverse proxy and Cloudflare. Secrets are fetched when containers start (`run.sh`) and aren't in the repository.
+The database is dumped every night and copied, encrypted, off the server. To roll back, run the Deploy workflow from an
+older commit; migrations aren't undone.
+
+## Tests
+
+| What | How |
+|---|---|
+| API | pytest against real PostgreSQL and Redis. Each run has its own databases, each test rolls back. The schema is made from the models, not the migrations |
+| Web logic | vitest with jsdom |
+| Web looks | Every story in Chromium at 320, 390 and 1280 px, with overflow and accessibility checks. `story-coverage.test.ts` demands a story for new components |
+| Desktop | vitest on the `*-core.ts` files and the wrappers with Electron mocked |
+| iPhone | Unit tests, and snapshots on the iOS version they were recorded on |
+| WhatsApp reader | `go test`, in the desktop release |
+| Monitor | pytest, by hand |
