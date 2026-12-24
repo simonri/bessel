@@ -1,18 +1,18 @@
 name: iOS
 
-# Builds the app and runs its tests on a simulator, so a change to the app or
-# to the API models it's generated from can't break the Mac's
-# update of the phone (apps/ios/scripts/keep_current.py).
+# Builds the app and runs its tests on a simulator when the app itself changes.
 #
-# A spec that changes the app's models changes apps/ios too, and the deploy's
-# API Contract job fails when they don't match, so the spec isn't listed here.
-# Only master: a tag would run again what its commit just did, and the two wait
-# for the same few Macs.
+# Not when only the API did, though that can rewrite the app's generated
+# models: the deploy's API Contract job checks that those match the spec, and
+# the Mac that updates the phone (apps/ios/scripts/keep_current.py) says so if
+# the app no longer builds with them. Only master: a tag would run again what
+# its commit just did, and the two wait for the same few Macs.
 on:
   push:
     branches: [master]
     paths:
       - "apps/ios/**"
+      - "!apps/ios/Bessel/API/Generated/**"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
 
