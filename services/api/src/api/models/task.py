@@ -35,7 +35,7 @@ class Task(RecordModel):
   rrule_day_of_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
   # Chain linking for recurring instances
-  parent_task_id: Mapped[str | None] = mapped_column(Uuid, ForeignKey("tasks.id"), nullable=True)
+  parent_task_id: Mapped[str | None] = mapped_column(Uuid, ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True, index=True)
 
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False, index=True)
 

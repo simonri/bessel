@@ -165,7 +165,7 @@ async def delete_task(
   # Grabbed before delete — the ORM cascade removes the attachment rows, but
   # the files on disk are only ours to clean up once the DB delete succeeds.
   attachment_ids = [attachment.id for attachment in task.attachments]
-  await repo.delete(task)
+  await repo.delete(task, flush=True)
   for attachment_id in attachment_ids:
     await delete_attachment_file(attachment_id)
 

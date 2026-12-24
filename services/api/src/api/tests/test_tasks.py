@@ -9,6 +9,7 @@ from api.models.task import Task
 from api.models.user import User
 from api.postgres import AsyncSession
 from api.settings import settings
+from api.tasks.repository import TaskRepository
 from api.tests.fixtures.database import SaveFixture
 from httpx import AsyncClient
 
@@ -307,3 +308,29 @@ class TestTaskAttachments:
     delete_resp = await client.delete(f"/v1/tasks/{task['id']}")
     assert delete_resp.status_code == 204
     assert not Path(settings.FILES_DIR, "task_attachments", upload["id"]).exists()
+
+  @pytest.mark.asyncio
+  async def test_a_completed_routine_can_be_deleted_and_its_next_task_stays(self, client: AsyncClient) -> None:
+    routine = (await client.post("/v1/tasks", json={"title": "Stretch", "is_recurring": True, "rrule_frequency": "daily"})).json()
+    await client.post(f"/v1/tasks/{routine['id']}/complete")
+    [following] = [t for t in (await client.get("/v1/tasks")).json()["items"] if t["parent_task_id"] == routine["id"]]
+
+    assert (await client.delete(f"/v1/tasks/{routine['id']}")).status_code == 204
+
+    assert (await client.get(f"/v1/tasks/{routine['id']}")).status_code == 404
+    kept = (await client.get(f"/v1/tasks/{following['id']}")).json()
+    assert (kept["title"], kept["parent_task_id"]) == ("Stretch", None)
+
+  @pytest.mark.asyncio
+  async def test_a_failed_delete_keeps_the_attachments(self, client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    task = (await client.post("/v1/tasks", json={"title": "A"})).json()
+    upload = (await client.post(f"/v1/tasks/{task['id']}/attachments", files={"file": ("screenshot.png", A_PNG_BYTES, "image/png")})).json()
+
+    async def refuse(*_: object, **__: object) -> None:
+      raise RuntimeError("the database said no")
+
+    with monkeypatch.context() as patch, pytest.raises(RuntimeError):
+      patch.setattr(TaskRepository, "delete", refuse)
+      await client.delete(f"/v1/tasks/{task['id']}")
+
+    assert Path(settings.FILES_DIR, "task_attachments", upload["id"]).exists()
