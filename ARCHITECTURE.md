@@ -180,8 +180,8 @@ stops what would break installed apps. It can't see a field that stays but chang
 
 The API, worker, web server, PostgreSQL and Redis are containers in `docker-compose.prod.yml` on one server, behind a
 shared reverse proxy and Cloudflare. Secrets are fetched when containers start (`run.sh`) and aren't in the repository.
-The database is dumped every night and copied, encrypted, off the server. To roll back, run the Deploy workflow from an
-older commit; migrations aren't undone.
+The database and the uploaded files (`api/common/file_export.py`) are copied every night, encrypted, off the server. To
+roll back, run the Deploy workflow from an older commit; migrations aren't undone.
 
 ## Tests
 

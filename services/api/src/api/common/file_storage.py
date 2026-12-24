@@ -29,6 +29,8 @@ class FileStorage(Protocol):
 
   async def delete(self, key: str) -> None: ...
 
+  async def keys(self) -> list[str]: ...
+
 
 class LocalFileStorage:
   def __init__(self, root: Path) -> None:
@@ -57,6 +59,9 @@ class LocalFileStorage:
     path = self._path(key)
     await anyio.to_thread.run_sync(lambda: path.unlink(missing_ok=True))
 
+  async def keys(self) -> list[str]:
+    return await anyio.to_thread.run_sync(lambda: [str(path.relative_to(self.root)) for path in self.root.rglob("*") if path.is_file()])
+
 
 class UnconfiguredFileStorage:
   async def put(self, key: str, content: bytes, content_type: str) -> None:
@@ -67,6 +72,10 @@ class UnconfiguredFileStorage:
 
   async def delete(self, key: str) -> None:
     return None
+
+  async def keys(self) -> list[str]:
+    # A backup of nothing must not look like a backup of everything.
+    raise StorageNotConfiguredError()
 
 
 class S3FileStorage:
@@ -98,6 +107,13 @@ class S3FileStorage:
 
   async def delete(self, key: str) -> None:
     await anyio.to_thread.run_sync(lambda: self.client.delete_object(Bucket=self.bucket, Key=key))
+
+  async def keys(self) -> list[str]:
+    def read() -> list[str]:
+      pages = self.client.get_paginator("list_objects_v2").paginate(Bucket=self.bucket)
+      return [item["Key"] for page in pages for item in page.get("Contents", [])]
+
+    return await anyio.to_thread.run_sync(read)
 
 
 @cache
