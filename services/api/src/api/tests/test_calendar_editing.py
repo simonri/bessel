@@ -192,6 +192,35 @@ class TestCreate:
     assert href.startswith(ICLOUD_HOME) and href.endswith(".ics")
 
   @pytest.mark.asyncio
+  @pytest.mark.parametrize("saved", [True, False])
+  @pytest.mark.parametrize("provider", list(CalendarProvider))
+  async def test_a_lost_answer_makes_one_event(
+    self, client: AsyncClient, seed: Seed, google: FakeGoogleCalendar, caldav: FakeCalDAV, redis: Redis, provider: CalendarProvider, saved: bool
+  ) -> None:
+    icloud = provider == CalendarProvider.icloud
+    calendar = await seed.calendar(await seed.account(provider), ICLOUD_HOME if icloud else PRIMARY)
+    google.lost_answers, caldav.lost_answers = [("POST", "", saved)], [("PUT", "*", saved)]
+
+    resp = await client.post(f"/v1/calendars/{calendar.id}/events", json=body(title="Gym", timing=timed("2026-10-08T07:00", "2026-10-08T08:00")))
+
+    assert (resp.status_code, resp.json()["event"]["title"]) == (201, "Gym")
+    assert len(caldav.resources if icloud else google.events[PRIMARY]) == 1
+
+  @pytest.mark.asyncio
+  async def test_a_saved_event_is_not_reported_as_failed_when_reading_it_back_is(
+    self, client: AsyncClient, seed: Seed, google: FakeGoogleCalendar, redis: Redis, job_queue_manager: JobQueueManager
+  ) -> None:
+    account = await seed.account()
+    calendar = await seed.calendar(account, PRIMARY)
+    google.lost_answers = [("GET", "", False)]
+
+    resp = await client.post(f"/v1/calendars/{calendar.id}/events", json=body(title="Gym", timing=timed("2026-10-08T07:00", "2026-10-08T08:00")))
+
+    assert (resp.status_code, resp.json()["event"]) == (201, None)
+    assert len(google.events[PRIMARY]) == 1
+    assert [job[:2] for job in job_queue_manager._enqueued_jobs] == [("sync_calendar_account", (str(account.id),))]
+
+  @pytest.mark.asyncio
   async def test_icloud_rejects_guests(self, client: AsyncClient, seed: Seed, redis: Redis) -> None:
     calendar = await seed.calendar(await seed.account(CalendarProvider.icloud), ICLOUD_HOME)
     resp = await client.post(
@@ -399,7 +428,9 @@ class TestLocking:
     assert google.writes() == []
 
   @pytest.mark.asyncio
-  async def test_lock_is_released_after_a_failed_write(self, client: AsyncClient, seed: Seed, google: FakeGoogleCalendar, redis: Redis) -> None:
+  async def test_lock_is_released_after_a_failed_write(
+    self, client: AsyncClient, seed: Seed, google: FakeGoogleCalendar, redis: Redis, job_queue_manager: JobQueueManager
+  ) -> None:
     account = await seed.account()
     calendar = await seed.calendar(account, PRIMARY)
     google.failures[("POST", "")] = (500, {"error": {"code": 500}})
@@ -436,7 +467,9 @@ class TestLocking:
     assert order == ["commit locked", "publish"]
 
   @pytest.mark.asyncio
-  async def test_failed_write_tells_no_one(self, client: AsyncClient, seed: Seed, google: FakeGoogleCalendar, redis: Redis, mocker: MockerFixture) -> None:
+  async def test_failed_write_tells_no_one(
+    self, client: AsyncClient, seed: Seed, google: FakeGoogleCalendar, redis: Redis, mocker: MockerFixture, job_queue_manager: JobQueueManager
+  ) -> None:
     calendar = await seed.calendar(await seed.account(), PRIMARY)
     google.failures[("POST", "")] = (500, {"error": {"code": 500}})
     publish = mocker.patch.object(push, "publish_change")

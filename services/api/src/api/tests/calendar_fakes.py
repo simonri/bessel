@@ -4,6 +4,7 @@ import copy
 import json
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from itertools import count
 from typing import Any
@@ -35,6 +36,8 @@ class FakeGoogleCalendar:
   scope: str = "openid email https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events"
   # (method, event_id) -> (status, error body) to return instead of handling the call.
   failures: dict[tuple[str, str], tuple[int, dict[str, Any]]] = field(default_factory=dict)
+  # (method, event_id, saved): the next such call gets no answer, whether or not it was carried out.
+  lost_answers: list[tuple[str, str, bool]] = field(default_factory=list)
   # Push channels: id -> (calendar id, address, token, resource id).
   channels: dict[str, tuple[str, str, str, str]] = field(default_factory=dict)
   stopped: list[tuple[str, str]] = field(default_factory=list)
@@ -59,6 +62,10 @@ class FakeGoogleCalendar:
     return httpx.MockTransport(self._handle)
 
   def _handle(self, request: httpx.Request) -> httpx.Response:
+    match = _GOOGLE_EVENT.match(request.url.raw_path.decode().split("?")[0])
+    return _losing_answers(self.lost_answers, request, unquote(match["event"] or "") if match else None, self._answer)
+
+  def _answer(self, request: httpx.Request) -> httpx.Response:
     if request.url.host == "oauth2.googleapis.com":
       return httpx.Response(200, json={"access_token": "token", "scope": self.scope})
     path = request.url.raw_path.decode().split("?")[0]
@@ -79,6 +86,8 @@ class FakeGoogleCalendar:
       return httpx.Response(failure[0], json=failure[1])
 
     calendar = self.events.setdefault(calendar_id, {})
+    if request.method == "POST" and event_id is None and (body or {}).get("id") in calendar:
+      return httpx.Response(409, json={"error": {"code": 409, "message": "The requested identifier already exists."}})
     if request.method == "POST" and event_id is None:
       created = {"id": f"new{next(self._ids)}", "etag": f'"{next(self._ids)}"', **(body or {})}
       if "conferenceData" in created and "createRequest" in created["conferenceData"]:
@@ -124,6 +133,19 @@ class FakeGoogleCalendar:
     )
 
 
+def _losing_answers(
+  lost: list[tuple[str, str, bool]], request: httpx.Request, target: str | None, answer: Callable[[httpx.Request], httpx.Response]
+) -> httpx.Response:
+  for entry in lost:
+    method, wanted, saved = entry
+    if method == request.method and target is not None and wanted in ("*", target):
+      lost.remove(entry)
+      if saved:
+        answer(request)
+      raise httpx.ReadTimeout("no answer", request=request)
+  return answer(request)
+
+
 def google_error(status: int, reason: str, message: str = "error") -> tuple[int, dict[str, Any]]:
   return status, {"error": {"code": status, "message": message, "errors": [{"reason": reason}]}}
 
@@ -135,6 +157,7 @@ class FakeCalDAV:
   resources: dict[str, tuple[str, str]] = field(default_factory=dict)
   requests: list[tuple[str, str, dict[str, str]]] = field(default_factory=list)
   failures: dict[tuple[str, str], int] = field(default_factory=dict)
+  lost_answers: list[tuple[str, str, bool]] = field(default_factory=list)
   _ids: count = field(default_factory=lambda: count(1))
 
   def put(self, href: str, data: str) -> str:
@@ -149,6 +172,9 @@ class FakeCalDAV:
     return httpx.MockTransport(self._handle)
 
   def _handle(self, request: httpx.Request) -> httpx.Response:
+    return _losing_answers(self.lost_answers, request, str(request.url), self._answer)
+
+  def _answer(self, request: httpx.Request) -> httpx.Response:
     href = str(request.url)
     self.requests.append((request.method, href, dict(request.headers)))
     if request.method in ("PROPFIND", "REPORT"):

@@ -203,9 +203,14 @@ class CalendarEditService:
       async with account_lock(redis, account.id, wait_seconds=LOCK_WAIT_SECONDS):
         async with _connect(account, time_zone=time_zone, send_updates=send_updates) as provider:
           yield provider
+          # The edit is saved by now: failing the request would make the client repeat it.
           events = CalendarEventRepository.from_session(session)
-          for calendar in calendars:
-            await events.replace_for_calendar(calendar, await provider.list_events(calendar.external_id))
+          try:
+            for calendar in calendars:
+              await events.replace_for_calendar(calendar, await provider.list_events(calendar.external_id))
+          except (ProviderError, httpx.HTTPError) as e:
+            log.warning("calendar_edit_refresh_failed", account_id=str(account.id), error=str(e))
+            calendar_service.request_sync(account.id)
         # Committed under the lock, not at the end of the request: a sync
         # waiting for it must not start before the refreshed rows are visible.
         await session.commit()
@@ -232,11 +237,13 @@ class CalendarEditService:
       raise ValidationError(str(e), status_code=422) from e
     except (ProviderUnavailableError, httpx.HTTPError) as e:
       log.warning("calendar_write_unavailable", account_id=str(account.id), error=str(e))
+      # Without an answer, the change may still have been saved.
+      calendar_service.request_sync(account.id)
       raise ServiceUnavailableError(f"Couldn't reach {provider_name}, try again in a moment") from e
     except ProviderError as e:
       log.exception("calendar_write_failed", account_id=str(account.id))
+      calendar_service.request_sync(account.id)
       raise ServiceUnavailableError(str(e) or f"{provider_name} couldn't save the change") from e
-    # The edit is saved by now; failing the request would make the client repeat it.
     try:
       await push.publish_change(redis, account.user_id)
     except RedisError:

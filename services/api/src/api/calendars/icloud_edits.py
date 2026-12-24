@@ -6,7 +6,7 @@ attachments and X-APPLE-* properties survive. A repeating event lives in one
 resource as a master VEVENT plus overrides (RECURRENCE-ID) and EXDATEs.
 """
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -19,7 +19,7 @@ from icalendar import vRecur
 from api.calendars.edits import EditScope, EventChanges, EventTiming, Reply, TargetEvent, UnsupportedEditError, wall_clock_delta
 from api.calendars.google_edits import day_shift, series_timing
 from api.calendars.icloud import ICloudCalendarClient, mailto_address
-from api.calendars.providers import ProviderConflictError, ProviderError
+from api.calendars.providers import ProviderConflictError, ProviderError, ProviderHalfSavedError, ProviderNotFoundError
 from api.calendars.recurrence import format_rule, parse_rule, shift_weekdays, split_rule
 
 PRODID = "-//Bessel//Calendar//EN"
@@ -475,8 +475,41 @@ class ICloudEventEditor:
   async def create(self, calendar_url: str, changes: EventChanges) -> str:
     _check_supported(changes)
     uid = f"{uuid4()}".upper()
-    await self.client.put_resource(_resource_href(calendar_url, uid), build_event(uid, changes, self.now()), create=True)
+    await self._create(_resource_href(calendar_url, uid), build_event(uid, changes, self.now()))
     return uid
+
+  async def _create(self, href: str, data: str) -> None:
+    """Creates the event once even if the answer is lost: the address is ours, so asking again can't make a second one."""
+    try:
+      await self.client.put_resource(href, data, create=True)
+    except httpx.HTTPError:
+      try:
+        await self.client.put_resource(href, data, create=True)
+      except ProviderConflictError:
+        pass  # The first one got there.
+
+  async def _finish(self, write: Callable[[], Awaitable[None]], *, href: str, etag: str | None, created_href: str) -> None:
+    """The second of two writes, to the original at `href`. If it isn't saved, the copy the first one made is removed,
+    so nothing is left twice."""
+    try:
+      await write()
+    except (ProviderError, httpx.HTTPError) as error:
+      try:
+        if isinstance(error, httpx.HTTPError) and await self._changed(href, etag):
+          return  # It was saved; only the answer was lost.
+        await self.client.delete_resource(created_href, etag=None)
+      except (ProviderError, httpx.HTTPError) as lost:
+        raise ProviderHalfSavedError("Lost contact with iCloud halfway. The event may be there twice, so check it before trying again.") from lost
+      raise
+
+  async def _changed(self, href: str, etag: str | None) -> bool:
+    try:
+      _, current = await self.client.get_resource(href)
+    except ProviderNotFoundError:
+      return True
+    if etag is None or current is None:
+      raise ProviderHalfSavedError("iCloud didn't say which version of the event it has")
+    return current != etag
 
   async def update(self, target: TargetEvent, changes: EventChanges, scope: EditScope, destination: str | None = None) -> str:
     """Applies the change and returns the UID of the event (or series) to show."""
@@ -500,12 +533,8 @@ class ICloudEventEditor:
       if split is not None:
         original, new = split
         new_href = _resource_href(_collection_of(href), new_uid)
-        await self.client.put_resource(new_href, new, create=True)
-        try:
-          await self.client.put_resource(href, original, etag=etag)
-        except ProviderError:
-          await self.client.delete_resource(new_href, etag=None)
-          raise
+        await self._create(new_href, new)
+        await self._finish(lambda: self.client.put_resource(href, original, etag=etag), href=href, etag=etag, created_href=new_href)
         return new_uid
       updated = edit_series(data, uid, target.original_slot(), changes, now, self.time_zone)
     else:
@@ -514,13 +543,8 @@ class ICloudEventEditor:
     if moving and destination is not None:
       # CalDAV moves are a copy into the other collection plus a delete.
       moved_href = _resource_href(destination, uid)
-      await self.client.put_resource(moved_href, updated, create=True)
-      try:
-        await self.client.delete_resource(href, etag=etag)
-      except ProviderError:
-        # Don't leave the event in both calendars.
-        await self.client.delete_resource(moved_href, etag=None)
-        raise
+      await self._create(moved_href, updated)
+      await self._finish(lambda: self.client.delete_resource(href, etag=etag), href=href, etag=etag, created_href=moved_href)
     else:
       await self.client.put_resource(href, updated, etag=etag)
     return uid

@@ -43,6 +43,10 @@ class ProviderRejectedError(ProviderError):
   """The provider refused the change as invalid; its message explains why."""
 
 
+class ProviderHalfSavedError(ProviderError):
+  """One of two writes landed, and the provider couldn't be asked about the other. The message says what to check."""
+
+
 class ProviderUnavailableError(ProviderError):
   """The provider is rate limiting or erroring; worth retrying later."""
 

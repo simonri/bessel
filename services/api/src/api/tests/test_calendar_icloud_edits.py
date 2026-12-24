@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
 from datetime import UTC, date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -262,6 +263,25 @@ class TestEditor:
       await editor.update(series_target(26, etag=etag), changes(title="v2"), EditScope.following)
     assert list(caldav.resources) == [HREF]
     assert caldav.data(HREF) == SERIES
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("saved", [True, False])
+  async def test_a_lost_answer_never_leaves_the_event_twice(self, caldav: FakeCalDAV, editor: ICloudEventEditor, saved: bool) -> None:
+    etag = caldav.put(HREF, SERIES)
+    caldav.lost_answers = [("PUT", HREF, saved)]
+    with nullcontext() if saved else pytest.raises(httpx.ReadTimeout):
+      await editor.update(series_target(26, etag=etag), changes(title="v2"), EditScope.following)
+    assert (len(caldav.resources), "COUNT=3" in caldav.data(HREF)) == ((2, True) if saved else (1, False))
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("saved", [True, False])
+  async def test_a_lost_answer_while_moving_leaves_it_in_one_calendar(self, caldav: FakeCalDAV, editor: ICloudEventEditor, saved: bool) -> None:
+    etag = caldav.put(HREF, SERIES)
+    work = "https://p42-caldav.icloud.com/1234/calendars/work/"
+    caldav.lost_answers = [("DELETE", HREF, saved)]
+    with nullcontext() if saved else pytest.raises(httpx.ReadTimeout):
+      await editor.update(series_target(5, etag=etag), changes(), EditScope.all, destination=work)
+    assert list(caldav.resources) == [f"{work}standup.ics" if saved else HREF]
 
   @pytest.mark.asyncio
   async def test_following_from_first_occurrence_edits_in_place(self, caldav: FakeCalDAV, editor: ICloudEventEditor) -> None:

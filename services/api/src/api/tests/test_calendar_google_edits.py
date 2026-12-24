@@ -13,6 +13,7 @@ from api.calendars.providers import (
   ProviderConflictError,
   ProviderError,
   ProviderForbiddenError,
+  ProviderHalfSavedError,
   ProviderNotFoundError,
   ProviderRejectedError,
   ProviderScopeError,
@@ -85,6 +86,7 @@ class TestCreate:
     assert request.method == "POST"
     assert request.params == {"sendUpdates": "none", "conferenceDataVersion": "1"}
     assert request.body == {
+      "id": event_id,
       "summary": "Dentist",
       "start": {"dateTime": "2026-10-07T17:00:00", "timeZone": TZ},
       "end": {"dateTime": "2026-10-07T18:00:00", "timeZone": TZ},
@@ -323,6 +325,44 @@ class TestRepeatingFollowing:
     assert new["recurrence"] == ["RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261130T225959Z", "EXDATE;TZID=Europe/Stockholm:20261026T130000"]
     assert new["reminders"]["overrides"] == [{"method": "popup", "minutes": 10}]
     assert new["extendedProperties"] == {"private": {"k": "v"}}
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("saved", [True, False])
+  async def test_a_lost_answer_to_the_second_write_never_leaves_two(self, google: FakeGoogleCalendar, editor: GoogleEventEditor, saved: bool) -> None:
+    weekly_series(google)
+    google.lost_answers = [("PATCH", "series", saved)]
+
+    if saved:
+      new_id = await editor.update(occurrence(19), changes(title="v2"), EditScope.following)
+      assert set(google.events[CAL]) == {"series", new_id}
+      assert "UNTIL" in google.get(CAL, "series")["recurrence"][0]
+    else:
+      with pytest.raises(httpx.ReadTimeout):
+        await editor.update(occurrence(19), changes(title="v2"), EditScope.following)
+      assert set(google.events[CAL]) == {"series"}
+      assert "UNTIL" not in google.get(CAL, "series")["recurrence"][0]
+
+  @pytest.mark.asyncio
+  async def test_says_so_when_the_second_write_cant_be_settled(self, google: FakeGoogleCalendar, editor: GoogleEventEditor) -> None:
+    weekly_series(google)
+    google.lost_answers = [("PATCH", "series", True), ("GET", "series", False)]
+    # The first read of the series is answered; only the one after the write isn't.
+    real_get, reads = editor.client.get_event, 0
+
+    async def get_event(*args: Any) -> dict[str, Any]:
+      nonlocal reads
+      reads += 1
+      if reads == 1:
+        lost, google.lost_answers = google.lost_answers, []
+        found = await real_get(*args)
+        google.lost_answers = lost
+        return found
+      return await real_get(*args)
+
+    editor.client.get_event = get_event  # type: ignore[method-assign]
+    with pytest.raises(ProviderHalfSavedError, match="twice"):
+      await editor.update(occurrence(19), changes(title="v2"), EditScope.following)
+    assert len(google.events[CAL]) == 2
 
   @pytest.mark.asyncio
   async def test_count_is_shared_between_series(self, google: FakeGoogleCalendar, editor: GoogleEventEditor) -> None:

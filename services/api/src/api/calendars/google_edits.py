@@ -13,9 +13,11 @@ from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+import httpx
+
 from api.calendars.edits import EditScope, EventChanges, EventTiming, Reply, TargetEvent, UnsupportedEditError, parse_moment, wall_clock_delta
 from api.calendars.google import GoogleCalendarClient
-from api.calendars.providers import ProviderError
+from api.calendars.providers import ProviderConflictError, ProviderError, ProviderHalfSavedError
 from api.calendars.recurrence import shift_weekdays, split_rule
 
 # Fields worth carrying over when "this and following" starts a new series.
@@ -150,8 +152,20 @@ class GoogleEventEditor:
     body = changes_body(changes)
     if changes.has("rule") and changes.rule:
       body["recurrence"] = [f"RRULE:{changes.rule}"]
-    created = await self.client.create_event(self.token, calendar_id, body, send_updates=self.send_updates)
-    return created["id"]
+    return await self._create(calendar_id, body)
+
+  async def _create(self, calendar_id: str, body: dict[str, Any]) -> str:
+    """Creates the event once even if the answer is lost: the id is ours, so asking again can't make a second one."""
+    event_id = uuid4().hex
+    body = {**body, "id": event_id}
+    try:
+      await self.client.create_event(self.token, calendar_id, body, send_updates=self.send_updates)
+    except httpx.HTTPError:
+      try:
+        await self.client.create_event(self.token, calendar_id, body, send_updates=self.send_updates)
+      except ProviderConflictError:
+        pass  # The first one got there.
+    return event_id
 
   async def update(self, target: TargetEvent, changes: EventChanges, scope: EditScope, destination: str | None = None) -> str:
     """Applies the change and returns the id of the event (or series) to show."""
@@ -268,18 +282,25 @@ class GoogleEventEditor:
     body["start"] = time_field(timing.start, timing.time_zone)
     body["end"] = time_field(timing.end, timing.time_zone)
     body["recurrence"] = _Recurrence(new_rule, tail_exdates if new_rule else [], recurrence.other).lines(zone) if new_rule else []
-    created = await self.client.create_event(self.token, calendar_id, body, send_updates=self.send_updates)
+    tail_id = await self._create(calendar_id, body)
 
     head = _Recurrence(head_rule, [v for v in recurrence.exdates if _before(v, split_at)], recurrence.other)
     try:
       await self.client.patch_event(
         self.token, calendar_id, parent["id"], {"recurrence": head.lines(zone)}, etag=parent.get("etag"), send_updates=self.send_updates
       )
-    except ProviderError:
-      # Don't leave the occurrences duplicated across two series.
-      await self.client.delete_event(self.token, calendar_id, created["id"], etag=None, send_updates=False)
+    except (ProviderError, httpx.HTTPError) as error:
+      try:
+        if isinstance(error, httpx.HTTPError):
+          current = await self.client.get_event(self.token, calendar_id, parent["id"])
+          if current.get("etag") != parent.get("etag"):
+            return tail_id  # It was saved; only the answer was lost.
+        # Don't leave the occurrences duplicated across two series.
+        await self.client.delete_event(self.token, calendar_id, tail_id, etag=None, send_updates=False)
+      except (ProviderError, httpx.HTTPError) as lost:
+        raise ProviderHalfSavedError("Lost contact with Google Calendar halfway. The series may be there twice, so check it before trying again.") from lost
       raise
-    return created["id"]
+    return tail_id
 
   async def delete(self, target: TargetEvent, scope: EditScope) -> None:
     calendar_id = target.calendar_external_id
