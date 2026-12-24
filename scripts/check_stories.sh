@@ -8,4 +8,14 @@ node_modules/.bin/playwright install chromium-headless-shell
 
 args=(run)
 [ "$#" -eq 0 ] || args=(related --run --passWithNoTests "$@")
-node_modules/.bin/vitest "${args[@]}" --config vitest.stories.config.ts
+
+# Each width takes about 3 GB. Side by side only as far as the memory reaches, with room left for everything else.
+at_once=3
+if [ -r /proc/meminfo ]; then
+  at_once=$(awk '/^MemAvailable/ { n = int($2 / 1048576 / 5); print (n < 1 ? 1 : (n > 3 ? 3 : n)) }' /proc/meminfo)
+fi
+widths="$(sed -n 's/.*WIDTHS = \[\(.*\)\].*/\1/p' .storybook/widths.ts | tr -d ' ')"
+[ -n "$widths" ] || { echo "No widths found in .storybook/widths.ts" >&2; exit 1; }
+echo "Widths $widths, $at_once at once"
+printf '%s' "$widths" | tr ',' '\0' | xargs -0 -P "$at_once" -I WIDTH \
+  node_modules/.bin/vitest "${args[@]}" --config vitest.stories.config.ts --project "WIDTH px"

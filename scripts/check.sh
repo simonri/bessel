@@ -20,6 +20,11 @@ for arg in "$@"; do
   esac
 done
 
+# A check that takes too much memory is stopped by itself, instead of taking the whole computer with it.
+if $FULL && [ -z "${CHECK_CAPPED:-}" ] && systemd-run --user --scope --quiet true 2> /dev/null; then
+  exec env CHECK_CAPPED=1 systemd-run --user --scope --quiet -p MemoryMax=60% -p MemorySwapMax=0 "$ROOT/scripts/check.sh" "$@"
+fi
+
 BASE="$(git merge-base HEAD origin/master 2>/dev/null || git rev-parse HEAD)"
 # macOS comes with bash 3.2: no mapfile, and "${empty[@]}" counts as unset there.
 read_lines() {
