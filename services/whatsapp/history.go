@@ -23,6 +23,8 @@ type history struct {
 	latest time.Time
 	parts  int
 	last   bool
+	// storing counts the parts that have come but aren't in the outbox yet.
+	storing int
 }
 
 func (h *history) start(now time.Time) {
@@ -33,11 +35,18 @@ func (h *history) start(now time.Time) {
 	}
 }
 
+func (h *history) arriving() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.storing++
+}
+
 func (h *history) part(data *waHistorySync.HistorySync, now time.Time) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.latest = now
 	h.parts++
+	h.storing--
 	if data.GetSyncType() == waHistorySync.HistorySync_FULL && data.GetProgress() >= 100 {
 		h.last = true
 	}
@@ -49,6 +58,8 @@ func (h *history) state(now time.Time) (quiet, over bool) {
 	defer h.mu.Unlock()
 	silence := now.Sub(h.latest)
 	switch {
+	case h.storing > 0:
+		return false, false
 	case h.parts == 0:
 		return false, silence >= untilFirstPart
 	case h.last:

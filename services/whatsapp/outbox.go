@@ -25,6 +25,8 @@ type outbox struct {
 	db *sql.DB
 	// named finishes a message just before it is passed on.
 	named func(context.Context, message) message
+	// retry is how long to wait the first time a message can't be stored.
+	retry time.Duration
 }
 
 func openOutbox(dsn string) (*outbox, error) {
@@ -34,7 +36,7 @@ func openOutbox(dsn string) (*outbox, error) {
 	}
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL)")
-	return &outbox{db: db, named: func(_ context.Context, m message) message { return m }}, err
+	return &outbox{db: db, retry: time.Second, named: func(_ context.Context, m message) message { return m }}, err
 }
 
 func (o *outbox) add(m message) error {
@@ -44,6 +46,23 @@ func (o *outbox) add(m message) error {
 	}
 	_, err = o.db.Exec("INSERT INTO outbox (message) VALUES (?)", string(raw))
 	return err
+}
+
+// store adds a message however long that takes, such as while the disk is full. It
+// gives up only when the program is stopping.
+func (o *outbox) store(ctx context.Context, m message) bool {
+	for wait := o.retry; ; wait = min(wait*2, time.Minute) {
+		err := o.add(m)
+		if err == nil {
+			return true
+		}
+		fmt.Fprintln(os.Stderr, "Couldn't store a message, trying again:", err)
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(wait):
+		}
+	}
 }
 
 func (o *outbox) count() (n int, err error) {

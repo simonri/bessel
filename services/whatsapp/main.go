@@ -92,7 +92,7 @@ func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	const pragmas = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=secure_delete(1)"
+	const pragmas = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=secure_delete(1)&_txlock=immediate"
 	db, err := sqlstore.New(ctx, "sqlite", "file:"+filepath.Join(dir, "session.db")+pragmas, waLog.Noop)
 	if err != nil {
 		return nil, nil, err
@@ -114,6 +114,8 @@ func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
 	client := whatsmeow.NewClient(device, waLog.Stdout("WhatsApp", "ERROR", false))
 	// A message counts as received only once it is safely in the outbox.
 	client.SynchronousAck = true
+	// Decrypting works once. Kept until then, a message can be read again after a restart.
+	client.EnableDecryptedEventBuffer = true
 	return client, box, nil
 }
 
@@ -128,23 +130,24 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 	}
 	names := &names{client: client, groups: map[string]string{}}
 	box.named = names.named
-	keep := func(evt *events.Message) {
-		if m, ok := names.message(ctx, evt); ok {
-			if err := box.add(m); err != nil {
-				fmt.Fprintln(os.Stderr, "Couldn't store a message:", err)
-			}
-		}
+	keep := func(evt *events.Message) bool {
+		m, ok := names.message(ctx, evt)
+		return !ok || box.store(ctx, m)
 	}
-	client.AddEventHandler(func(raw any) {
+	// False leaves a message with WhatsApp, which sends it again.
+	client.AddEventHandlerWithSuccessStatus(func(raw any) bool {
 		switch evt := raw.(type) {
 		case *events.Message:
-			keep(evt)
+			return keep(evt)
 		case *events.HistorySync:
+			earlier.arriving()
 			names.learn(evt.Data.GetConversations())
 			for _, conversation := range evt.Data.GetConversations() {
 				for _, m := range conversation.GetMessages() {
 					if parsed := names.fromHistory(conversation.GetID(), m.GetMessage()); parsed != nil {
-						keep(parsed)
+						if !keep(parsed) {
+							return false
+						}
 					}
 				}
 			}
@@ -152,6 +155,7 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 		case events.PermanentDisconnect:
 			end(evt.PermanentDisconnectDescription())
 		}
+		return true
 	})
 	return lost
 }

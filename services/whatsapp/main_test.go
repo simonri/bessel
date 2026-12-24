@@ -29,7 +29,7 @@ import (
 )
 
 // Everything the reader may ask of WhatsApp. Nothing that sends or changes belongs here.
-var reads = []string{"AddEventHandler", "Connect", "Disconnect", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
+var reads = []string{"AddEventHandlerWithSuccessStatus", "Connect", "Disconnect", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
 
 func TestOnlyReads(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
@@ -155,6 +155,46 @@ func TestOutboxKeepsMessagesUntilBesselHasThem(t *testing.T) {
 	}
 }
 
+func TestAMessageIsReceivedOnlyOnceItIsStored(t *testing.T) {
+	box, err := openOutbox("file:" + filepath.Join(t.TempDir(), "outbox.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	box.retry = time.Millisecond
+	ctx, stop := context.WithCancel(context.Background())
+	client := newNames(t).client
+	listen(ctx, client, box, &history{})
+	arrive := func() (failed bool) { return client.DangerousInternals().DispatchEvent(event(anna, text("Hi"))) }
+	exec := func(statement string) {
+		t.Helper()
+		if _, err := box.db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	exec("ALTER TABLE outbox RENAME TO away")
+	received := make(chan bool)
+	go func() { received <- !arrive() }()
+	select {
+	case <-received:
+		t.Fatal("answered before it was stored")
+	case <-time.After(50 * time.Millisecond):
+	}
+	exec("ALTER TABLE away RENAME TO outbox")
+	if !<-received {
+		t.Error("stored, but not received")
+	}
+	if n, _ := box.count(); n != 1 {
+		t.Errorf("%d stored", n)
+	}
+
+	exec("DROP TABLE outbox")
+	stop()
+	if failed := arrive(); !failed {
+		t.Error("lost: received without being stored")
+	}
+}
+
 func TestProgressAsJSONIsALineEach(t *testing.T) {
 	var out bytes.Buffer
 	tell := asJSON{json.NewEncoder(&out)}
@@ -231,6 +271,11 @@ func TestHistoryIsOverWhenThePhoneHasSentItAll(t *testing.T) {
 			t.Errorf("after %s: quiet %v and over %v, want %v and %v", d, q, o, quiet, over)
 		}
 	}
+
+	slow := &history{}
+	slow.start(start)
+	slow.arriving()
+	expect(slow, time.Hour, false, false)
 
 	told := &history{}
 	told.start(start)

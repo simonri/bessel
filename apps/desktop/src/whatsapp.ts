@@ -118,9 +118,10 @@ async function link(ingestToken: string) {
   tell({ step: "starting" });
   let cancelled = false;
   try {
+    // First: the old token stopped working when this one was made, and the reader goes on if it can't be unlinked.
+    upsertEnvVars(ENV_FILE, { BESSEL_INGEST_TOKEN: ingestToken });
     await removeLink();
     installFiles();
-    upsertEnvVars(ENV_FILE, { BESSEL_INGEST_TOKEN: ingestToken });
     await systemctl("daemon-reload");
     const run = runLink();
     linking?.once("exit", (_code, signal) => {

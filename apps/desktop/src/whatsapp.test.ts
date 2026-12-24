@@ -135,6 +135,19 @@ describe("linking WhatsApp", () => {
   const step = async () =>
     ((await call("whatsapp:status")) as { step: { step: string } | null }).step;
 
+  it("lets the old link go on with the new token when it can't be unlinked", async () => {
+    world.unlinkFails = true;
+    const token = "bsl_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    await call("whatsapp:link", token);
+    await vi.waitFor(() => expect(world.calls.at(-1)).toBe(ON));
+    expect(
+      fs.readFileSync(
+        path.join(world.home, ".config/bessel/whatsapp.env"),
+        "utf8",
+      ),
+    ).toContain(token);
+  });
+
   it("tells when the earlier messages have arrived", async () => {
     const reader = await begin();
     reader.stdout.write('{"step":"history","messages":3,"quiet":false}\n');
