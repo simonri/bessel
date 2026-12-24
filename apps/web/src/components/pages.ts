@@ -120,9 +120,6 @@ export function preloadPage(page: PageKey) {
   PAGE_REGISTRY[page].component?.preload().catch(() => {});
 }
 
-/** Dispatched with a page key as `detail` to switch to that page, e.g. from a notification. */
-export const OPEN_PAGE_EVENT = "bessel:open-page";
-
 /** Shown as top-level sidebar items. */
 export const PRIMARY_PAGES: PageKey[] = [
   "today",

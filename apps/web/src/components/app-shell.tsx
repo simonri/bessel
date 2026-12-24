@@ -13,17 +13,12 @@ import { NewSessionPage } from "@/components/new-session-page";
 import { OldDataNotice } from "@/components/old-data-notice";
 import { OpenPageContext } from "@/components/open-page-context";
 import { PageTabs } from "@/components/page-tabs";
-import {
-  groupOf,
-  isPageKey,
-  OPEN_PAGE_EVENT,
-  PAGE_REGISTRY,
-  type PageKey,
-} from "@/components/pages";
+import { groupOf, PAGE_REGISTRY, type PageKey } from "@/components/pages";
 import { SettingsDialogProvider } from "@/components/settings-dialog";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import { UpdateNotice } from "@/components/update-notice";
+import { useActivePage } from "@/components/use-active-page";
 import { useHiddenPageFallback } from "@/components/use-page-visibility";
 import { WidgetErrorBoundary } from "@/components/widget-error-boundary";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -33,7 +28,6 @@ import {
   WALLPAPER_COLORS,
 } from "@/hooks/use-settings";
 import { isDesktop } from "@/lib/environment";
-import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
 
 function Wallpaper() {
@@ -60,8 +54,6 @@ function Wallpaper() {
   );
 }
 
-const ACTIVE_PAGE_KEY = "bessel:activePage";
-
 /** A key typed into a field or terminal is text, not a shortcut. */
 function isTyping(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null;
@@ -71,11 +63,6 @@ function isTyping(e: KeyboardEvent): boolean {
       ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) ||
       !!el.closest(".xterm"))
   );
-}
-
-function loadActivePage(): PageKey {
-  const stored = userStorage.getItem(ACTIVE_PAGE_KEY);
-  return isPageKey(stored) ? stored : "today";
 }
 
 // Pages fill the area beside the sidebar. No title bar: the sidebar marks where
@@ -128,7 +115,6 @@ function ContentPage({ page }: { page: PageKey }) {
 // live processes (terminals, agent sessions) that must outlive any navigation,
 // so it is mounted for the app's whole life; other pages mount on demand.
 export function AppShell() {
-  const [activePage, setActivePage] = useState<PageKey>(loadActivePage);
   // The "New session" form is transient shell state rather than a page: it
   // sits over whatever page is active, isn't persisted, and any navigation
   // dismisses it.
@@ -142,30 +128,20 @@ export function AppShell() {
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const closeNewSession = useCallback(() => setNewSession(null), []);
-  const selectPage = useCallback((page: PageKey) => {
-    setNewSession(null);
-    setActivePage(page);
-  }, []);
+  const [activePage, setActivePage] = useActivePage(closeNewSession);
+  const selectPage = useCallback(
+    (page: PageKey) => {
+      setNewSession(null);
+      setActivePage(page);
+    },
+    [setActivePage],
+  );
   const openNewSession = useCallback(
     (projectId: string | null) => setNewSession({ projectId }),
     [],
   );
   const showCanvas = useCallback(() => selectPage("canvas"), [selectPage]);
   useHiddenPageFallback(activePage, setActivePage);
-
-  // A notification (such as a question asked during the day) can open a page.
-  useEffect(() => {
-    const open = (event: Event) => {
-      const page = (event as CustomEvent<string>).detail;
-      if (isPageKey(page)) selectPage(page);
-    };
-    window.addEventListener(OPEN_PAGE_EVENT, open);
-    return () => window.removeEventListener(OPEN_PAGE_EVENT, open);
-  }, [selectPage]);
-
-  useEffect(() => {
-    userStorage.setItem(ACTIVE_PAGE_KEY, activePage);
-  }, [activePage]);
 
   // On small screens the sidebar is a menu over the page, closed by default.
   const isMobile = useIsMobile();

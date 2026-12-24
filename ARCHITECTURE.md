@@ -109,9 +109,10 @@ place names). Only keys with an expiry may be evicted, so jobs aren't lost when 
 ## Web app
 
 - **Start** (`routes/_app.tsx`): Auth0, then the user's own storage, then answers kept from the last visit, then the app.
-- **Pages** come from `PAGE_REGISTRY` (`components/pages.ts`), not from the URL: the active page is state in
-  `components/app-shell.tsx`. The files in `routes/_app/` hold the pages, and the same components are widgets on the
-  desktop canvas (`components/canvas/module-registry.tsx`). A page's code loads when it is opened or pointed at.
+- **Pages** come from `PAGE_REGISTRY` (`components/pages.ts`), and the one showing is state in
+  `components/use-active-page.ts`: a link opens its page, and the address is cleared when another is opened. The
+  files in `routes/_app/` hold the pages, and the same components are widgets on the desktop canvas
+  (`components/canvas/module-registry.tsx`). A page's code loads when it is opened or pointed at.
 - **Data** is TanStack Query over the generated client. Changes show at once and are sent in order
   (`lib/optimistic.ts`); invalidate with the generated query keys and `{ client }`. The calendar also listens for changes
   from the server.

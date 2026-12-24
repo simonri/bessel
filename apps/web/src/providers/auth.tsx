@@ -112,6 +112,7 @@ const isElectron = typeof window !== "undefined" && !!window.electron;
 const NON_AUTH0_CALLBACK_PATHS = new Set([
   "/oauth/google-calendar",
   "/bank-connections/callback",
+  "/montrose/callback",
 ]);
 
 export function isNonAuth0Callback(pathname: string): boolean {

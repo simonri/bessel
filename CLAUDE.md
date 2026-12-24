@@ -127,7 +127,7 @@ Never call `session.commit()` directly in business logic. The API backend automa
 - TanStack Query for data fetching, TanStack Router for routing, TanStack Form for forms
 - UI components from shared `@bessel/ui` package (shadcn/Radix)
 - Tailwind CSS v4 for styling
-- Pages are registered in `src/components/pages.ts`; the URL doesn't choose the page, so open one with `useOpenPage`, not `<Link>`
+- Pages are registered in `src/components/pages.ts`; open one with `useOpenPage`, or with a link when it needs filters
 
 ### Testing
 
