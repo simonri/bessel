@@ -178,6 +178,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: detect-changes
     if: needs.detect-changes.outputs.api == 'true' || needs.detect-changes.outputs.worker == 'true' || needs.detect-changes.outputs.web == 'true' || needs.detect-changes.outputs.contract == 'true'
+    permissions:
+      contents: read
+      deployments: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -190,10 +193,10 @@ jobs:
           filter: --filter . --filter @bessel/client...
       - run: uv sync --frozen
       - run: scripts/check_clients.sh
-      # Against the spec before this push; a manual deploy (often a rollback) has nothing to compare with.
       - name: No breaking API changes
-        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
-        run: scripts/check_api_compat.sh "${{ github.event.before }}"
+        run: scripts/check_api_compat.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # ============================================================================
   # Build API (also used by the worker service)

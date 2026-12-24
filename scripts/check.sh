@@ -139,6 +139,13 @@ if $FULL; then
     run "ruff, whole API" bash -c 'cd services/api && uv run --quiet ruff check . && uv run --quiet ruff format --check .'
     run "api tests" bash -c 'cd services/api && BESSEL_ENV=testing uv run --quiet python -m pytest . -q -n auto --maxprocesses=15 -p no:cacheprovider'
   fi
+  if has '^services/api/openapi\.json$'; then
+    if docker info > /dev/null 2>&1; then
+      run "installed apps still work with the API" scripts/check_api_compat.sh
+    else
+      skipped+=("installed apps still work with the API (needs Docker; the deploy checks it)")
+    fi
+  fi
   if has '^(apps/web|packages)/' && need_node "web tests"; then
     read_lines WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')
     WEB=(${WEB[@]+"${WEB[@]/#/../../}"})
