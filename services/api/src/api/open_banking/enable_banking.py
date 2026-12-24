@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
-from jose import jwt
+import jwt
 
 API_URL = "https://api.enablebanking.com"
 BRANDS_URL = "https://enablebanking.com/brands"

@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import httpx
+import jwt
 import pytest
 from api.common.encryption import decrypt, encrypt
 from api.common.utils import utc_now
@@ -28,7 +29,6 @@ from api.worker import scheduler_middleware
 from api.worker._enqueue import JobQueueManager
 from cryptography.fernet import Fernet
 from httpx import AsyncClient
-from jose import jwt
 from sqlalchemy import select
 
 NOW = datetime(2026, 10, 21, 12, tzinfo=UTC)

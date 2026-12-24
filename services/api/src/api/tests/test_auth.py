@@ -2,6 +2,7 @@ import time
 from collections.abc import Iterator
 
 import httpx
+import jwt
 import pytest
 from api.auth.dependencies import JWKS_CACHE_TTL, JWKSClient, decode_access_token
 from api.exceptions import ServiceUnavailableError
@@ -9,7 +10,7 @@ from api.idempotency import identify_bearer
 from api.settings import settings
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import jwk, jwt
+from jwt.algorithms import RSAAlgorithm
 from pytest_mock import MockerFixture
 
 AUDIENCE = "https://api.bessel-test.example.com"
@@ -25,8 +26,7 @@ def key(mocker: MockerFixture) -> Iterator[rsa.RSAPrivateKey]:
 
 
 def _jwks(key: rsa.RSAPrivateKey) -> dict:
-  public_pem = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-  return {"keys": [{**jwk.construct(public_pem, "RS256").to_dict(), "kid": "test-kid"}]}
+  return {"keys": [{**RSAAlgorithm.to_jwk(key.public_key(), as_dict=True), "alg": "RS256", "kid": "test-kid"}]}
 
 
 def _token(key: rsa.RSAPrivateKey) -> str:

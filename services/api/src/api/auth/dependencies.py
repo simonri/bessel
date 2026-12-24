@@ -2,10 +2,10 @@ import time
 from typing import Annotated, Any
 
 import httpx
+import jwt
 import structlog
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 
 from api.auth.schemas import UserInfo
 from api.exceptions import ServiceUnavailableError
@@ -93,14 +93,14 @@ async def decode_access_token(token: str, *, audience: str) -> dict[str, Any]:
       raise InvalidTokenError("Unable to find appropriate signing key")
     return jwt.decode(
       token,
-      signing_key,
+      jwt.PyJWK(signing_key),
       algorithms=settings.AUTH0_ALGORITHMS,
       audience=audience,
       issuer=f"https://{settings.AUTH0_DOMAIN}/",
-      # python-jose skips a check whose claim is missing; a token without them must not pass.
-      options={"require_aud": True, "require_exp": True, "require_iss": True, "require_sub": True},
+      # A clock slightly behind Auth0's would refuse the tokens it just issued.
+      options={"require": ["aud", "exp", "iss", "sub"], "verify_iat": False},
     )
-  except JWTError as e:
+  except jwt.PyJWTError as e:
     raise InvalidTokenError(str(e)) from e
 
 

@@ -3,6 +3,7 @@ import time
 from typing import Any
 
 import httpx
+import jwt
 import pytest
 from api.app import app as bessel_app
 from api.auth.dependencies import JWKSClient
@@ -14,7 +15,7 @@ from api.settings import settings
 from api.tests.fixtures.mcp import ConnectFixture, ServeFixture, mcp_call
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import jwk, jwt
+from jwt.algorithms import RSAAlgorithm
 from pytest_mock import MockerFixture
 from sqlalchemy import select
 
@@ -91,8 +92,7 @@ class TestTransport:
 def signing_key(mocker: MockerFixture) -> rsa.RSAPrivateKey:
   """An RSA key standing in for Auth0's, published through a patched JWKS."""
   key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-  public_pem = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
-  jwks = {"keys": [{**jwk.construct(public_pem, "RS256").to_dict(), "kid": "test-kid"}]}
+  jwks = {"keys": [{**RSAAlgorithm.to_jwk(key.public_key(), as_dict=True), "alg": "RS256", "kid": "test-kid"}]}
   mocker.patch.object(JWKSClient, "get_jwks", mocker.AsyncMock(return_value=jwks))
   mocker.patch.object(settings, "AUTH0_DOMAIN", "bessel-test.example.com")
   return key
@@ -144,7 +144,7 @@ class TestTokenVerifier:
   @pytest.mark.parametrize("claim", ["aud", "exp", "iss", "sub"])
   async def test_rejects_token_missing_a_claim(self, signing_key: rsa.RSAPrivateKey, claim: str) -> None:
     token = _token(signing_key)
-    claims = jwt.get_unverified_claims(token)
+    claims = jwt.decode(token, options={"verify_signature": False})
     del claims[claim]
     pem = signing_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     assert await Auth0TokenVerifier().verify_token(jwt.encode(claims, pem, algorithm="RS256", headers={"kid": "test-kid"})) is None

@@ -8,9 +8,9 @@ from itertools import count
 from typing import Any
 
 import httpx
+import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import JWTError, jwt
 
 APP_ID = "test-app-id"
 _TRANSACTIONS = re.compile(r"^/accounts/(?P<uid>[^/]+)/transactions$")
@@ -84,9 +84,9 @@ class FakeEnableBanking:
     token = request.headers.get("authorization", "").removeprefix("Bearer ")
     try:
       if jwt.get_unverified_header(token).get("kid") != APP_ID:
-        raise JWTError("wrong kid")
+        raise jwt.PyJWTError("wrong kid")
       jwt.decode(token, self.public_key, algorithms=["RS256"], audience="api.enablebanking.com", issuer="enablebanking.com")
-    except JWTError:
+    except jwt.PyJWTError:
       return httpx.Response(401, json={"error": "UNAUTHORIZED", "message": "Invalid token"})
 
     path = request.url.path
