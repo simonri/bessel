@@ -104,6 +104,18 @@ final class UserFacingErrorTests: XCTestCase {
         XCTAssertFalse(URLError(.cancelled).isTransient)
     }
 
+    func testOnlyARefusalOfTheChangeItselfDropsIt() {
+        let waits: [Error] = [
+            URLError(.notConnectedToInternet), CancellationError(),
+            AuthError.tokenRequestFailed(status: 503), AuthError.rejected("invalid_grant"), AuthError.notAuthenticated,
+            APIError(statusCode: 401, detail: ""), APIError(statusCode: 426, detail: ""), APIError(statusCode: 503, detail: ""),
+        ]
+        for error in waits { XCTAssertTrue(error.leavesChangeWaiting, "\(error)") }
+        for status in [400, 403, 404, 409, 422] {
+            XCTAssertFalse(APIError(statusCode: status, detail: "").leavesChangeWaiting, "\(status)")
+        }
+    }
+
     func testTellsAMissingEndpointFromAMissingItem() {
         XCTAssertTrue(APIError(statusCode: 404, detail: #"{"detail":"Not Found"}"#).isMissingRoute)
         XCTAssertFalse(APIError(statusCode: 404, detail: #"{"error":"ResourceNotFound","detail":"Task not found"}"#).isMissingRoute)
@@ -261,5 +273,54 @@ final class DeleteOutboxTests: XCTestCase {
         await relaunched.retry()
 
         XCTAssertEqual(relaunched.pendingIDs, [id])
+    }
+
+    func testKeepsADeleteWhenTheSessionHasRunOut() async {
+        let file = temporaryURL("outbox.json")
+        let id = UUID()
+        DeleteOutbox(client: makeTestClient(), account: "alice", fileURL: file).schedule(id, path: "/v1/tasks/\(id)")
+        MockURLProtocol.respond(with: [(401, [:], #"{"detail":"Invalid token"}"#)])
+
+        await DeleteOutbox(client: makeTestClient(), account: "alice", fileURL: file).retry()
+
+        XCTAssertEqual(DeleteOutbox(client: makeTestClient(), account: "alice", fileURL: file).pendingIDs, [id])
+    }
+}
+
+@MainActor
+final class SessionEndTests: XCTestCase {
+    private func leaveChangesWaiting() {
+        DeleteOutbox(client: makeTestClient(), account: "debug").schedule(UUID(), path: "/v1/tasks/x")
+        GymOutbox(client: makeTestClient(), account: "debug").enqueue(.deleteExercise(id: UUID()))
+        TaskQueue(account: "debug").add(TaskCreate(title: "Call the dentist", description: nil, status: .todo, priority: 0, dueDate: nil, project: nil))
+    }
+
+    private func waiting() -> [Int] {
+        [
+            DeleteOutbox(client: makeTestClient(), account: "debug").pendingIDs.count,
+            GymOutbox(client: makeTestClient(), account: "debug").changes.count,
+            TaskQueue(account: "debug").tasks.count,
+        ]
+    }
+
+    private func clear() {
+        DeleteOutbox.clear()
+        GymOutbox.clear()
+        TaskQueue.clear()
+    }
+
+    func testChangesOutliveASessionThatRanOutButNotASignOut() {
+        clear()
+        defer { clear() }
+        let auth = AuthSession()
+        auth.useStaticToken("test-token")
+        leaveChangesWaiting()
+
+        auth.endSession()
+        XCTAssertEqual(auth.state, .signedOut)
+        XCTAssertEqual(waiting(), [1, 1, 1])
+
+        auth.signOut()
+        XCTAssertEqual(waiting(), [0, 0, 0])
     }
 }

@@ -16,6 +16,13 @@ extension Error {
         return self is URLError && !isCancellation
     }
 
+    /// Says nothing against the change itself: no answer came, or the app must
+    /// sign in or update first. A queued change that fails with it is kept.
+    var leavesChangeWaiting: Bool {
+        if isTransient || isCancellation || self is AuthError { return true }
+        return [401, 426].contains((self as? APIError)?.statusCode)
+    }
+
     /// A sentence fit to show someone: no status codes, JSON or URLs.
     var userMessage: String {
         switch self {

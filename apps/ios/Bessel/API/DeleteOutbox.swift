@@ -119,7 +119,7 @@ final class DeleteOutbox {
             finish(id)
         } catch let error as APIError where error.statusCode == 404 {
             finish(id)
-        } catch where error.isTransient || error.isCancellation {
+        } catch where error.leavesChangeWaiting {
             // Kept on disk; the next flush tries again.
         } catch {
             // The server refused for good; the item shows up again on the next load.
@@ -140,7 +140,7 @@ final class DeleteOutbox {
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    /// Called on sign-out: queued deletes belong to the account that queued them.
+    /// Called when the user signs out: queued deletes belong to the account that queued them.
     static func clear(fileURL: URL = DeleteOutbox.defaultFileURL) {
         try? FileManager.default.removeItem(at: fileURL)
     }

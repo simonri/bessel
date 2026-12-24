@@ -56,7 +56,7 @@ final class GymOutbox {
             } catch let error as APIError where error.statusCode == 404 {
                 // Already gone, or its exercise is: nothing left to change.
                 reached(change)
-            } catch where error.isTransient || error.isCancellation {
+            } catch where error.leavesChangeWaiting {
                 return false
             } catch {
                 // Refused for good (say, a name taken on another device); the next load shows what's true.

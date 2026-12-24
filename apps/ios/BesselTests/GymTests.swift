@@ -237,6 +237,20 @@ final class GymOutboxTests: XCTestCase {
         XCTAssertTrue(GymOutbox(client: makeTestClient(), account: "bob", fileURL: file).isEmpty)
     }
 
+    func testKeepsTheChangesWhenTheAppMustSignInOrUpdateFirst() async {
+        for status in [401, 426] {
+            let file = temporaryURL("gym.json")
+            let outbox = GymOutbox(client: makeTestClient(), account: "alice", fileURL: file)
+            outbox.enqueue(.deleteExercise(id: UUID()))
+            MockURLProtocol.respond(with: [(status, [:], #"{"detail":"No"}"#)])
+
+            let finished = await outbox.send()
+
+            XCTAssertFalse(finished)
+            XCTAssertEqual(GymOutbox(client: makeTestClient(), account: "alice", fileURL: file).changes.count, 1, "\(status)")
+        }
+    }
+
     func testAChangeToSomethingAlreadyGoneCountsAsDone() async {
         let outbox = GymOutbox(client: makeTestClient(), account: "alice", fileURL: temporaryURL("gym.json"))
         outbox.enqueue(.deleteExercise(id: UUID()))

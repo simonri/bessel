@@ -57,7 +57,7 @@ final class TaskQueue {
         try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
-    /// Called on sign-out: waiting tasks belong to the account that made them.
+    /// Called when the user signs out: waiting tasks belong to the account that made them.
     static func clear(fileURL: URL = TaskQueue.defaultFileURL) {
         try? FileManager.default.removeItem(at: fileURL)
     }

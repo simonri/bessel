@@ -225,7 +225,7 @@ final class APIClient {
         let (data, response) = try await perform(request, forceRefresh: false)
         if response.statusCode == 401 {
             let (retryData, retryResponse) = try await perform(request, forceRefresh: true)
-            if retryResponse.statusCode == 401 { auth.signOut() }
+            if retryResponse.statusCode == 401 { auth.endSession() }
             return try check(retryData, retryResponse, request)
         }
         return try check(data, response, request)

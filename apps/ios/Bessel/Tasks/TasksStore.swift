@@ -243,7 +243,7 @@ final class TasksStore {
                     queued = queue.tasks.map(\.placeholder)
                     place(created)
                 }
-            } catch where error.isTransient || error.isCancellation {
+            } catch where error.leavesChangeWaiting {
                 return
             } catch {
                 queue.remove(pending.id)

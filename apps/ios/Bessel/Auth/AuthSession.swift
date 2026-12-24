@@ -117,7 +117,17 @@ final class AuthSession {
         self.state = .signedIn
     }
 
+    /// The user leaves: nothing of theirs stays on the phone.
     func signOut() {
+        endSession()
+        DeleteOutbox.clear()
+        GymOutbox.clear()
+        TaskQueue.clear()
+    }
+
+    /// The session ran out without the user asking. Changes the server hasn't
+    /// got yet stay on disk, for when the same account signs in again.
+    func endSession() {
         tokens = nil
         userEmail = nil
         accountID = nil
@@ -131,9 +141,6 @@ final class AuthSession {
         SleepSyncAnchor.clear()
         DailyMetricsSyncState.clear()
         ResponseCache.removeAll()
-        DeleteOutbox.clear()
-        GymOutbox.clear()
-        TaskQueue.clear()
         state = .signedOut
     }
 
@@ -149,7 +156,7 @@ final class AuthSession {
     private func refreshTokens() async throws -> TokenSet {
         if let running = refreshTask { return try await running.value }
         guard let refreshToken = tokens?.refreshToken else {
-            signOut()
+            endSession()
             throw AuthError.notAuthenticated
         }
         let task = Task<TokenSet, Error> {
@@ -167,7 +174,7 @@ final class AuthSession {
         } catch AuthError.rejected(let reason) {
             // Only a refresh token Auth0 won't accept ends the session. An outage,
             // a rate limit or no signal must not sign everyone out at once.
-            signOut()
+            endSession()
             throw AuthError.rejected(reason)
         }
     }
