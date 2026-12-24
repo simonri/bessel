@@ -25,6 +25,7 @@ from api.models.transaction import TransactionDirection
 from api.postgres import AsyncSession
 from api.settings import settings
 from api.transactions.parsers.base import ParsedTransaction
+from api.transactions.repository import TransactionRepository
 from api.transactions.service import transaction_service
 
 log: Logger = structlog.get_logger()
@@ -34,6 +35,7 @@ OVERLAP = timedelta(days=14)
 # Avanza's first transaction can't be older than this; the first import starts here.
 EARLIEST = date(2000, 1, 1)
 HASH_PREFIX = "av:"
+TRADE_PREFIX = "avanza:"
 REJECTED = "Avanza didn't accept the login. Sign in again in the Bessel desktop app."
 UNREACHABLE = "Couldn't reach Avanza. The desktop app tries again later."
 
@@ -108,12 +110,13 @@ class AvanzaService:
     await connections.session.flush()
 
     by_external_id = {account.external_id: account for account in connection.accounts}
-    created, imported, waiting = 0, 0, 0
-    for account in self.linked(connection):
-      if fetched_from is None or fetched.positions is None or account.date_from < fetched_from:
-        waiting += 1
-        continue
-      created += await self.import_account(connections.session, user_id, account, fetched, today=now.astimezone(zone).date())
+    linked = self.linked(connection)
+    ready = [a for a in linked if fetched_from is not None and fetched.positions is not None and a.date_from >= fetched_from]
+    created, imported, waiting = 0, 0, len(linked) - len(ready)
+    today = now.astimezone(zone).date()
+    await self._bring_history(connections.session, user_id, [a for a in ready if a.date_from == EARLIEST], fetched, today=today)
+    for account in ready:
+      created += await self.import_account(connections.session, user_id, account, fetched, today=today)
       by_external_id[account.external_id].last_synced_at = now
       imported += 1
     connection.last_synced_at = now
@@ -141,13 +144,44 @@ class AvanzaService:
         existing.name, existing.account_type, existing.cash_balance = account.name, account.account_type, _minor(account.cash)
 
   async def link_account(self, session: AsyncSession, account: AvanzaAccount, bank_account: BankAccount | None) -> None:
-    """Points the Avanza account at a Bessel account; the next import reads its whole history."""
+    """Points the Avanza account at a Bessel account. The next import reads its whole history and brings along what
+    was imported somewhere else before."""
     if (bank_account.id if bank_account else None) == account.bank_account_id:
       return
     if bank_account is not None and await AvanzaAccountRepository.from_session(session).is_linked_elsewhere(bank_account.id, account):
       raise AvanzaConflictError("That Bessel account already imports another Avanza account.")
     account.bank_account_id = bank_account.id if bank_account else None
     account.last_synced_at = None
+
+  async def _bring_history(self, session: AsyncSession, user_id: UUID, accounts: list[LinkedAccount], fetched: Fetched, *, today: date) -> None:
+    """Moves what was imported before into the accounts these are linked to now. Rows are recognised by their Avanza
+    ids, for all accounts at once, so two that trade places don't end up with each other's."""
+    transactions = TransactionRepository.from_session(session)
+    trades = ImportedTradeRepository.from_session(session)
+    held = await transactions.count_by_account(user_id, hash_prefix=HASH_PREFIX)
+    snapshots: dict[UUID, UUID] = {}
+    left: list[UUID] = []
+    claims: list[tuple[UUID, list[str], list[str]]] = []
+    for account in accounts:
+      ids = [m.external_id for m in fetched.movements if m.account_id == account.external_id]
+      hashes = [cash_hash(account.external_id, external_id) for external_id in ids]
+      claims.append((account.bank_account_id, hashes, [f"{TRADE_PREFIX}{external_id}" for external_id in ids]))
+      for holder, count in (await transactions.count_imported(user_id, hashes)).items():
+        if holder == account.bank_account_id:
+          continue
+        # Snapshots don't say which Avanza account they show: they move only when all that was imported there does.
+        # Otherwise the earlier days stay, and nothing is held there from today.
+        if count == held[holder]:
+          snapshots[holder] = account.bank_account_id
+        else:
+          left.append(holder)
+    for bank_account_id, hashes, trade_ids in claims:
+      await transactions.claim_imported(user_id, bank_account_id, hashes)
+      await trades.claim(user_id, bank_account_id, trade_ids)
+    holdings = HoldingSnapshotRepository.from_session(session)
+    await holdings.reassign(snapshots)
+    for holder in left:
+      await holdings.replace_day(holder, today, [])
 
   def linked(self, connection: AvanzaConnection) -> list[LinkedAccount]:
     return [
@@ -207,7 +241,7 @@ class AvanzaService:
           "price_per_unit": _minor(m.price),
           "currency": m.price_currency or m.instrument.currency,
           "notes": f"Courtage {m.commission} {m.currency}" if m.commission else None,
-          "external_id": f"avanza:{m.external_id}",
+          "external_id": f"{TRADE_PREFIX}{m.external_id}",
         }
       )
     await ImportedTradeRepository.from_session(session).insert_ignoring_duplicates(trades)

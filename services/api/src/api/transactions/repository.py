@@ -629,6 +629,26 @@ class TransactionRepository(RepositoryBase[Transaction], RepositoryIDMixin[Trans
       .values(bank_account_id=to_account_id)
     )
 
+  async def count_by_account(self, user_id: UUID, *, hash_prefix: str) -> dict[UUID, int]:
+    """How many of a source's rows each of the user's accounts holds."""
+    statement = (
+      select(Transaction.bank_account_id, func.count())
+      .where(Transaction.user_id == user_id, Transaction.dedup_hash.startswith(hash_prefix, autoescape=True))
+      .group_by(Transaction.bank_account_id)
+    )
+    return dict((await self.session.execute(statement)).all())
+
+  async def count_imported(self, user_id: UUID, dedup_hashes: Sequence[str]) -> dict[UUID, int]:
+    """Which of the user's accounts hold the rows with these dedup hashes, and how many each."""
+    if not dedup_hashes:
+      return {}
+    statement = (
+      select(Transaction.bank_account_id, func.count())
+      .where(Transaction.user_id == user_id, Transaction.dedup_hash.in_(dedup_hashes))
+      .group_by(Transaction.bank_account_id)
+    )
+    return dict((await self.session.execute(statement)).all())
+
   async def claim_imported(self, user_id: UUID, bank_account_id: UUID, dedup_hashes: Sequence[str]) -> None:
     """Moves the user's rows with these dedup hashes into the account, for a source now linked to it."""
     if dedup_hashes:

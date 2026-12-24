@@ -103,6 +103,15 @@ class ImportedTradeRepository(RepositoryBase[Trade], RepositoryIDMixin[Trade, UU
       .values(bank_account_id=to_account_id)
     )
 
+  async def claim(self, user_id: UUID, bank_account_id: UUID, external_ids: Sequence[str]) -> None:
+    """Moves the user's trades with these ids into the account, for a broker account now linked to it."""
+    if external_ids:
+      await self.session.execute(
+        update(Trade)
+        .where(Trade.user_id == user_id, Trade.external_id.in_(external_ids), Trade.bank_account_id != bank_account_id)
+        .values(bank_account_id=bank_account_id)
+      )
+
   async def insert_ignoring_duplicates(self, values: list[dict]) -> int:
     return await self.insert_in_batches(values, lambda rows: insert(Trade).values(rows).on_conflict_do_nothing(index_elements=["user_id", "external_id"]))
 
@@ -126,6 +135,18 @@ class HoldingSnapshotRepository(RepositoryBase[HoldingSnapshot], RepositoryIDMix
     """Hands an account's snapshots to another, for a broker account linked somewhere new."""
     for model in (HoldingSnapshot, HoldingSnapshotDay):
       await self.session.execute(update(model).where(model.bank_account_id == from_account_id).values(bank_account_id=to_account_id))
+
+  async def reassign(self, moves: dict[UUID, UUID]) -> None:
+    """Hands several accounts' snapshots over at once, so two accounts can trade places. A day the new account
+    already has is kept as it is."""
+    if not moves:
+      return
+    for model in (HoldingSnapshot, HoldingSnapshotDay):
+      columns = model.__table__.c
+      found = (await self.session.execute(select(*columns).where(model.bank_account_id.in_(moves)))).mappings().all()
+      await self.session.execute(delete(model).where(model.bank_account_id.in_(moves)))
+      rows = [{**row, "bank_account_id": moves[row["bank_account_id"]]} for row in found]
+      await self.insert_in_batches(rows, lambda batch, model=model: insert(model).values(batch).on_conflict_do_nothing())
 
   def _days(self, bank_account_ids: Sequence[UUID]) -> Subquery:
     """Every day the accounts' positions were reported: days with positions, and days recorded with none."""

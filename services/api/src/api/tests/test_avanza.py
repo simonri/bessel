@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from api.avanza import parsing, service
-from api.avanza.repository import AvanzaConnectionRepository, SecurityCatalogRepository
+from api.avanza.repository import AvanzaConnectionRepository, HoldingSnapshotRepository, SecurityCatalogRepository
 from api.common.utils import utc_now
 from api.models.avanza import AvanzaAccount, AvanzaConnection, HoldingSnapshot
 from api.models.bank_account import BankAccount
@@ -404,6 +404,86 @@ class TestLink:
     assert (await client.patch(f"/v1/avanza/accounts/{account_id}", json={"bank_account_id": str(bank_account.id)})).status_code == 200
 
     assert (await _stored(session, user.id)).accounts[0].last_synced_at == NOW
+
+
+class TestRelink:
+  PAGES = [
+    transactions(
+      movement("i1", "111", "DEPOSIT", "2026-02-02", 1000.0),
+      movement("i2", "111", "BUY", "2026-02-03", -100.0, volume=1.0, price=100.0, inst=GLOBAL),
+      movement("k1", "222", "DEPOSIT", "2026-02-04", 500.0),
+      movement("k2", "222", "BUY", "2026-02-05", -50.0, volume=2.0, price=25.0, inst=GLOBAL),
+    )
+  ]
+  HELD = positions(position("111", GLOBAL, volume=1.0, value=110.0, acquired=100.0), position("222", GLOBAL, volume=2.0, value=60.0, acquired=50.0))
+
+  async def _held(self, session: AsyncSession, bank_account: BankAccount) -> tuple[list[int], list[date], list[int]]:
+    session.expire_all()
+    cash = [amount for _, amount, _, _ in await _cash(session, bank_account)]
+    return cash, [t[1] for t in await _trades(session, bank_account)], [s.quantity for s in await _snapshots(session, bank_account)]
+
+  @pytest.mark.asyncio
+  async def test_history_follows_to_the_new_account(
+    self, client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, allowed: None, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    old, new = await _bank_account(save_fixture, user.id), await _bank_account(save_fixture, user.id, "New")
+    await _connection(save_fixture, user.id, linked=old)
+    await _upload(client, pages=self.PAGES, held=self.HELD)
+    before = await self._held(session, old)
+    assert before == ([100_000, 10_000], [date(2026, 2, 3)], [1_000_000])
+    [account_id] = [a["id"] for a in (await client.get("/v1/avanza")).json()["connection"]["accounts"] if a["name"] == "ISK"]
+    monkeypatch.setattr(service, "utc_now", lambda: NOW + timedelta(days=1))
+
+    await client.patch(f"/v1/avanza/accounts/{account_id}", json={"bank_account_id": str(new.id)})
+    await _upload(client, pages=self.PAGES, held=self.HELD)
+
+    assert await self._held(session, old) == ([], [], [])
+    assert await self._held(session, new) == (before[0], before[1], [1_000_000, 1_000_000])
+
+  @pytest.mark.asyncio
+  async def test_two_accounts_can_trade_places(self, client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, allowed: None, user: User) -> None:
+    first, second = await _bank_account(save_fixture, user.id), await _bank_account(save_fixture, user.id, "Second")
+    await _upload(client, pages=self.PAGES, held=self.HELD)
+    ids = {a["name"]: a["id"] for a in (await client.get("/v1/avanza")).json()["connection"]["accounts"]}
+
+    async def link(name: str, to: BankAccount | None) -> None:
+      response = await client.patch(f"/v1/avanza/accounts/{ids[name]}", json={"bank_account_id": str(to.id) if to else None})
+      assert response.status_code == 200
+
+    await link("ISK", first)
+    await link("KF", second)
+    await _upload(client, pages=self.PAGES, held=self.HELD)
+    isk, kf = await self._held(session, first), await self._held(session, second)
+    assert kf == ([50_000, 5_000], [date(2026, 2, 5)], [2_000_000])
+
+    await link("ISK", None)
+    await link("KF", first)
+    await link("ISK", second)
+    await _upload(client, pages=self.PAGES, held=self.HELD)
+
+    assert (await self._held(session, first), await self._held(session, second)) == (kf, isk)
+
+  @pytest.mark.asyncio
+  async def test_another_accounts_history_stays_where_it_is(
+    self, client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, allowed: None, user: User, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    shared, new = await _bank_account(save_fixture, user.id), await _bank_account(save_fixture, user.id, "New")
+    await _upload(client, pages=self.PAGES, held=self.HELD)
+    ids = {a["name"]: a["id"] for a in (await client.get("/v1/avanza")).json()["connection"]["accounts"]}
+
+    async def link(name: str, to: BankAccount, day: int) -> None:
+      await client.patch(f"/v1/avanza/accounts/{ids[name]}", json={"bank_account_id": str(to.id)})
+      monkeypatch.setattr(service, "utc_now", lambda: NOW + timedelta(days=day))
+      await _upload(client, pages=self.PAGES, held=self.HELD)
+
+    await link("ISK", shared, 1)
+    await client.patch(f"/v1/avanza/accounts/{ids['ISK']}", json={"bank_account_id": None})
+    await link("KF", shared, 2)
+    await link("KF", new, 3)
+
+    assert await self._held(session, shared) == ([100_000, 10_000], [date(2026, 2, 3)], [1_000_000, 2_000_000])
+    assert await self._held(session, new) == ([50_000, 5_000], [date(2026, 2, 5)], [2_000_000])
+    assert [row.bank_account_id for row in await HoldingSnapshotRepository.from_session(session).latest_for_accounts([shared.id, new.id])] == [new.id]
 
 
 class TestSecurityNames:
