@@ -8,6 +8,9 @@
 		# The API trusts X-Real-IP before CF-Connecting-IP, so a client must not be able to send it.
 		header_up -X-Real-IP
 		header_up X-Forwarded-Proto https
+		# While the API restarts for a new version, requests wait instead of failing.
+		lb_try_duration 45s
+		lb_try_interval 500ms
 	}
 }
 
