@@ -79,6 +79,7 @@ Work directly on `master` in the main checkout (`/home/simon/dev/metron`): no fe
 - **Migrations**: master must have one Alembic head. If `origin/master` gained a migration since yours, point yours at its head (`down_revision`) instead of adding a merge revision.
 - **Generated files** (`services/api/openapi.json`, `packages/client/src`, `apps/ios/Bessel/API/Generated`): never resolve conflicts by hand; take either side and run `make clients`.
 - **Shared local services**: the dev database is shared, so only migrate it once the migration is final, and don't start a second worker. Tests are safe: each run gets databases of its own. If you run the API or web dev server, use a port other than 8100/3001. Only one session at a time builds or runs the desktop app or the iOS app. Both the web dev server and Storybook can be opened from another device through `tailscale serve`; give Storybook another HTTPS port than 6006, or it moves to 6007.
+- **Production runs on this computer** as the `bessel-home` containers ([deploy/home](deploy/home/README.md)). Never stop, prune or edit them, their volumes or `~/.config/bessel/home` while working on something else, and don't restart Docker. After changing `deploy/home`, run its `install.sh`.
 - **Handing back**: say what changed, the commits and whether they're deployed, and how you verified it.
 
 ## Architecture

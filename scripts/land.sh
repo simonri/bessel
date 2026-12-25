@@ -66,4 +66,23 @@ if ! "$GH" run watch "$RUN" --exit-status > /dev/null; then
   echo "Rerun it ('gh run rerun $RUN --failed') rather than fixing forward: a later push only deploys what it changed." >&2
   exit 1
 fi
-echo "Pushed ${SHA:0:7} and deployed."
+if [ ! -e "$HOME/.config/bessel/home/live" ]; then
+  echo "Pushed ${SHA:0:7} and published. The computer Bessel runs on fetches it within a few minutes."
+  exit 0
+fi
+
+step "Updating Bessel on this computer"
+RELEASE="$HOME/.local/state/bessel-home/release.env"
+for _ in 1 2; do
+  systemctl --user start bessel-home-update.service || true
+  if grep -q "=$SHA$" "$RELEASE"; then
+    echo "Pushed ${SHA:0:7} and deployed."
+    exit 0
+  fi
+done
+if [ -n "$("$GH" run view "$RUN" --json jobs --jq '.jobs[] | select(.name == "Publish" and .conclusion == "skipped") | .name')" ]; then
+  echo "Pushed ${SHA:0:7}. It built nothing new to run."
+  exit 0
+fi
+echo "${SHA:0:7} was published but isn't what Bessel runs: journalctl --user -u bessel-home-update" >&2
+exit 1

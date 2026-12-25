@@ -158,8 +158,9 @@ Work happens on `master`.
 2. **Landing:** `scripts/land.sh` merges `origin/master`, runs `check.sh --full` (affected tests, all or affected stories,
    generated clients, API compatibility), pushes, and waits for the deploy.
 3. **Deploy** (`.github/workflows/deploy.yml`): runs on a push that changes what is deployed. API tests in five parts, the
-   API contract and the images run side by side, then the server pulls the images by commit, migrates and restarts what
-   changed. `latest` moves only after a healthy deploy.
+   API contract and the images run side by side, then `latest` moves to the new images. The computer Bessel runs on looks
+   for a new `latest` every other minute, migrates and restarts what changed, and goes back to the version before if the
+   new one doesn't become healthy. `land.sh` waits for that too when run on the same computer.
 
 The web tests, stories, desktop tests and iPhone snapshots run in step 2 only. A push that skips `land.sh` skips them.
 
@@ -178,10 +179,11 @@ stops what would break installed apps. It can't see a field that stays but chang
 
 ### Running
 
-The API, worker, web server, PostgreSQL and Redis are containers in `docker-compose.prod.yml` on one server, behind a
-shared reverse proxy and Cloudflare. Secrets are fetched when containers start (`run.sh`) and aren't in the repository.
-The database and the uploaded files (`api/common/file_export.py`) are copied every night, encrypted, off the server. To
-roll back, run the Deploy workflow from an older commit; migrations aren't undone.
+The API, worker, web server, PostgreSQL and Redis are containers on a computer at home (`deploy/home`), reached only through
+a Cloudflare Tunnel it opens itself. Its settings and secrets are files on that computer, not in the repository. The
+database, the uploaded files (`api/common/file_export.py`) and the settings are copied every night, encrypted, off the
+computer, and a copy is restored every month to know that it works. When the computer is off, so is Bessel. To roll back,
+run the Deploy workflow from an older commit; migrations aren't undone.
 
 ## Tests
 

@@ -1,14 +1,9 @@
 # ==============================================================================
 # Production Deployment — Bessel
 # ==============================================================================
-# Builds Docker images and deploys to VPS on push to main.
-# Only builds/deploys services whose code has changed.
-# Deploys are pinned to the commit SHA — rollback by re-running the workflow
-# from an older commit (workflow_dispatch).
-# Co-exists with Nous on the same VPS (separate compose project).
-#
-# Required Secrets:
-#   - VPS_HOST, VPS_USER, VPS_SSH_KEY
+# Tests what changed, builds its images and moves `latest` to them. Nothing here reaches the computer Bessel runs on:
+# it looks for a new `latest` itself (deploy/home/update.sh).
+# Roll back by running the workflow from an older commit (workflow_dispatch).
 # ==============================================================================
 
 name: Deploy
@@ -20,8 +15,6 @@ on:
       - "services/api/**"
       - "apps/web/**"
       - "packages/**"
-      - "docker-compose.prod.yml"
-      - "run.sh"
       - ".github/workflows/deploy.yml"
       - "pyproject.toml"
       - "uv.lock"
@@ -221,7 +214,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-api
-          # `latest` moves only after a healthy deploy (see the deploy job).
+          # `latest` moves only when everything has passed (see the publish job).
           tags: |
             type=sha,prefix=,format=long
       - uses: docker/build-push-action@v7
@@ -271,7 +264,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-web
-          # `latest` moves only after a healthy deploy (see the deploy job).
+          # `latest` moves only when everything has passed (see the publish job).
           tags: |
             type=sha,prefix=,format=long
       - uses: docker/build-push-action@v7
@@ -285,10 +278,10 @@ jobs:
           platforms: linux/amd64
 
   # ============================================================================
-  # Deploy to VPS
+  # Publish
   # ============================================================================
-  deploy:
-    name: Deploy to VPS
+  publish:
+    name: Publish
     runs-on: ubuntu-latest
     needs: [detect-changes, test, contract, build-api, build-web]
     if: |
@@ -298,86 +291,11 @@ jobs:
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled') &&
       (needs.detect-changes.outputs.api == 'true' || needs.detect-changes.outputs.worker == 'true' || needs.detect-changes.outputs.web == 'true')
-    environment: production
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Copy deploy files to VPS
-        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          source: "docker-compose.prod.yml,run.sh"
-          target: "/home/metron/"
-
-      - name: Deploy
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        env:
-          REGISTRY: ${{ env.REGISTRY }}
-          IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
-          TAG: ${{ github.sha }}
-          DEPLOY_API: ${{ needs.detect-changes.outputs.api }}
-          DEPLOY_WORKER: ${{ needs.detect-changes.outputs.worker }}
-          DEPLOY_WEB: ${{ needs.detect-changes.outputs.web }}
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          envs: REGISTRY,IMAGE_PREFIX,TAG,DEPLOY_API,DEPLOY_WORKER,DEPLOY_WEB
-          script: |
-            set -e
-            cd /home/metron
-            chmod +x run.sh
-
-            DC="/home/metron/run.sh docker compose -f docker-compose.prod.yml"
-
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-
-            SERVICES=""
-            [ "$DEPLOY_API" = "true" ]    && SERVICES="$SERVICES api"
-            [ "$DEPLOY_WORKER" = "true" ] && SERVICES="$SERVICES worker"
-            [ "$DEPLOY_WEB" = "true" ]    && SERVICES="$SERVICES web"
-
-            echo "Deploying $TAG:$SERVICES"
-
-            $DC pull $SERVICES
-
-            # Run migrations if API changed
-            if [ "$DEPLOY_API" = "true" ]; then
-              $DC run --rm api python db.py upgrade
-            fi
-
-            $DC up -d --no-deps --wait $SERVICES
-
-            $DC ps
-
-            docker image prune -af \
-              --filter "until=168h" \
-              --filter "label=org.opencontainers.image.source=https://github.com/${{ github.repository }}"
-
-            echo "Deploy complete ($TAG):$SERVICES"
-
-      - name: Verify
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            DC="/home/metron/run.sh docker compose -f docker-compose.prod.yml"
-            unhealthy=$($DC ps --format json | jq -r 'select(.Health != "healthy" and .Health != "") | .Service')
-            if [ -n "$unhealthy" ]; then
-              echo "Unhealthy: $unhealthy"
-              $DC logs --tail=50 $unhealthy
-              exit 1
-            fi
-            echo "All services healthy"
-
-      - name: Point latest at the deployed images
+      - name: Point latest at the new images
         env:
           TAG: ${{ github.sha }}
           DEPLOY_API: ${{ needs.detect-changes.outputs.api == 'true' || needs.detect-changes.outputs.worker == 'true' }}
