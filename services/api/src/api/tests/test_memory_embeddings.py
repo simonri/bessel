@@ -4,7 +4,6 @@ from typing import Self
 
 import numpy as np
 import pytest
-
 from api.memory.embeddings import LocalEmbedder
 
 
