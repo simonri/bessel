@@ -1,0 +1,8 @@
+[Unit]
+Description=Fetch the latest Bessel
+After=bessel-home.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/bessel/home/update.sh
+TimeoutStartSec=30min

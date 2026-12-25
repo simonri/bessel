@@ -1,0 +1,42 @@
+# What the tunnel may reach, by host. TLS ends at Cloudflare.
+{
+	auto_https off
+}
+
+(api) {
+	reverse_proxy api:8000 {
+		# The API trusts X-Real-IP before CF-Connecting-IP, so a client must not be able to send it.
+		header_up -X-Real-IP
+		header_up X-Forwarded-Proto https
+	}
+}
+
+http://api.getbessel.com {
+	@public path /v1 /v1/* /healthz /openapi.json /mcp /.well-known/oauth-protected-resource/mcp /favicon.ico
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "none, noarchive"
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+	}
+	handle @public {
+		import api
+	}
+	respond 404
+}
+
+http://app.getbessel.com {
+	@api path /v1 /v1/* /healthz /openapi.json
+	handle @api {
+		import api
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+http:// {
+	respond 404
+}

@@ -22,7 +22,6 @@ def get_config() -> Config:
 def _upgrade(revision: str = "head") -> None:
   config = get_config()
 
-  print(f"SQLAlchemy URL: {config.get_main_option('sqlalchemy.url')}")
   print(f"Script location: {config.get_main_option('script_location')}")
 
   alembic_upgrade(config, revision)

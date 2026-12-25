@@ -101,6 +101,8 @@ class Settings(BaseSettings):
   # Memory search by meaning: a fastembed model run on this server, downloaded on first use. Empty: words only.
   MEMORY_EMBEDDING_MODEL: str = ""
   MEMORY_EMBEDDING_CACHE_DIR: Path | None = None
+  # The loaded model takes 1.5 GB: where memory is scarce, let it go after this long without a search. 0 keeps it.
+  MEMORY_EMBEDDING_IDLE_MINUTES: float = 0
 
   # Enable Banking (open banking account data). The free, restricted mode only
   # reaches accounts linked in the Enable Banking control panel, so only the

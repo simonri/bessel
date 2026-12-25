@@ -39,9 +39,11 @@ def embedding_key(model: str, document: str) -> str:
 
 
 class LocalEmbedder:
-  def __init__(self, model: str, cache_dir: Path | None) -> None:
+  def __init__(self, model: str, cache_dir: Path | None, idle_seconds: float = 0) -> None:
     self.model = model
     self._cache_dir = cache_dir
+    self._idle_seconds = idle_seconds
+    self._unload_timer: threading.Timer | None = None
     self._loaded: TextEmbedding | None = None
     self._lock = threading.Lock()
 
@@ -52,7 +54,21 @@ class LocalEmbedder:
 
         log.info("Loading memory embedding model", model=self.model)
         self._loaded = TextEmbedding(self.model, cache_dir=str(self._cache_dir) if self._cache_dir else None, threads=THREADS)
+      self._unload_when_idle()
       return self._loaded
+
+  def _unload_when_idle(self) -> None:
+    if self._unload_timer is not None:
+      self._unload_timer.cancel()
+    if self._idle_seconds > 0:
+      self._unload_timer = threading.Timer(self._idle_seconds, self._unload)
+      self._unload_timer.daemon = True
+      self._unload_timer.start()
+
+  def _unload(self) -> None:
+    with self._lock:
+      self._loaded = None
+    log.info("Unloaded memory embedding model", model=self.model)
 
   def _embed(self, texts: Sequence[str]) -> list[list[float]]:
     return [vector.tolist() for vector in self._load().embed(list(texts))]
@@ -67,7 +83,7 @@ class LocalEmbedder:
 
 @cache
 def _local() -> LocalEmbedder:
-  return LocalEmbedder(settings.MEMORY_EMBEDDING_MODEL, settings.MEMORY_EMBEDDING_CACHE_DIR)
+  return LocalEmbedder(settings.MEMORY_EMBEDDING_MODEL, settings.MEMORY_EMBEDDING_CACHE_DIR, settings.MEMORY_EMBEDDING_IDLE_MINUTES * 60)
 
 
 def get_embedder() -> Embedder | None:

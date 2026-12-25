@@ -1,0 +1,127 @@
+# Bessel on a computer at home, reached through a Cloudflare Tunnel. See README.md.
+name: bessel-home
+
+x-api: &api
+  image: ghcr.io/simonri/bessel-api:${API_TAG:?}
+  restart: unless-stopped
+  env_file: ${BESSEL_HOME_CONFIG:?}/home.env
+  environment:
+    BESSEL_ENV: production
+    BESSEL_LOG_LEVEL: INFO
+    BESSEL_RELEASE: ${API_TAG}
+    BESSEL_POSTGRES_HOST: postgres
+    BESSEL_POSTGRES_PORT: 5432
+    BESSEL_REDIS_HOST: redis
+    BESSEL_REDIS_PORT: 6379
+    BESSEL_MEMORY_EMBEDDING_CACHE_DIR: /models
+    BESSEL_MEMORY_EMBEDDING_IDLE_MINUTES: 10
+    # Hands the search model's memory back when it is unloaded; by default half of it is kept.
+    MALLOC_MMAP_THRESHOLD_: 65536
+    MALLOC_TRIM_THRESHOLD_: 65536
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${BESSEL_POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${BESSEL_POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${BESSEL_POSTGRES_DB:?}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -q -h 127.0.0.1 -d "$$POSTGRES_DB" -U "$$POSTGRES_USER"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # When the computer runs out of memory, something else is ended first.
+    oom_score_adj: -900
+    mem_limit: 1g
+    shm_size: 128m
+    stop_grace_period: 60s
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # volatile-lru: only keys with a TTL may be evicted, never the job queue.
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy volatile-lru
+    volumes: [redis:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    oom_score_adj: -900
+    mem_limit: 256m
+    logging: *logging
+
+  api:
+    <<: *api
+    stop_grace_period: 20s
+    volumes: [models:/models]
+    oom_score_adj: -700
+    mem_limit: 2560m
+
+  worker:
+    <<: *api
+    # Only where Bessel lives: two workers would sync the bank and the calendars twice.
+    profiles: [live]
+    command: [dramatiq, -p, "1", -t, "1", --queues, high_priority, medium_priority, low_priority, -f, "api.worker.scheduler:start", api.worker.run]
+    healthcheck:
+      test: [CMD, pgrep, -f, dramatiq]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    oom_score_adj: -700
+    mem_limit: 768m
+
+  web:
+    image: ghcr.io/simonri/bessel-web:${WEB_TAG:?}
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro]
+    ports: ["127.0.0.1:${EDGE_PORT:-8180}:80"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 1s
+    oom_score_adj: -700
+    mem_limit: 128m
+    logging: *logging
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.9.3
+    restart: unless-stopped
+    profiles: [live]
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml --metrics 127.0.0.1:2000 run
+    # The credentials are readable by their owner only.
+    user: ${BESSEL_HOME_UID:-1000}
+    volumes: ["${BESSEL_HOME_CONFIG}/tunnel:/etc/cloudflared:ro"]
+    healthcheck:
+      test: [CMD, cloudflared, tunnel, --metrics, "127.0.0.1:2000", ready]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    oom_score_adj: -700
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  postgres:
+  redis:
+  models:

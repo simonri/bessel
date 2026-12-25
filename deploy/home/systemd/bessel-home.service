@@ -1,0 +1,14 @@
+[Unit]
+Description=Bessel
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/share/bessel/home/start.sh
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=default.target

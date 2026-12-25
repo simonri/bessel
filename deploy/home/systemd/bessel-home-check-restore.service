@@ -1,0 +1,7 @@
+[Unit]
+Description=Restore a Bessel backup to know that it works
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/bessel/home/check-restore.sh
+TimeoutStartSec=1h

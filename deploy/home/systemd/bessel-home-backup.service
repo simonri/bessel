@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up Bessel
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/bessel/home/backup.sh
+Restart=on-failure
+RestartSec=30min
+TimeoutStartSec=1h
