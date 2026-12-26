@@ -3,3 +3,6 @@ build/
 DerivedData/
 Config/Dev.xcconfig
 Config/Prod.xcconfig
+
+# Pictures of pages that go by the real date: only for looking at.
+BesselTests/__Snapshots__/SnapshotTests/testPagesThatFollowTheDate.*

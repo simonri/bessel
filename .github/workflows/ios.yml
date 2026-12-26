@@ -14,15 +14,18 @@ on:
       - "apps/ios/**"
       - "!apps/ios/Bessel/API/Generated/**"
       - ".github/workflows/ios.yml"
+  # By hand it takes pictures of every page instead, for when the Mac they are otherwise taken on isn't at hand:
+  # gh workflow run ios.yml, then gh run download <id>.
   workflow_dispatch:
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   test:
     name: Build & Test
+    if: github.event_name == 'push'
     runs-on: macos-latest
     timeout-minutes: 30
     defaults:
@@ -70,3 +73,62 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             DEBUG_INFORMATION_FORMAT=dwarf \
             | xcbeautify --renderer github-actions
+
+  pictures:
+    name: Pictures
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: |
+          cp Config/Dev.example.xcconfig Config/Dev.xcconfig
+          cp Config/Prod.example.xcconfig Config/Prod.xcconfig
+          brew install xcodegen
+          xcodegen generate
+
+      # The iOS version the committed pictures are from when it's there, so these can replace them.
+      - name: Pick a simulator
+        id: simulator
+        run: |
+          xcrun simctl list runtimes
+          wanted=$(sed -n 's/.*recordedOn = "\(.*\)".*/\1/p' BesselTests/SnapshotTests.swift)
+          id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          wanted = "iOS-" + sys.argv[1].replace(".", "-")
+          runtimes = sorted((k for k in devices if "iOS" in k), key=lambda k: (k.endswith(wanted), k), reverse=True)
+          print(next(d["udid"] for k in runtimes for d in devices[k] if d["name"] == "iPhone 17 Pro"))' "$wanted")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      # Every test that records a picture counts as failed, so the outcome says nothing: the count below does.
+      - name: Take the pictures
+        env:
+          TEST_RUNNER_PICTURES: "1"
+          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
+        run: |
+          rm -rf BesselTests/__Snapshots__
+          xcodebuild test \
+            -project Bessel.xcodeproj \
+            -scheme Bessel \
+            -destination "id=${{ steps.simulator.outputs.id }}" \
+            -derivedDataPath build \
+            -only-testing:BesselTests/SnapshotTests \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            > build.log 2>&1 || true
+          grep -E "error: " build.log | grep -v "Record mode is on" | sort -u | head -40 || true
+          grep -E "OS:[0-9.]+" build.log | head -3 || true
+          test "$(find BesselTests/__Snapshots__ -name '*.png' | wc -l)" -gt 50
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pictures
+          path: apps/ios/BesselTests/__Snapshots__
+          retention-days: 7

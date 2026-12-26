@@ -18,7 +18,7 @@ enum PreviewData {
     private static let elsaPerson = "00000000-0000-4000-8000-0000000000B2"
     private static let calendar = "00000000-0000-4000-8000-0000000000C1"
     private static let focusTask = id(100)
-    private static let null: Any = NSNull()
+    static let null: Any = NSNull()
     private static let longTitle = "Ask the housing association about the noise from the ventilation on the fourth floor before the winter holidays"
     private static let longName = "Maria-Alexandra Wallenstråle von Hammarskjöld-Lindqvist"
 
@@ -38,7 +38,6 @@ enum PreviewData {
         case "/v1/tasks":
             let asksForOpen = url.query()?.contains("status=todo") ?? false
             return .json(page(empty || !asksForOpen ? [] : tasks(state)))
-        case "/v1/recipes" where empty: return .json(page([]))
         case "/v1/projects": return .json([] as [JSON])
         case "/v1/focus": return .json(["focus": empty ? null : focus(state) as Any])
         case "/v1/prepared": return .json(["ready": empty || state == .done ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
@@ -53,6 +52,7 @@ enum PreviewData {
         case "/v1/memory/people/\(annaPerson.lowercased())": return .json(annaDossier(long))
         case "/v1/memory/people/\(elsaPerson.lowercased())": return .json(dossier(people[1]))
         default:
+            if let answer = pagesAnswer(path, long: long, empty: empty) { return .json(answer) }
             if let contact = contacts(long).first(where: { path == "/v1/contacts/\(($0["id"] as! String).lowercased())" }) { return .json(contact) }
             return .failure
         }
@@ -228,17 +228,17 @@ enum PreviewData {
 
     // MARK: - Building blocks
 
-    private static func orNull(_ value: Any?) -> Any { value ?? null }
+    static func orNull(_ value: Any?) -> Any { value ?? null }
 
-    private static func page(_ items: [JSON]) -> JSON {
+    static func page(_ items: [JSON]) -> JSON {
         ["items": items, "pagination": ["total_count": items.count, "max_page": 1]]
     }
 
-    private static func id(_ number: Int) -> String { String(format: "00000000-0000-4000-8000-%012d", number) }
+    static func id(_ number: Int) -> String { String(format: "00000000-0000-4000-8000-%012d", number) }
     private static func day(_ day: Int) -> String { String(format: "2026-12-%02d", day) }
-    private static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
+    static func iso(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
 
-    private static func date(_ day: Int, _ hour: Int = 9, _ minute: Int = 0) -> Date {
+    static func date(_ day: Int, _ hour: Int = 9, _ minute: Int = 0) -> Date {
         Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 }

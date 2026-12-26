@@ -28,6 +28,9 @@ final class SnapshotTests: XCTestCase {
         }
     }
 
+    /// Takes pictures on any iOS version, and of pages that aren't compared: `TEST_RUNNER_PICTURES=1`.
+    private static let takesPictures = ProcessInfo.processInfo.environment["PICTURES"] != nil
+
     private struct Shown {
         let window: UIWindow
         let name: String
@@ -38,7 +41,7 @@ final class SnapshotTests: XCTestCase {
 
     override func setUp() async throws {
         let version = UIDevice.current.systemVersion
-        guard version == Self.recordedOn || version.hasPrefix(Self.recordedOn + ".") else {
+        guard Self.takesPictures || version == Self.recordedOn || version.hasPrefix(Self.recordedOn + ".") else {
             throw XCTSkip("The snapshots are from iOS \(Self.recordedOn), and this is \(version).")
         }
         UIView.setAnimationsEnabled(false)
@@ -71,6 +74,7 @@ final class SnapshotTests: XCTestCase {
 
     func testTasks() async {
         for mode in TasksStore.Mode.allCases {
+            await show(PreviewPages(.normal).tasks(mode), "normal-\(mode)")
             await show(PreviewPages(.empty).tasks(mode), "empty-\(mode)", [.wide])
             await show(PreviewPages(.error).tasks(mode), "error-\(mode)", [.wide])
         }
@@ -78,8 +82,32 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testRecipes() async {
+        await show(PreviewPages(.normal).recipe(), "recipe", [.narrow])
         await show(PreviewPages(.empty).recipes(), "empty", [.wide])
         await show(PreviewPages(.error).recipes(), "error", [.wide])
+        await compare()
+    }
+
+    /// These go by the real date, so they are only for looking at.
+    func testPagesThatFollowTheDate() async throws {
+        try XCTSkipUnless(Self.takesPictures, "Set TEST_RUNNER_PICTURES=1 to take them.")
+        for state in [PreviewState.normal, .long] {
+            for section in MoreSection.allCases where section != .money {
+                await show(PreviewPages(state).more(section), "\(section)-\(state)")
+                await compare()
+            }
+            for page in MoneyPage.allCases {
+                await show(PreviewPages(state).more(.money, page), "money-\(page)-\(state)")
+                await compare()
+            }
+            for section in [HealthSection.health, .gym] {
+                await show(PreviewPages(state).health(section), "\(section)-\(state)")
+                await compare()
+            }
+            await show(PreviewPages(state).taskForm(), "task-\(state)")
+        }
+        await show(PreviewPages(.normal).calendar(), "calendar", [.wide])
+        show(PreviewPages(.normal).settings(), "settings")
         await compare()
     }
 

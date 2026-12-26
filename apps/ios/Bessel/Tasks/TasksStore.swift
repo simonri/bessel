@@ -112,7 +112,7 @@ final class TasksStore {
     var boardReview: [TaskItem] { oneOffs.filter { $0.status == .inReview } }
     var visibleDone: [TaskItem] { done.filter(matchesFilter) }
 
-    func whenGroups(now: Date = .now) -> [WhenGroup] {
+    func whenGroups(now: Date = Clock.now) -> [WhenGroup] {
         var buckets: [WhenGroup.Key: [TaskItem]] = [:]
         for task in oneOffs + queued.filter(matchesFilter) {
             buckets[when(task, now: now), default: []].append(task)

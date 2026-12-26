@@ -83,6 +83,54 @@ struct PreviewPages {
         return shell(NavigationStack { ContactDetailView(store: store, contactID: id) })
     }
 
+    func recipe() async -> some View {
+        let store = RecipesStore(services: services)
+        await store.load()
+        return shell(NavigationStack { RecipeDetailView(store: store, recipeID: store.recipes[0].id) })
+    }
+
+    func taskForm() async -> some View {
+        let store = TasksStore(services: services)
+        await store.load()
+        return shell(TaskFormView(store: store, task: store.open[0]))
+    }
+
+    func settings() -> some View { shell(ProfileView(auth: auth)) }
+
+    /// The More tab on one of its pages. Which one is a setting, so only one can be on screen at a time.
+    func more(_ section: MoreSection, _ money: MoneyPage = .accounts) async -> some View {
+        UserDefaults.standard.set(section.rawValue, forKey: "more.section")
+        UserDefaults.standard.set(money.rawValue, forKey: "money.page")
+        // The tab makes its own stores, which start from what these leave in the cache.
+        switch section {
+        case .recipes: await RecipesStore(services: services).load()
+        case .places: await PlacesStore(services: services).load()
+        case .contacts: await ContactsStore(services: services).load()
+        case .money:
+            let store = MoneyStore(services: services)
+            await store.loadOverview()
+            await store.loadSummary()
+            await store.loadInvestments()
+            await store.loadCategoriesIfStale()
+            await TransactionsStore(services: services).load(TransactionFilter(month: .current))
+        }
+        return shell(MoreView(auth: auth, services: services, isActive: false))
+    }
+
+    /// The Health tab on one of its halves, one at a time like `more`.
+    func health(_ section: HealthSection) async -> some View {
+        UserDefaults.standard.set(section.rawValue, forKey: "health.section")
+        WorkoutSyncAnchor.lastSyncedAt = .now
+        await HealthStore(client: services.client, cache: services.cache).load()
+        await GymStore(services: services).load()
+        return shell(HealthView(auth: auth, services: services, isActive: false))
+    }
+
+    func calendar() async -> some View {
+        await CalendarStore(services: services).load()
+        return shell(CalendarView(auth: auth, services: services, isActive: false))
+    }
+
     /// What the tabs put around every page.
     private func shell(_ page: some View) -> some View {
         page
