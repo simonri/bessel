@@ -3,7 +3,8 @@
 
 Runs in the session's own checkout (the cwd Claude Code passes in), not in $CLAUDE_PROJECT_DIR, which is the main
 checkout when the session works in a worktree. A state that already passed isn't checked again, and after
-MAX_BLOCKS blocks in a row the hook lets Claude stop, so a failure it can't fix doesn't trap it.
+MAX_BLOCKS blocks in a row the hook lets Claude stop, so a failure it can't fix doesn't trap it. The answer is JSON on
+stdout: Claude Code takes stderr that mentions a missing file for a broken hook, and lets Claude stop.
 """
 
 import hashlib
@@ -32,6 +33,11 @@ def fingerprint(root: Path) -> str:
   return digest.hexdigest()
 
 
+def answer(**fields: str) -> int:
+  print(json.dumps(fields))
+  return 0
+
+
 def main() -> int:
   event = json.load(sys.stdin)
   try:
@@ -52,8 +58,7 @@ def main() -> int:
   try:
     result = subprocess.run([str(script), "--hook"], cwd=root, capture_output=True, text=True, timeout=TIMEOUT_SECONDS)
   except subprocess.TimeoutExpired:
-    print(f"scripts/check.sh took over {TIMEOUT_SECONDS}s; not blocking.", file=sys.stderr)
-    return 0
+    return answer(systemMessage=f"scripts/check.sh took over {TIMEOUT_SECONDS} s, so Claude stopped without it.")
 
   if result.returncode == 0:
     passed_file.write_text(current)
@@ -63,12 +68,10 @@ def main() -> int:
   blocks = int(blocks_file.read_text()) + 1 if blocks_file.exists() else 1
   if blocks > MAX_BLOCKS:
     blocks_file.unlink(missing_ok=True)
-    print(f"scripts/check.sh still fails after {MAX_BLOCKS} tries; letting Claude stop.", file=sys.stderr)
-    return 0
+    return answer(systemMessage=f"scripts/check.sh still fails after {MAX_BLOCKS} tries. Claude stopped anyway.")
   blocks_file.write_text(str(blocks))
   output = (result.stdout + result.stderr).strip().splitlines()
-  print(MESSAGE + "\n\n" + "\n".join(output[-80:]), file=sys.stderr)
-  return 2
+  return answer(decision="block", reason=MESSAGE + "\n\n" + "\n".join(output[-80:]))
 
 
 if __name__ == "__main__":

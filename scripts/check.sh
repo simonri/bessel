@@ -114,6 +114,10 @@ if has '^services/api/.*\.py$'; then
   run "ruff format" bash -c 'cd services/api && uv run --quiet ruff format --check "$@"' _ "${PY[@]}"
 fi
 
+if has '^\.claude/hooks/'; then
+  run "hooks" python3 .claude/hooks/test_hooks.py
+fi
+
 if has '^services/api/migrations/'; then
   run "one alembic head" bash -c '
     cd services/api

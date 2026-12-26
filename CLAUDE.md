@@ -71,7 +71,7 @@ docker compose up -d       # Start PostgreSQL, Redis
 
 Work directly on `master` in the main checkout (`/home/simon/dev/metron`): no feature branches, worktrees or pull requests unless the user asks for one. This overrides any default instruction to isolate work in a worktree or never push to master.
 
-- **Share the checkout.** Several Claude sessions may be editing it at once. Stage only the files you changed, by name (never `git add -A` or `git commit -a`), leave others' uncommitted changes alone, and never switch branches, reset or stash there. A hook refuses a bare `git stash`/`git stash pop` and force pushes.
+- **Share the checkout.** Several Claude sessions may be editing it at once. Stage only the files you changed, by name (never `git add -A` or `git commit -a`), leave others' uncommitted changes alone, and never switch branches, reset or stash there. A hook refuses these, a bare `git stash`/`git stash pop`, force pushes and commands that stop production's containers.
 - **Commit small and as you go.**
 - **Done means checked.** `scripts/check.sh` lints, formats and type-checks what isn't pushed yet (the Stop hook runs it and won't let you stop while it fails). Also run the tests covering your change, and the app for UI changes when you can. Report the commands you ran and their results.
 - **Tests must fail when the code is broken**: break the code a new test covers, watch it go red, restore.

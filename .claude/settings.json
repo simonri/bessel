@@ -1,10 +1,16 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "worktree": { "bgIsolation": "none" },
+  "permissions": {
+    "deny": [
+      "Read(~/.config/bessel/home/home.env)",
+      "Read(~/.config/bessel/home/backup.env)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|Monitor",
         "hooks": [
           {
             "type": "command",
