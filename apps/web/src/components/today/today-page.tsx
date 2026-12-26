@@ -24,9 +24,9 @@ import { userStorage } from "@/lib/user-storage";
 import { AgendaBlock } from "./agenda-block";
 import { Block } from "./block";
 import { BriefingCard, useBriefing } from "./briefing-block";
-import { CaptureBlock } from "./capture-block";
 import { FocusCard } from "./focus-card";
 import { AddTaskButton, GetStartedCard, useGetStarted } from "./get-started";
+import { LookupsBlock } from "./lookups-block";
 import { MemoryBlock } from "./memory-block";
 import { MoodBlock, useMood } from "./mood-block";
 import { PreparedBlock } from "./prepared-block";
@@ -277,6 +277,7 @@ export function TodayPage() {
           <div className="flex min-w-0 flex-col gap-3">
             <TasksPart now={now} tasks={tasks} />
             <PreparedBlock />
+            <LookupsBlock />
             <AgendaBlock now={now} tasks={tasks ?? []} />
           </div>
           <div className="flex min-w-0 flex-col gap-3">
@@ -285,7 +286,6 @@ export function TodayPage() {
             <SessionsBlock />
             <MoneyBlock now={now} />
             <MemoryBlock now={now} />
-            <CaptureBlock />
           </div>
         </div>
       </div>

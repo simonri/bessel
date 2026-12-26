@@ -13,11 +13,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiDate, localIsoDay } from "@/lib/local-day";
 import { resetUserStorageForTests } from "@/lib/user-storage";
 
 const actions = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn() }));
-const saved = vi.hoisted(() => vi.fn());
 const moods = vi.hoisted(() => ({
   list: [] as { id: string; mood: string; why: string | null; at: Date }[],
   why: vi.fn(),
@@ -41,7 +39,6 @@ vi.mock("./get-started", () => ({
 }));
 vi.mock("@bessel/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bessel/client")>()),
-  saveMemoryEventMutation: () => ({ mutationFn: saved }),
   listMoodsQueryKey: () => ["moods"],
   listMoodsOptions: () => ({
     queryKey: ["moods"],
@@ -81,7 +78,6 @@ vi.mock("@bessel/client", async (importOriginal) => ({
 }));
 
 const { TasksPart } = await import("./today-page");
-const { CaptureBlock } = await import("./capture-block");
 const { MoodBlock } = await import("./mood-block");
 
 const NOW = new Date(2026, 9, 8, 14);
@@ -115,7 +111,6 @@ beforeEach(() => {
   resetUserStorageForTests();
   actions.start.mockReset();
   actions.complete.mockReset();
-  saved.mockReset().mockResolvedValue({});
   daily.focus = null;
   briefing.items = [];
   briefing.settle.mockReset().mockResolvedValue({});
@@ -316,22 +311,6 @@ describe("a day that isn't as usual", () => {
     mountBoth(new Date(NOW.getTime() + 7 * 3600_000));
     await screen.findByText("Not quite as usual?");
     expect(screen.getByText("Second")).toBeTruthy();
-  });
-});
-
-describe("CaptureBlock", () => {
-  it("saves a line about today as private", async () => {
-    mount(<CaptureBlock />);
-    fireEvent.change(screen.getByLabelText("What happened today"), {
-      target: { value: " Met an old friend " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Add to Life" }));
-    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
-    expect(saved.mock.calls[0][0].body).toMatchObject({
-      title: "Met an old friend",
-      happened_on: apiDate(localIsoDay(new Date())),
-      sensitivity: "private",
-    });
   });
 });
 
