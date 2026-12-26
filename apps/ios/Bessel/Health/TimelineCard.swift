@@ -170,7 +170,7 @@ struct TimelineCard: View {
             Text(block.name)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.foreground)
-            Text("\(clock(block.start)) to \(clock(block.end)) · \(DayTimeline.duration(block.duration))")
+            Text("\(clock(block.start)) to \(clock(block.end)) - \(DayTimeline.duration(block.duration))")
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(Theme.mutedForeground)

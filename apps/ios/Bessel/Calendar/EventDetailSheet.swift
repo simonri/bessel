@@ -326,13 +326,13 @@ struct EventDetailSheet: View {
         if event.allDay {
             let lastDay = Calendar.current.date(byAdding: .day, value: -1, to: event.end) ?? event.start
             let first = event.start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-            if Calendar.current.isDate(lastDay, inSameDayAs: event.start) { return "\(first) · All day" }
-            return "\(first) – \(lastDay.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())) · All day"
+            if Calendar.current.isDate(lastDay, inSameDayAs: event.start) { return "\(first) - All day" }
+            return "\(first) – \(lastDay.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())) - All day"
         }
         let day = event.start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         let start = event.start.formatted(date: .omitted, time: .shortened)
         if Calendar.current.isDate(event.start, inSameDayAs: event.end) || event.end == Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: event.start)) {
-            return "\(day) · \(start)–\(event.end.formatted(date: .omitted, time: .shortened))"
+            return "\(day) - \(start)–\(event.end.formatted(date: .omitted, time: .shortened))"
         }
         return "\(day) \(start) – \(event.end.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))"
     }

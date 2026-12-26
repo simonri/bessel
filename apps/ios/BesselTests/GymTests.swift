@@ -138,7 +138,7 @@ final class GymStoreTests: XCTestCase {
 
         XCTAssertEqual(store.exercise(bench.id)?.muscles, [.chest, .shoulders])
         XCTAssertEqual(store.musclesInUse, [.chest, .shoulders])
-        XCTAssertEqual(store.exercise(bench.id)?.musclesLabel, "Chest · Shoulders")
+        XCTAssertEqual(store.exercise(bench.id)?.musclesLabel, "Chest - Shoulders")
     }
 
     func testSearchByNameOrMuscleWithinAFilter() {

@@ -95,13 +95,12 @@ private struct MonthFiguresCard: View {
                     AmountText(minor: abs(summary.net), currency: summary.currency, compact: true)
                         .font(.headline)
                         .foregroundStyle(summary.net >= 0 ? Theme.positive : Theme.destructive)
-                    HStack(spacing: 3) {
-                        Text(usual >= 0 ? "Usually saves" : "Usually overspends")
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(usual >= 0 ? "Usually saves" : "Usually over by")
                         AmountText(minor: abs(usual), currency: summary.currency, compact: true)
                     }
                     .font(.caption2)
                     .foregroundStyle(Theme.faintForeground)
-                    .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

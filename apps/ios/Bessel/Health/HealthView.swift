@@ -392,7 +392,7 @@ private struct LastNightCard: View {
         return "\(evening.formatted(.dateTime.weekday(.wide))) night"
     }
 
-    /// "23:10 to 07:05 · 25m more than usual"
+    /// "23:10 to 07:05 - 25m more than usual"
     private var subtitle: String {
         var parts: [String] = []
         if let onset = sleep.onset, let wake = sleep.wake {
@@ -402,7 +402,7 @@ private struct LastNightCard: View {
             let diff = sleep.asleepSecs - usual
             parts.append(abs(diff) < 10 * 60 ? "about your usual" : "\(HealthFormat.duration(TimeInterval(abs(diff)))) \(diff > 0 ? "more" : "less") than usual")
         }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: " - ")
     }
 }
 
@@ -481,6 +481,7 @@ private struct WeekCard: View {
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Theme.faintForeground)
                     }
+                    .padding(.trailing, 12)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -494,7 +495,7 @@ private struct WeekCard: View {
         let minutes = summary.week.map(\.workoutMinutes).reduce(0, +)
         guard !workoutDays.isEmpty else { return "No workouts yet" }
         let count = workoutDays.count
-        return "\(count) workout \(count == 1 ? "day" : "days") · \(HealthFormat.duration(minutes * 60))"
+        return "\(count) workout \(count == 1 ? "day" : "days") - \(HealthFormat.duration(minutes * 60))"
     }
 }
 

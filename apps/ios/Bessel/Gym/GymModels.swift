@@ -41,10 +41,10 @@ extension GymExercise: Identifiable {
         recentSets.first { $0.dayKey == day }
     }
 
-    /// "Chest · Triceps"
+    /// "Chest - Triceps"
     var musclesLabel: String? {
         let known = muscles.filter { $0 != .unknown }
-        return known.isEmpty ? nil : known.map(\.label).joined(separator: " · ")
+        return known.isEmpty ? nil : known.map(\.label).joined(separator: " - ")
     }
 
     /// When it was last trained, or added; the list puts the latest first.

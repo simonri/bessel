@@ -22,6 +22,8 @@ struct ProfileView: View {
                         row("Apple Health", systemImage: "heart") {
                             Text(healthStatus)
                                 .foregroundStyle(Theme.mutedForeground)
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                         divider
                         row("Haptic feedback", systemImage: "iphone.radiowaves.left.and.right", iconSize: 14) {
@@ -153,7 +155,7 @@ struct ProfileView: View {
 
     private var healthStatus: String {
         guard let lastSynced = WorkoutSyncAnchor.lastSyncedAt else { return "Not connected" }
-        return "Checked \(lastSynced.formatted(.relative(presentation: .named)))"
+        return "Checked \(lastSynced.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
     }
 
     private static let versionLabel: String = {

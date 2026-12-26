@@ -58,7 +58,8 @@ struct InvestmentsPage<Header: View>: View {
     private var accountsCard: some View {
         VStack(alignment: .leading, spacing: 4) {
             CardTitle(title: "Accounts")
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 12)
+                .padding(.top, 6)
                 .padding(.bottom, 4)
             ForEach(store.investmentAccounts, id: \.bankAccountId) { account in
                 let picked = scope == account.bankAccountId

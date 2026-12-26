@@ -253,14 +253,14 @@ private struct GymExerciseRow: View {
         .accessibilityHint("Log today's top set")
     }
 
-    /// "Last 60 kg · Tue · Best 65 kg", or a nudge for a new one.
+    /// "Last 60 kg - Tue - Best 65 kg", or a nudge for a new one.
     private var subtitle: String {
         guard let last = exercise.lastSet else { return "Tap to log your first top set" }
-        var parts = ["\(GymFormat.weight(last.weightKg)) · \(GymFormat.day(last))"]
+        var parts = ["\(GymFormat.weight(last.weightKg)) - \(GymFormat.day(last))"]
         if let best = exercise.bestSet, best != last {
             parts.append("Best \(GymFormat.weight(best.weightKg))")
         }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: " - ")
     }
 }
 
@@ -386,7 +386,7 @@ struct LogTopSetSheet: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// "Best 65 kg · Last 60 kg on Tue"
+    /// "Best 65 kg - Last 60 kg on Tue"
     private func contextLine(_ exercise: GymExercise) -> String {
         var parts: [String] = []
         if let best = exercise.bestSet { parts.append("Best \(GymFormat.weight(best.weightKg))") }
@@ -394,7 +394,7 @@ struct LogTopSetSheet: View {
             let when = GymFormat.day(last)
             parts.append("Last \(GymFormat.weight(last.weightKg)) \(when == "Today" ? "today" : "on \(when)")")
         }
-        return parts.isEmpty ? "Your heaviest set today" : parts.joined(separator: " · ")
+        return parts.isEmpty ? "Your heaviest set today" : parts.joined(separator: " - ")
     }
 
     /// Which muscle groups it works; tap to turn one on or off.

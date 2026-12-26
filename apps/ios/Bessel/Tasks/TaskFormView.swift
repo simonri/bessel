@@ -60,7 +60,7 @@ struct TaskFormView: View {
                 }
 
                 pickerSection("Repeat") {
-                    ChipRow {
+                    ChipRow(bleed: 16) {
                         repeatPill("Never", nil)
                         repeatPill("Every day", .daily)
                         repeatPill("Every week", .weekly)
@@ -213,7 +213,7 @@ struct TaskFormView: View {
         ]
         // A picked date leads, so it's in view rather than past the screen edge.
         let leadsWithDate = isCustomDate && !showingDatePicker
-        return ChipRow {
+        return ChipRow(bleed: 16) {
             if leadsWithDate { customDatePill(today: today) }
             ForEach(options, id: \.0) { label, date in
                 FilterPill(title: label, isSelected: !showingDatePicker && sameDay(dueDate, date)) {

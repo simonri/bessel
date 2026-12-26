@@ -169,13 +169,21 @@ struct ChipRow<Content: View>: View {
     /// Runs this far past the page's side margins, out to the screen edge, so a
     /// chip that doesn't fit peeks in and says "there's more, scroll".
     var bleed: CGFloat = 0
+    /// The id of the chosen chip, which is scrolled into view.
+    var selection: AnyHashable?
     @ViewBuilder let content: () -> Content
 
     @State private var height: CGFloat?
 
     var body: some View {
-        ScrollView(.horizontal) {
-            row
+        ScrollViewReader { reader in
+            ScrollView(.horizontal) {
+                row
+            }
+            .onAppear { reader.scrollTo(selection, anchor: .center) }
+            .onChange(of: selection) { _, new in
+                withAnimation(.snappy) { reader.scrollTo(new, anchor: .center) }
+            }
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)

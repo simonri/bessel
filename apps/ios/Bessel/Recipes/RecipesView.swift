@@ -324,6 +324,6 @@ private struct RecipeCard: View {
         if !recipe.body.steps.isEmpty {
             parts.append("\(recipe.body.steps.count) steps")
         }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: " - ")
     }
 }

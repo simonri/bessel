@@ -218,6 +218,8 @@ private struct AccountRow: View {
                         .frame(width: 6, height: 6)
                     Text(needsYou ? "Needs you" : "Up to date")
                         .foregroundStyle(needsYou ? Theme.warning : Theme.mutedForeground)
+                        .lineLimit(1)
+                        .layoutPriority(1)
                 }
                 .font(.caption)
                 .foregroundStyle(Theme.mutedForeground)

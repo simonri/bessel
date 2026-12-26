@@ -197,7 +197,7 @@ private struct PlaceRow: View {
                         Text(category)
                     }
                     if let city = place.city {
-                        Text("·")
+                        Text("-")
                         Text(city).lineLimit(1)
                     }
                 }

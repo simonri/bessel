@@ -50,7 +50,7 @@ struct SleepDetailView: View {
     private func caption(_ sleep: HealthSummary.Sleep) -> String {
         var text = "\(HealthFormat.duration(TimeInterval(sleep.asleepSecs))) asleep"
         if let usual = sleep.usualAsleepSecs {
-            text += " · usually \(HealthFormat.duration(TimeInterval(usual)))"
+            text += " - usually \(HealthFormat.duration(TimeInterval(usual)))"
         }
         return text
     }
@@ -245,7 +245,7 @@ struct AllWorkoutsView: View {
         .task { await store.loadAllWorkouts() }
     }
 
-    /// "This week · 3h 05m", "Last week · 1h 10m", "Sep 14 · 45m"
+    /// "This week - 3h 05m", "Last week - 1h 10m", "Sep 14 - 45m"
     private func title(for start: Date, workouts: [HealthKitWorkoutItem]) -> String {
         var calendar = Calendar.current
         calendar.firstWeekday = 2
@@ -258,7 +258,7 @@ struct AllWorkoutsView: View {
         } else {
             name = "Week of \(start.formatted(.dateTime.month(.abbreviated).day()))"
         }
-        return "\(name) · \(HealthFormat.duration(workouts.map(\.duration).reduce(0, +)))"
+        return "\(name) - \(HealthFormat.duration(workouts.map(\.duration).reduce(0, +)))"
     }
 }
 
@@ -493,7 +493,7 @@ struct WorkoutRow: View {
                 Text(workout.activityLabel)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.foreground)
-                Text(metaItems.joined(separator: " · "))
+                Text(metaItems.joined(separator: " - "))
                     .font(.caption)
                     .foregroundStyle(Theme.mutedForeground)
             }
