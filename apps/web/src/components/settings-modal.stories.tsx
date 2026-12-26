@@ -1,3 +1,4 @@
+import { expect, within } from "storybook/test";
 import preview from "#.storybook/preview";
 import { pageIsReady } from "#.storybook/ready";
 import { wholeApi } from "#.storybook/schema-api";
@@ -39,3 +40,22 @@ export const NothingConnected = meta.story({
   beforeEach: ({ msw }) => msw.use(...wholeApi("empty")),
 });
 export const Claude = meta.story({ args: { page: "claude" } });
+export const EarlierVersionsOfANote = meta.story({
+  args: { page: "claude" },
+  play: async ({ canvasElement, userEvent }) => {
+    await pageIsReady();
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      (await page.findAllByRole("button", { name: /Updated/ }))[0],
+    );
+    await userEvent.click(
+      await page.findByRole("button", { name: "Earlier versions" }),
+    );
+    await userEvent.click(
+      (await page.findAllByRole("button", { name: /\d{4}, \d\d:\d\d$/ }))[0],
+    );
+    await expect(
+      await page.findByRole("button", { name: /^Put back/ }),
+    ).toBeVisible();
+  },
+});

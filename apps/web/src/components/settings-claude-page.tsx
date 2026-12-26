@@ -1,10 +1,15 @@
 import {
   getMcpConnectorOptions,
   listAssistantNotesOptions,
+  listAssistantNotesQueryKey,
+  listAssistantNoteVersionsOptions,
+  listAssistantNoteVersionsQueryKey,
+  restoreAssistantNoteVersionMutation,
 } from "@bessel/client";
-import { useQuery } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format, formatDistanceToNow } from "date-fns";
 import { useState } from "react";
+import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import {
   PhoneNotificationsSection,
@@ -18,6 +23,7 @@ import {
   SettingsSection,
 } from "@/components/settings-ui";
 import { Disc, FoldArrow, SoftButton } from "@/components/ui-kit";
+import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 
 /** Where Claude connects, as the API reports it: undefined until it has. */
@@ -100,6 +106,86 @@ function Connect() {
   );
 }
 
+const NOTE_TEXT =
+  "max-h-80 overflow-y-auto whitespace-pre-wrap break-words text-12 leading-relaxed text-soft";
+
+/** How a note read before each time Claude replaced it, with a way back. */
+function NoteVersions({ noteKey }: { noteKey: string }) {
+  const queryClient = useQueryClient();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const path = { key: noteKey };
+  const { data, isLoading, isError } = useQuery(
+    listAssistantNoteVersionsOptions({ client, path }),
+  );
+  const restore = useMutation({
+    ...restoreAssistantNoteVersionMutation({ client }),
+    onSuccess: () => {
+      setOpenId(null);
+      toast("Put back. What it replaced is kept as an earlier version");
+    },
+    onError: (error) =>
+      toast.error(errorDetail(error, "Couldn't put the note back")),
+    onSettled: () => {
+      for (const queryKey of [
+        listAssistantNotesQueryKey({ client }),
+        listAssistantNoteVersionsQueryKey({ client, path }),
+      ])
+        void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+  if (isLoading) return <SettingsLoading />;
+  if (isError)
+    return <SettingsError>Couldn't load the earlier versions.</SettingsError>;
+  if (!data?.versions.length)
+    return (
+      <p className="text-12 text-muted">
+        No earlier versions. The next time Claude changes this note, how it
+        reads now is kept.
+      </p>
+    );
+  return (
+    <ul className="space-y-1">
+      {data.versions.map((version) => {
+        const open = version.id === openId;
+        const saved = format(version.saved_at, "d MMM yyyy, HH:mm");
+        return (
+          <li key={version.id}>
+            <div className="flex min-h-8 items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenId(open ? null : version.id)}
+                className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left text-12 text-normal hover:text-strong"
+              >
+                <FoldArrow open={open} />
+                {saved}
+              </button>
+              {open && (
+                <SoftButton
+                  aria-label={`Put back the version from ${saved}`}
+                  disabled={restore.isPending}
+                  onClick={() =>
+                    restore.mutate({
+                      path: { ...path, version_id: version.id },
+                    })
+                  }
+                >
+                  Put back
+                </SoftButton>
+              )}
+            </div>
+            {open && (
+              <p className={`${NOTE_TEXT} pb-2 pl-5.5`}>
+                {version.content || "Empty"}
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Note({
   noteKey,
   content,
@@ -110,6 +196,7 @@ function Note({
   updatedAt: Date;
 }) {
   const [open, setOpen] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
   return (
     <li>
       <button
@@ -127,9 +214,16 @@ function Note({
         </span>
       </button>
       {open && (
-        <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words pb-3 pl-5.5 text-12 leading-relaxed text-soft">
-          {content}
-        </p>
+        <div className="space-y-3 pb-3 pl-5.5">
+          <p className={NOTE_TEXT}>{content}</p>
+          <SoftButton
+            aria-expanded={showVersions}
+            onClick={() => setShowVersions((shown) => !shown)}
+          >
+            Earlier versions
+          </SoftButton>
+          {showVersions && <NoteVersions noteKey={noteKey} />}
+        </div>
       )}
     </li>
   );
@@ -142,7 +236,7 @@ function Memory() {
   return (
     <SettingsSection
       title="Report notes"
-      description="Working notes the reports keep between runs, e.g. streaks and the suggestions you turned down."
+      description="Working notes the reports keep between runs, e.g. streaks and the suggestions you turned down. The last 50 versions of each are kept, so you can put one back."
     >
       {isLoading ? (
         <SettingsLoading />

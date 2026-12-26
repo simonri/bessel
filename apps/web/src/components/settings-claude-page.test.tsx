@@ -13,6 +13,9 @@ const api = vi.hoisted(() => ({
   connector: null as Promise<{ url: string }> | null,
   notes: [] as { key: string; content: string; updated_at: Date }[],
   fail: false,
+  versions: [] as { id: string; content: string; saved_at: Date }[],
+  versionsFail: false,
+  restore: vi.fn(),
 }));
 
 vi.mock("@bessel/client", async (importOriginal) => ({
@@ -29,6 +32,19 @@ vi.mock("@bessel/client", async (importOriginal) => ({
       return { notes: api.notes };
     },
   }),
+  listAssistantNotesQueryKey: () => ["notes"],
+  listAssistantNoteVersionsOptions: ({ path }: { path: { key: string } }) => ({
+    queryKey: ["versions", path.key],
+    queryFn: async () => {
+      if (api.versionsFail) throw new Error("down");
+      return { versions: api.versions };
+    },
+  }),
+  listAssistantNoteVersionsQueryKey: ({ path }: { path: { key: string } }) => [
+    "versions",
+    path.key,
+  ],
+  restoreAssistantNoteVersionMutation: () => ({ mutationFn: api.restore }),
 }));
 
 vi.mock("./settings-claude-memory", () => ({ KnownAboutYou: () => null }));
@@ -53,6 +69,9 @@ beforeEach(() => {
   api.notes = [];
   api.fail = false;
   api.connector = null;
+  api.versions = [];
+  api.versionsFail = false;
+  api.restore.mockReset();
   writeText.mockClear();
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText },
@@ -160,5 +179,61 @@ describe("ClaudePage memory", () => {
       expect(screen.getByText("Couldn't load Claude's notes.")).toBeTruthy(),
     );
     expect(screen.queryByText(/Nothing yet/)).toBeNull();
+  });
+});
+
+describe("earlier versions of a note", () => {
+  async function openVersions() {
+    api.notes = [
+      { key: "rules", content: "Now", updated_at: new Date(2026, 4, 3) },
+    ];
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: /^rules/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Earlier versions" }));
+  }
+
+  it("shows how it read and puts it back", async () => {
+    api.versions = [
+      { id: "v2", content: "Second", saved_at: new Date(2026, 4, 2, 8, 30) },
+      { id: "v1", content: "First", saved_at: new Date(2026, 4, 1, 8, 30) },
+    ];
+    api.restore.mockImplementation(async () => {
+      api.notes = [{ ...api.notes[0], content: "First, again" }];
+      api.versions = [
+        { id: "v3", content: "Now", saved_at: new Date(2026, 4, 3) },
+        ...api.versions,
+      ];
+    });
+    await openVersions();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "1 May 2026, 08:30" }),
+    );
+    expect(screen.getByText("First")).toBeTruthy();
+    expect(screen.queryByText("Second")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Put back the version from 1 May 2026, 08:30",
+      }),
+    );
+
+    expect(await screen.findByText("First, again")).toBeTruthy();
+    expect(api.restore.mock.calls[0][0]).toEqual({
+      path: { key: "rules", version_id: "v1" },
+    });
+    expect(
+      await screen.findByRole("button", { name: "3 May 2026, 00:00" }),
+    ).toBeTruthy();
+  });
+
+  it("says when there are none, and when they can't be loaded", async () => {
+    await openVersions();
+    expect(await screen.findByText(/No earlier versions/)).toBeTruthy();
+    cleanup();
+    api.versionsFail = true;
+    await openVersions();
+    expect(
+      await screen.findByText("Couldn't load the earlier versions."),
+    ).toBeTruthy();
   });
 });
