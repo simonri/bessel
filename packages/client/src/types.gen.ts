@@ -2424,6 +2424,20 @@ export type ClientDiagnosticsUpload = {
 };
 
 /**
+ * ClosedLookups
+ */
+export type ClosedLookups = {
+  /**
+   * Items
+   */
+  items: Array<LookupSchema>;
+  /**
+   * Total Count
+   */
+  total_count: number;
+};
+
+/**
  * ContactAddressSchema
  */
 export type ContactAddressSchema = {
@@ -3450,6 +3464,20 @@ export type EnergyDaySummary = {
    */
   usual_hrv_ms: number | null;
 };
+
+/**
+ * EntryKind
+ */
+export const EntryKind = {
+  ASKED: "asked",
+  FOUND: "found",
+  MISSING: "missing",
+} as const;
+
+/**
+ * EntryKind
+ */
+export type EntryKind = (typeof EntryKind)[keyof typeof EntryKind];
 
 /**
  * EventBrief
@@ -5815,6 +5843,217 @@ export type LocationVisit = {
    * Longitude
    */
   longitude: number | null;
+};
+
+/**
+ * LookupAsked
+ */
+export type LookupAsked = {
+  lookup: LookupSchema;
+  /**
+   * Something alike that was answered before.
+   */
+  earlier: LookupSchema | null;
+};
+
+/**
+ * LookupCreate
+ */
+export type LookupCreate = {
+  /**
+   * Text
+   */
+  text: string;
+};
+
+/**
+ * LookupEntry
+ */
+export type LookupEntry = {
+  kind: EntryKind;
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Details
+   */
+  details: string | null;
+  /**
+   * Sources
+   */
+  sources: Array<LookupSource>;
+  /**
+   * Unsure
+   */
+  unsure: string | null;
+  /**
+   * Next Step
+   */
+  next_step: string | null;
+  reminder: LookupReminder | null;
+  /**
+   * At
+   */
+  at: Date;
+};
+
+/**
+ * LookupReminder
+ */
+export type LookupReminder = {
+  /**
+   * Title
+   *
+   * What to do by then, with a verb.
+   */
+  title: string;
+  /**
+   * Due
+   *
+   * In good time before the day itself, so there is time to act.
+   */
+  due: Date;
+  /**
+   * Task Id
+   */
+  task_id: string;
+};
+
+/**
+ * LookupSchema
+ */
+export type LookupSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Question
+   */
+  question: string;
+  state: LookupState;
+  /**
+   * New
+   *
+   * Has an answer the user hasn't opened.
+   */
+  new: boolean;
+  /**
+   * Turn
+   *
+   * How many times the user has asked in this conversation.
+   */
+  turn: number;
+  /**
+   * Tries
+   *
+   * Times it was looked for in vain since the user last asked.
+   */
+  tries: number;
+  /**
+   * Entries
+   *
+   * The whole conversation, oldest first.
+   */
+  entries: Array<LookupEntry>;
+  /**
+   * Created At
+   */
+  created_at: Date;
+  /**
+   * Closed At
+   */
+  closed_at: Date | null;
+};
+
+/**
+ * LookupSource
+ */
+export type LookupSource = {
+  /**
+   * Label
+   *
+   * Where it says so: 'Mail from the operator, 1 January'.
+   */
+  label: string;
+  /**
+   * Url
+   *
+   * Only for a public web page you read.
+   */
+  url: string | null;
+};
+
+/**
+ * LookupState
+ */
+export const LookupState = {
+  WAITING: "waiting",
+  ANSWERED: "answered",
+  STUCK: "stuck",
+  CLOSED: "closed",
+} as const;
+
+/**
+ * LookupState
+ */
+export type LookupState = (typeof LookupState)[keyof typeof LookupState];
+
+/**
+ * LookupTask
+ */
+export type LookupTask = {
+  /**
+   * Task Id
+   */
+  task_id: string;
+  /**
+   * Task Title
+   */
+  task_title: string;
+};
+
+/**
+ * LookupUpdate
+ */
+export type LookupUpdate = {
+  /**
+   * Closed
+   *
+   * true when the user is done with it, false to take that back.
+   */
+  closed?: boolean | null;
+  /**
+   * Seen
+   *
+   * The user opened the answer.
+   */
+  seen?: boolean | null;
+  /**
+   * Again
+   *
+   * Look some more for what wasn't found.
+   */
+  again?: boolean | null;
+};
+
+/**
+ * LookupsResponse
+ */
+export type LookupsResponse = {
+  /**
+   * Open
+   *
+   * New answers first, then what needs the user, then what is still looked for.
+   */
+  open: Array<LookupSchema>;
+  /**
+   * Closed
+   *
+   * How many are closed, to look back at.
+   */
+  closed: number;
 };
 
 /**
@@ -11943,6 +12182,183 @@ export type DecideOnPreparedWorkResponses = {
 
 export type DecideOnPreparedWorkResponse =
   DecideOnPreparedWorkResponses[keyof DecideOnPreparedWorkResponses];
+
+export type ListLookupsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/lookups";
+};
+
+export type ListLookupsResponses = {
+  /**
+   * Successful Response
+   */
+  200: LookupsResponse;
+};
+
+export type ListLookupsResponse =
+  ListLookupsResponses[keyof ListLookupsResponses];
+
+export type AskLookupData = {
+  body: LookupCreate;
+  path?: never;
+  query?: never;
+  url: "/v1/lookups";
+};
+
+export type AskLookupErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type AskLookupError = AskLookupErrors[keyof AskLookupErrors];
+
+export type AskLookupResponses = {
+  /**
+   * Successful Response
+   */
+  201: LookupAsked;
+};
+
+export type AskLookupResponse = AskLookupResponses[keyof AskLookupResponses];
+
+export type ListClosedLookupsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Search
+     */
+    search?: string | null;
+    /**
+     * Limit
+     */
+    limit?: number;
+    /**
+     * Page
+     */
+    page?: number;
+  };
+  url: "/v1/lookups/closed";
+};
+
+export type ListClosedLookupsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListClosedLookupsError =
+  ListClosedLookupsErrors[keyof ListClosedLookupsErrors];
+
+export type ListClosedLookupsResponses = {
+  /**
+   * Successful Response
+   */
+  200: ClosedLookups;
+};
+
+export type ListClosedLookupsResponse =
+  ListClosedLookupsResponses[keyof ListClosedLookupsResponses];
+
+export type FollowUpLookupData = {
+  body: LookupCreate;
+  path: {
+    /**
+     * Lookup Id
+     */
+    lookup_id: string;
+  };
+  query?: never;
+  url: "/v1/lookups/{lookup_id}/follow-up";
+};
+
+export type FollowUpLookupErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type FollowUpLookupError =
+  FollowUpLookupErrors[keyof FollowUpLookupErrors];
+
+export type FollowUpLookupResponses = {
+  /**
+   * Successful Response
+   */
+  200: LookupSchema;
+};
+
+export type FollowUpLookupResponse =
+  FollowUpLookupResponses[keyof FollowUpLookupResponses];
+
+export type UpdateLookupData = {
+  body: LookupUpdate;
+  path: {
+    /**
+     * Lookup Id
+     */
+    lookup_id: string;
+  };
+  query?: never;
+  url: "/v1/lookups/{lookup_id}";
+};
+
+export type UpdateLookupErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateLookupError = UpdateLookupErrors[keyof UpdateLookupErrors];
+
+export type UpdateLookupResponses = {
+  /**
+   * Successful Response
+   */
+  200: LookupSchema;
+};
+
+export type UpdateLookupResponse =
+  UpdateLookupResponses[keyof UpdateLookupResponses];
+
+export type MakeLookupATaskData = {
+  body?: never;
+  path: {
+    /**
+     * Lookup Id
+     */
+    lookup_id: string;
+  };
+  query?: never;
+  url: "/v1/lookups/{lookup_id}/task";
+};
+
+export type MakeLookupATaskErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MakeLookupATaskError =
+  MakeLookupATaskErrors[keyof MakeLookupATaskErrors];
+
+export type MakeLookupATaskResponses = {
+  /**
+   * Successful Response
+   */
+  200: LookupTask;
+};
+
+export type MakeLookupATaskResponse =
+  MakeLookupATaskResponses[keyof MakeLookupATaskResponses];
 
 export type ListMoodsData = {
   body?: never;

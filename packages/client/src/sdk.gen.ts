@@ -12,6 +12,7 @@ import {
 import {
   addTransactionDocumentResponseTransformer,
   answerReflectionResponseTransformer,
+  askLookupResponseTransformer,
   completeBankConnectionResponseTransformer,
   completeGoogleConnectResponseTransformer,
   completeMontroseResponseTransformer,
@@ -34,6 +35,7 @@ import {
   createTaskResponseTransformer,
   createTimeEntryResponseTransformer,
   createTimeProjectResponseTransformer,
+  followUpLookupResponseTransformer,
   getAccountsOverviewResponseTransformer,
   getAgentUsageStatusResponseTransformer,
   getAvanzaResponseTransformer,
@@ -71,6 +73,7 @@ import {
   listCalendarEventsResponseTransformer,
   listCategoriesResponseTransformer,
   listCategoryRulesResponseTransformer,
+  listClosedLookupsResponseTransformer,
   listContactFollowUpsResponseTransformer,
   listContactInteractionsResponseTransformer,
   listContactSourcesResponseTransformer,
@@ -83,6 +86,7 @@ import {
   listHealthkitSleepResponseTransformer,
   listHealthkitWorkoutsResponseTransformer,
   listIngestTokensResponseTransformer,
+  listLookupsResponseTransformer,
   listMemoryChangesResponseTransformer,
   listMemoryEventsResponseTransformer,
   listMemoryFactsResponseTransformer,
@@ -130,6 +134,7 @@ import {
   updateDailyFocusResponseTransformer,
   updateDeviceResponseTransformer,
   updateGoalResponseTransformer,
+  updateLookupResponseTransformer,
   updatePlaceResponseTransformer,
   updateProjectResponseTransformer,
   updateRecipeResponseTransformer,
@@ -153,6 +158,9 @@ import type {
   ApprovePreparedWorkData,
   ApprovePreparedWorkErrors,
   ApprovePreparedWorkResponses,
+  AskLookupData,
+  AskLookupErrors,
+  AskLookupResponses,
   AuthorizeBankConnectionData,
   AuthorizeBankConnectionErrors,
   AuthorizeBankConnectionResponses,
@@ -335,6 +343,9 @@ import type {
   ExportTransactionsWithReceiptsData,
   ExportTransactionsWithReceiptsErrors,
   ExportTransactionsWithReceiptsResponses,
+  FollowUpLookupData,
+  FollowUpLookupErrors,
+  FollowUpLookupResponses,
   ForgetMemoryEventData,
   ForgetMemoryEventErrors,
   ForgetMemoryEventResponses,
@@ -506,6 +517,9 @@ import type {
   ListCategoriesResponses,
   ListCategoryRulesData,
   ListCategoryRulesResponses,
+  ListClosedLookupsData,
+  ListClosedLookupsErrors,
+  ListClosedLookupsResponses,
   ListContactFollowUpsData,
   ListContactFollowUpsResponses,
   ListContactInteractionsData,
@@ -535,6 +549,8 @@ import type {
   ListHealthkitWorkoutsResponses,
   ListIngestTokensData,
   ListIngestTokensResponses,
+  ListLookupsData,
+  ListLookupsResponses,
   ListMemoryChangesData,
   ListMemoryChangesErrors,
   ListMemoryChangesResponses,
@@ -601,6 +617,9 @@ import type {
   LogRecipeCookedData,
   LogRecipeCookedErrors,
   LogRecipeCookedResponses,
+  MakeLookupATaskData,
+  MakeLookupATaskErrors,
+  MakeLookupATaskResponses,
   MarkAllNotificationsReadData,
   MarkAllNotificationsReadResponses,
   MarkMoodData,
@@ -763,6 +782,9 @@ import type {
   UpdateGoalData,
   UpdateGoalErrors,
   UpdateGoalResponses,
+  UpdateLookupData,
+  UpdateLookupErrors,
+  UpdateLookupResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMemoryPersonData,
@@ -1394,6 +1416,135 @@ export const decideOnPreparedWork = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * List Lookups
+ *
+ * What the user wonders and hasn't closed, with what was found.
+ */
+export const listLookups = <ThrowOnError extends boolean = false>(
+  options?: Options<ListLookupsData, ThrowOnError>,
+): RequestResult<ListLookupsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListLookupsResponses, unknown, ThrowOnError>({
+    responseTransformer: listLookupsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/lookups",
+    ...options,
+  });
+
+/**
+ * Ask Lookup
+ *
+ * Leaves something for an assistant to find out in the night.
+ */
+export const askLookup = <ThrowOnError extends boolean = false>(
+  options: Options<AskLookupData, ThrowOnError>,
+): RequestResult<AskLookupResponses, AskLookupErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    AskLookupResponses,
+    AskLookupErrors,
+    ThrowOnError
+  >({
+    responseTransformer: askLookupResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/lookups",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List Closed Lookups
+ *
+ * Earlier questions and their answers, the latest closed first.
+ */
+export const listClosedLookups = <ThrowOnError extends boolean = false>(
+  options?: Options<ListClosedLookupsData, ThrowOnError>,
+): RequestResult<
+  ListClosedLookupsResponses,
+  ListClosedLookupsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListClosedLookupsResponses,
+    ListClosedLookupsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listClosedLookupsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/lookups/closed",
+    ...options,
+  });
+
+/**
+ * Follow Up Lookup
+ *
+ * Asks more in the same conversation.
+ */
+export const followUpLookup = <ThrowOnError extends boolean = false>(
+  options: Options<FollowUpLookupData, ThrowOnError>,
+): RequestResult<FollowUpLookupResponses, FollowUpLookupErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    FollowUpLookupResponses,
+    FollowUpLookupErrors,
+    ThrowOnError
+  >({
+    responseTransformer: followUpLookupResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/lookups/{lookup_id}/follow-up",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Update Lookup
+ *
+ * Close it, take that back, mark the answer as seen, or have it looked for some more.
+ */
+export const updateLookup = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateLookupData, ThrowOnError>,
+): RequestResult<UpdateLookupResponses, UpdateLookupErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdateLookupResponses,
+    UpdateLookupErrors,
+    ThrowOnError
+  >({
+    responseTransformer: updateLookupResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/lookups/{lookup_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Make Lookup A Task
+ *
+ * Moves the answer into a new task and closes the question.
+ */
+export const makeLookupATask = <ThrowOnError extends boolean = false>(
+  options: Options<MakeLookupATaskData, ThrowOnError>,
+): RequestResult<
+  MakeLookupATaskResponses,
+  MakeLookupATaskErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MakeLookupATaskResponses,
+    MakeLookupATaskErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/lookups/{lookup_id}/task",
+    ...options,
   });
 
 /**

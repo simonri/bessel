@@ -40,6 +40,7 @@ from .ingest_token import IngestToken
 from .klarna import KlarnaPayLater
 from .location_import import LocationImport
 from .location_segment import LocationSegment
+from .lookup import EntryKind, Lookup
 from .memory_change import MemoryChange
 from .memory_event import MemoryEvent
 from .memory_fact import MemoryFact
@@ -123,6 +124,8 @@ __all__ = [
   "KlarnaPayLater",
   "LocationImport",
   "LocationSegment",
+  "Lookup",
+  "EntryKind",
   "MemoryChange",
   "MemoryEvent",
   "MemoryFact",

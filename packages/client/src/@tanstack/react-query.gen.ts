@@ -14,6 +14,7 @@ import {
   answerQuestion,
   answerReflection,
   approvePreparedWork,
+  askLookup,
   authorizeBankConnection,
   authorizeContactEditing,
   authorizeGoogle,
@@ -76,6 +77,7 @@ import {
   downloadDocument,
   exportTransactions,
   exportTransactionsWithReceipts,
+  followUpLookup,
   forgetMemoryEvent,
   forgetMemoryFact,
   forgetMemoryPerson,
@@ -140,6 +142,7 @@ import {
   listCalendarEvents,
   listCategories,
   listCategoryRules,
+  listClosedLookups,
   listContactFollowUps,
   listContactInteractions,
   listContacts,
@@ -152,6 +155,7 @@ import {
   listHealthkitSleep,
   listHealthkitWorkouts,
   listIngestTokens,
+  listLookups,
   listMemoryChanges,
   listMemoryEvents,
   listMemoryFacts,
@@ -176,6 +180,7 @@ import {
   listTransactionTags,
   logContactInteraction,
   logRecipeCooked,
+  makeLookupATask,
   markAllNotificationsRead,
   markMood,
   markNotificationRead,
@@ -232,6 +237,7 @@ import {
   updateDailyFocus,
   updateDevice,
   updateGoal,
+  updateLookup,
   updateMe,
   updateMemoryPerson,
   updatePlace,
@@ -259,6 +265,9 @@ import type {
   ApprovePreparedWorkData,
   ApprovePreparedWorkError,
   ApprovePreparedWorkResponse,
+  AskLookupData,
+  AskLookupError,
+  AskLookupResponse,
   AuthorizeBankConnectionData,
   AuthorizeBankConnectionError,
   AuthorizeBankConnectionResponse,
@@ -438,6 +447,9 @@ import type {
   ExportTransactionsWithReceiptsData,
   ExportTransactionsWithReceiptsError,
   ExportTransactionsWithReceiptsResponse,
+  FollowUpLookupData,
+  FollowUpLookupError,
+  FollowUpLookupResponse,
   ForgetMemoryEventData,
   ForgetMemoryEventError,
   ForgetMemoryEventResponse,
@@ -607,6 +619,9 @@ import type {
   ListCategoriesResponse,
   ListCategoryRulesData,
   ListCategoryRulesResponse,
+  ListClosedLookupsData,
+  ListClosedLookupsError,
+  ListClosedLookupsResponse,
   ListContactFollowUpsData,
   ListContactFollowUpsResponse,
   ListContactInteractionsData,
@@ -636,6 +651,8 @@ import type {
   ListHealthkitWorkoutsResponse,
   ListIngestTokensData,
   ListIngestTokensResponse,
+  ListLookupsData,
+  ListLookupsResponse,
   ListMemoryChangesData,
   ListMemoryChangesError,
   ListMemoryChangesResponse,
@@ -702,6 +719,9 @@ import type {
   LogRecipeCookedData,
   LogRecipeCookedError,
   LogRecipeCookedResponse,
+  MakeLookupATaskData,
+  MakeLookupATaskError,
+  MakeLookupATaskResponse,
   MarkAllNotificationsReadData,
   MarkAllNotificationsReadResponse,
   MarkMoodData,
@@ -860,6 +880,9 @@ import type {
   UpdateGoalData,
   UpdateGoalError,
   UpdateGoalResponse,
+  UpdateLookupData,
+  UpdateLookupError,
+  UpdateLookupResponse,
   UpdateMeData,
   UpdateMeError,
   UpdateMemoryPersonData,
@@ -1754,6 +1777,267 @@ export const decideOnPreparedWorkMutation = (
   return mutationOptions;
 };
 
+export const listLookupsQueryKey = (options?: Options<ListLookupsData>) =>
+  createQueryKey("listLookups", options);
+
+/**
+ * List Lookups
+ *
+ * What the user wonders and hasn't closed, with what was found.
+ */
+export const listLookupsOptions = (options?: Options<ListLookupsData>) =>
+  queryOptions<
+    ListLookupsResponse,
+    DefaultError,
+    ListLookupsResponse,
+    ReturnType<typeof listLookupsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listLookups({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listLookupsQueryKey(options),
+  });
+
+/**
+ * Ask Lookup
+ *
+ * Leaves something for an assistant to find out in the night.
+ */
+export const askLookupMutation = (
+  options?: Partial<Options<AskLookupData>>,
+): UseMutationOptions<
+  AskLookupResponse,
+  AskLookupError,
+  Options<AskLookupData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    AskLookupResponse,
+    AskLookupError,
+    Options<AskLookupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await askLookup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listClosedLookupsQueryKey = (
+  options?: Options<ListClosedLookupsData>,
+) => createQueryKey("listClosedLookups", options);
+
+/**
+ * List Closed Lookups
+ *
+ * Earlier questions and their answers, the latest closed first.
+ */
+export const listClosedLookupsOptions = (
+  options?: Options<ListClosedLookupsData>,
+) =>
+  queryOptions<
+    ListClosedLookupsResponse,
+    ListClosedLookupsError,
+    ListClosedLookupsResponse,
+    ReturnType<typeof listClosedLookupsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listClosedLookups({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listClosedLookupsQueryKey(options),
+  });
+
+const createInfiniteParams = <
+  K extends Pick<QueryKey<Options>[0], "body" | "headers" | "path" | "query">,
+>(
+  queryKey: QueryKey<Options>,
+  page: K,
+) => {
+  const params = { ...queryKey[0] };
+  if (page.body) {
+    params.body = {
+      ...(queryKey[0].body as any),
+      ...(page.body as any),
+    };
+  }
+  if (page.headers) {
+    params.headers = {
+      ...queryKey[0].headers,
+      ...page.headers,
+    };
+  }
+  if (page.path) {
+    params.path = {
+      ...(queryKey[0].path as any),
+      ...(page.path as any),
+    };
+  }
+  if (page.query) {
+    params.query = {
+      ...(queryKey[0].query as any),
+      ...(page.query as any),
+    };
+  }
+  return params as unknown as typeof page;
+};
+
+export const listClosedLookupsInfiniteQueryKey = (
+  options?: Options<ListClosedLookupsData>,
+): QueryKey<Options<ListClosedLookupsData>> =>
+  createQueryKey("listClosedLookups", options, true);
+
+/**
+ * List Closed Lookups
+ *
+ * Earlier questions and their answers, the latest closed first.
+ */
+export const listClosedLookupsInfiniteOptions = (
+  options?: Options<ListClosedLookupsData>,
+) => {
+  const opts = infiniteQueryOptions<
+    ListClosedLookupsResponse,
+    ListClosedLookupsError,
+    InfiniteData<ListClosedLookupsResponse>,
+    QueryKey<Options<ListClosedLookupsData>>,
+    | number
+    | Pick<
+        QueryKey<Options<ListClosedLookupsData>>[0],
+        "body" | "headers" | "path" | "query"
+      >
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListClosedLookupsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  page: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listClosedLookups({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listClosedLookupsInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, "initialData">;
+};
+
+/**
+ * Follow Up Lookup
+ *
+ * Asks more in the same conversation.
+ */
+export const followUpLookupMutation = (
+  options?: Partial<Options<FollowUpLookupData>>,
+): UseMutationOptions<
+  FollowUpLookupResponse,
+  FollowUpLookupError,
+  Options<FollowUpLookupData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    FollowUpLookupResponse,
+    FollowUpLookupError,
+    Options<FollowUpLookupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await followUpLookup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update Lookup
+ *
+ * Close it, take that back, mark the answer as seen, or have it looked for some more.
+ */
+export const updateLookupMutation = (
+  options?: Partial<Options<UpdateLookupData>>,
+): UseMutationOptions<
+  UpdateLookupResponse,
+  UpdateLookupError,
+  Options<UpdateLookupData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateLookupResponse,
+    UpdateLookupError,
+    Options<UpdateLookupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateLookup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Make Lookup A Task
+ *
+ * Moves the answer into a new task and closes the question.
+ */
+export const makeLookupATaskMutation = (
+  options?: Partial<Options<MakeLookupATaskData>>,
+): UseMutationOptions<
+  MakeLookupATaskResponse,
+  MakeLookupATaskError,
+  Options<MakeLookupATaskData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    MakeLookupATaskResponse,
+    MakeLookupATaskError,
+    Options<MakeLookupATaskData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await makeLookupATask({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listMoodsQueryKey = (options?: Options<ListMoodsData>) =>
   createQueryKey("listMoods", options);
 
@@ -2055,40 +2339,6 @@ export const listMemoryEventsOptions = (
     },
     queryKey: listMemoryEventsQueryKey(options),
   });
-
-const createInfiniteParams = <
-  K extends Pick<QueryKey<Options>[0], "body" | "headers" | "path" | "query">,
->(
-  queryKey: QueryKey<Options>,
-  page: K,
-) => {
-  const params = { ...queryKey[0] };
-  if (page.body) {
-    params.body = {
-      ...(queryKey[0].body as any),
-      ...(page.body as any),
-    };
-  }
-  if (page.headers) {
-    params.headers = {
-      ...queryKey[0].headers,
-      ...page.headers,
-    };
-  }
-  if (page.path) {
-    params.path = {
-      ...(queryKey[0].path as any),
-      ...(page.path as any),
-    };
-  }
-  if (page.query) {
-    params.query = {
-      ...(queryKey[0].query as any),
-      ...(page.query as any),
-    };
-  }
-  return params as unknown as typeof page;
-};
 
 export const listMemoryEventsInfiniteQueryKey = (
   options?: Options<ListMemoryEventsData>,

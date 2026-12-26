@@ -3,6 +3,7 @@
 import type {
   AddTransactionDocumentResponse,
   AnswerReflectionResponse,
+  AskLookupResponse,
   CompleteBankConnectionResponse,
   CompleteGoogleConnectResponse,
   CompleteMontroseResponse,
@@ -25,6 +26,7 @@ import type {
   CreateTaskResponse,
   CreateTimeEntryResponse,
   CreateTimeProjectResponse,
+  FollowUpLookupResponse,
   GetAccountsOverviewResponse,
   GetAgentUsageStatusResponse,
   GetAvanzaResponse,
@@ -62,6 +64,7 @@ import type {
   ListCalendarEventsResponse,
   ListCategoriesResponse,
   ListCategoryRulesResponse,
+  ListClosedLookupsResponse,
   ListContactFollowUpsResponse,
   ListContactInteractionsResponse,
   ListContactSourcesResponse,
@@ -74,6 +77,7 @@ import type {
   ListHealthkitSleepResponse,
   ListHealthkitWorkoutsResponse,
   ListIngestTokensResponse,
+  ListLookupsResponse,
   ListMemoryChangesResponse,
   ListMemoryEventsResponse,
   ListMemoryFactsResponse,
@@ -121,6 +125,7 @@ import type {
   UpdateDailyFocusResponse,
   UpdateDeviceResponse,
   UpdateGoalResponse,
+  UpdateLookupResponse,
   UpdatePlaceResponse,
   UpdateProjectResponse,
   UpdateRecipeResponse,
@@ -311,6 +316,87 @@ export const listPreparedWorkResponseTransformer = async (
   data: any,
 ): Promise<ListPreparedWorkResponse> => {
   data = preparedWorkResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const lookupReminderSchemaResponseTransformer = (data: any) => {
+  data.due = new Date(data.due);
+  return data;
+};
+
+const lookupEntrySchemaResponseTransformer = (data: any) => {
+  if (data.reminder) {
+    data.reminder = lookupReminderSchemaResponseTransformer(data.reminder);
+  }
+  data.at = new Date(data.at);
+  return data;
+};
+
+const lookupSchemaSchemaResponseTransformer = (data: any) => {
+  data.entries = data.entries.map((item: any) =>
+    lookupEntrySchemaResponseTransformer(item),
+  );
+  data.created_at = new Date(data.created_at);
+  if (data.closed_at) {
+    data.closed_at = new Date(data.closed_at);
+  }
+  return data;
+};
+
+const lookupsResponseSchemaResponseTransformer = (data: any) => {
+  data.open = data.open.map((item: any) =>
+    lookupSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listLookupsResponseTransformer = async (
+  data: any,
+): Promise<ListLookupsResponse> => {
+  data = lookupsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const lookupAskedSchemaResponseTransformer = (data: any) => {
+  data.lookup = lookupSchemaSchemaResponseTransformer(data.lookup);
+  if (data.earlier) {
+    data.earlier = lookupSchemaSchemaResponseTransformer(data.earlier);
+  }
+  return data;
+};
+
+export const askLookupResponseTransformer = async (
+  data: any,
+): Promise<AskLookupResponse> => {
+  data = lookupAskedSchemaResponseTransformer(data);
+  return data;
+};
+
+const closedLookupsSchemaResponseTransformer = (data: any) => {
+  data.items = data.items.map((item: any) =>
+    lookupSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listClosedLookupsResponseTransformer = async (
+  data: any,
+): Promise<ListClosedLookupsResponse> => {
+  data = closedLookupsSchemaResponseTransformer(data);
+  return data;
+};
+
+export const followUpLookupResponseTransformer = async (
+  data: any,
+): Promise<FollowUpLookupResponse> => {
+  data = lookupSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+export const updateLookupResponseTransformer = async (
+  data: any,
+): Promise<UpdateLookupResponse> => {
+  data = lookupSchemaSchemaResponseTransformer(data);
   return data;
 };
 

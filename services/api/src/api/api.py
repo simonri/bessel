@@ -23,6 +23,7 @@ from api.ingest_tokens.endpoints import router as ingest_tokens_router
 from api.investments.endpoints import router as investments_router
 from api.klarna.endpoints import router as klarna_router
 from api.location_history.endpoints import router as location_history_router
+from api.lookups.endpoints import router as lookups_router
 from api.mcp.endpoints import router as mcp_router
 from api.memory.endpoints import router as memory_router
 from api.montrose.endpoints import router as montrose_router
@@ -56,6 +57,7 @@ router.include_router(questions_router)
 router.include_router(briefing_router)
 router.include_router(page_visits_router)
 router.include_router(prepared_router)
+router.include_router(lookups_router)
 router.include_router(moods_router)
 router.include_router(whatsapp_router)
 router.include_router(memory_router)

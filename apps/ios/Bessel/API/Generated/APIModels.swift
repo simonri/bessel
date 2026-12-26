@@ -718,6 +718,11 @@ enum API {
         var payloads: [[String: JSONValue]]
     }
 
+    struct ClosedLookups: Codable, Hashable {
+        @Lossy var items: [LookupSchema]
+        var totalCount: Int
+    }
+
     struct ContactAddressSchema: Codable, Hashable {
         var label: String?
         var value: String
@@ -1027,6 +1032,15 @@ enum API {
         var usualRestingHeartRate: Double?
         var hrvMs: Double?
         var usualHrvMs: Double?
+    }
+
+    enum EntryKind: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case asked
+        case found
+        case missing
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [EntryKind] = [.asked, .found, .missing]
     }
 
     struct EventBrief: Codable, Hashable {
@@ -1700,6 +1714,75 @@ enum API {
         var hierarchyLevel: Int
         var latitude: Double?
         var longitude: Double?
+    }
+
+    struct LookupAsked: Codable, Hashable {
+        var lookup: LookupSchema
+        var earlier: LookupSchema?
+    }
+
+    struct LookupCreate: Codable, Hashable {
+        var text: String
+    }
+
+    struct LookupEntry: Codable, Hashable {
+        var kind: EntryKind
+        var text: String
+        var details: String?
+        @Lossy var sources: [LookupSource] = []
+        var unsure: String?
+        var nextStep: String?
+        var reminder: LookupReminder?
+        var at: Date
+    }
+
+    struct LookupReminder: Codable, Hashable {
+        var title: String
+        var due: Date
+        var taskId: UUID
+    }
+
+    struct LookupSchema: Codable, Hashable {
+        var id: UUID
+        var question: String
+        var state: LookupState
+        var new: Bool
+        var turn: Int
+        var tries: Int
+        @Lossy var entries: [LookupEntry]
+        var createdAt: Date
+        var closedAt: Date?
+    }
+
+    struct LookupSource: Codable, Hashable {
+        var label: String
+        var url: String?
+    }
+
+    enum LookupState: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case waiting
+        case answered
+        case stuck
+        case closed
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [LookupState] = [.waiting, .answered, .stuck, .closed]
+    }
+
+    struct LookupTask: Codable, Hashable {
+        var taskId: UUID
+        var taskTitle: String
+    }
+
+    struct LookupUpdate: Encodable, Hashable {
+        var closed: Bool??
+        var seen: Bool??
+        var again: Bool??
+    }
+
+    struct LookupsResponse: Codable, Hashable {
+        @Lossy var `open`: [LookupSchema]
+        var closed: Int
     }
 
     struct MCPConnectorResponse: Codable, Hashable {
@@ -5830,6 +5913,30 @@ extension API.ClientDiagnosticsUpload {
     }
 }
 
+extension API.ClosedLookups {
+    private enum DecodingKeys: String, CodingKey {
+        case items
+        case totalCount
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._items = try container.decode(Lossy<API.LookupSchema>.self, forKey: .items)
+        self.totalCount = try container.decode(Int.self, forKey: .totalCount)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case items
+        case totalCount = "total_count"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.items, forKey: .items)
+        try container.encode(self.totalCount, forKey: .totalCount)
+    }
+}
+
 extension API.ContactAddressSchema {
     private enum DecodingKeys: String, CodingKey {
         case label
@@ -9556,6 +9663,265 @@ extension API.LocationVisit {
         try container.encode(self.hierarchyLevel, forKey: .hierarchyLevel)
         try container.encodeIfPresent(self.latitude, forKey: .latitude)
         try container.encodeIfPresent(self.longitude, forKey: .longitude)
+    }
+}
+
+extension API.LookupAsked {
+    private enum DecodingKeys: String, CodingKey {
+        case lookup
+        case earlier
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.lookup = try container.decode(API.LookupSchema.self, forKey: .lookup)
+        self.earlier = try container.decodeIfPresent(API.LookupSchema.self, forKey: .earlier)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case lookup
+        case earlier
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.lookup, forKey: .lookup)
+        try container.encodeIfPresent(self.earlier, forKey: .earlier)
+    }
+}
+
+extension API.LookupCreate {
+    private enum DecodingKeys: String, CodingKey {
+        case text
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.text = try container.decode(String.self, forKey: .text)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case text
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.text, forKey: .text)
+    }
+}
+
+extension API.LookupEntry {
+    private enum DecodingKeys: String, CodingKey {
+        case kind
+        case text
+        case details
+        case sources
+        case unsure
+        case nextStep
+        case reminder
+        case at
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.kind = try container.decode(API.EntryKind.self, forKey: .kind)
+        self.text = try container.decode(String.self, forKey: .text)
+        self.details = try container.decodeIfPresent(String.self, forKey: .details)
+        self._sources = try container.decode(Lossy<API.LookupSource>.self, forKey: .sources)
+        self.unsure = try container.decodeIfPresent(String.self, forKey: .unsure)
+        self.nextStep = try container.decodeIfPresent(String.self, forKey: .nextStep)
+        self.reminder = try container.decodeIfPresent(API.LookupReminder.self, forKey: .reminder)
+        self.at = try container.decode(Date.self, forKey: .at)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case kind
+        case text
+        case details
+        case sources
+        case unsure
+        case nextStep = "next_step"
+        case reminder
+        case at
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.kind, forKey: .kind)
+        try container.encode(self.text, forKey: .text)
+        try container.encodeIfPresent(self.details, forKey: .details)
+        try container.encode(self.sources, forKey: .sources)
+        try container.encodeIfPresent(self.unsure, forKey: .unsure)
+        try container.encodeIfPresent(self.nextStep, forKey: .nextStep)
+        try container.encodeIfPresent(self.reminder, forKey: .reminder)
+        try container.encode(API.Instant(self.at), forKey: .at)
+    }
+}
+
+extension API.LookupReminder {
+    private enum DecodingKeys: String, CodingKey {
+        case title
+        case due
+        case taskId
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.due = try container.decode(Date.self, forKey: .due)
+        self.taskId = try container.decode(UUID.self, forKey: .taskId)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case title
+        case due
+        case taskId = "task_id"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.title, forKey: .title)
+        try container.encode(API.Day(self.due), forKey: .due)
+        try container.encode(self.taskId, forKey: .taskId)
+    }
+}
+
+extension API.LookupSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case question
+        case state
+        case new
+        case turn
+        case tries
+        case entries
+        case createdAt
+        case closedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.question = try container.decode(String.self, forKey: .question)
+        self.state = try container.decode(API.LookupState.self, forKey: .state)
+        self.new = try container.decode(Bool.self, forKey: .new)
+        self.turn = try container.decode(Int.self, forKey: .turn)
+        self.tries = try container.decode(Int.self, forKey: .tries)
+        self._entries = try container.decode(Lossy<API.LookupEntry>.self, forKey: .entries)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.closedAt = try container.decodeIfPresent(Date.self, forKey: .closedAt)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case question
+        case state
+        case new
+        case turn
+        case tries
+        case entries
+        case createdAt = "created_at"
+        case closedAt = "closed_at"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.question, forKey: .question)
+        try container.encode(self.state, forKey: .state)
+        try container.encode(self.new, forKey: .new)
+        try container.encode(self.turn, forKey: .turn)
+        try container.encode(self.tries, forKey: .tries)
+        try container.encode(self.entries, forKey: .entries)
+        try container.encode(API.Instant(self.createdAt), forKey: .createdAt)
+        try container.encodeIfPresent(self.closedAt.map(API.Instant.init), forKey: .closedAt)
+    }
+}
+
+extension API.LookupSource {
+    private enum DecodingKeys: String, CodingKey {
+        case label
+        case url
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.url = try container.decodeIfPresent(String.self, forKey: .url)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case label
+        case url
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.label, forKey: .label)
+        try container.encodeIfPresent(self.url, forKey: .url)
+    }
+}
+
+extension API.LookupTask {
+    private enum DecodingKeys: String, CodingKey {
+        case taskId
+        case taskTitle
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.taskId = try container.decode(UUID.self, forKey: .taskId)
+        self.taskTitle = try container.decode(String.self, forKey: .taskTitle)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case taskId = "task_id"
+        case taskTitle = "task_title"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.taskId, forKey: .taskId)
+        try container.encode(self.taskTitle, forKey: .taskTitle)
+    }
+}
+
+extension API.LookupUpdate {
+    private enum EncodingKeys: String, CodingKey {
+        case closed
+        case seen
+        case again
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        if let value = self.closed { try container.encode(value, forKey: .closed) }
+        if let value = self.seen { try container.encode(value, forKey: .seen) }
+        if let value = self.again { try container.encode(value, forKey: .again) }
+    }
+}
+
+extension API.LookupsResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case `open`
+        case closed
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._open = try container.decode(Lossy<API.LookupSchema>.self, forKey: .`open`)
+        self.closed = try container.decode(Int.self, forKey: .closed)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case `open`
+        case closed
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.open, forKey: .`open`)
+        try container.encode(self.closed, forKey: .closed)
     }
 }
 

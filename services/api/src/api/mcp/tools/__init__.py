@@ -15,6 +15,7 @@ from api.mcp.tools import (
   focus,
   health,
   location,
+  lookups,
   mail,
   memory,
   money,
@@ -54,6 +55,7 @@ TOOLS: list[ToolSpec] = [
   *briefing.TOOLS,
   *questions.TOOLS,
   *prepared.TOOLS,
+  *lookups.TOOLS,
   *moods.TOOLS,
   *whatsapp.TOOLS,
 ]

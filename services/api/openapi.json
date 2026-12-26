@@ -1408,6 +1408,324 @@
         }
       }
     },
+    "/v1/lookups": {
+      "get": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "List Lookups",
+        "description": "What the user wonders and hasn't closed, with what was found.",
+        "operationId": "list_lookups",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Ask Lookup",
+        "description": "Leaves something for an assistant to find out in the night.",
+        "operationId": "ask_lookup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupAsked"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/lookups/closed": {
+      "get": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "List Closed Lookups",
+        "description": "Earlier questions and their answers, the latest closed first.",
+        "operationId": "list_closed_lookups",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosedLookups"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/lookups/{lookup_id}/follow-up": {
+      "post": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Follow Up Lookup",
+        "description": "Asks more in the same conversation.",
+        "operationId": "follow_up_lookup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lookup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lookup Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/lookups/{lookup_id}": {
+      "patch": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Update Lookup",
+        "description": "Close it, take that back, mark the answer as seen, or have it looked for some more.",
+        "operationId": "update_lookup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lookup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lookup Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/lookups/{lookup_id}/task": {
+      "post": {
+        "tags": [
+          "lookups"
+        ],
+        "summary": "Make Lookup A Task",
+        "description": "Moves the answer into a new task and closes the question.",
+        "operationId": "make_lookup_a_task",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lookup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lookup Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupTask"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/moods": {
       "get": {
         "tags": [
@@ -16357,6 +16675,27 @@
         ],
         "title": "ClientDiagnosticsUpload"
       },
+      "ClosedLookups": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupSchema"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total_count": {
+            "type": "integer",
+            "title": "Total Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total_count"
+        ],
+        "title": "ClosedLookups"
+      },
       "ContactAddressSchema": {
         "properties": {
           "label": {
@@ -18168,6 +18507,15 @@
           "usual_hrv_ms"
         ],
         "title": "EnergyDaySummary"
+      },
+      "EntryKind": {
+        "type": "string",
+        "enum": [
+          "asked",
+          "found",
+          "missing"
+        ],
+        "title": "EntryKind"
       },
       "EventBrief": {
         "properties": {
@@ -22120,6 +22468,347 @@
           "longitude"
         ],
         "title": "LocationVisit"
+      },
+      "LookupAsked": {
+        "properties": {
+          "lookup": {
+            "$ref": "#/components/schemas/LookupSchema"
+          },
+          "earlier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LookupSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Something alike that was answered before."
+          }
+        },
+        "type": "object",
+        "required": [
+          "lookup",
+          "earlier"
+        ],
+        "title": "LookupAsked"
+      },
+      "LookupCreate": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "LookupCreate"
+      },
+      "LookupEntry": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/LookupSource"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
+          },
+          "unsure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsure"
+          },
+          "next_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Step"
+          },
+          "reminder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LookupReminder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text",
+          "details",
+          "sources",
+          "unsure",
+          "next_step",
+          "reminder",
+          "at"
+        ],
+        "title": "LookupEntry"
+      },
+      "LookupReminder": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "What to do by then, with a verb."
+          },
+          "due": {
+            "type": "string",
+            "format": "date",
+            "title": "Due",
+            "description": "In good time before the day itself, so there is time to act."
+          },
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "due",
+          "task_id"
+        ],
+        "title": "LookupReminder"
+      },
+      "LookupSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LookupState"
+          },
+          "new": {
+            "type": "boolean",
+            "title": "New",
+            "description": "Has an answer the user hasn't opened."
+          },
+          "turn": {
+            "type": "integer",
+            "title": "Turn",
+            "description": "How many times the user has asked in this conversation."
+          },
+          "tries": {
+            "type": "integer",
+            "title": "Tries",
+            "description": "Times it was looked for in vain since the user last asked."
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LookupEntry"
+            },
+            "type": "array",
+            "title": "Entries",
+            "description": "The whole conversation, oldest first."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "state",
+          "new",
+          "turn",
+          "tries",
+          "entries",
+          "created_at",
+          "closed_at"
+        ],
+        "title": "LookupSchema"
+      },
+      "LookupSource": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "description": "Where it says so: 'Mail from the operator, 1 January'."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https?://[^\\s/@]+(/\\S*)?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Only for a public web page you read."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "url"
+        ],
+        "title": "LookupSource"
+      },
+      "LookupState": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "answered",
+          "stuck",
+          "closed"
+        ],
+        "title": "LookupState"
+      },
+      "LookupTask": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "task_title": {
+            "type": "string",
+            "title": "Task Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "task_title"
+        ],
+        "title": "LookupTask"
+      },
+      "LookupUpdate": {
+        "properties": {
+          "closed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed",
+            "description": "true when the user is done with it, false to take that back."
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen",
+            "description": "The user opened the answer."
+          },
+          "again": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Again",
+            "description": "Look some more for what wasn't found."
+          }
+        },
+        "type": "object",
+        "title": "LookupUpdate"
+      },
+      "LookupsResponse": {
+        "properties": {
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/LookupSchema"
+            },
+            "type": "array",
+            "title": "Open",
+            "description": "New answers first, then what needs the user, then what is still looked for."
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed",
+            "description": "How many are closed, to look back at."
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "closed"
+        ],
+        "title": "LookupsResponse"
       },
       "MCPConnectorResponse": {
         "properties": {

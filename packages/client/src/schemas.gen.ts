@@ -3746,6 +3746,25 @@ export const ClientDiagnosticsUploadSchema = {
   title: "ClientDiagnosticsUpload",
 } as const;
 
+export const ClosedLookupsSchema = {
+  properties: {
+    items: {
+      items: {
+        $ref: "#/components/schemas/LookupSchema",
+      },
+      type: "array",
+      title: "Items",
+    },
+    total_count: {
+      type: "integer",
+      title: "Total Count",
+    },
+  },
+  type: "object",
+  required: ["items", "total_count"],
+  title: "ClosedLookups",
+} as const;
+
 export const ContactAddressSchemaSchema = {
   properties: {
     label: {
@@ -5500,6 +5519,12 @@ export const EnergyDaySummarySchema = {
     "usual_hrv_ms",
   ],
   title: "EnergyDaySummary",
+} as const;
+
+export const EntryKindSchema = {
+  type: "string",
+  enum: ["asked", "found", "missing"],
+  title: "EntryKind",
 } as const;
 
 export const EventBriefSchema = {
@@ -9415,6 +9440,337 @@ export const LocationVisitSchema = {
     "longitude",
   ],
   title: "LocationVisit",
+} as const;
+
+export const LookupAskedSchema = {
+  properties: {
+    lookup: {
+      $ref: "#/components/schemas/LookupSchema",
+    },
+    earlier: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/LookupSchema",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description: "Something alike that was answered before.",
+    },
+  },
+  type: "object",
+  required: ["lookup", "earlier"],
+  title: "LookupAsked",
+} as const;
+
+export const LookupCreateSchema = {
+  properties: {
+    text: {
+      type: "string",
+      maxLength: 1000,
+      minLength: 1,
+      title: "Text",
+    },
+  },
+  type: "object",
+  required: ["text"],
+  title: "LookupCreate",
+} as const;
+
+export const LookupEntrySchema = {
+  properties: {
+    kind: {
+      $ref: "#/components/schemas/EntryKind",
+    },
+    text: {
+      type: "string",
+      title: "Text",
+    },
+    details: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Details",
+    },
+    sources: {
+      items: {
+        $ref: "#/components/schemas/LookupSource",
+      },
+      type: "array",
+      title: "Sources",
+      default: [],
+    },
+    unsure: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Unsure",
+    },
+    next_step: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Next Step",
+    },
+    reminder: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/LookupReminder",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    at: {
+      type: "string",
+      format: "date-time",
+      title: "At",
+    },
+  },
+  type: "object",
+  required: [
+    "kind",
+    "text",
+    "details",
+    "sources",
+    "unsure",
+    "next_step",
+    "reminder",
+    "at",
+  ],
+  title: "LookupEntry",
+} as const;
+
+export const LookupReminderSchema = {
+  properties: {
+    title: {
+      type: "string",
+      maxLength: 200,
+      minLength: 1,
+      title: "Title",
+      description: "What to do by then, with a verb.",
+    },
+    due: {
+      type: "string",
+      format: "date",
+      title: "Due",
+      description:
+        "In good time before the day itself, so there is time to act.",
+    },
+    task_id: {
+      type: "string",
+      format: "uuid",
+      title: "Task Id",
+    },
+  },
+  type: "object",
+  required: ["title", "due", "task_id"],
+  title: "LookupReminder",
+} as const;
+
+export const LookupSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    question: {
+      type: "string",
+      title: "Question",
+    },
+    state: {
+      $ref: "#/components/schemas/LookupState",
+    },
+    new: {
+      type: "boolean",
+      title: "New",
+      description: "Has an answer the user hasn't opened.",
+    },
+    turn: {
+      type: "integer",
+      title: "Turn",
+      description: "How many times the user has asked in this conversation.",
+    },
+    tries: {
+      type: "integer",
+      title: "Tries",
+      description: "Times it was looked for in vain since the user last asked.",
+    },
+    entries: {
+      items: {
+        $ref: "#/components/schemas/LookupEntry",
+      },
+      type: "array",
+      title: "Entries",
+      description: "The whole conversation, oldest first.",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      title: "Created At",
+    },
+    closed_at: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date-time",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Closed At",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "question",
+    "state",
+    "new",
+    "turn",
+    "tries",
+    "entries",
+    "created_at",
+    "closed_at",
+  ],
+  title: "LookupSchema",
+} as const;
+
+export const LookupSourceSchema = {
+  properties: {
+    label: {
+      type: "string",
+      maxLength: 200,
+      minLength: 1,
+      title: "Label",
+      description: "Where it says so: 'Mail from the operator, 1 January'.",
+    },
+    url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+          pattern: "^https?://[^\\s/@]+(/\\S*)?$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Url",
+      description: "Only for a public web page you read.",
+    },
+  },
+  type: "object",
+  required: ["label", "url"],
+  title: "LookupSource",
+} as const;
+
+export const LookupStateSchema = {
+  type: "string",
+  enum: ["waiting", "answered", "stuck", "closed"],
+  title: "LookupState",
+} as const;
+
+export const LookupTaskSchema = {
+  properties: {
+    task_id: {
+      type: "string",
+      format: "uuid",
+      title: "Task Id",
+    },
+    task_title: {
+      type: "string",
+      title: "Task Title",
+    },
+  },
+  type: "object",
+  required: ["task_id", "task_title"],
+  title: "LookupTask",
+} as const;
+
+export const LookupUpdateSchema = {
+  properties: {
+    closed: {
+      anyOf: [
+        {
+          type: "boolean",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Closed",
+      description:
+        "true when the user is done with it, false to take that back.",
+    },
+    seen: {
+      anyOf: [
+        {
+          type: "boolean",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Seen",
+      description: "The user opened the answer.",
+    },
+    again: {
+      anyOf: [
+        {
+          type: "boolean",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Again",
+      description: "Look some more for what wasn't found.",
+    },
+  },
+  type: "object",
+  title: "LookupUpdate",
+} as const;
+
+export const LookupsResponseSchema = {
+  properties: {
+    open: {
+      items: {
+        $ref: "#/components/schemas/LookupSchema",
+      },
+      type: "array",
+      title: "Open",
+      description:
+        "New answers first, then what needs the user, then what is still looked for.",
+    },
+    closed: {
+      type: "integer",
+      title: "Closed",
+      description: "How many are closed, to look back at.",
+    },
+  },
+  type: "object",
+  required: ["open", "closed"],
+  title: "LookupsResponse",
 } as const;
 
 export const MCPConnectorResponseSchema = {
