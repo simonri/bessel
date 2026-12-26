@@ -9,10 +9,10 @@ import warnings
 from dataclasses import dataclass
 
 import anyio
-import pypdfium2
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
 
+from api.common.pdf import open_pdf
 from api.exceptions import ValidationError
 
 register_heif_opener()
@@ -54,12 +54,7 @@ def _scale(width: float, height: float) -> float:
 
 
 def _pdf(content: bytes) -> Previews:
-  try:
-    pdf = pypdfium2.PdfDocument(content)
-  except pypdfium2.PdfiumError as error:
-    message = "This PDF is password-protected." if "password" in str(error).lower() else "This PDF couldn't be read."
-    raise ValidationError(message) from error
-  try:
+  with open_pdf(content) as pdf:
     if len(pdf) == 0:
       raise ValidationError("This PDF has no pages.")
     pages, thumbnail = [], b""
@@ -71,8 +66,6 @@ def _pdf(content: bytes) -> Previews:
       if index == 0:
         thumbnail = _webp(image, THUMBNAIL_WIDTH)
     return Previews(pages=pages, thumbnail=thumbnail, page_count=len(pdf))
-  finally:
-    pdf.close()
 
 
 def _photo(content: bytes) -> list[Image.Image]:

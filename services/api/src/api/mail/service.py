@@ -17,7 +17,7 @@ from api.common.encryption import decrypt
 from api.common.utils import utc_now
 from api.exceptions import ResourceNotFound, ServiceUnavailableError, ValidationError
 from api.mail.mailbox import Criterion, ImapMailbox, Mailbox, MailboxError, imap_date
-from api.mail.messages import Envelope, Message, envelope, message, reply_draft, without_quotes
+from api.mail.messages import Attachment, Envelope, Message, attachment_text, envelope, message, reply_draft, without_quotes
 from api.mail.messages import draft as new_draft
 from api.models.calendar_account import CalendarProvider
 from api.models.user import User
@@ -71,6 +71,13 @@ def read(box: Mailbox, folder: str, uid: int) -> Message:
   if fetched is None:
     raise ResourceNotFound(f"No message {uid} in {folder}")
   return message(folder, uid, *fetched)
+
+
+def read_attachment(box: Mailbox, folder: str, uid: int, number: int) -> tuple[Attachment, str]:
+  fetched = box.fetch(folder, uid)
+  if fetched is None:
+    raise ResourceNotFound(f"No message {uid} in {folder}")
+  return attachment_text(fetched[1], number)
 
 
 def _thread_ids(head: Envelope) -> list[str]:

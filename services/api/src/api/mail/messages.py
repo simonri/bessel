@@ -14,8 +14,12 @@ from email.utils import format_datetime, formataddr, getaddresses, make_msgid, p
 
 from bs4 import BeautifulSoup
 
+from api.common.pdf import open_pdf
+from api.exceptions import ResourceNotFound, ValidationError
+
 MAX_TEXT_CHARS = 20_000
 MAX_QUOTED_LINES = 40
+MAX_PDF_PAGES = 200
 # Mail that no person wrote: lists, notifications, receipts.
 _NO_REPLY = re.compile(r"^(no-?reply|do-?not-?reply|notifications?|mailer-daemon|postmaster|bounces?)\b", re.IGNORECASE)
 # Where a reply's own text ends and the quoted conversation begins.
@@ -200,6 +204,31 @@ def message(folder: str, uid: int, flags: frozenset[str], raw: bytes) -> Message
     truncated=len(text) > MAX_TEXT_CHARS,
     attachments=attachments,
   )
+
+
+def _pdf_text(content: bytes) -> str:
+  with open_pdf(content) as pdf:
+    texts = [pdf[index].get_textpage().get_text_range().replace("\r\n", "\n").strip() for index in range(min(len(pdf), MAX_PDF_PAGES))]
+  return "\n\n".join(f"[Page {number}]\n{text}" for number, text in enumerate(texts, start=1) if text)
+
+
+def attachment_text(raw: bytes, number: int) -> tuple[Attachment, str]:
+  """One attachment's text, counted from 1 as `message` lists them. A scanned PDF has none."""
+  parts = list(_parser.parsebytes(raw).iter_attachments())
+  if not 1 <= number <= len(parts):
+    raise ResourceNotFound(f"No attachment {number}: this message has {len(parts)}")
+  part = parts[number - 1]
+  found = Attachment(part.get_filename(), part.get_content_type(), _size(part))
+  if found.content_type == "message/rfc822":
+    return found, message("", 0, frozenset(), part.get_payload(0).as_bytes()).text
+  content = b"" if part.is_multipart() else part.get_payload(decode=True) or b""
+  # Many senders call a PDF application/octet-stream, so its first bytes decide.
+  if b"%PDF-" in content[:1024]:
+    return found, _pdf_text(content)
+  if part.get_content_maintype() == "text":
+    text = _part_text(part)
+    return found, _html_text(text) if part.get_content_subtype() == "html" else text.strip()
+  raise ValidationError(f"Only PDFs, text and forwarded mail can be read, and this is {found.content_type}")
 
 
 def without_quotes(text: str) -> str:

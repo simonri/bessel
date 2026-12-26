@@ -59,6 +59,27 @@ def mail(
   return message.as_bytes()
 
 
+def text_pdf(*pages: str) -> bytes:
+  """A PDF with a line of text on each page, or nothing at all, as a scanned one has."""
+  kids = " ".join(f"{4 + 2 * n} 0 R" for n in range(len(pages)))
+  objects = [
+    "<</Type/Catalog/Pages 2 0 R>>",
+    f"<</Type/Pages/Count {len(pages)}/Kids[{kids}]>>",
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+  ]
+  for n, text in enumerate(pages):
+    stream = f"BT /F1 12 Tf 40 700 Td ({text}) Tj ET" if text else ""
+    objects.append(f"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>/Contents {5 + 2 * n} 0 R>>")
+    objects.append(f"<</Length {len(stream)}>>stream\n{stream}\nendstream")
+  body, offsets = "%PDF-1.4\n", list[int]()
+  for n, content in enumerate(objects, start=1):
+    offsets.append(len(body))
+    body += f"{n} 0 obj\n{content}\nendobj\n"
+  table = "".join(f"{offset:010} 00000 n \n" for offset in offsets)
+  size = len(objects) + 1
+  return f"{body}xref\n0 {size}\n0000000000 65535 f \n{table}trailer\n<</Root 1 0 R/Size {size}>>\nstartxref\n{len(body)}\n%%EOF\n".encode()
+
+
 class FakeMailbox:
   """Folders of raw messages, searched the way IMAP SEARCH does: case-insensitive substrings."""
 
@@ -233,6 +254,48 @@ class TestRead:
 
     assert (attachment["name"], attachment["content_type"]) == ("kvitto.eml", "message/rfc822")
     assert abs(attachment["size"] - len(forwarded)) <= 2
+
+  @pytest.mark.asyncio
+  async def test_the_text_of_a_pdf_whatever_the_sender_calls_it(self, connect: ConnectFixture, mailbox: dict[str, Any]) -> None:
+    message = EmailMessage()
+    message["From"], message["To"], message["Subject"] = "anna@x.se", ME, "Avtal"
+    message.set_content("Se bifogat")
+    message.add_attachment(b"PK\x03\x04", maintype="application", subtype="zip", filename="allt.zip")
+    message.add_attachment(text_pdf("Ends 14 March", "", "Price 109 kr"), maintype="application", subtype="octet-stream", filename="avtal.pdf")
+    message.add_attachment("Rad ett\n", filename="villkor.txt")
+    message.add_attachment(_parse.parsebytes(mail("Bo <bo@y.se>", "Kvitto", "Här är kvittot")), filename="kvitto.eml")
+    message.add_attachment(text_pdf(""), maintype="application", subtype="pdf", filename="skannad.pdf")
+    mailbox["mailbox"] = FakeMailbox({"Finance": [(message.as_bytes(), set())]})
+    listed = (await mcp_call(connect, "read_email", {"uid": 1, "folder": "Finance"}))["attachments"]
+    assert [(a["number"], a["name"]) for a in listed][:2] == [(1, "allt.zip"), (2, "avtal.pdf")]
+
+    async def attached(number: int) -> dict[str, Any]:
+      return await mcp_call(connect, "read_attachment", {"uid": 1, "folder": "Finance", "number": number})
+
+    assert await attached(2) == {"name": "avtal.pdf", "text": "[Page 1]\nEnds 14 March\n\n[Page 3]\nPrice 109 kr", "next_offset": None, "scanned": False}
+    assert (await attached(3))["text"] == "Rad ett"
+    assert (await attached(4))["text"] == "Här är kvittot"
+    assert ((await attached(5))["text"], (await attached(5))["scanned"]) == ("", True)
+    for number, error in ((1, "application/zip"), (6, "No attachment 6")):
+      assert error in await mcp_call_error(connect, "read_attachment", {"uid": 1, "folder": "Finance", "number": number})
+
+  @pytest.mark.asyncio
+  async def test_a_long_attachment_is_read_in_parts_and_a_broken_one_says_so(
+    self, connect: ConnectFixture, mailbox: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr("api.mcp.tools.mail.MAX_TEXT_CHARS", 10)
+    message = EmailMessage()
+    message["From"], message["To"], message["Subject"] = "anna@x.se", ME, "Avtal"
+    message.set_content("Se bifogat")
+    message.add_attachment("0123456789abc", filename="villkor.txt")
+    message.add_attachment(b"%PDF-1.4 fake", maintype="application", subtype="pdf", filename="trasig.pdf")
+    mailbox["mailbox"] = FakeMailbox({"INBOX": [(message.as_bytes(), set())]})
+
+    first = await mcp_call(connect, "read_attachment", {"uid": 1, "number": 1})
+    rest = await mcp_call(connect, "read_attachment", {"uid": 1, "number": 1, "offset": first["next_offset"]})
+
+    assert (first["text"], rest["text"], rest["next_offset"]) == ("0123456789", "abc", None)
+    assert "couldn't be read" in await mcp_call_error(connect, "read_attachment", {"uid": 1, "number": 2})
 
   @pytest.mark.asyncio
   async def test_a_missing_message_is_an_error(self, connect: ConnectFixture, mailbox: dict[str, Any]) -> None:
@@ -446,11 +509,13 @@ class TestIsolation:
     await save_fixture(
       CalendarAccount(user_id=other_user.id, provider=CalendarProvider.icloud, email="other@example.se", encrypted_credentials=encrypt("theirs"))
     )
-    mailbox["mailbox"] = FakeMailbox({"INBOX": [(mail("anna@x.se", "Hej"), set())], "Drafts": [], "Sent Messages": []})
+    hej = mail("anna@x.se", "Hej", attachment=("avtal.pdf", text_pdf("Hej")))
+    mailbox["mailbox"] = FakeMailbox({"INBOX": [(hej, set())], "Drafts": [], "Sent Messages": []})
     calls = {
       "list_mail_folders": {},
       "search_emails": {},
       "read_email": {"uid": 1},
+      "read_attachment": {"uid": 1, "number": 1},
       "read_thread": {"uid": 1},
       "owed_replies": {},
       "draft_email": {"to": ["anna@x.se"], "subject": "Hej", "body": "Hej"},

@@ -215,6 +215,7 @@ class TestTools:
     assert open_world == {
       "search_emails",
       "read_email",
+      "read_attachment",
       "read_thread",
       "owed_replies",
       "list_whatsapp_chats",
@@ -277,8 +278,8 @@ class TestTools:
       tools = (await client.list_tools()).tools
     seen_by_model = sum(len(t.description or "") + len(json.dumps(t.input_schema)) for t in tools)
     whole = sum(len(t.model_dump_json(exclude_none=True, by_alias=True)) for t in tools)
-    assert seen_by_model <= 81_000, seen_by_model
-    assert whole <= 210_000, whole
+    assert seen_by_model <= 82_000, seen_by_model
+    assert whole <= 212_000, whole
 
   @pytest.mark.asyncio
   async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
@@ -374,6 +375,7 @@ ISOLATION_TESTED = {
   "list_mail_folders",
   "search_emails",
   "read_email",
+  "read_attachment",
   "read_thread",
   "owed_replies",
   "draft_email",
