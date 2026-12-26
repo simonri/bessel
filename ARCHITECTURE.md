@@ -78,6 +78,7 @@ and parsers; `memory` into facts, events, people and search. `mail` exists only 
 - Money is whole minor units with a currency. MCP converts to currency units; currencies are never added together.
 - Secrets for outside services are encrypted before they are stored (`common/encryption.py`).
 - Activity is by far the largest table. Its sums are made in SQL (`activity/repository.py`), not from loaded rows.
+  After a month it keeps only the events the time per app needs: about a fifth.
 
 ### Jobs
 
@@ -91,7 +92,7 @@ run is the retry.
 | 06:00 and 18:00 | Banks (Enable Banking) |
 | 07:40 and 18:40 | Montrose |
 | Every 6 hours | Warn about syncs that have stopped |
-| At night | Clear deleted contacts and old window titles |
+| At night | Clear deleted contacts and old window titles, and activity events that then only repeat the one before |
 | On demand | A calendar after Google says it changed, or a sync someone asked for |
 
 Avanza and Klarna aren't synced by the server: the desktop app signs in, and uploads or passes on what it gets.

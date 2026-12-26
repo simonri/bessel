@@ -1,9 +1,12 @@
 import random
-from datetime import datetime
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import pytest
-from api.activity.repository import ActivityRepository
+from api.activity import tasks
+from api.activity.repository import ActivityRepository, StoredEvent
 from api.activity.service import MAX_GAP_SECS, PERIOD_BREAK_SECS, ActivityService
 from api.models.activity_event import ActivityEvent
 from api.models.user import User
@@ -242,6 +245,124 @@ class TestForgetTitles:
     assert rows[1].app_class == "kitty"
     assert rows[1].ts == DAY_START - 1
     assert rows[2].title == "bessel - nvim"
+
+
+class TestConsolidation:
+  """The nightly job, on events recorded more than a month before `NOW`."""
+
+  NOW = datetime(2024, 3, 1, 4, 40, tzinfo=UTC)
+  CUTOFF = int((NOW - timedelta(days=30)).timestamp())
+
+  @pytest.fixture(autouse=True)
+  def job(self, session: AsyncSession, mocker: MockerFixture) -> None:
+    @asynccontextmanager
+    async def own_transaction():
+      async with session.begin_nested():
+        yield session
+
+    mocker.patch.object(tasks, "AsyncSessionMaker", own_transaction)
+    mocker.patch.object(tasks, "utc_now", return_value=self.NOW)
+
+  async def _left(self, session: AsyncSession) -> list[int]:
+    return list((await session.execute(select(ActivityEvent.local_id).order_by(ActivityEvent.local_id))).scalars())
+
+  async def _run(self, session: AsyncSession, save_owned: SaveFixture, *events: ActivityEvent) -> list[int]:
+    for event in events:
+      await save_owned(event)
+    await tasks.forget_old_window_titles.__wrapped__()  # type: ignore[attr-defined]
+    return await self._left(session)
+
+  @pytest.mark.asyncio
+  async def test_removes_what_repeats_once_the_titles_are_gone(self, session: AsyncSession, save_owned: SaveFixture) -> None:
+    events = [_ev(i, DAY_START + i * 10) for i in range(5)]
+    for event in events:
+      event.title = f"Tab {event.local_id}"
+    events.append(_ev(5, DAY_START + 50, app_class="firefox"))
+    assert await self._run(session, save_owned, *events) == [0, 5]
+
+  @pytest.mark.asyncio
+  async def test_keeps_a_change_of_app_state_or_workspace(self, session: AsyncSession, save_owned: SaveFixture) -> None:
+    other_workspace = _ev(4, DAY_START + 40)
+    other_workspace.workspace = "2"
+    events = [_ev(1, DAY_START), _ev(2, DAY_START + 10, app_class="firefox"), _ev(3, DAY_START + 20), other_workspace, _ev(5, DAY_START + 50, state="idle")]
+    repeated = [_ev(6, DAY_START + 60), _ev(7, DAY_START + 70), _ev(8, DAY_START + 80, state="idle")]
+    assert await self._run(session, save_owned, *events, *repeated) == [1, 2, 3, 4, 5, 6, 8]
+
+  @pytest.mark.asyncio
+  async def test_keeps_active_events_that_time_would_be_lost_without(self, session: AsyncSession, save_owned: SaveFixture) -> None:
+    # 1 lasts ten minutes at most: up to 3 exactly, but not up to 5.
+    kept = [_ev(1, DAY_START), _ev(2, DAY_START + 300), _ev(3, DAY_START + 600, app_class="firefox")]
+    needed = [_ev(4, DAY_START + 1800), _ev(5, DAY_START + 2100), _ev(6, DAY_START + 2401, app_class="firefox")]
+    assert await self._run(session, save_owned, *kept, *needed) == [1, 3, 4, 5, 6]
+
+  @pytest.mark.asyncio
+  async def test_idle_lasts_however_long(self, session: AsyncSession, save_owned: SaveFixture) -> None:
+    assert await self._run(session, save_owned, _ev(1, DAY_START, "idle"), _ev(2, DAY_START + 300, "idle"), _ev(3, DAY_START + 9000)) == [1, 3]
+
+  @pytest.mark.asyncio
+  async def test_keeps_the_first_event_of_every_quarter(self, session: AsyncSession, save_owned: SaveFixture) -> None:
+    assert await self._run(session, save_owned, _ev(1, DAY_START - 200), _ev(2, DAY_START + 10), _ev(3, DAY_START + 20), _ev(4, DAY_START + 30, "idle")) == [
+      1,
+      2,
+      4,
+    ]
+
+  @pytest.mark.asyncio
+  async def test_leaves_the_last_month_and_the_newest_event(self, session: AsyncSession, save_owned: SaveFixture) -> None:
+    start = self.CUTOFF - 20
+    events = [_ev(1, start), _ev(2, start + 10), _ev(3, start + 20), _ev(4, start + 30), _ev(5, start + 40)]
+    assert await self._run(session, save_owned, *events) == [1, 3, 4, 5]
+
+  @pytest.mark.asyncio
+  async def test_never_mixes_sources_or_people(self, session: AsyncSession, save_owned: SaveFixture, save_fixture: SaveFixture, other_user: User) -> None:
+    laptop = [_ev(1, DAY_START + 4, app_class="firefox"), _ev(2, DAY_START + 25)]
+    for event in laptop:
+      event.source = "laptop"
+    for theirs in (_ev(3, DAY_START + 6, app_class="firefox"), _ev(4, DAY_START + 25)):
+      theirs.user_id = other_user.id
+      await save_fixture(theirs)
+    mine = [_ev(5, DAY_START), _ev(6, DAY_START + 10), _ev(7, DAY_START + 30, "idle")]
+    assert await self._run(session, save_owned, *mine, *laptop) == [1, 2, 3, 4, 5, 7]
+
+  @pytest.mark.asyncio
+  async def test_no_time_or_day_changes_and_a_second_night_finds_nothing(self, session: AsyncSession, save_owned: SaveFixture, user: User) -> None:
+    rng = random.Random(11)
+    ts, end = DAY_START, DAY_START + 3 * 86_400
+    local_id = 0
+    while ts < end:
+      local_id += 1
+      await save_owned(_ev(local_id, ts, rng.choice(("active", "active", "idle")), rng.choice(("kitty", "kitty", "kitty", "firefox"))))
+      ts += rng.choice((0, 2, 2, 2, 60, 299, 300, 301, 600, 601, 5_000))
+    repo, service = ActivityRepository.from_session(session), ActivityService()
+    zones = [ZoneInfo(name) for name in ("Europe/Stockholm", "Asia/Kathmandu", "America/New_York")]
+    windows = [(DAY_START - 1000, end + 1000)] + [(a, a + rng.randint(30, 90_000)) for a in (rng.randrange(DAY_START, end) for _ in range(40))]
+
+    async def everything() -> list[object]:
+      sums = [await service.summarize(repo, user.id, SOURCE, *window) for window in windows]
+      days = [await repo.get_active_days(user.id, [SOURCE], *windows[0], tz, tail_ts=end, max_gap=MAX_GAP_SECS) for tz in zones]
+      periods = await repo.get_active_periods(user.id, [SOURCE], *windows[0], tail_ts=end, max_gap=MAX_GAP_SECS, period_break=PERIOD_BREAK_SECS)
+      return [{app.app_class: app.active_secs for app in total.apps} for total in sums] + days + [periods]
+
+    before = await everything()
+    left = await self._run(session, save_owned)
+
+    assert len(left) < local_id * 0.9
+    assert await everything() == before
+    assert await repo.get_repetitive_days(self.CUTOFF, max_gap=MAX_GAP_SECS, slot=tasks.CONSOLIDATION_SLOT_SECS) == []
+
+  @pytest.mark.asyncio
+  async def test_a_day_that_would_change_is_put_back_and_the_others_go_on(self, session: AsyncSession, save_owned: SaveFixture, mocker: MockerFixture) -> None:
+    right = ActivityService.repeated_events
+
+    def wrong_on_the_first_day(self: ActivityService, events: list[StoredEvent], before_ts: int) -> list[UUID]:
+      return [events[0].id] if events[0].ts == DAY_START else right(self, events, before_ts)
+
+    mocker.patch.object(ActivityService, "repeated_events", wrong_on_the_first_day)
+    error = mocker.patch.object(tasks.log, "exception")
+    next_day = DAY_START + 86_400
+    events = [_ev(1, DAY_START), _ev(2, DAY_START + 10), _ev(3, DAY_START + 20, "idle"), _ev(4, next_day), _ev(5, next_day + 10), _ev(6, next_day + 20, "idle")]
+    assert await self._run(session, save_owned, *events) == [1, 2, 3, 4, 6]
+    error.assert_called_once()
 
 
 class TestActivePeriods:

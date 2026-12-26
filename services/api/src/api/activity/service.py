@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from api.activity.repository import ActivityRepository
+from api.activity.repository import SECONDS_PER_DAY, ActivityDay, ActivityRepository, StoredEvent
 from api.activity.schemas import ActivityAppSummary, ActivitySummaryResponse
 
 # Events are written at most every HEARTBEAT_SECS (300s) by the tracker; cap
@@ -12,6 +12,12 @@ from api.activity.schemas import ActivityAppSummary, ActivitySummaryResponse
 MAX_GAP_SECS = 600
 # A break longer than this ends a period of use, e.g. going to bed.
 PERIOD_BREAK_SECS = 30 * 60
+# Midnight is on a quarter in every timezone, so keeping the first event of each keeps what day it belongs to.
+CONSOLIDATION_SLOT_SECS = 15 * 60
+
+
+class ConsolidationError(Exception):
+  """Removing repeated events would have changed the time they add up to."""
 
 
 class ActiveSegment:
@@ -109,3 +115,42 @@ class ActivityService:
       out.append((date_str, boundary - cur))
       cur = boundary
     return out
+
+  async def consolidate_day(self, repo: ActivityRepository, day: ActivityDay, before_ts: int) -> int:
+    """Removes the day's events before `before_ts` that only repeat the one before. Raises, for the caller to roll back,
+    if the time per app isn't the same afterwards. Returns how many were removed."""
+    used_before = await self._used(repo, day)
+    removed = await repo.delete_events(self.repeated_events(await repo.get_stored_day(day), before_ts))
+    if await self._used(repo, day) != used_before:
+      raise ConsolidationError
+    return removed
+
+  def repeated_events(self, events: list[StoredEvent], before_ts: int) -> list[UUID]:
+    """The events that can go without a second changing: the last one kept says the same and lasts until the next."""
+    repeated: list[UUID] = []
+    kept: StoredEvent | None = None
+    for previous, event, following in zip(events, events[1:], events[2:], strict=False):
+      kept = kept or previous
+      if (
+        event.ts < before_ts
+        and event.repeats(kept)
+        and previous.ts < event.ts < following.ts
+        and previous.ts // CONSOLIDATION_SLOT_SECS == event.ts // CONSOLIDATION_SLOT_SECS
+        and (event.state == "idle" or following.ts - kept.ts <= MAX_GAP_SECS)
+      ):
+        repeated.append(event.id)
+      else:
+        kept = event
+    return repeated
+
+  async def _used(self, repo: ActivityRepository, day: ActivityDay) -> tuple[list[tuple[int, int, str | None]], set[int]]:
+    """When each app was used around the day, however many events say so, and the quarters where use starts."""
+    start_ts = day.day * SECONDS_PER_DAY - MAX_GAP_SECS
+    segments = await self.get_active_segments(repo, day.user_id, day.source, start_ts, start_ts + SECONDS_PER_DAY + 2 * MAX_GAP_SECS)
+    used: list[tuple[int, int, str | None]] = []
+    for segment in segments:
+      if used and used[-1][1:] == (segment.start_ts, segment.app_class):
+        used[-1] = (used[-1][0], segment.end_ts, segment.app_class)
+      else:
+        used.append((segment.start_ts, segment.end_ts, segment.app_class))
+    return used, {segment.start_ts // CONSOLIDATION_SLOT_SECS for segment in segments}

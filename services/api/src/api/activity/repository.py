@@ -4,11 +4,13 @@ from typing import Any, NamedTuple
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Integer, Select, and_, cast, func, select, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Date, Integer, Select, Uuid, and_, cast, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY, insert
 
 from api.common.repository.base import RepositoryBase
 from api.models.activity_event import ActivityEvent
+
+SECONDS_PER_DAY = 86400
 
 
 class ActivityPoint(NamedTuple):
@@ -17,6 +19,26 @@ class ActivityPoint(NamedTuple):
   ts: int
   state: str
   app_class: str | None
+
+
+class StoredEvent(NamedTuple):
+  id: UUID
+  ts: int
+  state: str
+  app_class: str | None
+  workspace: str | None
+  title: str | None
+
+  def repeats(self, other: "StoredEvent") -> bool:
+    return self[2:] == other[2:]
+
+
+class ActivityDay(NamedTuple):
+  """A UTC day of one source: `day` counts from the epoch."""
+
+  user_id: UUID
+  source: str
+  day: int
 
 
 class ActivityRepository(RepositoryBase[ActivityEvent]):
@@ -101,3 +123,50 @@ class ActivityRepository(RepositoryBase[ActivityEvent]):
   async def forget_titles_before(self, ts: int) -> int:
     """Blanks the window titles of events before `ts`, keeping the app, workspace and time. Returns how many were blanked."""
     return await self.execute_for_rowcount(update(ActivityEvent).where(ActivityEvent.ts < ts, ActivityEvent.title.is_not(None)).values(title=None))
+
+  async def get_repetitive_days(self, before_ts: int, *, max_gap: int, slot: int) -> list[ActivityDay]:
+    """The days with an event before `before_ts` that `ActivityService.consolidate_day` would remove, oldest first."""
+    at = {"partition_by": (ActivityEvent.user_id, ActivityEvent.source), "order_by": ActivityEvent.ts}
+    said = (ActivityEvent.state, ActivityEvent.app_class, ActivityEvent.workspace, ActivityEvent.title)
+    events = (
+      select(
+        ActivityEvent.user_id,
+        ActivityEvent.source,
+        ActivityEvent.ts,
+        ActivityEvent.state,
+        func.lag(ActivityEvent.ts).over(**at).label("previous_ts"),
+        func.lead(ActivityEvent.ts).over(**at).label("next_ts"),
+        and_(*(column.is_not_distinct_from(func.lag(column).over(**at)) for column in said)).label("repeats"),
+      )
+      # A little past the cutoff, as the last event before it needs the one that follows.
+      .where(ActivityEvent.ts < before_ts + max_gap)
+      .subquery("events")
+    )
+    day = (events.c.ts // SECONDS_PER_DAY).label("day")
+    statement = (
+      select(events.c.user_id, events.c.source, day)
+      .where(
+        events.c.repeats,
+        events.c.ts < before_ts,
+        events.c.previous_ts < events.c.ts,
+        events.c.next_ts > events.c.ts,
+        events.c.previous_ts // slot == events.c.ts // slot,
+        or_(events.c.state == "idle", events.c.next_ts - events.c.previous_ts <= max_gap),
+      )
+      .distinct()
+      .order_by(day, events.c.user_id, events.c.source)
+    )
+    return [ActivityDay(*row) for row in await self.session.execute(statement)]
+
+  async def get_stored_day(self, day: ActivityDay) -> list[StoredEvent]:
+    """The day's events in order, and the one that follows them."""
+    columns = select(ActivityEvent.id, ActivityEvent.ts, ActivityEvent.state, ActivityEvent.app_class, ActivityEvent.workspace, ActivityEvent.title).where(
+      ActivityEvent.user_id == day.user_id, ActivityEvent.source == day.source
+    )
+    start_ts, end_ts = day.day * SECONDS_PER_DAY, (day.day + 1) * SECONDS_PER_DAY
+    within = await self.session.execute(columns.where(ActivityEvent.ts >= start_ts, ActivityEvent.ts < end_ts).order_by(ActivityEvent.ts))
+    following = await self.session.execute(columns.where(ActivityEvent.ts >= end_ts).order_by(ActivityEvent.ts).limit(1))
+    return [StoredEvent(*row) for row in (*within, *following)]
+
+  async def delete_events(self, ids: Sequence[UUID]) -> int:
+    return await self.execute_for_rowcount(delete(ActivityEvent).where(ActivityEvent.id == func.any(cast(list(ids), ARRAY(Uuid)))))
