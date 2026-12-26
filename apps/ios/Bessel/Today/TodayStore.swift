@@ -21,6 +21,7 @@ final class TodayStore {
     var loadError: String?
 
     private var focus: DayFocus?
+    private var briefing: Briefing?
     private var moods: [MoodEntry] = []
     private var events: [CalendarEvent] = []
     /// The day the events are for: yesterday's say nothing about today.
@@ -33,6 +34,7 @@ final class TodayStore {
 
     private struct Snapshot: Codable {
         var focus: DayFocus?
+        var briefing: Briefing?
         var prepared: [PreparedWork]
         var beingRedone: Int
         var questions: [ClaudeQuestion]
@@ -59,6 +61,7 @@ final class TodayStore {
         skipped = cache.load(Skipped.self, key: Self.skippedKey)
         if let snapshot = cache.load(Snapshot.self, key: Self.cacheKey) {
             focus = snapshot.focus
+            briefing = snapshot.briefing
             prepared = snapshot.prepared
             beingRedone = snapshot.beingRedone
             questions = snapshot.questions
@@ -94,6 +97,11 @@ final class TodayStore {
         eventsDay.map { Calendar.current.isDate($0, inSameDayAs: now) } ?? false
     }
 
+    /// What costs to miss, as far as it's still open. Yesterday's says nothing about today.
+    func briefing(now: Date = Clock.now) -> Briefing? {
+        briefing.flatMap { Calendar.current.isDate($0.day, inSameDayAs: now) && !$0.items.isEmpty ? $0 : nil }
+    }
+
     /// Yesterday's, from the cache, isn't today's.
     private func chosen(_ now: Date) -> DayFocus? {
         focus.flatMap { Calendar.current.isDate($0.day, inSameDayAs: now) ? $0 : nil }
@@ -120,6 +128,9 @@ final class TodayStore {
         async let focusResult: Result<API.FocusResponse, Error> = fetch(
             "/v1/focus", query: [URLQueryItem(name: "day", value: DateParsing.dateOnly.string(from: now))]
         )
+        async let briefingResult: Result<API.BriefingResponse, Error> = fetch(
+            "/v1/briefing", query: [URLQueryItem(name: "day", value: DateParsing.dateOnly.string(from: now))]
+        )
         async let preparedResult: Result<API.PreparedWorkResponse, Error> = fetch("/v1/prepared")
         async let questionsResult: Result<API.QuestionsResponse, Error> = fetch("/v1/questions")
         async let moodsResult: Result<API.MoodsResponse, Error> = fetch("/v1/moods", query: [URLQueryItem(name: "hours", value: "24")])
@@ -128,7 +139,7 @@ final class TodayStore {
             URLQueryItem(name: "start_ts", value: String(Int(dayStart.timeIntervalSince1970))),
             URLQueryItem(name: "end_ts", value: String(Int(dayEnd.timeIntervalSince1970))),
         ])
-        let results = await (focusResult, preparedResult, questionsResult, moodsResult, accountsResult, eventsResult)
+        let results = await (focusResult, preparedResult, questionsResult, moodsResult, accountsResult, eventsResult, briefingResult)
         guard loads.isCurrent(ticket) else { return }
 
         var failures: [Error] = []
@@ -148,6 +159,7 @@ final class TodayStore {
             }
             if let response = value(results.2) { questions = response.questions }
             if let response = value(results.3) { moods = response.moods }
+            if let response = value(results.6) { briefing = response.briefing }
             let accounts = value(results.4)
             let shown = value(results.5)
             agendaFailed = accounts == nil || shown == nil
@@ -179,7 +191,7 @@ final class TodayStore {
     private func save() {
         cache.save(
             Snapshot(
-                focus: focus, prepared: prepared, beingRedone: beingRedone, questions: questions,
+                focus: focus, briefing: briefing, prepared: prepared, beingRedone: beingRedone, questions: questions,
                 moods: moods, events: events, calendars: calendars, eventsDay: eventsDay
             ),
             as: Self.cacheKey
@@ -231,6 +243,28 @@ final class TodayStore {
         let value = Skipped(day: DateParsing.dateOnly.string(from: now), ids: ids)
         withAnimation(.snappy) { skipped = value }
         cache.save(value, as: Self.skippedKey)
+    }
+
+    // MARK: - Costs to miss
+
+    func settle(_ item: BriefingItem, as state: API.ItemState, tasks: TasksStore, toasts: ToastCenter) async {
+        guard let briefing, await send(state, for: item, in: briefing) else { return }
+        withAnimation(.snappy) { self.briefing?.items.removeAll { $0.id == item.id } }
+        save()
+        toasts.show(item.outcome(state)) { [weak self] in
+            Task {
+                guard let self, await self.send(.open, for: item, in: briefing) else { return }
+                await self.load()
+                await tasks.load()
+            }
+        }
+        if item.taskId != nil { await tasks.load() }
+    }
+
+    private func send(_ state: API.ItemState, for item: BriefingItem, in briefing: Briefing) async -> Bool {
+        await change {
+            try await client.patchNoContent("/v1/briefing/\(briefing.id)/items/\(item.id)", body: API.ItemUpdate(state: state))
+        }
     }
 
     // MARK: - Prepared work

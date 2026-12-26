@@ -88,6 +88,7 @@ final class TodayStoreTests: XCTestCase {
         cacheRoot = temporaryURL("cache")
         answers = [
             "GET /v1/focus": (200, #"{"focus":null}"#),
+            "GET /v1/briefing": (200, #"{"briefing":null}"#),
             "GET /v1/prepared": (200, #"{"ready":[{"id":"\#(workID)","title":"Dentist times","why":"You asked","next_step":"Book the dentist","result":"Two times","unsure":null,"private":false,"task_id":null,"created_at":"2026-12-22T08:00:00Z"}],"being_redone":0}"#),
             "GET /v1/questions": (200, #"{"questions":[{"id":"\#(questionID)","kind":"question","text":"Tea or coffee?","why":null,"options":["Tea","Coffee"],"multiple":false,"asked_at":"2026-12-22T08:00:00Z"}]}"#),
             "GET /v1/moods": (200, #"{"moods":[]}"#),
@@ -226,6 +227,66 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertEqual(relaunched.plan(tasks: tasks, now: now).focus?.title, "B")
         let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now)!
         XCTAssertEqual(relaunched.plan(tasks: tasks, now: tomorrow).focus?.title, "A")
+    }
+
+    private let billID = UUID()
+
+    private func briefingJSON(day: Date = now, items: [String]) -> String {
+        #"{"briefing":{"id":"\#(questionID)","day":"\#(DateParsing.dateOnly.string(from: day))","items":[\#(items.joined(separator: ","))],"closing":"The rest is looked after."}}"#
+    }
+
+    private func itemJSON(_ id: UUID, _ title: String, taskID: UUID? = nil, url: String? = nil) -> String {
+        #"{"id":"\#(id)","title":"\#(title)","why":"A fee","task_id":\#(taskID.map { "\"\($0)\"" } ?? "null"),"url":\#(url.map { "\"\($0)\"" } ?? "null"),"moves_task":\#(taskID != nil)}"#
+    }
+
+    func testWhatCostsToMissIsSettledAndUndone() async throws {
+        let bill = itemJSON(billID, "Pay the bill", taskID: UUID())
+        answers["GET /v1/briefing"] = (200, briefingJSON(items: [bill, itemJSON(UUID(), "Answer Johan")]))
+        let path = "/v1/briefing/\(questionID)/items/\(billID)"
+        answers["PATCH \(path)"] = (500, "{}")
+        let store = await loaded()
+        let item = try XCTUnwrap(store.briefing(now: now)?.items.first)
+        let tasks = TasksStore(services: makeServices())
+
+        await store.settle(item, as: .later, tasks: tasks, toasts: toasts)
+        XCTAssertEqual(store.briefing(now: now)?.items.count, 2, "It didn't go through")
+        XCTAssertNotNil(store.errorMessage)
+
+        answers["PATCH \(path)"] = (204, "")
+        await store.settle(item, as: .later, tasks: tasks, toasts: toasts)
+        XCTAssertEqual(store.briefing(now: now)?.items.map(\.title), ["Answer Johan"])
+        XCTAssertEqual(toasts.current?.message, "\u{201C}Pay the bill\u{201D} moved to tomorrow")
+        XCTAssertFalse(sent("GET").filter { $0 == "/v1/tasks" }.isEmpty, "The task moved, so the list is asked for again")
+
+        try XCTUnwrap(toasts.current?.action)()
+        for _ in 0..<100 where store.briefing(now: now)?.items.count != 2 { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(store.briefing(now: now)?.items.count, 2)
+        XCTAssertEqual(sent("PATCH"), [path, path, path])
+    }
+
+    func testWhatCostsToMissIsGoneTomorrowAndWhenAllIsSettled() async {
+        answers["GET /v1/briefing"] = (200, briefingJSON(items: [itemJSON(billID, "Pay the bill")]))
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now)!
+        let services = makeServices()
+        let store = TodayStore(services: services)
+        await store.load(now: now)
+        let relaunched = relaunch(after: services)
+        XCTAssertEqual(relaunched.briefing(now: now)?.items.map(\.id), [billID])
+        XCTAssertNil(relaunched.briefing(now: tomorrow))
+
+        answers["GET /v1/briefing"] = (200, briefingJSON(items: []))
+        await store.load(now: now)
+        XCTAssertNil(store.briefing(now: now))
+    }
+
+    func testALinkSaysWhereItGoesAndIsOnlyAWebPage() throws {
+        func item(_ url: String?) throws -> BriefingItem {
+            try JSONDecoder.api.decode(BriefingItem.self, from: Data(itemJSON(UUID(), "Pay", url: url).utf8))
+        }
+        XCTAssertEqual(try item("https://www.example.com/pay").link?.host, "example.com")
+        XCTAssertNil(try item("http://www.example.com/pay").link)
+        XCTAssertNil(try item("bessel://example.com/pay").link)
+        XCTAssertNil(try item(nil).link)
     }
 
     func testApprovingMovesItToTheTasks() async {

@@ -2,6 +2,8 @@ import Foundation
 
 typealias PreparedWork = API.PreparedWorkSchema
 typealias ClaudeQuestion = API.QuestionSchema
+typealias Briefing = API.BriefingSchema
+typealias BriefingItem = API.BriefingItem
 typealias Mood = API.Mood
 typealias MoodEntry = API.MoodSchema
 
@@ -21,6 +23,23 @@ extension ClaudeQuestion: Identifiable {
     /// What a tap on `option` does to a task. Your own words do nothing by themselves.
     func step(for option: String) -> API.StepSchema? {
         multiple ? nil : steps.first { $0.option == option && $0.do != .unknown }
+    }
+}
+
+extension BriefingItem: Identifiable {
+    /// Only a web page, and named so you know where a tap takes you.
+    var link: (url: URL, host: String)? {
+        guard let url = url.flatMap(URL.init(string:)), url.scheme == "https", let host = url.host() else { return nil }
+        return (url, host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
+    }
+
+    var laterLabel: String { movesTask ? "Move to tomorrow" : "Hide for today" }
+
+    /// The same words as on the web (briefing-block.tsx).
+    func outcome(_ state: API.ItemState) -> String {
+        let name = "\u{201C}\(title)\u{201D}"
+        if state == .done { return taskId == nil ? "\(name) done" : "\(name) ticked off" }
+        return movesTask ? "\(name) moved to tomorrow" : "\(name) hidden for today"
     }
 }
 

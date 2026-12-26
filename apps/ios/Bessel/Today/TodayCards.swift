@@ -88,6 +88,99 @@ struct FinishedCard: View {
     }
 }
 
+/// What costs to miss: each thing with what happens otherwise, and a tap to be rid of it.
+struct BriefingCard: View {
+    let briefing: Briefing
+    /// Nil for what isn't an open task.
+    let opener: (BriefingItem) -> (() -> Void)?
+    let onSettle: (BriefingItem, API.ItemState) async -> Void
+
+    @State private var isSending = false
+    @State private var settled = 0
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        TodaySection("Costs to miss") {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(briefing.items) { item in
+                    if item.id != briefing.items.first?.id { Divider().overlay(Theme.border) }
+                    row(item)
+                }
+            }
+            .card()
+            .disabled(isSending)
+            .haptic(.success, trigger: settled)
+            if let closing = briefing.closing, !closing.isEmpty {
+                Text(closing)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    private func row(_ item: BriefingItem) -> some View {
+        let open = opener(item)
+        return VStack(alignment: .leading, spacing: 12) {
+            Button { open?() } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.foreground)
+                    Text(item.why)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.mutedForeground)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .allowsHitTesting(open != nil)
+            .accessibilityHint(open == nil ? "" : "Opens the task")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    openLink(item)
+                    settleButtons(item)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    openLink(item)
+                    HStack(spacing: 6) { settleButtons(item) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func openLink(_ item: BriefingItem) -> some View {
+        if let link = item.link {
+            Button("Open \(link.host)") { openURL(link.url) }
+                .buttonStyle(PillButtonStyle())
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+    }
+
+    @ViewBuilder
+    private func settleButtons(_ item: BriefingItem) -> some View {
+        Button("Done") { settle(item, .done) }
+            .buttonStyle(PillButtonStyle())
+            .lineLimit(1)
+        Button(item.laterLabel) { settle(item, .later) }
+            .buttonStyle(QuietButtonStyle())
+            .lineLimit(1)
+    }
+
+    private func settle(_ item: BriefingItem, _ state: API.ItemState) {
+        isSending = true
+        Task {
+            await onSettle(item, state)
+            isSending = false
+            if !briefing.items.contains(item) { settled += 1 }
+        }
+    }
+}
+
 struct AgendaRow: View {
     let event: CalendarEvent
     let color: Color

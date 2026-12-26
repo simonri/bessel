@@ -40,6 +40,7 @@ enum PreviewData {
             return .json(page(empty || !asksForOpen ? [] : tasks(state)))
         case "/v1/projects": return .json([] as [JSON])
         case "/v1/focus": return .json(["focus": empty ? null : focus(state) as Any])
+        case "/v1/briefing": return .json(["briefing": empty || state == .done ? null : briefing(long) as Any])
         case "/v1/prepared": return .json(["ready": empty || state == .done ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
         case "/v1/questions": return .json(["questions": empty || state == .done ? [] : questions(long)])
         case "/v1/moods": return .json(["moods": state == .done ? [["id": id(400), "mood": "tired", "why": null, "at": iso(date(22, 13))] as JSON] : []])
@@ -90,6 +91,22 @@ enum PreviewData {
                 ? "She asked on Sunday and hasn't heard back. It takes ten minutes, it settles tomorrow for everyone, and you said last year that you wished you had called her earlier than the evening before."
                 : "She asked on Sunday and hasn't heard back.",
             "task_id": focusTask, "done": state == .done,
+        ]
+    }
+
+    private static func briefing(_ long: Bool) -> JSON {
+        [
+            "id": id(210), "day": day(22), "closing": "The rest is looked after. Next is the rent on Monday.",
+            "items": [
+                [
+                    "id": id(211), "title": long ? longTitle : "Pay the electricity bill, 612 kr", "why": "A fee of 60 kr comes on top tomorrow.",
+                    "task_id": id(105), "url": long ? "https://customers.northern-lights-electricity.example.com/bills" : "https://www.example.com", "moves_task": true,
+                ] as JSON,
+                [
+                    "id": id(212), "title": "Answer Johan about Saturday", "why": long ? "He books the table tonight, and after that there is no room for you and the others from the second floor." : "He books the table tonight.",
+                    "task_id": null, "url": null, "moves_task": false,
+                ] as JSON,
+            ],
         ]
     }
 

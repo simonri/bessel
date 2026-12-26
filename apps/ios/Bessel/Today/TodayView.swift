@@ -111,6 +111,15 @@ struct TodayView: View {
                     .transition(.opacity)
                 }
             }
+            if let briefing = store.briefing(now: now) {
+                BriefingCard(briefing: briefing) { item in
+                    tasks.open.first { $0.id == item.taskId }.map { task in { editingTask = task } }
+                } onSettle: { item, state in
+                    await store.settle(item, as: state, tasks: tasks, toasts: toasts)
+                    await store.loadIfStale()
+                }
+                .transition(.opacity)
+            }
             if !store.prepared.isEmpty || store.beingRedone > 0 {
                 preparedSection
             }
