@@ -286,16 +286,25 @@ function BackgroundClaude() {
     return <Starting label="Starting Claude…" />;
 
   if (!isRunning(session.status)) {
-    const ended = session.status === "ended";
+    const [title, detail] =
+      session.status === "ended"
+        ? [
+            "This session has ended",
+            "Resume it to pick up the conversation where it left off.",
+          ]
+        : session.status === "stopped"
+          ? [
+              "This session is asleep",
+              "Claude Code puts a session to sleep when it hasn't been used for some hours. Resume it to pick up where it left off.",
+            ]
+          : [
+              "This session isn't running",
+              "It stopped, for example when the computer restarted. Resume it to pick up where it left off.",
+            ];
     return (
       <Panel
-        title={ended ? "This session has ended" : "This session isn't running"}
-        detail={[
-          ended
-            ? "Resume it to pick up the conversation where it left off."
-            : "It stopped, for example when the computer restarted. Resume it to pick up where it left off.",
-          session.prompt && promptChangeText(session.prompt),
-        ]
+        title={title}
+        detail={[detail, session.prompt && promptChangeText(session.prompt)]
           .filter(Boolean)
           .join(" ")}
       >

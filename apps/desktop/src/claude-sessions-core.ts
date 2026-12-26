@@ -2,13 +2,16 @@
 // deciding what a background session's state is and what to do about it.
 // Kept free of Electron so it can be unit tested.
 //
-// Behaviour of the CLI this relies on (verified against Claude Code 2.1.287;
-// none of it is documented):
+// Behaviour of the CLI this relies on (verified against Claude Code 2.1.358,
+// and partly documented under "Agent view"):
 // - `claude --bg …` prints "backgrounded · <8-hex id> · <name>". The full
 //   session id is only learned from `claude agents --json` afterwards
 //   (`--session-id` is ignored together with `--bg`).
 // - `claude agents --json --all` lists background and interactive sessions.
-//   A stopped background session keeps its entry but has no `pid`.
+//   One without a process keeps its entry but has no `pid`: Claude puts a
+//   session nobody has open to sleep after some hours, and `claude stop` looks
+//   the same. It continues where it was once attached to or respawned.
+// - `/exit` in an attached session only detaches from it.
 // - `status` is "busy" while generating, else "idle". `state` is "blocked"
 //   while waiting on the user and "done" once a turn has finished.
 // - `claude respawn <id>` wakes a stopped session under the same id;
@@ -146,8 +149,9 @@ export type ReconcileAction =
  *
  * At startup, every session Bessel left running but which isn't anymore (a
  * reboot, a crash of Claude's background service) is brought back. While
- * Bessel is running, a session that goes away was ended on purpose — /exit,
- * `claude stop`, or from the phone — so it's marked ended instead.
+ * Bessel is running, a session Claude no longer knows was removed on purpose,
+ * so it's marked ended. One that only lost its process is asleep: it's left
+ * alone, and continues when opened.
  * `pending` holds sessions Bessel itself just (re)started, which may not
  * show up as running for a moment.
  */
@@ -157,11 +161,12 @@ export function reconcile(
   {
     startup,
     pending,
-    wasRunning,
+    known,
   }: {
     startup: boolean;
     pending: ReadonlySet<string>;
-    wasRunning: ReadonlySet<string>;
+    /** Sessions Claude had, running or asleep, at the last look. */
+    known: ReadonlySet<string>;
   },
 ): ReconcileAction[] {
   const actions: ReconcileAction[] = [];
@@ -174,7 +179,7 @@ export function reconcile(
         kind: status === "stopped" ? "respawn" : "resume",
         key: s.key,
       });
-    } else if (wasRunning.has(s.key)) {
+    } else if (status === "missing" && known.has(s.key)) {
       actions.push({ kind: "end", key: s.key });
     }
   }

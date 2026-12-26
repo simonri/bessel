@@ -109,13 +109,17 @@ function launch(session: Partial<StoredClaudeSession>) {
 }
 
 async function settled(status: string): Promise<ClaudeSessionView> {
-  return vi.waitFor(async () => {
-    const { sessions } = await call<ClaudeSessionsSnapshot>(
-      "claudeSessions:snapshot",
-    );
-    expect(sessions[0]?.status).toBe(status);
-    return sessions[0] as ClaudeSessionView;
-  });
+  // Long enough to be seen at the next look at Claude's sessions.
+  return vi.waitFor(
+    async () => {
+      const { sessions } = await call<ClaudeSessionsSnapshot>(
+        "claudeSessions:snapshot",
+      );
+      expect(sessions[0]?.status).toBe(status);
+      return sessions[0] as ClaudeSessionView;
+    },
+    { timeout: 5_000 },
+  );
 }
 
 function writeTranscript() {
@@ -184,6 +188,40 @@ describe("a session left running when the computer restarted", () => {
     expect(started()).toHaveLength(1);
     expect(started()[0]).not.toContain("--resume");
   });
+});
+
+describe("a session Claude puts to sleep while Bessel runs", () => {
+  const entry = (pid?: number) => ({
+    id: "bbbbbbbb",
+    ...(pid ? { pid, status: "idle" } : {}),
+    cwd: mocks.home,
+    kind: "background",
+    sessionId: OLD_ID,
+    state: "done",
+  });
+
+  it("stays, continues under the same id, and ends once Claude drops it", async () => {
+    writeTranscript();
+    mocks.agents = [entry(7)];
+    launch({ conversedId: OLD_ID, promptId: "" });
+    await settled("idle");
+
+    mocks.agents = [entry()];
+    const asleep = await settled("stopped");
+    expect(asleep.endedAt).toBeNull();
+    expect(mocks.commands.some((args) => args[0] === "rm")).toBe(false);
+
+    await call("claudeSessions:resume", "k1");
+    expect(mocks.commands).toContainEqual(["respawn", "bbbbbbbb"]);
+    expect(started()).toEqual([]);
+
+    mocks.agents = [entry(8)];
+    await settled("idle");
+    mocks.agents = [entry()];
+    await settled("stopped");
+    mocks.agents = [];
+    await settled("ended");
+  }, 20_000);
 });
 
 describe("continuing a past conversation", () => {

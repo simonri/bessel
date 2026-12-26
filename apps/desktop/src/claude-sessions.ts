@@ -134,7 +134,7 @@ class ClaudeSessionManager {
   // every session's state is unknown.
   private checked = false;
   private readonly pending = new Map<string, number>();
-  private wasRunning = new Set<string>();
+  private known = new Set<string>();
   /** Sessions known to have a message in their transcript; it never goes away. */
   private readonly conversed = new Set<string>();
   private readonly lastStatus = new Map<string, ClaudeSessionStatus>();
@@ -422,7 +422,7 @@ class ClaudeSessionManager {
     this.deps.log(`claude session restarts for new prompt key=${session.key}`);
     return this.restarting(session, async () => {
       // So that failing to start shows as stopped, not as ended by the user.
-      this.wasRunning.delete(session.key);
+      this.known.delete(session.key);
       await this.discardAgent(session);
       this.publish();
       await this.startAgain(session);
@@ -668,7 +668,7 @@ class ClaudeSessionManager {
     const actions = reconcile(this.store.sessions, byId, {
       startup: !this.startupReconciled,
       pending: new Set(this.pending.keys()),
-      wasRunning: this.wasRunning,
+      known: this.known,
     });
     this.startupReconciled = true;
     for (const action of actions) {
@@ -680,8 +680,7 @@ class ClaudeSessionManager {
           `claude session not restarted, its conversation is gone key=${session.key}`,
         );
       if (action.kind === "end" || lost) {
-        // Ended from the session itself (/exit) or elsewhere; drop Claude's
-        // stopped entry so `claude agents` doesn't fill up with them.
+        // Drop Claude's entry of a lost one, so `claude agents` doesn't fill up with them.
         if (agentStatus(byId.get(session.bgId)) === "stopped")
           await this.cli(["rm", session.bgId]).then(
             () => this.forgetAgent(session.bgId),
@@ -743,11 +742,12 @@ class ClaudeSessionManager {
     }
     if (changed) this.save();
 
-    this.wasRunning = new Set(
+    this.known = new Set(
       this.store.sessions
         .filter(
           (s) =>
-            s.endedAt === undefined && isRunning(agentStatus(byId.get(s.bgId))),
+            s.endedAt === undefined &&
+            agentStatus(byId.get(s.bgId)) !== "missing",
         )
         .map((s) => s.key),
     );
@@ -968,7 +968,7 @@ class ClaudeSessionManager {
     session.endedAt = Date.now();
     delete session.remoteUrl;
     this.pending.delete(session.key);
-    this.wasRunning.delete(session.key);
+    this.known.delete(session.key);
     this.store.sessions = pruneEnded(this.store.sessions, Date.now(), {
       maxAgeMs: ENDED_MAX_AGE_MS,
       maxCount: ENDED_MAX_COUNT,

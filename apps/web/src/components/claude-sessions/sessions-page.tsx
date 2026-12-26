@@ -134,22 +134,33 @@ function SessionRow({
           </>
         ) : (
           <>
-            <IconButton
-              destructive
-              title="Remove"
-              aria-label="Remove"
-              onClick={() =>
-                claudeSessionsApi()
-                  .remove(session.key)
-                  .catch((err: unknown) =>
-                    toast.error(
-                      errorMessage(err, "Couldn't remove the session"),
-                    ),
-                  )
-              }
-            >
-              <Trash2 />
-            </IconButton>
+            {session.status === "ended" ? (
+              <IconButton
+                destructive
+                title="Remove"
+                aria-label="Remove"
+                onClick={() =>
+                  claudeSessionsApi()
+                    .remove(session.key)
+                    .catch((err: unknown) =>
+                      toast.error(
+                        errorMessage(err, "Couldn't remove the session"),
+                      ),
+                    )
+                }
+              >
+                <Trash2 />
+              </IconButton>
+            ) : (
+              <IconButton
+                destructive
+                title="End session"
+                aria-label="End session"
+                onClick={() => onEnd(session)}
+              >
+                <Power />
+              </IconButton>
+            )}
             <SoftButton
               onClick={() =>
                 claudeSessionsApi()

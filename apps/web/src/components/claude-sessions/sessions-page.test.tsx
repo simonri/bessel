@@ -112,6 +112,17 @@ describe("SessionsPage", () => {
     await vi.waitFor(() => expect(openSession).toHaveBeenCalledWith(resumed));
   });
 
+  it("ends a sleeping session, which can't be removed before that", () => {
+    api.end.mockResolvedValue(undefined);
+    setSnapshot({ sessions: [session({ status: "stopped" })] });
+    render(<SessionsPage />);
+
+    expect(screen.getByText(/Asleep/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    expect(api.end).toHaveBeenCalledWith("k1");
+  });
+
   it("adopts a background session started elsewhere", async () => {
     const adopted = session({ key: "k3" });
     api.adopt.mockResolvedValue(adopted);

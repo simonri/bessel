@@ -341,7 +341,7 @@ function SessionRow({
   );
 }
 
-// A Claude session still running with no window showing it.
+// A Claude session, running or asleep, with no window showing it.
 // Dimmer than a canvas session: it's there, but not open.
 function BackgroundSessionRow({
   session,
@@ -377,16 +377,18 @@ function BackgroundSessionRow({
             </button>
             {/* Out of the layout until needed, so the name gets the full width. */}
             <div className="hidden shrink-0 items-center group-focus-within/bg:flex group-hover/bg:flex has-[[data-state=open]]:flex">
-              <RemoteLinkPopover sessionKey={session.key}>
-                <button
-                  type="button"
-                  title="Open on phone"
-                  aria-label={`Open ${session.name} on phone`}
-                  className={ICON_BUTTON}
-                >
-                  <Smartphone className="size-3" />
-                </button>
-              </RemoteLinkPopover>
+              {isLive(session.status) && (
+                <RemoteLinkPopover sessionKey={session.key}>
+                  <button
+                    type="button"
+                    title="Open on phone"
+                    aria-label={`Open ${session.name} on phone`}
+                    className={ICON_BUTTON}
+                  >
+                    <Smartphone className="size-3" />
+                  </button>
+                </RemoteLinkPopover>
+              )}
               <button
                 type="button"
                 onClick={() => onEnd(session)}
@@ -721,7 +723,8 @@ export function ProjectSessions({
     const backgroundByProject = new Map<string, ClaudeSessionView[]>();
     const backgroundUnassigned: ClaudeSessionView[] = [];
     for (const session of claudeSessions) {
-      if (!isLive(session.status) || attachedKeys.has(session.key)) continue;
+      const there = isLive(session.status) || session.status === "stopped";
+      if (!there || attachedKeys.has(session.key)) continue;
       const projectId =
         session.projectId && known.has(session.projectId)
           ? session.projectId

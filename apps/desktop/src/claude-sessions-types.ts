@@ -50,7 +50,7 @@ export interface StoredClaudeSession {
 /**
  * - working / waiting (for the user) / idle: running
  * - starting: Bessel just (re)started it
- * - stopped: Claude still knows it but it isn't running
+ * - stopped: asleep, without a process; continues when opened
  * - missing: Claude has no record of it
  * - ended: the user ended it
  */

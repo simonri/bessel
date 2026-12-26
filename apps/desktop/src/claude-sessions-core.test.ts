@@ -216,7 +216,7 @@ describe("reconcile", () => {
       reconcile(sessions, agents, {
         startup: true,
         pending: none,
-        wasRunning: none,
+        known: none,
       }),
     ).toEqual([
       { kind: "respawn", key: "stopped" },
@@ -224,15 +224,27 @@ describe("reconcile", () => {
     ]);
   });
 
-  it("treats a session that stops while Bessel watches as ended", () => {
-    const agents = new Map([["ba084a19", agent({ pid: null })]]);
+  it("leaves a session Claude put to sleep, and ends one it no longer has", () => {
+    const asleep = new Map([["ba084a19", agent({ pid: null })]]);
+    const watching = {
+      startup: false,
+      pending: none,
+      known: new Set(["k1"]),
+    };
+    expect(reconcile([stored()], asleep, watching)).toEqual([]);
+    expect(reconcile([stored()], new Map(), watching)).toEqual([
+      { kind: "end", key: "k1" },
+    ]);
+  });
+
+  it("doesn't end a session Claude never had", () => {
     expect(
-      reconcile([stored()], agents, {
+      reconcile([stored()], new Map(), {
         startup: false,
         pending: none,
-        wasRunning: new Set(["k1"]),
+        known: none,
       }),
-    ).toEqual([{ kind: "end", key: "k1" }]);
+    ).toEqual([]);
   });
 
   it("leaves sessions Bessel is still starting alone", () => {
@@ -240,7 +252,7 @@ describe("reconcile", () => {
       reconcile([stored()], new Map(), {
         startup: false,
         pending: new Set(["k1"]),
-        wasRunning: new Set(["k1"]),
+        known: new Set(["k1"]),
       }),
     ).toEqual([]);
   });

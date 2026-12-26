@@ -566,6 +566,11 @@ describe("ProjectSessions", () => {
         pushSnapshot({
           sessions: [
             claudeSession({ key: "bg", name: "Fix calendar" }),
+            claudeSession({
+              key: "asleep",
+              name: "Left overnight",
+              status: "stopped",
+            }),
             claudeSession({ key: "shown", name: "Open in a window" }),
             claudeSession({
               key: "done",
@@ -580,6 +585,12 @@ describe("ProjectSessions", () => {
       );
 
       expectInGroup("metron", "Fix calendar");
+      expectInGroup("metron", "Left overnight");
+      expect(screen.getByTitle(/Left overnight - Asleep/)).toBeTruthy();
+      expect(screen.getByLabelText("Open Fix calendar on phone")).toBeTruthy();
+      expect(
+        screen.queryByLabelText("Open Left overnight on phone"),
+      ).toBeNull();
       expect(screen.queryByText("Open in a window")).toBeNull();
       expect(screen.queryByText("Finished long ago")).toBeNull();
       // Unknown directory, no project.

@@ -120,7 +120,7 @@ export const STATUS_LABEL: Record<ClaudeSessionStatus, string> = {
   waiting: "Needs you",
   idle: "Ready",
   starting: "Starting",
-  stopped: "Stopped",
+  stopped: "Asleep",
   missing: "Stopped",
   ended: "Ended",
 };
