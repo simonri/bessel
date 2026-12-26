@@ -142,10 +142,12 @@ if has '^apps/desktop/.*\.ts$' && need_node "desktop types"; then
   run "desktop types" bash -c 'cd apps/desktop && node_modules/.bin/tsc --noEmit'
 fi
 
+# The heavy ones take turns: together they pass the memory limit above.
 if $FULL; then
   if has '^services/api/'; then
     # As CI does: master can carry a lint error the changed files don't show.
     run "ruff, whole API" bash -c 'cd services/api && uv run --quiet ruff check . && uv run --quiet ruff format --check .'
+    finish
     run "api tests" bash -c 'cd services/api && BESSEL_ENV=testing uv run --quiet python -m pytest . -q -n auto --maxprocesses=6 -p no:cacheprovider'
   fi
   if has '^services/api/openapi\.json$'; then
@@ -155,12 +157,14 @@ if $FULL; then
       skipped+=("installed apps still work with the API (needs Docker; the deploy checks it)")
     fi
   fi
+  finish
   if has '^(apps/web|packages)/' && need_node "web tests"; then
     read_lines WEB < <(matching '^(apps/web|packages)/.*\.(ts|tsx)$')
     WEB=(${WEB[@]+"${WEB[@]/#/../../}"})
     # These two read the source files instead of importing them, so nothing is "related" to them.
     run "web tests" bash -c 'cd apps/web && node_modules/.bin/vitest related --run --passWithNoTests src/design-system.test.ts src/story-coverage.test.ts "$@"' _ ${WEB[@]+"${WEB[@]}"}
   fi
+  finish
   # Styles, packages and Storybook's own setup reach every story without being imported by one.
   ALL_STORIES='^((apps/web|packages)/.*\.css|apps/web/(\.storybook/.*|vitest\.stories\.config\.ts|package\.json)|packages/ui/package\.json|pnpm-lock\.yaml)$'
   if has "$ALL_STORIES" && need_node "stories"; then
@@ -168,6 +172,7 @@ if $FULL; then
   elif has '^(apps/web|packages)/.*\.(ts|tsx)$' && need_node "stories"; then
     run "stories" scripts/check_stories.sh "${WEB[@]}"
   fi
+  finish
   if has '^apps/desktop/' && need_node "desktop tests"; then
     run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run --testTimeout=60000'
   fi
