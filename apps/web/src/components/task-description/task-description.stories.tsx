@@ -12,6 +12,7 @@ import { example } from "#.storybook/schema-api";
 import { CropImageDialog } from "./crop-image-dialog";
 import { DescriptionField } from "./description-field";
 import type { Crop } from "./image-marker";
+import { TaskImage } from "./task-image";
 
 /** A made-up screenshot, wide enough to not fit. */
 function picture(width = 1200, height = 700): Promise<Blob> {
@@ -163,7 +164,15 @@ export const ImageIsGone = meta.story({
 });
 
 export const FullScreen = meta.story({
-  render: () => <Description text="![hallway.png](attachment:a1)" />,
+  render: () => (
+    <InTask>
+      <TaskImage
+        taskId="t1"
+        marker={{ id: "a1", name: "hallway.png", width: null, crop: null }}
+        onRemove={nothing}
+      />
+    </InTask>
+  ),
   play: async ({ userEvent }) => {
     await shown("hallway.png");
     await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
