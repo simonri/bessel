@@ -322,7 +322,7 @@ export function TaskDetailDialog({
 
   return (
     <DialogContent
-      className="gap-0 p-0 sm:max-w-3xl"
+      className="gap-0 overflow-hidden p-0 sm:max-w-3xl"
       // Opening shows the task; editing starts only on a click.
       onOpenAutoFocus={(e) => e.preventDefault()}
       // Escape in a field leaves the field (its own handler puts the text back) instead of closing the task.
@@ -333,63 +333,68 @@ export function TaskDetailDialog({
       }}
     >
       <DialogDescription className="sr-only">Task details</DialogDescription>
-      <div className="flex flex-col md:min-h-[24rem] md:flex-row">
-        <div className="min-w-0 flex-1 space-y-6 px-5 pt-5 pb-6 md:px-7 md:pt-6">
-          <TitleField
-            title={task.title}
-            onSave={(title) => onUpdate({ title })}
-          />
-          <section className="relative">
-            <h3 className="mb-1.5 text-12 text-muted">Description</h3>
-            <DescriptionField
-              task={task}
-              onSave={(description) => onUpdate({ description })}
-              onDeleteAttachment={onDeleteAttachment}
-              deletingAttachmentId={deletingAttachmentId}
+      <div
+        data-testid="task-body"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
+        <div className="flex flex-col md:min-h-[24rem] md:flex-row">
+          <div className="min-w-0 flex-1 space-y-6 px-5 pt-5 pb-6 md:px-7 md:pt-6">
+            <TitleField
+              title={task.title}
+              onSave={(title) => onUpdate({ title })}
             />
-          </section>
-        </div>
+            <section className="relative">
+              <h3 className="mb-1.5 text-12 text-muted">Description</h3>
+              <DescriptionField
+                task={task}
+                onSave={(description) => onUpdate({ description })}
+                onDeleteAttachment={onDeleteAttachment}
+                deletingAttachmentId={deletingAttachmentId}
+              />
+            </section>
+          </div>
 
-        <aside
-          aria-label="Properties"
-          className="space-y-3 border-t border-white/[0.07] bg-white/[0.03] px-5 py-4 md:w-64 md:shrink-0 md:border-t-0 md:border-l md:px-5 md:pt-14 md:pb-6"
-        >
-          <PropertyRow label="Status">
-            <StatusPicker status={status} onChange={onStatusChange} />
-          </PropertyRow>
-          <PropertyRow label="Priority">
-            <PriorityPicker
-              priority={task.priority ?? 0}
-              onChange={(priority) => onUpdate({ priority })}
-            />
-          </PropertyRow>
-          <PropertyRow label="Due">
-            <DuePicker
-              due={task.due_date}
-              onChange={(due_date) => onUpdate({ due_date })}
-            />
-          </PropertyRow>
-          <PropertyRow label="Repeats">
-            <RepeatPicker task={task} onChange={onUpdate} />
-          </PropertyRow>
-          <PropertyRow label="Project">
-            <ProjectPicker
-              project={task.project}
-              projects={projects}
-              onChange={(project) => onUpdate({ project })}
-            />
-          </PropertyRow>
-          <PropertyRow label="Tags">
-            <TagsEditor
-              tags={task.tags ?? []}
-              onChange={(tags) => onUpdate({ tags })}
-            />
-          </PropertyRow>
-          <Timestamps task={task} />
-        </aside>
+          <aside
+            aria-label="Properties"
+            className="space-y-3 border-t border-white/[0.07] bg-white/[0.03] px-5 py-4 md:w-64 md:shrink-0 md:border-t-0 md:border-l md:px-5 md:pt-14 md:pb-6"
+          >
+            <PropertyRow label="Status">
+              <StatusPicker status={status} onChange={onStatusChange} />
+            </PropertyRow>
+            <PropertyRow label="Priority">
+              <PriorityPicker
+                priority={task.priority ?? 0}
+                onChange={(priority) => onUpdate({ priority })}
+              />
+            </PropertyRow>
+            <PropertyRow label="Due">
+              <DuePicker
+                due={task.due_date}
+                onChange={(due_date) => onUpdate({ due_date })}
+              />
+            </PropertyRow>
+            <PropertyRow label="Repeats">
+              <RepeatPicker task={task} onChange={onUpdate} />
+            </PropertyRow>
+            <PropertyRow label="Project">
+              <ProjectPicker
+                project={task.project}
+                projects={projects}
+                onChange={(project) => onUpdate({ project })}
+              />
+            </PropertyRow>
+            <PropertyRow label="Tags">
+              <TagsEditor
+                tags={task.tags ?? []}
+                onChange={(tags) => onUpdate({ tags })}
+              />
+            </PropertyRow>
+            <Timestamps task={task} />
+          </aside>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.07] px-5 py-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-white/[0.07] px-5 py-3">
         {!isDone ? (
           <Button
             size="sm"

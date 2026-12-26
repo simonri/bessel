@@ -11,7 +11,7 @@ import type {
 } from "@bessel/client";
 import { Dialog } from "@bessel/ui/components/dialog";
 import { HttpResponse, http } from "msw";
-import { fireEvent, screen, waitFor } from "storybook/test";
+import { expect, fireEvent, screen, waitFor } from "storybook/test";
 import preview from "#.storybook/preview";
 import { pageIsReady } from "#.storybook/ready";
 import { example, examples, wholeApi } from "#.storybook/schema-api";
@@ -85,11 +85,11 @@ const projects = examples<TimeProjectSchema>("TimeProjectSchema");
 
 export const NewTask = meta.story(() => <TaskFormDialog {...shown} />);
 
-function OneTask({ row }: { row: number }) {
+function OneTask({ row, ...changed }: { row: number } & Partial<TaskSchema>) {
   return (
     <Dialog open>
       <TaskDetailDialog
-        task={example<TaskSchema>("TaskSchema", row)}
+        task={{ ...example<TaskSchema>("TaskSchema", row), ...changed }}
         projects={["Home", "Work"]}
         onUpdate={nothing}
         onStatusChange={nothing}
@@ -106,6 +106,35 @@ function OneTask({ row }: { row: number }) {
 }
 export const Task = meta.story(() => <OneTask row={LONG} />);
 export const TaskWithLongWord = meta.story(() => <OneTask row={ONE_WORD} />);
+export const TaskWithLongNotes = meta.story({
+  render: () => (
+    <OneTask
+      row={LONG}
+      description={Array.from(
+        { length: 40 },
+        (_, i) =>
+          `Note ${i + 1}: the caretaker came by and measured the noise.`,
+      ).join("\n\n")}
+    />
+  ),
+  play: async () => {
+    await dialogIsOpen();
+    const body = screen.getByTestId("task-body");
+    const buttons = screen.getByRole("button", { name: "Mark as done" });
+    const dialog = screen.getByRole("dialog");
+    await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    await expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      buttons.getBoundingClientRect().top,
+    );
+    await expect(buttons.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().bottom,
+    );
+    body.scrollTop = body.scrollHeight;
+    await expect(
+      screen.getByText(/Note 40:/).getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(buttons.getBoundingClientRect().top);
+  },
+});
 
 export const SendToClaude = meta.story(() => (
   <SendToClaudeDialog
