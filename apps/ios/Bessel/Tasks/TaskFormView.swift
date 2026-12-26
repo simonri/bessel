@@ -5,6 +5,7 @@ struct TaskFormView: View {
     let task: TaskItem
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @Environment(ToastCenter.self) private var toasts
 
     @State private var title = ""
@@ -28,6 +29,7 @@ struct TaskFormView: View {
                     TextField("Notes", text: $taskDescription, axis: .vertical)
                         .lineLimit(2...8)
                         .foregroundStyle(Theme.foreground)
+                    ForEach(TextLink.all(in: "\(title)\n\(taskDescription)"), content: linkRow)
                 }
                 .listRowBackground(Theme.card)
 
@@ -124,6 +126,23 @@ struct TaskFormView: View {
     }
 
     // MARK: - Pieces
+
+    /// Text being edited can't be tapped as a link, so each one gets a row of its own.
+    private func linkRow(_ link: TextLink) -> some View {
+        Button { openURL(link.url) } label: {
+            Label(link.label, systemImage: link.isEmail ? "envelope" : "link")
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .tint(Theme.primary)
+        .accessibilityAddTraits(.isLink)
+        .contextMenu {
+            Button { UIPasteboard.general.url = link.url } label: { Label("Copy", systemImage: "doc.on.doc") }
+        }
+    }
 
     /// Pills live in the section header: form rows are clipped to the rounded
     /// card, which cut off their edges and the selected outline.
