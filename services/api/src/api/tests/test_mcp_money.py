@@ -174,6 +174,14 @@ class TestSearchTransactions:
     assert await self._search(connect) == ["LON", "CLOUDFLARE", "ICA NARA", "HETZNER", "ICA NARA"]
 
   @pytest.mark.asyncio
+  @pytest.mark.usefixtures("books")
+  async def test_pages_go_through_them_all(self, connect: ConnectFixture) -> None:
+    pages = [await mcp_call(connect, "search_transactions", {"limit": 2, "page": page}) for page in (1, 2, 3, 4)]
+
+    assert [p["total_count"] for p in pages] == [5, 5, 5, 5]
+    assert [[t["bank_text"] for t in p["transactions"]] for p in pages] == [["LON", "CLOUDFLARE"], ["ICA NARA", "HETZNER"], ["ICA NARA"], []]
+
+  @pytest.mark.asyncio
   async def test_a_blank_name_is_no_account(self, connect: ConnectFixture, save_fixture: SaveFixture, user: User) -> None:
     only = await _account(save_fixture, user, "Skandia")
     food = await _category(save_fixture, user, "Mat")

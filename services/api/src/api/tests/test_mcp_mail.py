@@ -162,6 +162,7 @@ class TestSearch:
     assert [e["subject"] for e in newest["emails"]] == ["Faktura från Bo", "Middag?", "Faktura oktober"]
     assert [e["subject"] for e in from_anna["emails"]] == ["Faktura oktober"]
     assert [(e["subject"], e["unread"]) for e in unread["emails"]] == [("Faktura från Bo", True)]
+    assert (newest["total_count"], from_anna["total_count"], unread["total_count"]) == (3, 1, 2)
     assert mailbox["signed_in"][0] == (ME, "app-password")
 
   @pytest.mark.asyncio
@@ -267,6 +268,38 @@ class TestThread:
       ("Sent Messages", "Gärna"),
       ("INBOX", "Bra, 19 då!"),
     ]
+    assert found["more"] is False
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(("count", "more"), [(service.MAX_THREAD_MESSAGES, False), (service.MAX_THREAD_MESSAGES + 1, True)])
+  async def test_a_conversation_too_long_to_show_whole_says_so(self, connect: ConnectFixture, mailbox: dict[str, Any], count: int, more: bool) -> None:
+    replies = [
+      (mail("anna@x.se", "Re: Middag", f"Svar {i}", days_ago=count - i, message_id=f"<m{i}@x.se>", in_reply_to="<m0@x.se>"), set()) for i in range(1, count)
+    ]
+    mailbox["mailbox"] = FakeMailbox({"INBOX": [(mail("anna@x.se", "Middag", days_ago=count, message_id="<m0@x.se>"), set()), *replies], "Sent Messages": []})
+
+    found = await mcp_call(connect, "read_thread", {"uid": 1})
+
+    assert (len(found["emails"]), found["more"]) == (service.MAX_THREAD_MESSAGES, more)
+    assert found["emails"][-1]["text"] == f"Svar {count - 1}"
+
+  @pytest.mark.asyncio
+  async def test_long_texts_are_cut_from_the_oldest(self, connect: ConnectFixture, mailbox: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "MAX_THREAD_CHARS", 25)
+    mailbox["mailbox"] = FakeMailbox(
+      {
+        "INBOX": [
+          (mail("anna@x.se", "Middag", "a" * 10, days_ago=3, message_id="<m1@x.se>"), set()),
+          (mail("anna@x.se", "Re: Middag", "b" * 10, days_ago=2, in_reply_to="<m1@x.se>"), set()),
+          (mail("anna@x.se", "Re: Middag", "c" * 10, days_ago=1, in_reply_to="<m1@x.se>"), set()),
+        ],
+        "Sent Messages": [],
+      }
+    )
+
+    found = await mcp_call(connect, "read_thread", {"uid": 1})
+
+    assert [(e["text"], e["truncated"]) for e in found["emails"]] == [("a" * 5, True), ("b" * 10, False), ("c" * 10, False)]
 
 
 @pytest.mark.usefixtures("icloud")
@@ -296,6 +329,25 @@ class TestOwedReplies:
     found = await mcp_call(connect, "owed_replies", {"days": 7})
 
     assert [(e["sender"]["address"], e["subject"]) for e in found["emails"]] == [("anna@x.se", "Fråga 2")]
+    assert (found["total_count"], found["complete"]) == (1, True)
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize("crowded", ["INBOX", "Sent Messages"])
+  async def test_says_when_there_are_more_people_or_more_mail(
+    self, connect: ConnectFixture, mailbox: dict[str, Any], monkeypatch: pytest.MonkeyPatch, crowded: str
+  ) -> None:
+    waiting = [(mail(f"{name}@x.se", "Hej", days_ago=day), set()) for day, name in enumerate(("anna", "bo"), start=1)]
+    sent = [(mail(ME, "Hej", to="cia@z.se"), set())]
+    box = FakeMailbox({"INBOX": waiting, "Sent Messages": sent})
+    mailbox["mailbox"] = box
+
+    found = await mcp_call(connect, "owed_replies", {"limit": 1})
+    assert (len(found["emails"]), found["total_count"], found["complete"]) == (1, 2, True)
+
+    monkeypatch.setattr(service, "MAX_TRIAGE_MESSAGES", 2)
+    assert (await mcp_call(connect, "owed_replies"))["complete"] is True
+    box.store[crowded] |= {uid: (frozenset(), mail("cia@z.se", "Hej")) for uid in (8, 9)}
+    assert (await mcp_call(connect, "owed_replies"))["complete"] is False
 
   @pytest.mark.asyncio
   async def test_not_someone_whose_latest_mail_was_answered(self, connect: ConnectFixture, mailbox: dict[str, Any]) -> None:

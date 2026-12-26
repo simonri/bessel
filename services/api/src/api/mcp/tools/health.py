@@ -37,6 +37,7 @@ class Workout(Schema):
 
 
 class Workouts(Schema):
+  total_count: int = Field(description="All that match, including any beyond `limit`.")
   workouts: list[Workout] = Field(description="Newest first.")
 
 
@@ -80,8 +81,9 @@ async def list_workouts(
       if last is not None:
         until = datetime.combine(last + timedelta(days=1), time.min, tzinfo=tz)
     repo = HealthKitWorkoutRepository.from_session(session)
-    rows, _ = await repo.paginate(repo.get_list_statement(user.id, since=since, until=until), limit=limit, page=1)
+    rows, total_count = await repo.paginate(repo.get_list_statement(user.id, since=since, until=until), limit=limit, page=1)
   return Workouts(
+    total_count=total_count,
     workouts=[
       Workout(
         id=w.id,
@@ -94,7 +96,7 @@ async def list_workouts(
         source=w.source_name,
       )
       for w in rows
-    ]
+    ],
   )
 
 

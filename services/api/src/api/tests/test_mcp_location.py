@@ -78,6 +78,8 @@ class TestGetPlaces:
     ]
     wanted = (await mcp_call(connect, "get_places", {"status": "want_to_go", "query": "portugal"}))["places"]
     assert [p["name"] for p in wanted] == ["Time Out Market"]
+    cut = await mcp_call(connect, "get_places", {"limit": 2})
+    assert (cut["total_count"], [p["name"] for p in cut["places"]]) == (3, ["Café A Brasileira", "Noma"])
 
     assert (await mcp_call(connect, "get_places", token="token-b"))["places"] == []
 

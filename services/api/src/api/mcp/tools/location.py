@@ -38,6 +38,7 @@ class SavedPlace(Schema):
 
 
 class SavedPlaces(Schema):
+  total_count: int = Field(description="All that match, including any beyond `limit`.")
   places: list[SavedPlace] = Field(description="By name.")
 
 
@@ -52,8 +53,9 @@ async def get_places(
   E.g. "which restaurants in Lisbon did I want to try" or "what did I think of that café".
   """
   async with user_session(ctx) as (session, user):
-    rows = await PlaceRepository.from_session(session).list_saved(user.id, status=status, query=query, limit=limit)
+    rows, total_count = await PlaceRepository.from_session(session).list_saved(user.id, status=status, query=query, limit=limit)
   return SavedPlaces(
+    total_count=total_count,
     places=[
       SavedPlace(
         id=p.id,
@@ -69,7 +71,7 @@ async def get_places(
         website=p.website,
       )
       for p in rows
-    ]
+    ],
   )
 
 

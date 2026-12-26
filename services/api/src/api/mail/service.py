@@ -25,6 +25,8 @@ from api.postgres import AsyncSession
 
 INBOX = "INBOX"
 MAX_THREAD_MESSAGES = 15
+# A long conversation has to fit in one answer to an assistant.
+MAX_THREAD_CHARS = 60_000
 MAX_THREAD_IDS = 10
 THREAD_ROUNDS = 3
 MAX_TRIAGE_MESSAGES = 300
@@ -58,8 +60,10 @@ def envelopes(box: Mailbox, folder: str, uids: Sequence[int]) -> list[Envelope]:
   return sorted(found, key=lambda e: e.uid, reverse=True)
 
 
-def search(box: Mailbox, folder: str, criteria: Sequence[Criterion], limit: int) -> list[Envelope]:
-  return envelopes(box, folder, box.search(folder, criteria)[:limit])
+def search(box: Mailbox, folder: str, criteria: Sequence[Criterion], limit: int) -> tuple[list[Envelope], int]:
+  """The newest matches, and how many there are in all."""
+  uids = box.search(folder, criteria)
+  return envelopes(box, folder, uids[:limit]), len(uids)
 
 
 def read(box: Mailbox, folder: str, uid: int) -> Message:
@@ -73,13 +77,14 @@ def _thread_ids(head: Envelope) -> list[str]:
   return list(dict.fromkeys([*head.references, *filter(None, [head.in_reply_to, head.message_id])]))
 
 
-def thread(box: Mailbox, folder: str, uid: int) -> list[Message]:
+def thread(box: Mailbox, folder: str, uid: int) -> tuple[list[Message], bool]:
   """The conversation a message belongs to, in the inbox and in sent mail, oldest first, each without the quotes
-  of the ones before it."""
+  of the ones before it; and whether it has more messages than these."""
   start = read(box, folder, uid)
   found: dict[str, Message] = {start.envelope.message_id or f"{folder}:{uid}": start}
   folders = list(dict.fromkeys([folder, INBOX, sent_folder(box)]))
   searched: set[str] = set()
+  more = False
   # Each message names only some of the ones before it, so follow the ids it reveals, a few rounds deep.
   for _ in range(THREAD_ROUNDS):
     ids = [i for m in found.values() for i in _thread_ids(m.envelope) if i not in searched][-MAX_THREAD_IDS:]
@@ -93,18 +98,36 @@ def thread(box: Mailbox, folder: str, uid: int) -> list[Message]:
         uids |= set(box.search(where, [Criterion("HEADER", f"References {message_id}")]))
       for other in envelopes(box, where, sorted(uids)):
         key = other.message_id or f"{where}:{other.uid}"
-        if key not in found and len(found) < MAX_THREAD_MESSAGES:
-          found[key] = read(box, where, other.uid)
+        if key in found:
+          continue
+        if len(found) == MAX_THREAD_MESSAGES:
+          more = True
+          break
+        found[key] = read(box, where, other.uid)
   ordered = sorted(found.values(), key=lambda m: m.envelope.date.timestamp() if m.envelope.date else 0.0)
-  return [Message(m.envelope, without_quotes(m.text), m.truncated, m.attachments) for m in ordered]
+  return _fitted([Message(m.envelope, without_quotes(m.text), m.truncated, m.attachments) for m in ordered]), more
 
 
-def owed_replies(box: Mailbox, own_address: str, since: datetime, limit: int) -> list[Envelope]:
+def _fitted(messages: Sequence[Message]) -> list[Message]:
+  """Cuts the oldest texts first: the latest messages are what the conversation is about now."""
+  left = MAX_THREAD_CHARS
+  fitted: list[Message] = []
+  for m in reversed(messages):
+    text = m.text[:left]
+    left -= len(text)
+    fitted.append(Message(m.envelope, text, m.truncated or len(text) < len(m.text), m.attachments))
+  return fitted[::-1]
+
+
+def owed_replies(box: Mailbox, own_address: str, since: datetime, limit: int) -> tuple[list[Envelope], int, bool]:
   """People whose latest mail you haven't answered: no reply in its thread and nothing sent to them since, newest
-  first. Mailing lists, notifications and your own mail don't count."""
+  first; how many there are in all; and whether all mail since then was gone through. Mailing lists, notifications and
+  your own mail don't count."""
   sent_in = sent_folder(box)
   criteria = [Criterion("SINCE", imap_date(since.date()))]
-  sent = envelopes(box, sent_in, box.search(sent_in, criteria)[:MAX_TRIAGE_MESSAGES])
+  sent_uids, received_uids = box.search(sent_in, criteria), box.search(INBOX, criteria)
+  complete = max(len(sent_uids), len(received_uids)) <= MAX_TRIAGE_MESSAGES
+  sent = envelopes(box, sent_in, sent_uids[:MAX_TRIAGE_MESSAGES])
   own = {own_address.lower()} | {e.sender.address for e in sent if e.sender}
   answered = {e.in_reply_to for e in sent if e.in_reply_to} | {ref for e in sent for ref in e.references}
   last_sent_to: dict[str, datetime] = {}
@@ -115,7 +138,7 @@ def owed_replies(box: Mailbox, own_address: str, since: datetime, limit: int) ->
         last_sent_to[recipient.address] = e.date
 
   latest: dict[str, Envelope] = {}
-  for e in envelopes(box, INBOX, box.search(INBOX, criteria)[:MAX_TRIAGE_MESSAGES]):
+  for e in envelopes(box, INBOX, received_uids[:MAX_TRIAGE_MESSAGES]):
     if e.automated or e.sender is None or e.sender.address in own or e.date is None or e.date < since:
       continue
     if e.sender.address not in latest or e.date > (latest[e.sender.address].date or e.date):
@@ -128,7 +151,7 @@ def owed_replies(box: Mailbox, own_address: str, since: datetime, limit: int) ->
     if e.message_id in answered or (replied_after is not None and e.date is not None and replied_after >= e.date):
       continue
     owed.append(e)
-  return sorted(owed, key=lambda e: e.date or since, reverse=True)[:limit]
+  return sorted(owed, key=lambda e: e.date or since, reverse=True)[:limit], len(owed), complete
 
 
 def save_draft(box: Mailbox, mail: EmailMessage) -> str:

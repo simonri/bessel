@@ -22,7 +22,7 @@ class PlaceRepository(RepositoryBase[Place], RepositoryIDMixin[Place, UUID]):
     )
     return await self.get_all(statement)
 
-  async def list_saved(self, user_id: UUID, *, status: str | None, query: str | None, limit: int) -> Sequence[Place]:
+  async def list_saved(self, user_id: UUID, *, status: str | None, query: str | None, limit: int) -> tuple[list[Place], int]:
     statement = self.get_base_statement().where(Place.user_id == user_id, Place.deleted_at.is_(None))
     if status is not None:
       statement = statement.where(Place.status == status)
@@ -35,7 +35,7 @@ class PlaceRepository(RepositoryBase[Place], RepositoryIDMixin[Place, UUID]):
           Place.category.icontains(query, autoescape=True),
         )
       )
-    return await self.get_all(statement.order_by(Place.name).limit(limit))
+    return await self.paginate(statement.order_by(Place.name), limit=limit, page=1)
 
   async def by_google_place_ids(self, user_id: UUID, place_ids: Collection[str]) -> dict[str, Place]:
     if not place_ids:

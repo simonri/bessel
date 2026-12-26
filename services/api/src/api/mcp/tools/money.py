@@ -268,7 +268,7 @@ class Transaction(Schema):
 
 
 class Transactions(Schema):
-  total_count: int = Field(description="Matching transactions, including any beyond `limit`.")
+  total_count: int = Field(description="All that match, including those on other pages.")
   transactions: list[Transaction] = Field(description="Newest first.")
 
 
@@ -284,6 +284,7 @@ async def search_transactions(
   uncategorized: Annotated[bool, Field(description="Only transactions still waiting for a category.")] = False,
   tag: Annotated[str | None, Field(description="One of the user's tags, in any case.")] = None,
   limit: Annotated[int, Field(ge=1, le=MAX_TRANSACTIONS)] = 50,
+  page: Annotated[int, Field(ge=1, description="2 for the next `limit` of them, and so on.")] = 1,
   timezone: TimezoneParam = None,
 ) -> Transactions:
   """Transactions across all accounts, newest first, filtered by days, text, category, account, direction, owner or tag.
@@ -311,7 +312,7 @@ async def search_transactions(
       is_business=company,
       tags=tags,
     ).order_by(TransactionModel.transaction_date.desc(), TransactionModel.id)
-    rows, total_count = await repository.paginate(statement, limit=limit, page=1)
+    rows, total_count = await repository.paginate(statement, limit=limit, page=page)
     documents = await DocumentRepository.from_session(session).counts_for_transactions([t.id for t in rows])
   by_account = {a.id: a for a in accounts}
   category_names = {c.id: c.name for c in categories}

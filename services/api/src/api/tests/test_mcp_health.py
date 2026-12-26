@@ -59,6 +59,28 @@ class TestHealth:
 
 class TestListWorkouts:
   @pytest.mark.asyncio
+  async def test_a_cut_list_says_how_many_there_are(self, connect: ConnectFixture, save_owned: SaveFixture) -> None:
+    for day in (1, 2, 3):
+      start = datetime(2026, 10, day, 7, tzinfo=UTC)
+      await save_owned(
+        HealthKitWorkout(
+          healthkit_uuid=uuid4(),
+          workout_activity_type=37,
+          workout_activity_type_name="running",
+          start_date=start,
+          end_date=start + timedelta(minutes=30),
+          duration=1800.0,
+          source_name="Apple Watch",
+          source_bundle_id="com.apple.health",
+        )
+      )
+
+    found = await mcp_call(connect, "list_workouts", {"limit": 1})
+
+    assert found["total_count"] == 3
+    assert [w["start"][:10] for w in found["workouts"]] == ["2026-10-03"]
+
+  @pytest.mark.asyncio
   async def test_days_in_reverse_are_refused_rather_than_finding_nothing(self, connect: ConnectFixture) -> None:
     message = await mcp_call_error(connect, "list_workouts", {"start": "2026-10-10", "end": "2026-10-01", "timezone": "Europe/Stockholm"})
     assert "end day must not be before the start day" in message
