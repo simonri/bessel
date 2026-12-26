@@ -28,7 +28,8 @@ class NewWork(Schema):
   )
   unsure: str | None = Field(default=None, max_length=1000, description="What you couldn't check or had to assume.")
   private: bool = Field(
-    default=False, description="Keeps it off Today: it waits in Life, and Today only counts it. The next step becomes a task's title, so word it neutrally."
+    default=False,
+    description="Keeps it off Today on the computer: it waits in Life, and Today only counts it. The phone shows it. The next step becomes a task's title, so word it neutrally.",
   )
   task_id: UUID | None = Field(default=None, description="The open task it is the first part of.")
 

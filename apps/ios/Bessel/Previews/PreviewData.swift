@@ -102,7 +102,7 @@ enum PreviewData {
                 "unsure": "The price is from last year.", "private": false, "task_id": null, "created_at": iso(date(22, 8)),
             ],
             [
-                "id": id(301), "title": "Not shown", "why": "Not shown", "next_step": "Reply", "result": "A draft.",
+                "id": id(301), "title": "A reply to Anna about the weekend", "why": "She wrote on Sunday", "next_step": "Reply to Anna", "result": "A draft.",
                 "unsure": null, "private": true, "task_id": null, "created_at": iso(date(22, 8)),
             ],
         ]

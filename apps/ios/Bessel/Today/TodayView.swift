@@ -142,13 +142,10 @@ struct TodayView: View {
     // MARK: - Ready for you
 
     private var preparedSection: some View {
-        // What's private stays off Today. It waits in Life, which is on the computer.
-        let shown = store.prepared.filter { !$0.private }
-        let inLife = store.prepared.count - shown.count
-        return TodaySection("Ready for you") {
-            if !shown.isEmpty {
+        TodaySection("Ready for you") {
+            if !store.prepared.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(shown) { work in
+                    ForEach(store.prepared) { work in
                         Button { openWork = work } label: {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 3) {
@@ -170,17 +167,11 @@ struct TodayView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        if work.id != shown.last?.id { Divider().overlay(Theme.border) }
+                        if work.id != store.prepared.last?.id { Divider().overlay(Theme.border) }
                     }
                 }
                 .padding(.vertical, -8)
                 .card()
-            }
-            if inLife > 0 {
-                Text("\(inLife) in Life, on the computer")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
             }
             if store.beingRedone > 0 {
                 Text("\(store.beingRedone) waiting for a new version")
