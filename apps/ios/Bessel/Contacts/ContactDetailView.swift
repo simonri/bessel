@@ -108,11 +108,8 @@ struct ContactDetailView: View {
                 )
             }
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(18)
-        .scrollContentBackground(.hidden)
+        .pageList()
         .scrollDismissesKeyboard(.immediately)
-        .contentMargins(.bottom, 80, for: .scrollContent)
         .solidTopEdge()
         .refreshable { await reload() }
     }

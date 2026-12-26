@@ -172,32 +172,42 @@ struct QuestionCard: View {
                         .padding(.vertical, 12)
                         .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                HStack(spacing: 6) {
-                    if showsField || question.multiple {
-                        Button("Answer") { send { await onAnswer(chosen, trimmedNote.nonEmpty) } }
-                            .buttonStyle(PillButtonStyle(isProminent: true))
-                            .disabled(chosen.isEmpty && trimmedNote.isEmpty)
-                    }
-                    if !showsField {
-                        Button("Something else") {
-                            withAnimation(.snappy) { isWriting = true }
-                            isFocused = true
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                    }
-                    Button(question.isIdea ? "Not for me" : "Skip") { send(onSkip) }
-                        .buttonStyle(QuietButtonStyle())
-                    Spacer(minLength: 0)
-                    if left > 0 {
-                        Text("\(left) more")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.faintForeground)
-                    }
+                ViewThatFits(in: .horizontal) {
+                    buttons(showsLeft: true)
+                    buttons(showsLeft: false)
                 }
+                .lineLimit(1)
+                // Quiet buttons bring their own room, more than the card needs below them.
                 .padding(.leading, showsField || question.multiple ? 0 : -10)
+                .padding(.vertical, showsField || question.multiple ? 0 : -8)
             }
             .card()
             .disabled(isSending)
+        }
+    }
+
+    private func buttons(showsLeft: Bool) -> some View {
+        HStack(spacing: 6) {
+            if showsField || question.multiple {
+                Button("Answer") { send { await onAnswer(chosen, trimmedNote.nonEmpty) } }
+                    .buttonStyle(PillButtonStyle(isProminent: true))
+                    .disabled(chosen.isEmpty && trimmedNote.isEmpty)
+            }
+            if !showsField {
+                Button("Something else") {
+                    withAnimation(.snappy) { isWriting = true }
+                    isFocused = true
+                }
+                .buttonStyle(QuietButtonStyle())
+            }
+            Button(question.isIdea ? "Not for me" : "Skip") { send(onSkip) }
+                .buttonStyle(QuietButtonStyle())
+            Spacer(minLength: 0)
+            if showsLeft, left > 0 {
+                Text("\(left) more")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.faintForeground)
+            }
         }
     }
 

@@ -22,12 +22,9 @@ struct TasksView: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .pageList()
             .refreshable { await store.load() }
-            .listSectionSpacing(18)
             .contentMargins(.top, 0, for: .scrollContent)
-            .contentMargins(.bottom, 80, for: .scrollContent)
-            .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
             .stickyHeader { filters }
             .background(Theme.background)

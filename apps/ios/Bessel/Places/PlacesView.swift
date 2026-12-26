@@ -133,10 +133,8 @@ struct PlacesView<Header: View>: View {
                     }
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
+            .pageList()
             .contentMargins(.top, 0, for: .scrollContent)
-            .contentMargins(.bottom, 80, for: .scrollContent)
             .refreshable { await store.load() }
         }
     }

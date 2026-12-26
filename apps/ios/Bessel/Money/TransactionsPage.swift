@@ -68,11 +68,8 @@ struct TransactionsPage<Header: View>: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(18)
+        .pageList()
         .contentMargins(.top, 0, for: .scrollContent)
-        .contentMargins(.bottom, 80, for: .scrollContent)
-        .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await store.load(filter) }
         .stickyHeader {

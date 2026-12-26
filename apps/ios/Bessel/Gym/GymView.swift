@@ -60,10 +60,8 @@ struct GymPage<Header: View>: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .pageList()
         .contentMargins(.top, 0, for: .scrollContent)
-        .contentMargins(.bottom, 80, for: .scrollContent)
-        .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .stickyHeader {
             VStack(alignment: .leading, spacing: 12) {

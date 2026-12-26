@@ -231,8 +231,7 @@ struct AllWorkoutsView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
+        .pageList()
         .background(Theme.background)
         .overlay {
             if !store.hasLoadedAllWorkouts {

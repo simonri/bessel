@@ -20,7 +20,7 @@ struct ContactsView<Header: View>: View {
         ScrollViewReader { proxy in
             list
                 .overlay(alignment: .trailing) {
-                    if search.isEmpty, sections.count > 1 {
+                    if showsIndex {
                         LetterIndex(letters: sections.map(\.letter)) { letter in
                             proxy.scrollTo(letter, anchor: .top)
                         }
@@ -32,6 +32,8 @@ struct ContactsView<Header: View>: View {
                 }
         }
     }
+
+    private var showsIndex: Bool { search.isEmpty && sections.count > 1 }
 
     private var list: some View {
         List {
@@ -65,12 +67,10 @@ struct ContactsView<Header: View>: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        // The letters get a strip of their own beside the cards.
+        .pageList(trailing: showsIndex ? 36 : 16)
         .refreshable { await store.refresh() }
-        .listSectionSpacing(18)
         .contentMargins(.top, 0, for: .scrollContent)
-        .contentMargins(.bottom, 80, for: .scrollContent)
-        .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .stickyHeader {
             VStack(alignment: .leading, spacing: 12) {

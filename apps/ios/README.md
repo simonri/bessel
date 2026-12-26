@@ -60,8 +60,8 @@ version, change `recordedOn` in the test and record them all again.
 A new page gets its states in `PreviewData` and `PreviewPages`, its previews, and
 a snapshot test of the whole page. Its small parts don't need their own.
 
-Without the Mac, `gh workflow run ios.yml` takes the same pictures on GitHub, and of the
-pages that go by the real date, which are only for looking at. `gh run download <id>` gets them.
+Pages that go by the real date have pictures too, only for looking at: run the snapshot
+tests with `TEST_RUNNER_PICTURES=1`.
 
 ## Dev and prod apps
 

@@ -291,7 +291,6 @@ struct SectionHeading: View {
 }
 
 extension View {
-    /// Pins search and filters above a scroll view, so they stay put while
     /// A clear band under the status bar and toolbar buttons on pages without a
     /// title there, so text scrolling up doesn't run into them.
     @ViewBuilder
@@ -303,6 +302,7 @@ extension View {
         }
     }
 
+    /// Pins search and filters above a scroll view, so they stay put while
     /// the content scrolls underneath.
     /// A plain stack rather than a top safe-area inset, which iOS sizes
     /// wrongly here and lets the chips overlap.
@@ -315,6 +315,17 @@ extension View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             self
         }
+    }
+
+    /// A page that is a list of cards. The system's own side margin grows with
+    /// the screen, which would leave the cards narrower than what's pinned above.
+    func pageList(trailing: CGFloat = 16) -> some View {
+        listStyle(.insetGrouped)
+            .listSectionSpacing(18)
+            .scrollContentBackground(.hidden)
+            .contentMargins(.leading, 16, for: .scrollContent)
+            .contentMargins(.trailing, trailing, for: .scrollContent)
+            .contentMargins(.bottom, 80, for: .scrollContent)
     }
 
     /// The system's Liquid Glass on iOS 26 (the same material as native
