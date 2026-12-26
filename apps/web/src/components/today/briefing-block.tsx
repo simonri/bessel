@@ -119,7 +119,6 @@ export function BriefingCard({
                 {url && (
                   <SoftButton
                     wraps
-                    className="min-h-7 py-1"
                     onClick={() => window.open(url, "_blank", "noopener")}
                   >
                     Open {new URL(url).hostname.replace(/^www\./, "")}
