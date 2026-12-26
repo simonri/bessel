@@ -8,6 +8,7 @@ delete anything, and money is only ever read.
 from api.mcp.tools import (
   activity,
   agent_usage,
+  briefing,
   calendar,
   contacts,
   counters,
@@ -48,6 +49,7 @@ TOOLS: list[ToolSpec] = [
   *weather.TOOLS,
   *notes.TOOLS,
   *focus.TOOLS,
+  *briefing.TOOLS,
   *questions.TOOLS,
   *prepared.TOOLS,
   *moods.TOOLS,

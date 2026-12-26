@@ -85,6 +85,7 @@ import {
   getAgentUsageStatus,
   getAvanza,
   getBankAccount,
+  getBriefing,
   getContact,
   getContactReminders,
   getCryptoPrice,
@@ -198,6 +199,7 @@ import {
   searchEverything,
   searchGooglePlaces,
   setProjectLocation,
+  settleBriefingItem,
   skipQuestion,
   spendingByCategory,
   structureRecipeText,
@@ -458,6 +460,9 @@ import type {
   GetBankAccountData,
   GetBankAccountError,
   GetBankAccountResponse,
+  GetBriefingData,
+  GetBriefingError,
+  GetBriefingResponse,
   GetContactData,
   GetContactError,
   GetContactRemindersData,
@@ -761,6 +766,9 @@ import type {
   SetProjectLocationData,
   SetProjectLocationError,
   SetProjectLocationResponse,
+  SettleBriefingItemData,
+  SettleBriefingItemError,
+  SettleBriefingItemResponse,
   SkipQuestionData,
   SkipQuestionError,
   SkipQuestionResponse,
@@ -1531,6 +1539,62 @@ export const skipQuestionMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await skipQuestion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getBriefingQueryKey = (options: Options<GetBriefingData>) =>
+  createQueryKey("getBriefing", options);
+
+/**
+ * Get Briefing
+ *
+ * What an assistant found that costs to miss, as far as it is still open.
+ */
+export const getBriefingOptions = (options: Options<GetBriefingData>) =>
+  queryOptions<
+    GetBriefingResponse,
+    GetBriefingError,
+    GetBriefingResponse,
+    ReturnType<typeof getBriefingQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getBriefing({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getBriefingQueryKey(options),
+  });
+
+/**
+ * Settle Briefing Item
+ *
+ * Done ticks off its task, and later moves one that is due to tomorrow. Open takes either back.
+ */
+export const settleBriefingItemMutation = (
+  options?: Partial<Options<SettleBriefingItemData>>,
+): UseMutationOptions<
+  SettleBriefingItemResponse,
+  SettleBriefingItemError,
+  Options<SettleBriefingItemData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SettleBriefingItemResponse,
+    SettleBriefingItemError,
+    Options<SettleBriefingItemData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await settleBriefingItem({
         ...options,
         ...fnOptions,
         throwOnError: true,

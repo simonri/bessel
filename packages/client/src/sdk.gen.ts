@@ -38,6 +38,7 @@ import {
   getAgentUsageStatusResponseTransformer,
   getAvanzaResponseTransformer,
   getBankAccountResponseTransformer,
+  getBriefingResponseTransformer,
   getContactRemindersResponseTransformer,
   getContactResponseTransformer,
   getDailyFocusResponseTransformer,
@@ -357,6 +358,9 @@ import type {
   GetBankAccountData,
   GetBankAccountErrors,
   GetBankAccountResponses,
+  GetBriefingData,
+  GetBriefingErrors,
+  GetBriefingResponses,
   GetContactData,
   GetContactErrors,
   GetContactRemindersData,
@@ -662,6 +666,9 @@ import type {
   SetProjectLocationData,
   SetProjectLocationErrors,
   SetProjectLocationResponses,
+  SettleBriefingItemData,
+  SettleBriefingItemErrors,
+  SettleBriefingItemResponses,
   SkipQuestionData,
   SkipQuestionErrors,
   SkipQuestionResponses,
@@ -1234,6 +1241,51 @@ export const skipQuestion = <ThrowOnError extends boolean = false>(
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/questions/{question_id}/skip",
     ...options,
+  });
+
+/**
+ * Get Briefing
+ *
+ * What an assistant found that costs to miss, as far as it is still open.
+ */
+export const getBriefing = <ThrowOnError extends boolean = false>(
+  options: Options<GetBriefingData, ThrowOnError>,
+): RequestResult<GetBriefingResponses, GetBriefingErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetBriefingResponses,
+    GetBriefingErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getBriefingResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/briefing",
+    ...options,
+  });
+
+/**
+ * Settle Briefing Item
+ *
+ * Done ticks off its task, and later moves one that is due to tomorrow. Open takes either back.
+ */
+export const settleBriefingItem = <ThrowOnError extends boolean = false>(
+  options: Options<SettleBriefingItemData, ThrowOnError>,
+): RequestResult<
+  SettleBriefingItemResponses,
+  SettleBriefingItemErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    SettleBriefingItemResponses,
+    SettleBriefingItemErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/briefing/{briefing_id}/items/{item_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

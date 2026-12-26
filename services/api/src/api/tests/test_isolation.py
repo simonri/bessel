@@ -76,6 +76,9 @@ AUDITED: set[str] = {
   "PATCH /v1/moods/{mood_id}",
   "DELETE /v1/moods/{mood_id}",
   "GET /v1/questions",
+  # The briefing is in test_briefing.py.
+  "GET /v1/briefing",
+  "PATCH /v1/briefing/{briefing_id}/items/{item_id}",
   # Prepared work is in test_prepared_work.py.
   "GET /v1/prepared",
   "POST /v1/prepared/{work_id}/approve",

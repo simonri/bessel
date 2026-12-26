@@ -9,6 +9,7 @@ from .bank_account import BankAccount
 from .bank_connection import BankConnection, BankConnectionAccount
 from .bank_profile import BankProfile
 from .base import Model
+from .briefing import Briefing, ItemState
 from .calendar import Calendar
 from .calendar_account import CalendarAccount
 from .calendar_event import CalendarEvent
@@ -84,6 +85,8 @@ __all__ = [
   "RecurringSeries",
   "BankAccount",
   "BankProfile",
+  "Briefing",
+  "ItemState",
   "Calendar",
   "AvanzaAccount",
   "AvanzaConnection",

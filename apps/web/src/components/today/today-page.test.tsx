@@ -22,6 +22,14 @@ const moods = vi.hoisted(() => ({
   list: [] as { id: string; mood: string; why: string | null; at: Date }[],
   why: vi.fn(),
 }));
+const briefing = vi.hoisted(() => ({
+  items: [] as Record<string, unknown>[],
+  settle: vi.fn(),
+  toast: vi.fn(),
+}));
+vi.mock("sonner", () => ({
+  toast: Object.assign(briefing.toast, { error: vi.fn(), success: vi.fn() }),
+}));
 const daily = vi.hoisted(() => ({ focus: null as unknown, update: vi.fn() }));
 vi.mock("@/hooks/use-task-status-actions", () => ({
   useTaskStatusActions: () => actions,
@@ -49,6 +57,20 @@ vi.mock("@bessel/client", async (importOriginal) => ({
     mutationFn: async () => {
       moods.list = [];
     },
+  }),
+  getBriefingQueryKey: () => ["briefing"],
+  getBriefingOptions: () => ({
+    queryKey: ["briefing"],
+    queryFn: async () => ({
+      briefing: {
+        id: "b1",
+        items: briefing.items,
+        closing: "The rest can wait",
+      },
+    }),
+  }),
+  settleBriefingItemMutation: () => ({
+    mutationFn: (sent: unknown) => briefing.settle(sent),
   }),
   getDailyFocusQueryKey: () => ["focus"],
   getDailyFocusOptions: () => ({
@@ -95,6 +117,9 @@ beforeEach(() => {
   actions.complete.mockReset();
   saved.mockReset().mockResolvedValue({});
   daily.focus = null;
+  briefing.items = [];
+  briefing.settle.mockReset().mockResolvedValue({});
+  briefing.toast.mockReset();
   moods.list = [];
   moods.why.mockReset().mockResolvedValue({});
   daily.update.mockReset();
@@ -307,5 +332,91 @@ describe("CaptureBlock", () => {
       happened_on: apiDate(localIsoDay(new Date())),
       sensitivity: "private",
     });
+  });
+});
+
+describe("what costs to miss", () => {
+  const tasks = [task("First", { priority: 4 }), task("Bill"), task("Third")];
+  const item = (title: string, extra: Record<string, unknown> = {}) => ({
+    id: `item-${title}`,
+    title,
+    why: `Why ${title}`,
+    task_id: null,
+    url: null,
+    moves_task: false,
+    ...extra,
+  });
+  const card = () => screen.findByRole("region", { name: "Costs to miss" });
+
+  it("has its tasks to itself, and leaves out the one to start with", async () => {
+    briefing.items = [
+      item("Pay the bill", { task_id: "Bill", moves_task: true }),
+      item("Do the first", { task_id: "First" }),
+    ];
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    const text = (await card()).textContent;
+    expect(text).toContain("Pay the bill");
+    expect(text).toContain("The rest can wait");
+    expect(text).not.toContain("Do the first");
+    const then = screen.getByRole("region", { name: "Then" }).textContent;
+    expect(then).toContain("Third");
+    expect(then).not.toContain("Bill");
+  });
+
+  it("isn't there when nothing is left", async () => {
+    briefing.items = [item("Do the first", { task_id: "First" })];
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await waitFor(() => expect(focus()).toBeTruthy());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText("The rest can wait")).toBeNull();
+  });
+
+  it.each([
+    ["Done", "done", { task_id: "Bill" }, "“Pay” ticked off"],
+    ["Done", "done", {}, "“Pay” done"],
+    [
+      "Move to tomorrow",
+      "later",
+      { task_id: "Bill", moves_task: true },
+      "“Pay” moved to tomorrow",
+    ],
+    ["Hide for today", "later", {}, "“Pay” hidden for today"],
+  ])(
+    "%s says what it did and can be undone",
+    async (name, state, extra, said) => {
+      briefing.items = [item("Pay", extra)];
+      mount(<TasksPart now={NOW} tasks={tasks} />);
+      await card();
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() =>
+        expect(briefing.toast).toHaveBeenCalledWith(said, expect.anything()),
+      );
+      const path = { briefing_id: "b1", item_id: "item-Pay" };
+      expect(briefing.settle).toHaveBeenLastCalledWith({
+        path,
+        body: { state },
+      });
+
+      briefing.toast.mock.calls[0][1].action.onClick();
+      await waitFor(() =>
+        expect(briefing.settle).toHaveBeenLastCalledWith({
+          path,
+          body: { state: "open" },
+        }),
+      );
+    },
+  );
+
+  it("says which site a link opens, without telling it where from", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    briefing.items = [item("Pay", { url: "https://www.example.com/pay?x=1" })];
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await card();
+    fireEvent.click(screen.getByRole("button", { name: "Open example.com" }));
+    expect(open).toHaveBeenCalledWith(
+      "https://www.example.com/pay?x=1",
+      "_blank",
+      "noopener",
+    );
   });
 });

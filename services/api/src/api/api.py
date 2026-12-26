@@ -7,6 +7,7 @@ from api.assistant_notes.endpoints import router as assistant_notes_router
 from api.auth.endpoints import router as auth_router
 from api.avanza.endpoints import router as avanza_router
 from api.bank_accounts.endpoints import router as bank_accounts_router
+from api.briefing.endpoints import router as briefing_router
 from api.calendars.endpoints import router as calendars_router
 from api.categories.endpoints import router as categories_router
 from api.contacts.endpoints import router as contacts_router
@@ -51,6 +52,7 @@ router.include_router(addresses_router)
 router.include_router(assistant_notes_router)
 router.include_router(focus_router)
 router.include_router(questions_router)
+router.include_router(briefing_router)
 router.include_router(prepared_router)
 router.include_router(moods_router)
 router.include_router(whatsapp_router)

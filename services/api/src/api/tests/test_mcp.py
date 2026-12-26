@@ -175,6 +175,7 @@ class TestTools:
       "set_focus",
       "ask_questions",
       "prepare_work",
+      "leave_briefing",
       "draft_email",
       "draft_reply",
     }
@@ -202,6 +203,7 @@ class TestTools:
       "set_focus",
       "save_note",
       "prepare_work",
+      "leave_briefing",
     }
 
   @pytest.mark.asyncio
@@ -276,7 +278,7 @@ class TestTools:
     seen_by_model = sum(len(t.description or "") + len(json.dumps(t.input_schema)) for t in tools)
     whole = sum(len(t.model_dump_json(exclude_none=True, by_alias=True)) for t in tools)
     assert seen_by_model <= 81_000, seen_by_model
-    assert whole <= 208_000, whole
+    assert whole <= 209_000, whole
 
   @pytest.mark.asyncio
   async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
@@ -356,6 +358,8 @@ ISOLATION_TESTED = {
   "get_answers",
   "ask_questions",
   "prepare_work",
+  "leave_briefing",
+  "get_briefing",
   "get_prepared_work",
   "get_focus",
   "set_focus",

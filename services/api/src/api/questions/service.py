@@ -14,7 +14,7 @@ from api.questions.repository import QuestionRepository
 from api.questions.schemas import Answer, AnsweredQuestion, NewQuestion, QuestionSchema, StepSchema
 from api.tasks.repository import TaskRepository
 from api.tasks.schemas import OPEN_TASK_STATUSES
-from api.tasks.service import task_service
+from api.tasks.steps import put_back, take_step
 
 # More than this waiting is a chore, not a question.
 OPEN_MAX = 10
@@ -156,18 +156,7 @@ class QuestionService:
     if step is None:
       return
     task = tasks[step.task_id]
-    question.taken = {
-      **step.model_dump(mode="json", exclude={"task_title"}),
-      "day_before": task.due_date.isoformat() if task.due_date else None,
-      "status_before": task.status,
-    }
-    match step.do:
-      case StepKind.move:
-        await task_service.update(session, task, {"due_date": step.day})
-      case StepKind.done:
-        await task_service.complete(session, task)
-      case StepKind.drop:
-        await task_service.set_status(session, task, "cancelled")
+    question.taken = {"option": step.option, **await take_step(session, task, step.do, step.day)}
 
   async def reopen(self, session: AsyncSession, user: User, question_id: UUID) -> None:
     """Asks again, and puts the task back unless it has changed since."""
@@ -177,20 +166,9 @@ class QuestionService:
     if taken := question.taken:
       task = (await self._tasks(session, user, [question])).get(UUID(taken["task_id"]))
       if task:
-        await self._put_back(session, task, taken)
+        await put_back(session, task, taken)
     question.chosen = question.note = question.answered_at = question.taken = None
     await session.flush()
-
-  async def _put_back(self, session: AsyncSession, task: Task, taken: dict[str, Any]) -> None:
-    match taken["do"]:
-      case StepKind.move if task.due_date == date.fromisoformat(taken["day"]):
-        before = taken["day_before"]
-        await task_service.update(session, task, {"due_date": date.fromisoformat(before) if before else None})
-      case StepKind.done if task.status == "done":
-        await task_service.undo_complete(session, task)
-        await task_service.set_status(session, task, taken["status_before"])
-      case StepKind.drop if task.status == "cancelled":
-        await task_service.set_status(session, task, taken["status_before"])
 
   async def skip(self, session: AsyncSession, user: User, question_id: UUID) -> None:
     question = await self._waiting(session, user, question_id)

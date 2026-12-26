@@ -1105,6 +1105,117 @@
         }
       }
     },
+    "/v1/briefing": {
+      "get": {
+        "tags": [
+          "briefing"
+        ],
+        "summary": "Get Briefing",
+        "description": "What an assistant found that costs to miss, as far as it is still open.",
+        "operationId": "get_briefing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/briefing/{briefing_id}/items/{item_id}": {
+      "patch": {
+        "tags": [
+          "briefing"
+        ],
+        "summary": "Settle Briefing Item",
+        "description": "Done ticks off its task, and later moves one that is due to tomorrow. Open takes either back.",
+        "operationId": "settle_briefing_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "briefing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Briefing Id"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/prepared": {
       "get": {
         "tags": [
@@ -14653,6 +14764,121 @@
         ],
         "title": "Body_upload_task_attachment"
       },
+      "BriefingItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "moves_task": {
+            "type": "boolean",
+            "title": "Moves Task",
+            "description": "Whether `later` moves its task to tomorrow; otherwise it only leaves the list."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "why",
+          "task_id",
+          "url",
+          "moves_task"
+        ],
+        "title": "BriefingItem"
+      },
+      "BriefingResponse": {
+        "properties": {
+          "briefing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "briefing"
+        ],
+        "title": "BriefingResponse"
+      },
+      "BriefingSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "Only what is still open."
+          },
+          "closing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "items",
+          "closing"
+        ],
+        "title": "BriefingSchema"
+      },
       "BulkCategorizeRequest": {
         "properties": {
           "description": {
@@ -21216,6 +21442,28 @@
           "left_out"
         ],
         "title": "InvestmentPerformanceResponse"
+      },
+      "ItemState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "done",
+          "later"
+        ],
+        "title": "ItemState"
+      },
+      "ItemUpdate": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ItemState",
+            "description": "open takes back a click, and what it did to the task."
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "ItemUpdate"
       },
       "KlarnaImportRequest": {
         "properties": {

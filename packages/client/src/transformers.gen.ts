@@ -29,6 +29,7 @@ import type {
   GetAgentUsageStatusResponse,
   GetAvanzaResponse,
   GetBankAccountResponse,
+  GetBriefingResponse,
   GetContactRemindersResponse,
   GetContactResponse,
   GetDailyFocusResponse,
@@ -249,6 +250,25 @@ export const listOpenQuestionsResponseTransformer = async (
   data: any,
 ): Promise<ListOpenQuestionsResponse> => {
   data = questionsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const briefingSchemaSchemaResponseTransformer = (data: any) => {
+  data.day = new Date(data.day);
+  return data;
+};
+
+const briefingResponseSchemaResponseTransformer = (data: any) => {
+  if (data.briefing) {
+    data.briefing = briefingSchemaSchemaResponseTransformer(data.briefing);
+  }
+  return data;
+};
+
+export const getBriefingResponseTransformer = async (
+  data: any,
+): Promise<GetBriefingResponse> => {
+  data = briefingResponseSchemaResponseTransformer(data);
   return data;
 };
 

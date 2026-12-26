@@ -2250,6 +2250,111 @@ export const Body_upload_task_attachmentSchema = {
   title: "Body_upload_task_attachment",
 } as const;
 
+export const BriefingItemSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+    why: {
+      type: "string",
+      title: "Why",
+    },
+    task_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Task Id",
+    },
+    url: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Url",
+    },
+    moves_task: {
+      type: "boolean",
+      title: "Moves Task",
+      description:
+        "Whether `later` moves its task to tomorrow; otherwise it only leaves the list.",
+    },
+  },
+  type: "object",
+  required: ["id", "title", "why", "task_id", "url", "moves_task"],
+  title: "BriefingItem",
+} as const;
+
+export const BriefingResponseSchema = {
+  properties: {
+    briefing: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/BriefingSchema",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+  },
+  type: "object",
+  required: ["briefing"],
+  title: "BriefingResponse",
+} as const;
+
+export const BriefingSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    day: {
+      type: "string",
+      format: "date",
+      title: "Day",
+    },
+    items: {
+      items: {
+        $ref: "#/components/schemas/BriefingItem",
+      },
+      type: "array",
+      title: "Items",
+      description: "Only what is still open.",
+    },
+    closing: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Closing",
+    },
+  },
+  type: "object",
+  required: ["id", "day", "items", "closing"],
+  title: "BriefingSchema",
+} as const;
+
 export const BulkCategorizeRequestSchema = {
   properties: {
     description: {
@@ -8698,6 +8803,24 @@ export const InvestmentPerformanceResponseSchema = {
   type: "object",
   required: ["series", "returns", "left_out"],
   title: "InvestmentPerformanceResponse",
+} as const;
+
+export const ItemStateSchema = {
+  type: "string",
+  enum: ["open", "done", "later"],
+  title: "ItemState",
+} as const;
+
+export const ItemUpdateSchema = {
+  properties: {
+    state: {
+      $ref: "#/components/schemas/ItemState",
+      description: "open takes back a click, and what it did to the task.",
+    },
+  },
+  type: "object",
+  required: ["state"],
+  title: "ItemUpdate",
 } as const;
 
 export const KlarnaImportRequestSchema = {

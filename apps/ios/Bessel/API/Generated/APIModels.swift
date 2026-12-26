@@ -468,6 +468,26 @@ enum API {
         var logo: String
     }
 
+    struct BriefingItem: Codable, Hashable {
+        var id: UUID
+        var title: String
+        var why: String
+        var taskId: UUID?
+        var url: String?
+        var movesTask: Bool
+    }
+
+    struct BriefingResponse: Codable, Hashable {
+        var briefing: BriefingSchema?
+    }
+
+    struct BriefingSchema: Codable, Hashable {
+        var id: UUID
+        var day: Date
+        @Lossy var items: [BriefingItem]
+        var closing: String?
+    }
+
     struct BulkCategorizeRequest: Codable, Hashable {
         var description: String
         var categoryId: UUID?
@@ -1578,6 +1598,19 @@ enum API {
         @Lossy var series: [PortfolioSeries]
         @Lossy var returns: [PeriodReturns]
         @Lossy var leftOut: [LeftOutAccount]
+    }
+
+    enum ItemState: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case `open`
+        case done
+        case later
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [ItemState] = [.`open`, .done, .later]
+    }
+
+    struct ItemUpdate: Encodable, Hashable {
+        var state: ItemState
     }
 
     struct KlarnaImportRequest: Codable, Hashable {
@@ -4742,6 +4775,98 @@ extension API.BankOption {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.name, forKey: .name)
         try container.encode(self.logo, forKey: .logo)
+    }
+}
+
+extension API.BriefingItem {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case title
+        case why
+        case taskId
+        case url
+        case movesTask
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.why = try container.decode(String.self, forKey: .why)
+        self.taskId = try container.decodeIfPresent(UUID.self, forKey: .taskId)
+        self.url = try container.decodeIfPresent(String.self, forKey: .url)
+        self.movesTask = try container.decode(Bool.self, forKey: .movesTask)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case title
+        case why
+        case taskId = "task_id"
+        case url
+        case movesTask = "moves_task"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.title, forKey: .title)
+        try container.encode(self.why, forKey: .why)
+        try container.encodeIfPresent(self.taskId, forKey: .taskId)
+        try container.encodeIfPresent(self.url, forKey: .url)
+        try container.encode(self.movesTask, forKey: .movesTask)
+    }
+}
+
+extension API.BriefingResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case briefing
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.briefing = try container.decodeIfPresent(API.BriefingSchema.self, forKey: .briefing)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case briefing
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.briefing, forKey: .briefing)
+    }
+}
+
+extension API.BriefingSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case day
+        case items
+        case closing
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.day = try container.decode(Date.self, forKey: .day)
+        self._items = try container.decode(Lossy<API.BriefingItem>.self, forKey: .items)
+        self.closing = try container.decodeIfPresent(String.self, forKey: .closing)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case day
+        case items
+        case closing
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(API.Day(self.day), forKey: .day)
+        try container.encode(self.items, forKey: .items)
+        try container.encodeIfPresent(self.closing, forKey: .closing)
     }
 }
 
@@ -9012,6 +9137,17 @@ extension API.InvestmentPerformanceResponse {
         try container.encode(self.series, forKey: .series)
         try container.encode(self.returns, forKey: .returns)
         try container.encode(self.leftOut, forKey: .leftOut)
+    }
+}
+
+extension API.ItemUpdate {
+    private enum EncodingKeys: String, CodingKey {
+        case state
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.state, forKey: .state)
     }
 }
 

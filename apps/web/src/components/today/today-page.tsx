@@ -23,6 +23,7 @@ import { apiDate } from "@/lib/local-day";
 import { userStorage } from "@/lib/user-storage";
 import { AgendaBlock } from "./agenda-block";
 import { Block } from "./block";
+import { BriefingCard, useBriefing } from "./briefing-block";
 import { CaptureBlock } from "./capture-block";
 import { FocusCard } from "./focus-card";
 import { AddTaskButton, GetStartedCard, useGetStarted } from "./get-started";
@@ -136,6 +137,7 @@ export function TasksPart({
   // On a heavy day one thing is enough, and the rest is out of sight until asked for.
   const goEasy = mood !== null && mood.mood !== "energetic" && !showRest;
   const { chosen, done, finish } = useChosenFocus(format(now, "yyyy-MM-dd"));
+  const briefing = useBriefing(format(now, "yyyy-MM-dd"));
   if (!tasks) return null;
   const today = todayTasks(tasks, now, skipped.ids);
   const { hasOther } = today;
@@ -143,10 +145,16 @@ export function TasksPart({
   const focus = byClaude
     ? (tasks.find((task) => task.id === byClaude.task_id) ?? null)
     : today.focus;
+  const costly = briefing.items.filter(
+    (item) => !focus || item.task_id !== focus.id,
+  );
   const rest = [
     ...(byClaude && today.focus ? [today.focus] : []),
     ...today.rest,
-  ].filter((task) => task.id !== focus?.id);
+  ].filter(
+    (task) =>
+      task.id !== focus?.id && !costly.some((item) => item.task_id === task.id),
+  );
   const more = rest.length - REST_SHOWN;
 
   const skip = (...put: string[]) => {
@@ -187,6 +195,13 @@ export function TasksPart({
           }
         />
       )}
+      <BriefingCard
+        items={costly}
+        closing={briefing.closing}
+        pending={briefing.pending}
+        onSettle={briefing.settle}
+        onOpenTask={setSelectedId}
+      />
       {goEasy && (byClaude || focus) ? (
         <div className="flex items-center justify-between gap-3">
           <p className="text-13 text-soft">

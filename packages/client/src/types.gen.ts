@@ -1490,6 +1490,69 @@ export type BodyUploadTaskAttachment = {
 };
 
 /**
+ * BriefingItem
+ */
+export type BriefingItem = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Why
+   */
+  why: string;
+  /**
+   * Task Id
+   */
+  task_id: string | null;
+  /**
+   * Url
+   */
+  url: string | null;
+  /**
+   * Moves Task
+   *
+   * Whether `later` moves its task to tomorrow; otherwise it only leaves the list.
+   */
+  moves_task: boolean;
+};
+
+/**
+ * BriefingResponse
+ */
+export type BriefingResponse = {
+  briefing: BriefingSchema | null;
+};
+
+/**
+ * BriefingSchema
+ */
+export type BriefingSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Day
+   */
+  day: Date;
+  /**
+   * Items
+   *
+   * Only what is still open.
+   */
+  items: Array<BriefingItem>;
+  /**
+   * Closing
+   */
+  closing: string | null;
+};
+
+/**
  * BulkCategorizeRequest
  */
 export type BulkCategorizeRequest = {
@@ -5373,6 +5436,30 @@ export type InvestmentPerformanceResponse = {
    * Accounts not counted in the totals' returns, and why.
    */
   left_out: Array<LeftOutAccount>;
+};
+
+/**
+ * ItemState
+ */
+export const ItemState = {
+  OPEN: "open",
+  DONE: "done",
+  LATER: "later",
+} as const;
+
+/**
+ * ItemState
+ */
+export type ItemState = (typeof ItemState)[keyof typeof ItemState];
+
+/**
+ * ItemUpdate
+ */
+export type ItemUpdate = {
+  /**
+   * open takes back a click, and what it did to the task.
+   */
+  state: ItemState;
 };
 
 /**
@@ -11611,6 +11698,73 @@ export type SkipQuestionResponses = {
 
 export type SkipQuestionResponse =
   SkipQuestionResponses[keyof SkipQuestionResponses];
+
+export type GetBriefingData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Day
+     */
+    day: Date;
+  };
+  url: "/v1/briefing";
+};
+
+export type GetBriefingErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetBriefingError = GetBriefingErrors[keyof GetBriefingErrors];
+
+export type GetBriefingResponses = {
+  /**
+   * Successful Response
+   */
+  200: BriefingResponse;
+};
+
+export type GetBriefingResponse =
+  GetBriefingResponses[keyof GetBriefingResponses];
+
+export type SettleBriefingItemData = {
+  body: ItemUpdate;
+  path: {
+    /**
+     * Briefing Id
+     */
+    briefing_id: string;
+    /**
+     * Item Id
+     */
+    item_id: string;
+  };
+  query?: never;
+  url: "/v1/briefing/{briefing_id}/items/{item_id}";
+};
+
+export type SettleBriefingItemErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SettleBriefingItemError =
+  SettleBriefingItemErrors[keyof SettleBriefingItemErrors];
+
+export type SettleBriefingItemResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SettleBriefingItemResponse =
+  SettleBriefingItemResponses[keyof SettleBriefingItemResponses];
 
 export type ListPreparedWorkData = {
   body?: never;
