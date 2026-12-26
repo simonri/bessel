@@ -730,6 +730,112 @@
         ]
       }
     },
+    "/v1/assistant-notes/{key}/versions": {
+      "get": {
+        "tags": [
+          "assistant-notes"
+        ],
+        "summary": "List Assistant Note Versions",
+        "description": "How a note read before each time it was replaced.",
+        "operationId": "list_assistant_note_versions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantNoteVersionsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/assistant-notes/{key}/versions/{version_id}/restore": {
+      "post": {
+        "tags": [
+          "assistant-notes"
+        ],
+        "summary": "Restore Assistant Note Version",
+        "description": "Makes a note read as it did before. What it said until now is kept as a version too.",
+        "operationId": "restore_assistant_note_version",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantNoteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/focus": {
       "get": {
         "tags": [
@@ -13612,6 +13718,49 @@
           "updated_at"
         ],
         "title": "AssistantNoteResponse"
+      },
+      "AssistantNoteVersionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At",
+            "description": "When it was written."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "content",
+          "saved_at"
+        ],
+        "title": "AssistantNoteVersionResponse"
+      },
+      "AssistantNoteVersionsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantNoteVersionResponse"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "How the note read before, newest first. What it says now is not among them."
+          }
+        },
+        "type": "object",
+        "required": [
+          "versions"
+        ],
+        "title": "AssistantNoteVersionsResponse"
       },
       "AssistantNotesResponse": {
         "properties": {

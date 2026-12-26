@@ -62,6 +62,7 @@ import {
   linkBankConnectionAccountResponseTransformer,
   linkMontroseAccountResponseTransformer,
   listAssistantNotesResponseTransformer,
+  listAssistantNoteVersionsResponseTransformer,
   listBankAccountsResponseTransformer,
   listBankConnectionsResponseTransformer,
   listCalendarAccountsResponseTransformer,
@@ -110,6 +111,7 @@ import {
   renameTransactionResponseTransformer,
   reopenTaskResponseTransformer,
   respondToCalendarEventResponseTransformer,
+  restoreAssistantNoteVersionResponseTransformer,
   saveMemoryEventResponseTransformer,
   sayWhyResponseTransformer,
   searchEverythingResponseTransformer,
@@ -476,6 +478,9 @@ import type {
   ListActivitySourcesResponses,
   ListAssistantNotesData,
   ListAssistantNotesResponses,
+  ListAssistantNoteVersionsData,
+  ListAssistantNoteVersionsErrors,
+  ListAssistantNoteVersionsResponses,
   ListBankAccountsData,
   ListBankAccountsErrors,
   ListBankAccountsResponses,
@@ -630,6 +635,9 @@ import type {
   RespondToCalendarEventData,
   RespondToCalendarEventErrors,
   RespondToCalendarEventResponses,
+  RestoreAssistantNoteVersionData,
+  RestoreAssistantNoteVersionErrors,
+  RestoreAssistantNoteVersionResponses,
   ReviewTransactionsData,
   ReviewTransactionsErrors,
   ReviewTransactionsResponses,
@@ -1058,6 +1066,54 @@ export const listAssistantNotes = <ThrowOnError extends boolean = false>(
     responseTransformer: listAssistantNotesResponseTransformer,
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/assistant-notes",
+    ...options,
+  });
+
+/**
+ * List Assistant Note Versions
+ *
+ * How a note read before each time it was replaced.
+ */
+export const listAssistantNoteVersions = <ThrowOnError extends boolean = false>(
+  options: Options<ListAssistantNoteVersionsData, ThrowOnError>,
+): RequestResult<
+  ListAssistantNoteVersionsResponses,
+  ListAssistantNoteVersionsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListAssistantNoteVersionsResponses,
+    ListAssistantNoteVersionsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listAssistantNoteVersionsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/assistant-notes/{key}/versions",
+    ...options,
+  });
+
+/**
+ * Restore Assistant Note Version
+ *
+ * Makes a note read as it did before. What it said until now is kept as a version too.
+ */
+export const restoreAssistantNoteVersion = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<RestoreAssistantNoteVersionData, ThrowOnError>,
+): RequestResult<
+  RestoreAssistantNoteVersionResponses,
+  RestoreAssistantNoteVersionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RestoreAssistantNoteVersionResponses,
+    RestoreAssistantNoteVersionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: restoreAssistantNoteVersionResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/assistant-notes/{key}/versions/{version_id}/restore",
     ...options,
   });
 

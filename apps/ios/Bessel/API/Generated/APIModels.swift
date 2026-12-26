@@ -312,6 +312,16 @@ enum API {
         var updatedAt: Date
     }
 
+    struct AssistantNoteVersionResponse: Codable, Hashable {
+        var id: UUID
+        var content: String
+        var savedAt: Date
+    }
+
+    struct AssistantNoteVersionsResponse: Codable, Hashable {
+        @Lossy var versions: [AssistantNoteVersionResponse]
+    }
+
     struct AssistantNotesResponse: Codable, Hashable {
         @Lossy var notes: [AssistantNoteResponse]
     }
@@ -4097,6 +4107,54 @@ extension API.AssistantNoteResponse {
         try container.encode(self.key, forKey: .key)
         try container.encode(self.content, forKey: .content)
         try container.encode(API.Instant(self.updatedAt), forKey: .updatedAt)
+    }
+}
+
+extension API.AssistantNoteVersionResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case content
+        case savedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.content = try container.decode(String.self, forKey: .content)
+        self.savedAt = try container.decode(Date.self, forKey: .savedAt)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case content
+        case savedAt = "saved_at"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.content, forKey: .content)
+        try container.encode(API.Instant(self.savedAt), forKey: .savedAt)
+    }
+}
+
+extension API.AssistantNoteVersionsResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case versions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._versions = try container.decode(Lossy<API.AssistantNoteVersionResponse>.self, forKey: .versions)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case versions
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.versions, forKey: .versions)
     }
 }
 

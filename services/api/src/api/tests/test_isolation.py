@@ -58,6 +58,8 @@ AUDITED: set[str] = {
   "GET /v1/activity/summary",
   "GET /v1/agent-usage/daily",
   "GET /v1/assistant-notes",
+  "GET /v1/assistant-notes/{key}/versions",
+  "POST /v1/assistant-notes/{key}/versions/{version_id}/restore",
   "GET /v1/memory/facts",
   "PATCH /v1/memory/facts/{fact_id}",
   "DELETE /v1/memory/facts/{fact_id}",
@@ -639,6 +641,24 @@ class TestAssistantNotes:
 
     assert (await other_client.get("/v1/assistant-notes")).json() == {"notes": []}
     assert [n["content"] for n in (await client.get("/v1/assistant-notes")).json()["notes"]] == ["A's streak"]
+
+  @pytest.mark.asyncio
+  async def test_other_user_cannot_read_or_restore_versions(
+    self, client: AsyncClient, other_client: AsyncClient, session: AsyncSession, user: User, other_user: User
+  ) -> None:
+    notes = AssistantNoteRepository.from_session(session)
+    await notes.save(user.id, "morgonrapport", "A's first")
+    await notes.save(user.id, "morgonrapport", "A's second")
+    [version] = (await client.get("/v1/assistant-notes/morgonrapport/versions")).json()["versions"]
+    restore = f"/v1/assistant-notes/morgonrapport/versions/{version['id']}/restore"
+
+    assert (await other_client.get("/v1/assistant-notes/morgonrapport/versions")).status_code == 404
+    assert (await other_client.post(restore)).status_code == 404
+    # Nor through a note of their own under the same key.
+    await notes.save(other_user.id, "morgonrapport", "B's")
+    assert (await other_client.get("/v1/assistant-notes/morgonrapport/versions")).json() == {"versions": []}
+    assert (await other_client.post(restore)).status_code == 404
+    assert [n["content"] for n in (await client.get("/v1/assistant-notes")).json()["notes"]] == ["A's second"]
 
 
 class TestMemoryFacts:

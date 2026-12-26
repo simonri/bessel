@@ -1330,6 +1330,46 @@ export const AssistantNoteResponseSchema = {
   title: "AssistantNoteResponse",
 } as const;
 
+export const AssistantNoteVersionResponseSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    content: {
+      type: "string",
+      title: "Content",
+    },
+    saved_at: {
+      type: "string",
+      format: "date-time",
+      title: "Saved At",
+      description: "When it was written.",
+    },
+  },
+  type: "object",
+  required: ["id", "content", "saved_at"],
+  title: "AssistantNoteVersionResponse",
+} as const;
+
+export const AssistantNoteVersionsResponseSchema = {
+  properties: {
+    versions: {
+      items: {
+        $ref: "#/components/schemas/AssistantNoteVersionResponse",
+      },
+      type: "array",
+      title: "Versions",
+      description:
+        "How the note read before, newest first. What it says now is not among them.",
+    },
+  },
+  type: "object",
+  required: ["versions"],
+  title: "AssistantNoteVersionsResponse",
+} as const;
+
 export const AssistantNotesResponseSchema = {
   properties: {
     notes: {

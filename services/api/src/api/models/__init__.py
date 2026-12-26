@@ -3,6 +3,7 @@ from .address_location import AddressLocation
 from .agent_usage_daily import AgentUsageDaily
 from .agent_usage_status import AgentUsageStatus
 from .assistant_note import AssistantNote
+from .assistant_note_version import AssistantNoteVersion
 from .avanza import AvanzaAccount, AvanzaConnection, HoldingSnapshot, HoldingSnapshotDay
 from .bank_account import BankAccount
 from .bank_connection import BankConnection, BankConnectionAccount
@@ -78,6 +79,7 @@ __all__ = [
   "AgentUsageStatus",
   "AddressLocation",
   "AssistantNote",
+  "AssistantNoteVersion",
   "User",
   "RecurringSeries",
   "BankAccount",

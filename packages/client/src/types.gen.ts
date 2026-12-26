@@ -874,6 +874,38 @@ export type AssistantNoteResponse = {
 };
 
 /**
+ * AssistantNoteVersionResponse
+ */
+export type AssistantNoteVersionResponse = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Content
+   */
+  content: string;
+  /**
+   * Saved At
+   *
+   * When it was written.
+   */
+  saved_at: Date;
+};
+
+/**
+ * AssistantNoteVersionsResponse
+ */
+export type AssistantNoteVersionsResponse = {
+  /**
+   * Versions
+   *
+   * How the note read before, newest first. What it says now is not among them.
+   */
+  versions: Array<AssistantNoteVersionResponse>;
+};
+
+/**
  * AssistantNotesResponse
  */
 export type AssistantNotesResponse = {
@@ -11336,6 +11368,74 @@ export type ListAssistantNotesResponses = {
 
 export type ListAssistantNotesResponse =
   ListAssistantNotesResponses[keyof ListAssistantNotesResponses];
+
+export type ListAssistantNoteVersionsData = {
+  body?: never;
+  path: {
+    /**
+     * Key
+     */
+    key: string;
+  };
+  query?: never;
+  url: "/v1/assistant-notes/{key}/versions";
+};
+
+export type ListAssistantNoteVersionsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListAssistantNoteVersionsError =
+  ListAssistantNoteVersionsErrors[keyof ListAssistantNoteVersionsErrors];
+
+export type ListAssistantNoteVersionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: AssistantNoteVersionsResponse;
+};
+
+export type ListAssistantNoteVersionsResponse =
+  ListAssistantNoteVersionsResponses[keyof ListAssistantNoteVersionsResponses];
+
+export type RestoreAssistantNoteVersionData = {
+  body?: never;
+  path: {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Version Id
+     */
+    version_id: string;
+  };
+  query?: never;
+  url: "/v1/assistant-notes/{key}/versions/{version_id}/restore";
+};
+
+export type RestoreAssistantNoteVersionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RestoreAssistantNoteVersionError =
+  RestoreAssistantNoteVersionErrors[keyof RestoreAssistantNoteVersionErrors];
+
+export type RestoreAssistantNoteVersionResponses = {
+  /**
+   * Successful Response
+   */
+  200: AssistantNoteResponse;
+};
+
+export type RestoreAssistantNoteVersionResponse =
+  RestoreAssistantNoteVersionResponses[keyof RestoreAssistantNoteVersionResponses];
 
 export type GetDailyFocusData = {
   body?: never;

@@ -130,6 +130,7 @@ import {
   linkMontroseAccount,
   listActivitySources,
   listAssistantNotes,
+  listAssistantNoteVersions,
   listBankAccounts,
   listBankConnections,
   listCalendarAccounts,
@@ -188,6 +189,7 @@ import {
   reorderTasks,
   reportAvanzaSyncFailed,
   respondToCalendarEvent,
+  restoreAssistantNoteVersion,
   reviewTransactions,
   revokeIngestToken,
   saveGoalPlan,
@@ -575,6 +577,9 @@ import type {
   ListActivitySourcesResponse,
   ListAssistantNotesData,
   ListAssistantNotesResponse,
+  ListAssistantNoteVersionsData,
+  ListAssistantNoteVersionsError,
+  ListAssistantNoteVersionsResponse,
   ListBankAccountsData,
   ListBankAccountsError,
   ListBankAccountsResponse,
@@ -729,6 +734,9 @@ import type {
   RespondToCalendarEventData,
   RespondToCalendarEventError,
   RespondToCalendarEventResponse,
+  RestoreAssistantNoteVersionData,
+  RestoreAssistantNoteVersionError,
+  RestoreAssistantNoteVersionResponse,
   ReviewTransactionsData,
   ReviewTransactionsError,
   ReviewTransactionsResponse,
@@ -1304,6 +1312,65 @@ export const listAssistantNotesOptions = (
     },
     queryKey: listAssistantNotesQueryKey(options),
   });
+
+export const listAssistantNoteVersionsQueryKey = (
+  options: Options<ListAssistantNoteVersionsData>,
+) => createQueryKey("listAssistantNoteVersions", options);
+
+/**
+ * List Assistant Note Versions
+ *
+ * How a note read before each time it was replaced.
+ */
+export const listAssistantNoteVersionsOptions = (
+  options: Options<ListAssistantNoteVersionsData>,
+) =>
+  queryOptions<
+    ListAssistantNoteVersionsResponse,
+    ListAssistantNoteVersionsError,
+    ListAssistantNoteVersionsResponse,
+    ReturnType<typeof listAssistantNoteVersionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listAssistantNoteVersions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listAssistantNoteVersionsQueryKey(options),
+  });
+
+/**
+ * Restore Assistant Note Version
+ *
+ * Makes a note read as it did before. What it said until now is kept as a version too.
+ */
+export const restoreAssistantNoteVersionMutation = (
+  options?: Partial<Options<RestoreAssistantNoteVersionData>>,
+): UseMutationOptions<
+  RestoreAssistantNoteVersionResponse,
+  RestoreAssistantNoteVersionError,
+  Options<RestoreAssistantNoteVersionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RestoreAssistantNoteVersionResponse,
+    RestoreAssistantNoteVersionError,
+    Options<RestoreAssistantNoteVersionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restoreAssistantNoteVersion({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const getDailyFocusQueryKey = (options: Options<GetDailyFocusData>) =>
   createQueryKey("getDailyFocus", options);

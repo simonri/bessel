@@ -53,6 +53,7 @@ import type {
   LinkBankConnectionAccountResponse,
   LinkMontroseAccountResponse,
   ListAssistantNotesResponse,
+  ListAssistantNoteVersionsResponse,
   ListBankAccountsResponse,
   ListBankConnectionsResponse,
   ListCalendarAccountsResponse,
@@ -101,6 +102,7 @@ import type {
   RenameTransactionResponse,
   ReopenTaskResponse,
   RespondToCalendarEventResponse,
+  RestoreAssistantNoteVersionResponse,
   SaveMemoryEventResponse,
   SayWhyResponse,
   SearchEverythingResponse,
@@ -166,6 +168,32 @@ export const listAssistantNotesResponseTransformer = async (
   data: any,
 ): Promise<ListAssistantNotesResponse> => {
   data = assistantNotesResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const assistantNoteVersionResponseSchemaResponseTransformer = (data: any) => {
+  data.saved_at = new Date(data.saved_at);
+  return data;
+};
+
+const assistantNoteVersionsResponseSchemaResponseTransformer = (data: any) => {
+  data.versions = data.versions.map((item: any) =>
+    assistantNoteVersionResponseSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listAssistantNoteVersionsResponseTransformer = async (
+  data: any,
+): Promise<ListAssistantNoteVersionsResponse> => {
+  data = assistantNoteVersionsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const restoreAssistantNoteVersionResponseTransformer = async (
+  data: any,
+): Promise<RestoreAssistantNoteVersionResponse> => {
+  data = assistantNoteResponseSchemaResponseTransformer(data);
   return data;
 };
 
