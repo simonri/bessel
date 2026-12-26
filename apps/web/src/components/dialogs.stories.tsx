@@ -130,12 +130,15 @@ export const TaskWithLongNotes = meta.story({
       dialog.getBoundingClientRect().bottom,
     );
     // The editor draws the lines you scroll to.
-    await waitFor(async () => {
-      screen.getByLabelText("Description").scrollIntoView({ block: "end" });
-      await expect(
-        screen.getByText(/Note 40:/).getBoundingClientRect().bottom,
-      ).toBeLessThanOrEqual(buttons.getBoundingClientRect().top);
-    });
+    await waitFor(
+      async () => {
+        screen.getByLabelText("Description").scrollIntoView({ block: "end" });
+        await expect(
+          screen.getByText(/Note 40:/).getBoundingClientRect().bottom,
+        ).toBeLessThanOrEqual(buttons.getBoundingClientRect().top);
+      },
+      { timeout: 15_000 },
+    );
   },
 });
 

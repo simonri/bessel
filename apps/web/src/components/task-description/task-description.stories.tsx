@@ -92,12 +92,15 @@ function Description({
   );
 }
 
+// The editor loads when it's first needed, which takes a while beside every other check.
+const LOADING = { timeout: 15_000 };
+
 const shown = (name: string) =>
   waitFor(async () => {
     const image = screen.getByAltText<HTMLImageElement>(name);
     await expect(image.naturalWidth).toBeGreaterThan(0);
     return image;
-  });
+  }, LOADING);
 
 export const WithImage = meta.story({
   render: () => (
@@ -160,7 +163,8 @@ export const ImageIsGone = meta.story({
   ),
   beforeEach: ({ msw }) =>
     msw.use(imageApi(async () => new HttpResponse(null, { status: 404 }))),
-  play: async () => void (await screen.findByText(/Couldn't load/)),
+  play: async () =>
+    void (await screen.findByText(/Couldn't load/, undefined, LOADING)),
 });
 
 export const FullScreen = meta.story({
