@@ -27,6 +27,7 @@ import {
   completeTask,
   connectIcloud,
   correctMemoryFact,
+  countPageVisit,
   createBankAccount,
   createCalendarEvent,
   createCategory,
@@ -108,6 +109,7 @@ import {
   getMonthlyFlow,
   getMontrose,
   getNetWorthHistory,
+  getPageUse,
   getPlace,
   getRecipe,
   getSleepSummary,
@@ -295,6 +297,9 @@ import type {
   CorrectMemoryFactData,
   CorrectMemoryFactError,
   CorrectMemoryFactResponse,
+  CountPageVisitData,
+  CountPageVisitError,
+  CountPageVisitResponse,
   CreateBankAccountData,
   CreateBankAccountError,
   CreateBankAccountResponse,
@@ -519,6 +524,8 @@ import type {
   GetMontroseResponse,
   GetNetWorthHistoryData,
   GetNetWorthHistoryResponse,
+  GetPageUseData,
+  GetPageUseResponse,
   GetPlaceData,
   GetPlaceError,
   GetPlaceResponse,
@@ -1595,6 +1602,60 @@ export const settleBriefingItemMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await settleBriefingItem({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getPageUseQueryKey = (options?: Options<GetPageUseData>) =>
+  createQueryKey("getPageUse", options);
+
+/**
+ * Get Page Use
+ *
+ * Which pages of Bessel the user opens, to tell what can go.
+ */
+export const getPageUseOptions = (options?: Options<GetPageUseData>) =>
+  queryOptions<
+    GetPageUseResponse,
+    DefaultError,
+    GetPageUseResponse,
+    ReturnType<typeof getPageUseQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPageUse({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPageUseQueryKey(options),
+  });
+
+/**
+ * Count Page Visit
+ */
+export const countPageVisitMutation = (
+  options?: Partial<Options<CountPageVisitData>>,
+): UseMutationOptions<
+  CountPageVisitResponse,
+  CountPageVisitError,
+  Options<CountPageVisitData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CountPageVisitResponse,
+    CountPageVisitError,
+    Options<CountPageVisitData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await countPageVisit({
         ...options,
         ...fnOptions,
         throwOnError: true,

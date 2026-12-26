@@ -19,6 +19,7 @@ import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import { UpdateNotice } from "@/components/update-notice";
 import { useActivePage } from "@/components/use-active-page";
+import { useCountPageVisits } from "@/components/use-count-page-visits";
 import { useHiddenPageFallback } from "@/components/use-page-visibility";
 import { WidgetErrorBoundary } from "@/components/widget-error-boundary";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -142,6 +143,7 @@ export function AppShell() {
   );
   const showCanvas = useCallback(() => selectPage("canvas"), [selectPage]);
   useHiddenPageFallback(activePage, setActivePage);
+  useCountPageVisits(activePage);
 
   // On small screens the sidebar is a menu over the page, closed by default.
   const isMobile = useIsMobile();

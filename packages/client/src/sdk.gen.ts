@@ -51,6 +51,7 @@ import {
   getMemoryPersonResponseTransformer,
   getMontroseResponseTransformer,
   getNetWorthHistoryResponseTransformer,
+  getPageUseResponseTransformer,
   getPlaceResponseTransformer,
   getRecipeResponseTransformer,
   getTaskResponseTransformer,
@@ -190,6 +191,9 @@ import type {
   CorrectMemoryFactData,
   CorrectMemoryFactErrors,
   CorrectMemoryFactResponses,
+  CountPageVisitData,
+  CountPageVisitErrors,
+  CountPageVisitResponses,
   CreateBankAccountData,
   CreateBankAccountErrors,
   CreateBankAccountResponses,
@@ -417,6 +421,8 @@ import type {
   GetMontroseResponses,
   GetNetWorthHistoryData,
   GetNetWorthHistoryResponses,
+  GetPageUseData,
+  GetPageUseResponses,
   GetPlaceData,
   GetPlaceErrors,
   GetPlaceResponses,
@@ -1281,6 +1287,41 @@ export const settleBriefingItem = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/briefing/{briefing_id}/items/{item_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get Page Use
+ *
+ * Which pages of Bessel the user opens, to tell what can go.
+ */
+export const getPageUse = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPageUseData, ThrowOnError>,
+): RequestResult<GetPageUseResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetPageUseResponses, unknown, ThrowOnError>({
+    responseTransformer: getPageUseResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/page-visits",
+    ...options,
+  });
+
+/**
+ * Count Page Visit
+ */
+export const countPageVisit = <ThrowOnError extends boolean = false>(
+  options: Options<CountPageVisitData, ThrowOnError>,
+): RequestResult<CountPageVisitResponses, CountPageVisitErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CountPageVisitResponses,
+    CountPageVisitErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/page-visits",
     ...options,
     headers: {
       "Content-Type": "application/json",

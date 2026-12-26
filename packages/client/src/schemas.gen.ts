@@ -10675,6 +10675,20 @@ export const NewMoodSchema = {
   title: "NewMood",
 } as const;
 
+export const NewVisitSchema = {
+  properties: {
+    page: {
+      type: "string",
+      maxLength: 40,
+      pattern: "^[a-zA-Z][a-zA-Z0-9_-]*$",
+      title: "Page",
+    },
+  },
+  type: "object",
+  required: ["page"],
+  title: "NewVisit",
+} as const;
+
 export const NotificationCreateSchema = {
   properties: {
     title: {
@@ -10858,6 +10872,64 @@ export const OverviewTotalSchema = {
   type: "object",
   required: ["owner", "currency", "cash", "investments", "debt", "net"],
   title: "OverviewTotal",
+} as const;
+
+export const PageUseSchema = {
+  properties: {
+    page: {
+      type: "string",
+      title: "Page",
+    },
+    last_day: {
+      type: "string",
+      format: "date",
+      title: "Last Day",
+    },
+    days: {
+      type: "integer",
+      title: "Days",
+      description: "Days it was opened on, of the last 60.",
+    },
+    visits: {
+      type: "integer",
+      title: "Visits",
+      description: "Times it was opened in the last 60 days.",
+    },
+  },
+  type: "object",
+  required: ["page", "last_day", "days", "visits"],
+  title: "PageUse",
+} as const;
+
+export const PageUseResponseSchema = {
+  properties: {
+    counted_since: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Counted Since",
+      description:
+        "Nothing is known before this day. Null when nothing is counted yet.",
+    },
+    pages: {
+      items: {
+        $ref: "#/components/schemas/PageUse",
+      },
+      type: "array",
+      title: "Pages",
+      description:
+        "Most days first. A page that isn't here hasn't been opened since `counted_since`.",
+    },
+  },
+  type: "object",
+  required: ["counted_since", "pages"],
+  title: "PageUseResponse",
 } as const;
 
 export const PaginationSchema = {

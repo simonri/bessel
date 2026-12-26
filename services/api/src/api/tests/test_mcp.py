@@ -278,7 +278,7 @@ class TestTools:
     seen_by_model = sum(len(t.description or "") + len(json.dumps(t.input_schema)) for t in tools)
     whole = sum(len(t.model_dump_json(exclude_none=True, by_alias=True)) for t in tools)
     assert seen_by_model <= 81_000, seen_by_model
-    assert whole <= 209_000, whole
+    assert whole <= 210_000, whole
 
   @pytest.mark.asyncio
   async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
@@ -365,6 +365,7 @@ ISOLATION_TESTED = {
   "set_focus",
   "get_computer_activity",
   "get_patterns",
+  "get_page_use",
   "get_places",
   "get_location_history",
   "get_time_tracking",

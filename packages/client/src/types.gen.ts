@@ -6637,6 +6637,16 @@ export type NewMood = {
 };
 
 /**
+ * NewVisit
+ */
+export type NewVisit = {
+  /**
+   * Page
+   */
+  page: string;
+};
+
+/**
  * NotificationCreate
  */
 export type NotificationCreate = {
@@ -6760,6 +6770,50 @@ export type OverviewTotal = {
    * Cash plus investments minus debt.
    */
   net: number;
+};
+
+/**
+ * PageUse
+ */
+export type PageUse = {
+  /**
+   * Page
+   */
+  page: string;
+  /**
+   * Last Day
+   */
+  last_day: Date;
+  /**
+   * Days
+   *
+   * Days it was opened on, of the last 60.
+   */
+  days: number;
+  /**
+   * Visits
+   *
+   * Times it was opened in the last 60 days.
+   */
+  visits: number;
+};
+
+/**
+ * PageUseResponse
+ */
+export type PageUseResponse = {
+  /**
+   * Counted Since
+   *
+   * Nothing is known before this day. Null when nothing is counted yet.
+   */
+  counted_since: Date | null;
+  /**
+   * Pages
+   *
+   * Most days first. A page that isn't here hasn't been opened since `counted_since`.
+   */
+  pages: Array<PageUse>;
 };
 
 /**
@@ -11765,6 +11819,49 @@ export type SettleBriefingItemResponses = {
 
 export type SettleBriefingItemResponse =
   SettleBriefingItemResponses[keyof SettleBriefingItemResponses];
+
+export type GetPageUseData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/page-visits";
+};
+
+export type GetPageUseResponses = {
+  /**
+   * Successful Response
+   */
+  200: PageUseResponse;
+};
+
+export type GetPageUseResponse = GetPageUseResponses[keyof GetPageUseResponses];
+
+export type CountPageVisitData = {
+  body: NewVisit;
+  path?: never;
+  query?: never;
+  url: "/v1/page-visits";
+};
+
+export type CountPageVisitErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CountPageVisitError =
+  CountPageVisitErrors[keyof CountPageVisitErrors];
+
+export type CountPageVisitResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type CountPageVisitResponse =
+  CountPageVisitResponses[keyof CountPageVisitResponses];
 
 export type ListPreparedWorkData = {
   body?: never;

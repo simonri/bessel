@@ -42,6 +42,7 @@ import type {
   GetMemoryPersonResponse,
   GetMontroseResponse,
   GetNetWorthHistoryResponse,
+  GetPageUseResponse,
   GetPlaceResponse,
   GetRecipeResponse,
   GetTaskResponse,
@@ -269,6 +270,28 @@ export const getBriefingResponseTransformer = async (
   data: any,
 ): Promise<GetBriefingResponse> => {
   data = briefingResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const pageUseSchemaResponseTransformer = (data: any) => {
+  data.last_day = new Date(data.last_day);
+  return data;
+};
+
+const pageUseResponseSchemaResponseTransformer = (data: any) => {
+  if (data.counted_since) {
+    data.counted_since = new Date(data.counted_since);
+  }
+  data.pages = data.pages.map((item: any) =>
+    pageUseSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const getPageUseResponseTransformer = async (
+  data: any,
+): Promise<GetPageUseResponse> => {
+  data = pageUseResponseSchemaResponseTransformer(data);
   return data;
 };
 

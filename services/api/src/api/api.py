@@ -29,6 +29,7 @@ from api.montrose.endpoints import router as montrose_router
 from api.moods.endpoints import router as moods_router
 from api.notifications.endpoints import router as notifications_router
 from api.open_banking.endpoints import router as open_banking_router
+from api.page_visits.endpoints import router as page_visits_router
 from api.places.endpoints import router as places_router
 from api.prepared.endpoints import router as prepared_router
 from api.projects.endpoints import router as projects_router
@@ -53,6 +54,7 @@ router.include_router(assistant_notes_router)
 router.include_router(focus_router)
 router.include_router(questions_router)
 router.include_router(briefing_router)
+router.include_router(page_visits_router)
 router.include_router(prepared_router)
 router.include_router(moods_router)
 router.include_router(whatsapp_router)

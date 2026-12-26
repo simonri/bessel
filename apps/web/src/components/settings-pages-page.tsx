@@ -1,11 +1,21 @@
+import { getPageUseOptions, type PageUse } from "@bessel/client";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import {
   OPTIONAL_PAGES,
   type OptionalPage,
   PAGE_REGISTRY,
+  PRIMARY_PAGES,
 } from "@/components/pages";
-import { SettingsSection, SettingsToggleRow } from "@/components/settings-ui";
+import {
+  SettingsRow,
+  SettingsSection,
+  SettingsToggleRow,
+} from "@/components/settings-ui";
 import { usePageVisibility } from "@/components/use-page-visibility";
 import { useSettings } from "@/hooks/use-settings";
+import { client } from "@/lib/client";
+import { fromApiDate } from "@/lib/local-day";
 
 const NEEDS: Record<OptionalPage, string> = {
   hyperliquid: "Needs a Hyperliquid address.",
@@ -14,6 +24,42 @@ const NEEDS: Record<OptionalPage, string> = {
   activity: "Recorded by the Bessel desktop app.",
   canvas: "A board of widgets. Its agents and terminals need the desktop app.",
 };
+
+const day = (date: Date) => format(fromApiDate(date), "d MMM yyyy");
+
+function PageUseSection() {
+  const { isVisible } = usePageVisibility();
+  const { data } = useQuery({
+    ...getPageUseOptions({ client }),
+    staleTime: 0,
+  });
+  if (!data?.counted_since) return null;
+  const since = day(data.counted_since);
+  const used = new Map(data.pages.map((use) => [use.page, use]));
+  const said = (use: PageUse | undefined) =>
+    use ? `Last opened ${day(use.last_day)}` : `Not opened since ${since}`;
+  return (
+    <SettingsSection
+      title="What you open"
+      description={`Counted since ${since}, for the last 60 days, so Claude can suggest what to improve or remove. Kept in your account only. Widgets on the canvas and the iPhone app aren't counted.`}
+    >
+      {PRIMARY_PAGES.filter(isVisible)
+        .map((page) => ({ page, use: used.get(page) }))
+        .sort((a, b) => (b.use?.days ?? 0) - (a.use?.days ?? 0))
+        .map(({ page, use }) => (
+          <SettingsRow
+            key={page}
+            label={PAGE_REGISTRY[page].title}
+            description={said(use)}
+          >
+            <span className="text-13 text-soft tabular-nums">
+              {use?.days ?? 0} {use?.days === 1 ? "day" : "days"}
+            </span>
+          </SettingsRow>
+        ))}
+    </SettingsSection>
+  );
+}
 
 export function PagesPage() {
   const { settings, update } = useSettings();
@@ -45,6 +91,7 @@ export function PagesPage() {
           />
         ))}
       </SettingsSection>
+      <PageUseSection />
     </div>
   );
 }

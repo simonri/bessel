@@ -47,6 +47,7 @@ from .memory_person import MemoryPerson
 from .montrose import MontroseAccount, MontroseConnection
 from .mood import Mood, MoodMark
 from .notification import Notification
+from .page_visit import PageVisit
 from .place import Place
 from .prepared_work import PreparedWork, WorkStatus
 from .project import Project
@@ -137,6 +138,7 @@ __all__ = [
   "Project",
   "ProjectDeviceConfig",
   "RawTransaction",
+  "PageVisit",
   "Question",
   "QuestionKind",
   "Recipe",

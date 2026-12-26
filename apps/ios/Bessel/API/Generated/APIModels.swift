@@ -1983,6 +1983,10 @@ enum API {
         var mood: Mood
     }
 
+    struct NewVisit: Codable, Hashable {
+        var page: String
+    }
+
     struct NotificationCreate: Codable, Hashable {
         var title: String
         var body: String?
@@ -2013,6 +2017,18 @@ enum API {
         var investments: Int
         var debt: Int
         var net: Int
+    }
+
+    struct PageUse: Codable, Hashable {
+        var page: String
+        var lastDay: Date
+        var days: Int
+        var visits: Int
+    }
+
+    struct PageUseResponse: Codable, Hashable {
+        var countedSince: Date?
+        @Lossy var pages: [PageUse]
     }
 
     struct Pagination: Codable, Hashable {
@@ -10489,6 +10505,26 @@ extension API.NewMood {
     }
 }
 
+extension API.NewVisit {
+    private enum DecodingKeys: String, CodingKey {
+        case page
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.page = try container.decode(String.self, forKey: .page)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case page
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.page, forKey: .page)
+    }
+}
+
 extension API.NotificationCreate {
     private enum DecodingKeys: String, CodingKey {
         case title
@@ -10630,6 +10666,62 @@ extension API.OverviewTotal {
         try container.encode(self.investments, forKey: .investments)
         try container.encode(self.debt, forKey: .debt)
         try container.encode(self.net, forKey: .net)
+    }
+}
+
+extension API.PageUse {
+    private enum DecodingKeys: String, CodingKey {
+        case page
+        case lastDay
+        case days
+        case visits
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.page = try container.decode(String.self, forKey: .page)
+        self.lastDay = try container.decode(Date.self, forKey: .lastDay)
+        self.days = try container.decode(Int.self, forKey: .days)
+        self.visits = try container.decode(Int.self, forKey: .visits)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case page
+        case lastDay = "last_day"
+        case days
+        case visits
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.page, forKey: .page)
+        try container.encode(API.Day(self.lastDay), forKey: .lastDay)
+        try container.encode(self.days, forKey: .days)
+        try container.encode(self.visits, forKey: .visits)
+    }
+}
+
+extension API.PageUseResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case countedSince
+        case pages
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.countedSince = try container.decodeIfPresent(Date.self, forKey: .countedSince)
+        self._pages = try container.decode(Lossy<API.PageUse>.self, forKey: .pages)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case countedSince = "counted_since"
+        case pages
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.countedSince.map(API.Day.init), forKey: .countedSince)
+        try container.encode(self.pages, forKey: .pages)
     }
 }
 
