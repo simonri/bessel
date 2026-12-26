@@ -4,14 +4,15 @@ from urllib.parse import urlsplit
 
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.caching import CacheHint
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.tools import Tool
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import Icon
+from mcp.types import CallToolResult, Icon, InputRequiredResult
 from mcp.types import Tool as MCPTool
 from pydantic import AnyHttpUrl
 from starlette.routing import Route
 
+from api.mcp.arguments import refuse_unknown_arguments
 from api.mcp.auth import Auth0TokenVerifier
 from api.mcp.prompts import PROMPTS
 from api.mcp.tools import TOOLS
@@ -87,6 +88,11 @@ class BesselMCPServer(MCPServer):
       tool.model_copy(update={"input_schema": without_generated_titles(tool.input_schema), "output_schema": without_generated_titles(tool.output_schema)})
       for tool in await super().list_tools()
     ]
+
+  async def call_tool(self, name: str, arguments: dict[str, Any], context: Context[Any, Any] | None = None) -> CallToolResult | InputRequiredResult:
+    if (tool := self._tool_manager.get_tool(name)) is not None:
+      refuse_unknown_arguments(tool, arguments)
+    return await super().call_tool(name, arguments, context)
 
 
 @cache
