@@ -39,6 +39,18 @@ func openOutbox(dsn string) (*outbox, error) {
 	return &outbox{db: db, retry: time.Second, named: func(_ context.Context, m message) message { return m }}, err
 }
 
+// The database's version number says whether the calls from before calls were read have been asked for.
+func (o *outbox) hasEarlierCalls() (bool, error) {
+	var version int
+	err := o.db.QueryRow("PRAGMA user_version").Scan(&version)
+	return version >= 1, err
+}
+
+func (o *outbox) haveEarlierCalls() error {
+	_, err := o.db.Exec("PRAGMA user_version = 1")
+	return err
+}
+
 func (o *outbox) add(m message) error {
 	raw, err := json.Marshal(m)
 	if err != nil {

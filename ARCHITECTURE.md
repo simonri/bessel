@@ -39,7 +39,7 @@ flowchart LR
 | `packages/client` | TypeScript API client, generated from `services/api/openapi.json` |
 | `packages/ui` | Shared components and design tokens |
 | `services/monitor` | Python service that records the focused window and idle time |
-| `services/whatsapp` | Go service that reads WhatsApp messages; it never sends |
+| `services/whatsapp` | Go service that reads WhatsApp messages and which calls there were; it never sends |
 
 ## Backend
 

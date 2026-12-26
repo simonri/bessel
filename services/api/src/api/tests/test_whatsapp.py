@@ -55,6 +55,16 @@ class TestWhatsApp:
     assert sorted(await texts(connect)) == ["Dinner at 8", "Edited at once"]
 
   @pytest.mark.asyncio
+  async def test_a_call_is_read_in_its_place_and_keeps_when_it_began(
+    self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]
+  ) -> None:
+    await send(client, ingest_headers, message("1", "Call me"), message("2", "Nice to hear you", sent_at="2026-12-01T10:30:00Z"))
+    await send(client, ingest_headers, message("call-a", "[voice call]", sent_at="2026-12-01T10:05:00Z"))
+    await send(client, ingest_headers, message("call-a", "[voice call, 9 min]", sent_at="2026-12-01T10:40:00Z"))
+    assert await texts(connect) == ["Call me", "[voice call, 9 min]", "Nice to hear you"]
+    assert [m["text"] for m in (await mcp_call(connect, "search_whatsapp", {"query": "voice call"}))["messages"]] == ["[voice call, 9 min]"]
+
+  @pytest.mark.asyncio
   async def test_the_text_is_encrypted_at_rest(self, client: AsyncClient, session: AsyncSession, ingest_headers: dict[str, str]) -> None:
     await send(client, ingest_headers, message("1", "A secret"))
     assert "secret" not in (await session.execute(select(WhatsAppMessage.encrypted_text))).scalar_one()

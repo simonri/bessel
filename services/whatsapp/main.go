@@ -1,4 +1,4 @@
-// Reads WhatsApp as a linked device and passes the messages on to Bessel.
+// Reads WhatsApp as a linked device and passes the messages, and which calls there were, on to Bessel.
 //
 // It only reads: nothing here sends a message, marks one as read or shows the
 // user as online, and TestOnlyReads fails if that changes.
@@ -119,7 +119,7 @@ func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
 	return client, box, nil
 }
 
-// listen puts every message in the outbox, and reports on lost when WhatsApp ends the link.
+// listen puts every message and call in the outbox, and reports on lost when WhatsApp ends the link.
 func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier *history) <-chan error {
 	lost := make(chan error, 1)
 	end := func(why string) {
@@ -134,6 +134,8 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 		m, ok := names.message(ctx, evt)
 		return !ok || box.store(ctx, m)
 	}
+	calls := &ringing{names: names, calls: map[string]*incoming{}}
+	keepCall := func(m message, ok bool) bool { return !ok || box.store(ctx, m) }
 	// False leaves a message with WhatsApp, which sends it again.
 	client.AddEventHandlerWithSuccessStatus(func(raw any) bool {
 		switch evt := raw.(type) {
@@ -151,7 +153,18 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 					}
 				}
 			}
+			for _, record := range evt.Data.GetCallLogRecords() {
+				if !keepCall(names.logged(ctx, record)) {
+					return false
+				}
+			}
 			earlier.part(evt.Data, time.Now())
+		case *events.AppState:
+			if record := evt.GetCallLogAction().GetCallLogRecord(); record != nil {
+				return keepCall(names.logged(ctx, record))
+			}
+		case *events.CallOffer, *events.CallOfferNotice, *events.CallReject, *events.CallTerminate:
+			return keepCall(calls.heard(ctx, evt))
 		case events.PermanentDisconnect:
 			end(evt.PermanentDisconnectDescription())
 		}
@@ -240,6 +253,12 @@ func run(ctx context.Context) error {
 	if client.Store.ID == nil {
 		return fmt.Errorf("%w: link it with `whatsapp-reader link`", errLinkLost)
 	}
+	hasCalls, err := box.hasEarlierCalls()
+	if err != nil {
+		return err
+	}
+	// Without this, a list that is fetched whole is only stored.
+	client.EmitAppStateEventsOnFullSync = !hasCalls
 	lost := listen(ctx, client, box, &history{})
 	// Started before the network is up, it waits for it instead of giving up.
 	client.InitialAutoReconnect = true
@@ -250,7 +269,9 @@ func run(ctx context.Context) error {
 	fmt.Println("Reading.")
 	go func() {
 		// Names of groups are asked for as messages leave, which takes being logged in.
-		client.WaitForConnection(30 * time.Second)
+		if client.WaitForConnection(30*time.Second) && !hasCalls {
+			earlierCalls(ctx, client, box)
+		}
 		box.deliver(ctx, api, token)
 	}()
 	select {

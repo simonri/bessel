@@ -92,8 +92,8 @@ export function WhatsAppLinkDialog({
             is closed. It stops when the computer is off and catches up after.
           </li>
           <li>
-            Messages are kept encrypted in Bessel until you delete them. The
-            people you write with aren't told.
+            Messages and a note of each call are kept encrypted in Bessel until
+            you delete them. The people you write with aren't told.
           </li>
           <li>
             It isn't made or approved by WhatsApp, which could restrict your

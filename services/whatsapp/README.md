@@ -1,7 +1,12 @@
 # WhatsApp reader
 
 Links to WhatsApp as a device of its own and passes the messages on to Bessel, where Claude can read and search them. It
-only reads: it never sends a message or marks one as read, and a test holds the list of calls it may make.
+only reads: it never sends a message or marks one as read, and a test holds the list of what it may ask of WhatsApp.
+
+Calls are kept as messages in the same chat, such as `[voice call, 9 min]` or `[video call, not answered]`: who called,
+when and how it ended, never what was said. Calls the user made come from the phone's call log, with how long they lasted.
+Calls to the user aren't in it, so they are noted as they ring: they are missing from before the reader could do this and
+possibly from while it was off, and often say only `answered`.
 
 Users link it in the desktop app: Settings > Integrations > Add more > WhatsApp. The app bundles the program, installs it
 as the systemd user service `bessel-whatsapp` and keeps it up to date. On a dev checkout, `make install` does the same.

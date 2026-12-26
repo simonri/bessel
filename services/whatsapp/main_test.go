@@ -29,7 +29,7 @@ import (
 )
 
 // Everything the reader may ask of WhatsApp. Nothing that sends or changes belongs here.
-var reads = []string{"AddEventHandlerWithSuccessStatus", "Connect", "Disconnect", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
+var reads = []string{"AddEventHandlerWithSuccessStatus", "Connect", "Disconnect", "FetchAppState", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
 
 func TestOnlyReads(t *testing.T) {
 	files, _ := filepath.Glob("*.go")

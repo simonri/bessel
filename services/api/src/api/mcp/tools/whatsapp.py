@@ -65,8 +65,11 @@ async def read_whatsapp_chat(
   arrived_days: ArrivedParam = None,
   offset: Annotated[int, Field(ge=0)] = 0,
 ) -> WhatsAppConversation:
-  """What was said in one WhatsApp chat: the latest 200 messages, or those of the days asked for. Can't be answered from
-  here. Remember what it means for the user, never the messages themselves."""
+  """What was said in one WhatsApp chat, and the calls in it: the latest 200 messages, or those of the days asked for.
+  A call is a message in brackets from whoever called, such as "[voice call, 9 min]" or "[video call, not answered]"; what
+  was said in it isn't known. Calls to the user from before 26 December 2026 are missing, and later ones can be, so never
+  conclude that nobody called. Can't be answered from here. Remember what it means for the user, never the messages
+  themselves."""
   async with user_session(ctx) as (session, user):
     sent_from, sent_before = _window(user, start, end)
     messages, earlier = await whatsapp_service.read(
@@ -84,7 +87,7 @@ async def search_whatsapp(
   limit: Annotated[int, Field(ge=1, le=100)] = 30,
 ) -> WhatsAppHits:
   """Search all of the user's WhatsApp messages. It matches words, not meaning: try the languages the people write in.
-  Read around a hit with read_whatsapp_chat and its day. Private in the same way as list_whatsapp_chats."""
+  Calls are found by "voice call" or "video call". Read around a hit with read_whatsapp_chat and its day. Private in the same way as list_whatsapp_chats."""
   async with user_session(ctx) as (session, user):
     sent_from, sent_before = _window(user, start, end)
     messages, more = await whatsapp_service.search(session, user.id, query, chat_id=chat_id, sent_from=sent_from, sent_before=sent_before, limit=limit)
