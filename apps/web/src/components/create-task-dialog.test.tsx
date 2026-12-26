@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   create: vi.fn(),
+  update: vi.fn(),
+  upload: vi.fn(),
 }));
 
 vi.mock("@bessel/client", async (importOriginal) => {
@@ -25,6 +27,8 @@ vi.mock("@bessel/client", async (importOriginal) => {
       ],
     }),
     createTaskMutation: () => ({ mutationFn: api.create }),
+    updateTaskMutation: () => ({ mutationFn: api.update }),
+    uploadTaskAttachmentMutation: () => ({ mutationFn: api.upload }),
   };
 });
 
@@ -48,6 +52,9 @@ function mount() {
   );
   return { onOpenChange };
 }
+
+// jsdom has no layout, which the editor asks for when it scrolls to the cursor.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -252,6 +259,40 @@ describe("TaskFormDialog routines", () => {
       target: { value: "3" },
     });
     expect(dueInput().value).toBe("2026-10-28");
+  });
+
+  it("uploads the images still in the text once the task exists, and points the text at them", async () => {
+    api.update.mockReset().mockResolvedValue({});
+    api.upload
+      .mockReset()
+      .mockResolvedValueOnce({ id: "a1" })
+      .mockRejectedValueOnce(new Error("too large"));
+    mount();
+    await screen.findByLabelText("Description");
+    const files = ["one.png", "gone.png", "large.png"].map(
+      (name) => new File(["x"], name, { type: "image/png" }),
+    );
+    fireEvent.drop(screen.getByRole("heading", { name: "New task" }), {
+      dataTransfer: { files, types: ["Files"] },
+    });
+    await screen.findByAltText("large.png");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove image" })[1]);
+    expect(api.upload).not.toHaveBeenCalled();
+
+    await submit();
+
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+    expect(
+      api.upload.mock.calls.map(([vars]) => [
+        vars.path.task_id,
+        vars.body.file.name,
+      ]),
+    ).toEqual([
+      ["t1", "one.png"],
+      ["t1", "large.png"],
+    ]);
+    const { description } = api.update.mock.calls[0][0].body;
+    expect(description.trim()).toBe("![one.png](attachment:a1)");
   });
 
   it("leaves a one-off task without a due date", async () => {

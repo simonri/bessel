@@ -96,8 +96,8 @@ function OneTask({ row, ...changed }: { row: number } & Partial<TaskSchema>) {
         onComplete={nothing}
         onReopen={nothing}
         onDelete={nothing}
+        onSaveDescription={async () => {}}
         onDeleteAttachment={nothing}
-        deletingAttachmentId={null}
         completePending={false}
         reopenPending={false}
       />
@@ -129,10 +129,13 @@ export const TaskWithLongNotes = meta.story({
     await expect(buttons.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       dialog.getBoundingClientRect().bottom,
     );
-    body.scrollTop = body.scrollHeight;
-    await expect(
-      screen.getByText(/Note 40:/).getBoundingClientRect().bottom,
-    ).toBeLessThanOrEqual(buttons.getBoundingClientRect().top);
+    // The editor draws the lines you scroll to.
+    await waitFor(async () => {
+      screen.getByLabelText("Description").scrollIntoView({ block: "end" });
+      await expect(
+        screen.getByText(/Note 40:/).getBoundingClientRect().bottom,
+      ).toBeLessThanOrEqual(buttons.getBoundingClientRect().top);
+    });
   },
 });
 

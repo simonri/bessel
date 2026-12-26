@@ -19,15 +19,12 @@ import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNow } from "date-fns";
-import { CheckCircle2, Copy, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { CheckCircle2, Copy, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
-import {
-  DescriptionWithAttachments,
-  removeMarker,
-  useImagePaste,
-} from "@/components/task-attachments";
+import type { DescriptionEditorHandle } from "@/components/task-description/description-editor";
+import { DescriptionField } from "@/components/task-description/description-field";
 import {
   DuePicker,
   PriorityPicker,
@@ -45,11 +42,6 @@ import {
 } from "@/hooks/use-task-cache";
 import { client } from "@/lib/client";
 import { buildTaskPrompt, copyText, isDoneStatus } from "@/lib/task-format";
-
-const SAVE_KEYS =
-  typeof window !== "undefined" && window.electron?.platform === "darwin"
-    ? "⌘↵"
-    : "Ctrl+Enter";
 
 const EDITOR = cn(
   INLINE_FIELD_STYLE,
@@ -129,141 +121,6 @@ function TitleField({
   );
 }
 
-/** The description, read with clickable links and inline images, edited in place with images pasted straight in. */
-function DescriptionField({
-  task,
-  onSave,
-  onDeleteAttachment,
-  deletingAttachmentId,
-}: {
-  task: TaskSchema;
-  onSave: (description: string | null) => void;
-  onDeleteAttachment: (attachmentId: string) => void;
-  deletingAttachmentId: string | null;
-}) {
-  const saved = task.description ?? "";
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(saved);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const latest = useRef({ editing, draft, saved });
-  latest.current.editing = editing;
-
-  useEffect(() => {
-    if (!latest.current.editing) {
-      setDraft(saved);
-      latest.current.draft = saved;
-    }
-    latest.current.saved = saved;
-  }, [saved]);
-
-  const setText = (update: (text: string) => string) => {
-    latest.current.draft = update(latest.current.draft);
-    setDraft(latest.current.draft);
-  };
-  const paste = useImagePaste({
-    taskId: task.id,
-    textareaRef,
-    getText: () => latest.current.draft,
-    setText,
-  });
-
-  const commit = async () => {
-    latest.current.editing = false;
-    setEditing(false);
-    await paste.settled();
-    const next = latest.current.draft.trim();
-    if (next !== latest.current.saved.trim()) {
-      latest.current.saved = next;
-      onSave(next || null);
-    }
-  };
-  const cancel = () => {
-    latest.current.editing = false;
-    setText(() => latest.current.saved);
-    setEditing(false);
-  };
-  useEffect(() => () => void (latest.current.editing && commit()), []);
-
-  const hasContent = saved.trim() !== "" || (task.attachments?.length ?? 0) > 0;
-
-  if (editing) {
-    return (
-      <div>
-        <textarea
-          ref={textareaRef}
-          // biome-ignore lint/a11y/noAutofocus: opened by the user's click on the description
-          autoFocus
-          aria-label="Description"
-          value={draft}
-          onChange={(e) => setText(() => e.target.value)}
-          onPaste={paste.onPaste}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              void commit();
-            } else if (e.key === "Escape") {
-              cancel();
-            }
-          }}
-          onBlur={() => void commit()}
-          placeholder="Add details, links or paste an image…"
-          className={cn(
-            EDITOR,
-            "-mx-2 min-h-32 px-2 py-1.5 text-13 leading-relaxed text-normal",
-          )}
-        />
-        <p className="mt-1.5 text-11 text-muted">
-          {paste.uploading
-            ? "Attaching image…"
-            : `${SAVE_KEYS} to save, Esc to cancel`}
-        </p>
-      </div>
-    );
-  }
-
-  if (!hasContent) {
-    return (
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        className="-mx-2 flex w-[calc(100%+1rem)] rounded-md px-2 py-1.5 text-left text-13 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal"
-      >
-        Add a description…
-      </button>
-    );
-  }
-
-  return (
-    <div className="group relative">
-      <div
-        onClick={(e) => {
-          const target = e.target as HTMLElement;
-          if (target.closest("a, button")) return;
-          if (window.getSelection()?.toString()) return;
-          setEditing(true);
-        }}
-        className="-mx-2 cursor-text rounded-md px-2 py-1.5 transition-colors hover:bg-white/[0.03] [&_p]:text-normal"
-      >
-        <DescriptionWithAttachments
-          description={saved}
-          attachments={task.attachments ?? []}
-          onDeleteAttachment={onDeleteAttachment}
-          deletingAttachmentId={deletingAttachmentId}
-        />
-      </div>
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        aria-label="Edit description"
-        className="absolute -top-7 right-0 flex h-6 items-center gap-1 rounded-md px-1.5 text-11 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal"
-      >
-        <Pencil className="size-3" />
-        Edit
-      </button>
-    </div>
-  );
-}
-
 function Timestamps({ task }: { task: TaskSchema }) {
   const rows: [string, string][] = [
     ["Created", format(new Date(task.created_at), "d MMM yyyy")],
@@ -300,8 +157,8 @@ export function TaskDetailDialog({
   onComplete,
   onReopen,
   onDelete,
+  onSaveDescription,
   onDeleteAttachment,
-  deletingAttachmentId,
   completePending,
   reopenPending,
 }: {
@@ -312,27 +169,58 @@ export function TaskDetailDialog({
   onComplete: () => void;
   onReopen: () => void;
   onDelete: () => void;
+  onSaveDescription: (description: string | null) => Promise<unknown>;
   onDeleteAttachment: (attachmentId: string) => void;
-  deletingAttachmentId: string | null;
   completePending: boolean;
   reopenPending: boolean;
 }) {
   const status = task.status ?? "todo";
   const isDone = isDoneStatus(status);
+  const description = useRef<DescriptionEditorHandle>(null);
+  const [dropping, setDropping] = useState(false);
 
   return (
     <DialogContent
       className="gap-0 overflow-hidden p-0 sm:max-w-3xl"
+      // An image can be dropped anywhere on the task.
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDropping(false);
+      }}
+      onDrop={(e) => {
+        setDropping(false);
+        const files = Array.from(e.dataTransfer.files);
+        // The text took it already, where it was dropped.
+        if (files.length === 0 || e.defaultPrevented) return;
+        e.preventDefault();
+        description.current?.addFiles(files);
+      }}
       // Opening shows the task; editing starts only on a click.
       onOpenAutoFocus={(e) => e.preventDefault()}
       // Escape in a field leaves the field (its own handler puts the text back) instead of closing the task.
       onEscapeKeyDown={(e) => {
         const active = document.activeElement;
-        if (active instanceof HTMLElement && active.matches("input, textarea"))
+        if (!(active instanceof HTMLElement)) return;
+        if (active.matches("input, textarea")) e.preventDefault();
+        if (active.matches(".cm-content")) {
           e.preventDefault();
+          active.blur();
+        }
       }}
     >
       <DialogDescription className="sr-only">Task details</DialogDescription>
+      {dropping && (
+        <div className="pointer-events-none absolute inset-2 z-20 flex items-end justify-center rounded-lg border border-dashed border-white/25 bg-black/40 pb-20">
+          <span className="rounded-lg bg-popover px-3 py-2 text-13 text-strong">
+            Drop the image to add it
+          </span>
+        </div>
+      )}
       <div
         data-testid="task-body"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
@@ -343,13 +231,12 @@ export function TaskDetailDialog({
               title={task.title}
               onSave={(title) => onUpdate({ title })}
             />
-            <section className="relative">
-              <h3 className="mb-1.5 text-12 text-muted">Description</h3>
+            <section>
               <DescriptionField
+                ref={description}
                 task={task}
-                onSave={(description) => onUpdate({ description })}
+                onSave={onSaveDescription}
                 onDeleteAttachment={onDeleteAttachment}
-                deletingAttachmentId={deletingAttachmentId}
               />
             </section>
           </div>
@@ -545,16 +432,12 @@ export function TaskDetailDialogController({
     onSettled: () => cache.settle(),
   });
 
-  const [deletingAttachmentId, setDeletingAttachmentId] = useState<
-    string | null
-  >(null);
   const deleteAttachmentMutation = useMutation({
     ...deleteTaskAttachmentMutation({
       client,
     }),
     ...taskMutationOptions,
     onMutate: async ({ path }) => {
-      setDeletingAttachmentId(path.attachment_id);
       const previous = await cache.cancelAndGet(path.task_id);
       cache.patchTask(path.task_id, (t) => ({
         ...t,
@@ -566,12 +449,9 @@ export function TaskDetailDialogController({
     },
     onError: (_err, { path }, context) => {
       cache.restoreFields(path.task_id, context?.previous, ["attachments"]);
-      toast.error("Failed to remove attachment");
+      toast.error("Couldn't remove the image");
     },
-    onSettled: () => {
-      setDeletingAttachmentId(null);
-      cache.settle();
-    },
+    onSettled: () => cache.settle(),
   });
 
   const update = (body: TaskUpdate) =>
@@ -607,28 +487,19 @@ export function TaskDetailDialogController({
             onComplete={complete}
             onReopen={reopen}
             onDelete={() => setConfirmDelete(true)}
-            onDeleteAttachment={(attachmentId) => {
+            onSaveDescription={(description) =>
+              updateMutation.mutateAsync({
+                client,
+                path: { task_id: task.id },
+                body: { description },
+              })
+            }
+            onDeleteAttachment={(attachmentId) =>
               deleteAttachmentMutation.mutate({
                 client,
                 path: { task_id: task.id, attachment_id: attachmentId },
-              });
-              // Strip the now-dangling marker out of the description too,
-              // so a re-paste at the same spot doesn't read as a duplicate.
-              const target = task.attachments?.find(
-                (a) => a.id === attachmentId,
-              );
-              const cleaned = target
-                ? removeMarker(
-                    task.description ?? "",
-                    attachmentId,
-                    target.filename,
-                  )
-                : task.description;
-              if (cleaned !== task.description) {
-                update({ description: cleaned || null });
-              }
-            }}
-            deletingAttachmentId={deletingAttachmentId}
+              })
+            }
             completePending={completeMutation.isPending}
             reopenPending={reopenMutation.isPending}
           />

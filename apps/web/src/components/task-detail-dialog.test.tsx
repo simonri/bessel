@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { TaskSchema } from "@bessel/client";
+import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -17,6 +18,7 @@ const api = vi.hoisted(() => ({
   complete: vi.fn(),
   reopen: vi.fn(),
   deleteAttachment: vi.fn(),
+  upload: vi.fn(),
 }));
 
 vi.mock("@bessel/client", async (importOriginal) => {
@@ -41,6 +43,10 @@ vi.mock("@bessel/client", async (importOriginal) => {
       mutationFn: api.reopen,
     }),
     deleteTaskAttachmentMutation: () => ({ mutationFn: api.deleteAttachment }),
+    uploadTaskAttachmentMutation: () => ({ mutationFn: api.upload }),
+    getTaskAttachmentFile: async () => ({
+      data: new Blob(["x"], { type: "image/png" }),
+    }),
   };
 });
 
@@ -105,6 +111,26 @@ async function mount(task: TaskSchema = makeTask()) {
 /** Lets queued mutations run, so a save that shouldn't happen has had its chance to. */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 50));
 
+/** The description's editor, once it has loaded. */
+async function editor() {
+  const view = EditorView.findFromDOM(
+    await screen.findByLabelText("Description"),
+  );
+  if (!view) throw new Error("No editor");
+  return view;
+}
+
+const image = (id: string) =>
+  ({ id, filename: "shot.png", content_type: "image/png" }) as NonNullable<
+    TaskSchema["attachments"]
+  >[number];
+
+const deleted = () =>
+  api.deleteAttachment.mock.calls.map(([vars]) => vars.path.attachment_id);
+
+const drop = (target: Element, files: File[]) =>
+  fireEvent.drop(target, { dataTransfer: { files, types: ["Files"] } });
+
 const bodies = () => api.update.mock.calls.map(([vars]) => vars.body);
 
 async function editTitle(value: string) {
@@ -114,6 +140,9 @@ async function editTitle(value: string) {
   return field;
 }
 
+// jsdom has no layout, which the editor asks for when it scrolls to the cursor.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
@@ -122,6 +151,7 @@ beforeEach(() => {
     api.complete,
     api.reopen,
     api.deleteAttachment,
+    api.upload,
   ]) {
     fn.mockReset();
     fn.mockResolvedValue(api.task);
@@ -185,70 +215,222 @@ describe("TaskDetailDialogController", () => {
     expect(api.update).toHaveBeenCalledTimes(1);
   });
 
-  it("opens links in the description in a new tab without starting an edit", async () => {
+  it("shows links by their short name, opening in a new tab", async () => {
     await mount(makeTask({ description: "Spec at https://x.se/spec." }));
+    await editor();
 
     const link = screen.getByRole("link", { name: "x.se/spec" });
     expect(link.getAttribute("href")).toBe("https://x.se/spec");
     expect(link.getAttribute("title")).toBe("https://x.se/spec");
     expect(link.getAttribute("target")).toBe("_blank");
-
-    fireEvent.click(link);
-    expect(screen.queryByLabelText("Description")).toBeNull();
-
-    fireEvent.click(screen.getByText(/Spec at/));
-    expect(screen.getByLabelText("Description")).toBeTruthy();
   });
 
-  it("removes an inline attachment without starting an edit", async () => {
+  it("deletes an image that isn't in the text at once, and leaves the text alone", async () => {
     await mount(
-      makeTask({
-        description: "Screenshot below",
-        attachments: [
-          {
-            id: "a1",
-            filename: "shot.png",
-            content_type: "image/png",
-          } as NonNullable<TaskSchema["attachments"]>[number],
-        ],
-      }),
+      makeTask({ description: "Screenshot below", attachments: [image("a1")] }),
+    );
+    await editor();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove image" }),
     );
 
-    fireEvent.click(screen.getByTitle("Remove"));
-
-    await waitFor(() => expect(api.deleteAttachment).toHaveBeenCalledTimes(1));
-    expect(api.deleteAttachment.mock.calls[0][0].path).toEqual({
-      task_id: "t1",
-      attachment_id: "a1",
-    });
-    expect(screen.queryByLabelText("Description")).toBeNull();
+    await waitFor(() => expect(deleted()).toEqual(["a1"]));
+    expect(api.update).not.toHaveBeenCalled();
   });
 
-  it("saves the description on ⌘↵ and drops the edit on Escape", async () => {
-    await mount(makeTask({ description: "Old notes" }));
+  it("deletes an image taken out of the text only when the task is closed, so it can be put back", async () => {
+    const text = "Before\n![shot.png](attachment:a1)\nAfter";
+    await mount(makeTask({ description: text, attachments: [image("a1")] }));
+    const view = await editor();
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
-    fireEvent.change(screen.getByLabelText("Description"), {
-      target: { value: "Throwaway" },
-    });
-    fireEvent.keyDown(screen.getByLabelText("Description"), { key: "Escape" });
-    expect(screen.getByText("Old notes")).toBeTruthy();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove image" }),
+    );
+    await waitFor(() =>
+      expect(bodies()).toEqual([{ description: "Before\n\nAfter" }]),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(view.state.doc.toString()).toBe(text);
+    await waitFor(() => expect(bodies()[1]).toEqual({ description: text }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Edit description" }));
-    const field = screen.getByLabelText("Description") as HTMLTextAreaElement;
-    expect(field.value).toBe("Old notes");
-    fireEvent.change(field, { target: { value: "New notes" } });
-    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove image" }),
+    );
+    await flush();
+    expect(api.deleteAttachment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(deleted()).toEqual(["a1"]));
+  });
+
+  it("never deletes an image that's still in the text when the task is closed", async () => {
+    await mount(
+      makeTask({
+        description: "![shot.png](attachment:a1) ![shot.png](attachment:a2)",
+        attachments: [image("a1"), image("a2")],
+      }),
+    );
+    const view = await editor();
+    view.dispatch({ changes: { from: 0, to: 27 } });
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(deleted()).toEqual(["a1"]));
+    await flush();
+    expect(deleted()).toEqual(["a1"]);
+  });
+
+  it("ticks off a line, and shows dates in brackets as they're written", async () => {
+    await mount(
+      makeTask({
+        description: "[2026-12-26] Started\n\n- [ ] Tape\n- [ ] Paint",
+      }),
+    );
+    const view = await editor();
+
+    expect(view.contentDOM.textContent).toContain("[2026-12-26] Started");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Paint" }));
+
+    await waitFor(() =>
+      expect(bodies()).toEqual([
+        { description: "[2026-12-26] Started\n\n- [ ] Tape\n- [x] Paint" },
+      ]),
+    );
+  });
+
+  it("keeps the image when the text without it couldn't be saved", async () => {
+    await mount(
+      makeTask({
+        description: "![shot.png](attachment:a1)",
+        attachments: [image("a1")],
+      }),
+    );
+    await editor();
+    api.update.mockRejectedValue(new Error("offline"));
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Remove image" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(api.update).toHaveBeenCalled());
+    await flush();
+    expect(api.deleteAttachment).not.toHaveBeenCalled();
+  });
+
+  it("saves the description when it's left, and Escape leaves it without closing the task", async () => {
+    const { onOpenChange } = await mount(
+      makeTask({ description: "Old notes" }),
+    );
+    const view = await editor();
+
+    view.focus();
+    view.dispatch({ changes: { from: 0, to: 3, insert: "New" } });
+    await flush();
+    expect(api.update).not.toHaveBeenCalled();
+    fireEvent.keyDown(view.contentDOM, { key: "Escape" });
 
     await waitFor(() =>
       expect(bodies()).toEqual([{ description: "New notes" }]),
     );
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("saves the description once when the task is closed while it's edited", async () => {
+    await mount(makeTask({ description: "Old notes" }));
+    const view = await editor();
+
+    view.focus();
+    view.dispatch({ changes: { from: 0, to: 3, insert: "New" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await waitFor(() =>
+      expect(bodies()).toEqual([{ description: "New notes" }]),
+    );
+    await flush();
+    expect(api.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds an image dropped on the task, and saves only once it's uploaded", async () => {
+    let uploaded = (_: { id: string }) => {};
+    api.upload.mockReturnValue(
+      new Promise((resolve) => {
+        uploaded = resolve;
+      }),
+    );
+    await mount(makeTask({ description: "Notes" }));
+    const view = await editor();
+
+    drop(screen.getByText("Status"), [
+      new File(["x"], "shot.png", { type: "image/png" }),
+    ]);
+    expect(await screen.findByAltText("shot.png")).toBeTruthy();
+    expect(screen.getByText("Uploading…")).toBeTruthy();
+    expect(view.state.doc.toString()).toMatch(
+      /^Notes\n!\[shot\.png\]\(attachment:pending:.+\)\n$/,
+    );
+    await flush();
+    expect(api.update).not.toHaveBeenCalled();
+
+    uploaded({ id: "a9" });
+    await waitFor(() =>
+      expect(bodies()).toEqual([
+        { description: "Notes\n![shot.png](attachment:a9)" },
+      ]),
+    );
+    expect(screen.queryByText("Uploading…")).toBeNull();
+    expect(api.upload.mock.calls[0][0].path).toEqual({ task_id: "t1" });
+  });
+
+  it("leaves no trace of an image that couldn't be uploaded, or a file that isn't one", async () => {
+    api.upload.mockRejectedValue(new Error("too large"));
+    await mount(makeTask({ description: "Notes" }));
+    const view = await editor();
+
+    drop(screen.getByText("Status"), [
+      new File(["x"], "notes.pdf", { type: "application/pdf" }),
+    ]);
+    expect(api.upload).not.toHaveBeenCalled();
+    expect(view.state.doc.toString()).toBe("Notes");
+
+    drop(screen.getByText("Status"), [
+      new File(["x"], "shot.png", { type: "image/png" }),
+    ]);
+    await waitFor(() =>
+      expect(view.state.doc.toString()).not.toContain("attachment"),
+    );
+    await flush();
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it("changes a crop or a width in the text, and shows what's written elsewhere meanwhile", async () => {
+    await mount(
+      makeTask({
+        description: "![shot.png|200](attachment:a1)",
+        attachments: [image("a1")],
+      }),
+    );
+    const view = await editor();
+
+    fireEvent.keyDown(
+      await screen.findByRole("separator", { name: "Image width" }),
+      { key: "ArrowLeft" },
+    );
+
+    // jsdom has no layout, so the image is 0 wide and stops at the smallest.
+    await waitFor(() =>
+      expect(bodies()).toEqual([
+        { description: "![shot.png|80](attachment:a1)" },
+      ]),
+    );
+    expect(view.state.doc.toString()).toBe("![shot.png|80](attachment:a1)");
   });
 
   it("offers every empty property and saves a quick due date as that day at UTC midnight", async () => {
     await mount();
 
-    expect(screen.getByText("Add a description…")).toBeTruthy();
+    expect(await screen.findByText(/^Add a description/)).toBeTruthy();
     expect(screen.getByText("No project")).toBeTruthy();
     expect(screen.getByText("Add tag")).toBeTruthy();
 

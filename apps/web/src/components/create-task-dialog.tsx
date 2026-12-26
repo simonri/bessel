@@ -26,8 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bessel/ui/components/select";
-import { Textarea } from "@bessel/ui/components/textarea";
-import { ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { FIELD_BOX_STYLE, ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { cn } from "@bessel/ui/lib/utils";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -40,15 +40,14 @@ import {
   setDate,
   startOfMonth,
 } from "date-fns";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
+import type { DescriptionEditorHandle } from "@/components/task-description/description-editor";
 import {
-  attachmentMarker,
-  extractPastedImages,
-  type PendingAttachment,
-  removeMarker,
-  replaceMarkerId,
-} from "@/components/task-attachments";
+  DescriptionEditor,
+  DescriptionText,
+} from "@/components/task-description/description-field";
+import { mapMarkers } from "@/components/task-description/image-marker";
 import { Chip, Field } from "@/components/ui-kit";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
 import { client } from "@/lib/client";
@@ -204,24 +203,7 @@ export function TaskFormDialog({
   });
   const projects = projectsData.map((p) => p.name);
 
-  // Images pasted before the task exists — held locally
-  // and uploaded once createMutation returns a real task_id to attach to.
-  const [pendingFiles, setPendingFiles] = useState<PendingAttachment[]>([]);
-  const pendingFilesRef = useRef(pendingFiles);
-  pendingFilesRef.current = pendingFiles;
-  useEffect(
-    () => () => {
-      // Dialog unmounted (e.g. cancelled) with unsaved pastes still queued —
-      // release their blob URLs rather than leaking them. Reads through a
-      // ref, not the pendingFiles closed over at mount time, so this always
-      // sees whatever was queued most recently.
-      for (const p of pendingFilesRef.current)
-        URL.revokeObjectURL(p.previewUrl);
-    },
-    [],
-  );
-
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const descriptionRef = useRef<DescriptionEditorHandle>(null);
 
   // Reports failures per call, where it knows which file it was.
   const uploadAttachmentMutation = useMutation({
@@ -235,49 +217,6 @@ export function TaskFormDialog({
     meta: { errorToast: false },
     onSettled: () => cache.invalidateAll(),
   });
-
-  // Inserts `marker` into the description at the textarea's current cursor
-  // position (not wherever the field's value happens to be when this runs —
-  // callers capture the cursor at paste time) and restores the cursor right
-  // after it once React has re-rendered the (controlled) textarea.
-  const insertMarkerAt = (position: number, marker: string) => {
-    form.setFieldValue(
-      "description",
-      (prev) => prev.slice(0, position) + marker + prev.slice(position),
-    );
-    const cursor = position + marker.length;
-    requestAnimationFrame(() => {
-      descriptionRef.current?.setSelectionRange(cursor, cursor);
-      descriptionRef.current?.focus();
-    });
-  };
-
-  const handleDescriptionPaste = (
-    e: React.ClipboardEvent<HTMLTextAreaElement>,
-  ) => {
-    const files = extractPastedImages(e);
-    if (files.length === 0) return;
-    e.preventDefault();
-    // Captured once, up front — uploads resolve asynchronously, and by then
-    // the user may have kept typing, so "current" cursor position at insert
-    // time would be the wrong spot. Each successive pasted file advances
-    // past the marker just inserted for the previous one.
-    let insertPos =
-      descriptionRef.current?.selectionStart ??
-      form.state.values.description.length;
-
-    for (const file of files) {
-      const tempId = `pending:${crypto.randomUUID()}`;
-      const marker = attachmentMarker(tempId, file.name);
-      insertMarkerAt(insertPos, marker);
-      insertPos += marker.length;
-
-      setPendingFiles((prev) => [
-        ...prev,
-        { file, previewUrl: URL.createObjectURL(file), tempId },
-      ]);
-    }
-  };
 
   const form = useForm({
     defaultValues: { ...EMPTY_FORM, project: defaultProject ?? "" },
@@ -314,28 +253,23 @@ export function TaskFormDialog({
   const createMutation = useMutation({
     ...createTaskMutation({ client }),
     onSuccess: async (newTask) => {
+      const images = descriptionRef.current?.waiting() ?? new Map();
       let description = newTask.description ?? "";
-      for (const pending of pendingFiles) {
+      for (const [waiting, file] of images) {
         try {
-          const attachment = await uploadAttachmentMutation.mutateAsync({
+          const { id } = await uploadAttachmentMutation.mutateAsync({
             client,
             path: { task_id: newTask.id },
-            body: { file: pending.file },
+            body: { file },
           });
-          description = replaceMarkerId(
-            description,
-            pending.tempId,
-            attachment.id,
+          description = mapMarkers(description, (marker) =>
+            marker.id === waiting ? { ...marker, id } : marker,
           );
         } catch {
-          toast.error(`Failed to attach ${pending.file.name}`);
-          description = removeMarker(
-            description,
-            pending.tempId,
-            pending.file.name,
+          toast.error(`Couldn't add ${file.name}`);
+          description = mapMarkers(description, (marker) =>
+            marker.id === waiting ? null : marker,
           );
-        } finally {
-          URL.revokeObjectURL(pending.previewUrl);
         }
       }
       if (description !== newTask.description) {
@@ -346,7 +280,7 @@ export function TaskFormDialog({
             body: { description },
           });
         } catch {
-          toast.error("Failed to save attachment references");
+          toast.error("Couldn't save where the images go");
         }
       }
       cache.invalidateAll();
@@ -369,7 +303,18 @@ export function TaskFormDialog({
       open={open}
       onOpenChange={(v) => (v ? onOpenChange(true) : handleClose())}
     >
-      <DialogContent className="max-w-lg">
+      <DialogContent
+        className="max-w-lg"
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          const files = Array.from(e.dataTransfer.files);
+          if (files.length === 0 || e.defaultPrevented) return;
+          e.preventDefault();
+          descriptionRef.current?.addFiles(files);
+        }}
+      >
         <DialogHeader>
           <DialogTitle>New task</DialogTitle>
           <DialogDescription>Add a new task to your board.</DialogDescription>
@@ -409,19 +354,28 @@ export function TaskFormDialog({
           <form.Field name="description">
             {(field) => (
               <Field label="Description">
-                {(id) => (
-                  <Textarea
-                    id={id}
-                    ref={descriptionRef}
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    onPaste={handleDescriptionPaste}
-                    placeholder="Add more details… (paste an image to attach it)"
-                    rows={3}
-                    className="resize-none"
-                  />
-                )}
+                <div
+                  className={cn(
+                    FIELD_BOX_STYLE,
+                    "block max-h-80 min-h-20 rounded-lg overflow-y-auto px-3 py-2 text-13 leading-relaxed",
+                  )}
+                >
+                  <Suspense
+                    fallback={<DescriptionText text={field.state.value} />}
+                  >
+                    <DescriptionEditor
+                      ref={descriptionRef}
+                      taskId={null}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                      onFocusChange={(focused) => {
+                        if (!focused) field.handleBlur();
+                      }}
+                      onSubmit={() => void form.handleSubmit()}
+                      placeholder="Add more details, or drop an image…"
+                    />
+                  </Suspense>
+                </div>
               </Field>
             )}
           </form.Field>
