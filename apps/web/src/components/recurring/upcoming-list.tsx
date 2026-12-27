@@ -20,7 +20,7 @@ export function UpcomingList({
   payments,
   today,
 }: {
-  payments: UpcomingPayment[];
+  payments: Omit<UpcomingPayment, "kind" | "bank_account_id">[];
   today: string;
 }) {
   return (

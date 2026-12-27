@@ -33,6 +33,7 @@ const KEPT = [
   "getMonthlyFlow",
   "spendingByCategory",
   "listRecurringPayments",
+  "listSubscriptions",
   "listCategories",
   "getInvestmentAccounts",
   "getInvestmentPerformance",

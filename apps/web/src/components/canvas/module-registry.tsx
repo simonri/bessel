@@ -49,11 +49,11 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
     ...COMPACT_SIZE,
   },
   recurring: {
-    title: "Recurring",
+    title: "Subscriptions",
     icon: Repeat,
     component: lazyPage(() =>
-      import("@/components/recurring/recurring-page").then((m) => ({
-        default: m.RecurringPage,
+      import("@/components/subscriptions/subscriptions-page").then((m) => ({
+        default: m.SubscriptionsPage,
       })),
     ),
     ...COMPACT_SIZE,

@@ -1,9 +1,4 @@
-import type {
-  RecurringKind,
-  RecurringSeriesSchema,
-  RecurringTotal,
-  UpcomingPayment,
-} from "@bessel/client";
+import type { RecurringKind, RecurringSeriesSchema } from "@bessel/client";
 import { listBankAccountsOptions } from "@bessel/client";
 import { Button } from "@bessel/ui/components/button";
 import {
@@ -32,40 +27,32 @@ import {
   DropdownMenuTrigger,
 } from "@bessel/ui/components/dropdown-menu";
 import { Input } from "@bessel/ui/components/input";
-import { Skeleton } from "@bessel/ui/components/skeleton";
 import { useForm } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { MoreHorizontal, Repeat } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
   Badge,
-  Card,
   Disc,
-  EmptyState,
   FoldArrow,
   IconButton,
-  PageHeader,
   Panel,
-  placeholderKeys,
   SectionLabel,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
-import { fromApiDate, useLocalDay } from "@/lib/local-day";
-import { Amount, HideAmountsButton } from "@/lib/privacy";
+import { fromApiDate } from "@/lib/local-day";
+import { Amount } from "@/lib/privacy";
 import { cn } from "@/lib/utils";
 import {
   CADENCE_LABELS,
   dueText,
   KIND_LABELS,
-  orderedTotals,
   recentPriceChange,
-  type SeriesSections,
-  sectionsSummary,
   seriesSections,
 } from "./recurring-utils";
-import { CompanyBadge, signedAmount, UpcomingList } from "./upcoming-list";
-import { type Review, useRecurring, useReviewSeries } from "./use-recurring";
+import { CompanyBadge, signedAmount } from "./upcoming-list";
+import { type Review, useReviewSeries } from "./use-recurring";
 
 function useAccountNames(): Map<string, string> {
   const { data } = useQuery(
@@ -100,44 +87,6 @@ function SeriesIcon({
 
 function LateBadge() {
   return <Badge tone="warning">Late</Badge>;
-}
-
-/** What a month costs and brings in: your money first, then the company's, a line per currency. */
-function Totals({ totals }: { totals: RecurringTotal[] }) {
-  if (totals.length === 0) return null;
-  const rows = orderedTotals(totals);
-  return (
-    <Panel>
-      {rows.map((total) => {
-        const owner = total.is_business ? "Company" : "You";
-        const figures = [
-          { label: "Out a month", value: total.money_out },
-          { label: "of which subscriptions", value: total.subscriptions },
-          { label: "In a month", value: total.money_in },
-        ].filter((figure, i) => i === 0 || figure.value > 0);
-        return (
-          <div
-            key={`${total.currency}-${total.is_business}`}
-            className="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3"
-          >
-            {rows.length > 1 && (
-              <span className="w-16 text-13 text-soft">{owner}</span>
-            )}
-            {figures.map((figure) => (
-              <span key={figure.label} className="text-12 text-muted">
-                {figure.label}{" "}
-                <Amount
-                  value={figure.value}
-                  currency={total.currency}
-                  className="ml-1 text-15 font-medium text-strong"
-                />
-              </span>
-            ))}
-          </div>
-        );
-      })}
-    </Panel>
-  );
 }
 
 function RenameDialog({
@@ -202,10 +151,12 @@ function SeriesMenu({
   series,
   onReview,
   onRename,
+  onKeep,
 }: {
   series: RecurringSeriesSchema;
   onReview: (review: Review) => void;
   onRename: () => void;
+  onKeep: () => void;
 }) {
   const dismissed = series.decision === "dismissed";
   return (
@@ -216,6 +167,11 @@ function SeriesMenu({
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {series.direction === "debit" && !dismissed && (
+          <DropdownMenuItem onSelect={onKeep}>
+            Keep as a subscription
+          </DropdownMenuItem>
+        )}
         {series.decision !== "confirmed" && !dismissed && (
           <DropdownMenuItem
             onSelect={() => onReview({ decision: "confirmed" })}
@@ -285,12 +241,14 @@ function SeriesRow({
   today,
   onReview,
   onRename,
+  onKeep,
 }: {
   series: RecurringSeriesSchema;
   account: string | undefined;
   today: string;
   onReview: (review: Review) => void;
   onRename: () => void;
+  onKeep: () => void;
 }) {
   const change = recentPriceChange(series);
   const credit = series.direction === "credit";
@@ -350,7 +308,12 @@ function SeriesRow({
           </span>
         )}
       </div>
-      <SeriesMenu series={series} onReview={onReview} onRename={onRename} />
+      <SeriesMenu
+        series={series}
+        onReview={onReview}
+        onRename={onRename}
+        onKeep={onKeep}
+      />
     </li>
   );
 }
@@ -360,27 +323,23 @@ function SeriesList({
   series,
   accounts,
   today,
-  highlight,
   onReview,
   onRename,
+  onKeep,
 }: {
   title: ReactNode;
   series: RecurringSeriesSchema[];
   accounts: Map<string, string>;
   today: string;
-  highlight?: boolean;
   onReview: (series: RecurringSeriesSchema, review: Review) => void;
   onRename: (series: RecurringSeriesSchema) => void;
+  onKeep: (series: RecurringSeriesSchema) => void;
 }) {
   if (series.length === 0) return null;
   return (
     <section>
       <SectionLabel>{title}</SectionLabel>
-      <Panel
-        className={cn(
-          highlight && "border-primary-500/25 bg-primary-500/[0.04]",
-        )}
-      >
+      <Panel>
         <ul className="divide-y divide-white/[0.07]">
           {series.map((s) => (
             <SeriesRow
@@ -390,6 +349,7 @@ function SeriesList({
               today={today}
               onReview={(review) => onReview(s, review)}
               onRename={() => onRename(s)}
+              onKeep={() => onKeep(s)}
             />
           ))}
         </ul>
@@ -410,61 +370,39 @@ function Folded({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Loading() {
-  return (
-    <div className="flex flex-col gap-2">
-      {placeholderKeys(4).map((key) => (
-        <Skeleton key={key} className="h-12 w-full rounded-xl" />
-      ))}
-    </div>
-  );
-}
-
-function RecurringBody({
-  sections,
-  upcoming,
-  totals,
+/** What repeats among the transactions without being kept as a subscription. */
+export function OtherPayments({
+  series,
   today,
+  onKeep,
 }: {
-  sections: SeriesSections;
-  upcoming: UpcomingPayment[];
-  totals: RecurringTotal[];
+  series: RecurringSeriesSchema[];
   today: string;
+  onKeep: (series: RecurringSeriesSchema) => void;
 }) {
   const accounts = useAccountNames();
   const review = useReviewSeries();
   const [renaming, setRenaming] = useState<RecurringSeriesSchema | null>(null);
+  const sections = seriesSections(series);
   const lists = {
     accounts,
     today,
     onReview: review,
     onRename: setRenaming,
+    onKeep,
   };
   return (
     <>
-      <Totals totals={totals} />
-      <section>
-        <SectionLabel>Next 30 days</SectionLabel>
-        {upcoming.length ? (
-          <Card label="Next 30 days">
-            <UpcomingList payments={upcoming} today={today} />
-          </Card>
-        ) : (
-          <p className="text-13 text-muted">Nothing due in the next 30 days.</p>
-        )}
-      </section>
       <SeriesList
-        title="Subscriptions"
-        series={sections.subscriptions}
-        highlight
+        title="Other payments that repeat"
+        series={sections.out}
         {...lists}
       />
-      <SeriesList title="Bills" series={sections.bills} {...lists} />
       <SeriesList title="Income" series={sections.income} {...lists} />
       {sections.ended.length > 0 && (
-        <Folded title={`Ended (${sections.ended.length})`}>
+        <Folded title={`No longer seen (${sections.ended.length})`}>
           <SeriesList
-            title="Stopped coming"
+            title="Stopped coming, or the account is behind"
             series={sections.ended}
             {...lists}
           />
@@ -486,38 +424,5 @@ function RecurringBody({
         onRename={(series, name) => review(series, { name })}
       />
     </>
-  );
-}
-
-/** Bills, subscriptions and income that repeat, found in the transactions, with what's due next. */
-export function RecurringPage() {
-  const today = useLocalDay();
-  const { data, isLoading } = useRecurring();
-  const sections = data ? seriesSections(data.series) : null;
-  const empty = data && data.series.length === 0;
-  return (
-    <div className="@container mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title="Recurring"
-        summary={sections ? sectionsSummary(sections) : null}
-      >
-        <HideAmountsButton />
-      </PageHeader>
-      {isLoading && <Loading />}
-      {empty && (
-        <EmptyState icon={<Repeat />} title="Nothing that repeats yet">
-          Bills, subscriptions and income show up here after a few payments on
-          the same schedule.
-        </EmptyState>
-      )}
-      {data && sections && !empty && (
-        <RecurringBody
-          sections={sections}
-          upcoming={data.upcoming}
-          totals={data.totals}
-          today={today}
-        />
-      )}
-    </div>
   );
 }
