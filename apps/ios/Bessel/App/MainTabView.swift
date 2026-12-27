@@ -38,6 +38,8 @@ struct MainTabView: View {
     @State private var selection: AppTab = .today
     @State private var tasks: TasksStore
     @State private var toasts = ToastCenter()
+    @AppStorage("more.section") private var moreSection: MoreSection = .recipes
+    @AppStorage("health.section") private var healthSection: HealthSection = .health
     @Environment(\.scenePhase) private var scenePhase
 
     init(auth: AuthSession, timelineImporter: TimelineImporter) {
@@ -47,6 +49,8 @@ struct MainTabView: View {
         _services = State(initialValue: services)
         _tasks = State(initialValue: TasksStore(services: services))
     }
+
+    private var page: String { PageVisits.name(of: selection, health: healthSection, more: moreSection) }
 
     var body: some View {
         TabView(selection: $selection) {
@@ -83,6 +87,7 @@ struct MainTabView: View {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
         .onAppear(perform: applyLaunchTab)
+        .countsVisits(to: page, client: services.client)
         .task { await services.outbox.retry() }
         .task { timelineImporter.resumeLeftover() }
         .sheet(isPresented: Binding(
