@@ -146,8 +146,9 @@ nothing. The server ignores rows it has seen.
 Everything with a clock, in Swedish time. Add a line here when you add one.
 
 **Claude**, as scheduled tasks on claude.ai that reach Bessel through `/mcp`. They are changed there, not in this
-repository. Their shared rules are the note `rapportregler` in Bessel, which wins over each task's own instructions, and
-each keeps its state in a note of its own. None of them may send, pay or book.
+repository. Their shared rules are the note `rapportregler` in Bessel, which wins over each task's own instructions and
+says which other notes to read (`regler-drom`, `regler-morgon`, and `skrivstil` before writing a mail). Each keeps its
+state in a note of its own. None of them may send, pay or book.
 
 | When | What | Leaves |
 |---|---|---|
