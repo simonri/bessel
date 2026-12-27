@@ -11,6 +11,8 @@ struct TodayView: View {
     @State private var store: TodayStore
     @State private var editingTask: TaskItem?
     @State private var openWork: PreparedWork?
+    @State private var openLookup: Lookup?
+    @State private var showsEarlierLookups = false
     @State private var showsAllTasks = false
     @Environment(ToastCenter.self) private var toasts
 
@@ -68,6 +70,12 @@ struct TodayView: View {
             .sheet(item: $openWork) { work in
                 PreparedWorkSheet(work: work, store: store) { Task { await tasks.load() } }
             }
+            .sheet(item: $openLookup) { lookup in
+                LookupSheet(lookup: lookup, store: store) { Task { await tasks.load() } }
+            }
+            .sheet(isPresented: $showsEarlierLookups) {
+                EarlierLookupsSheet(store: store) { Task { await tasks.load() } }
+            }
             .alert("Something went wrong", isPresented: errorBinding) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -123,6 +131,7 @@ struct TodayView: View {
             if !store.prepared.isEmpty || store.beingRedone > 0 {
                 preparedSection
             }
+            LookupsSection(store: store, onOpen: { openLookup = $0 }, onEarlier: { showsEarlierLookups = true })
             if let question = store.questions.first {
                 QuestionCard(question: question, left: store.questions.count - 1) { chosen, note in
                     await store.answer(question, chosen: chosen, note: note, tasks: tasks, toasts: toasts)
@@ -293,7 +302,7 @@ struct TodayView: View {
 
     private var errorBinding: Binding<Bool> {
         Binding(
-            get: { isActive && openWork == nil && (store.errorMessage != nil || tasks.errorMessage != nil) },
+            get: { isActive && openWork == nil && openLookup == nil && !showsEarlierLookups && (store.errorMessage != nil || tasks.errorMessage != nil) },
             set: {
                 guard !$0 else { return }
                 store.errorMessage = nil

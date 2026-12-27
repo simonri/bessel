@@ -10,6 +10,11 @@ final class TodayStore {
     private(set) var prepared: [PreparedWork] = []
     private(set) var beingRedone = 0
     private(set) var questions: [ClaudeQuestion] = []
+    /// What you wondered: every question that isn't closed, new answers first.
+    private(set) var lookups: [Lookup] = []
+    private(set) var closedLookups = 0
+    /// An answer you already have to something like what was just asked.
+    var earlierLookup: Lookup?
     /// The ones whose events are shown.
     private(set) var calendars: [CalendarInfo] = []
     private(set) var hasLoaded = false
@@ -42,6 +47,9 @@ final class TodayStore {
         var events: [CalendarEvent]
         var calendars: [CalendarInfo]
         var eventsDay: Date?
+        // Not in what an older version of the app left behind.
+        var lookups: [Lookup]?
+        var closedLookups: Int?
     }
 
     /// Tasks put off with "Something else", forgotten the next day.
@@ -54,6 +62,8 @@ final class TodayStore {
     private static let skippedKey = "today.skipped"
     /// A feeling fades: after this long the day counts as usual again.
     private static let moodLasts: TimeInterval = 6 * 60 * 60
+    /// What Life takes as one event.
+    static let longestEvent = 300
 
     init(services: AppServices) {
         client = services.client
@@ -69,6 +79,8 @@ final class TodayStore {
             events = snapshot.events
             calendars = snapshot.calendars
             eventsDay = snapshot.eventsDay
+            lookups = snapshot.lookups ?? []
+            closedLookups = snapshot.closedLookups ?? 0
             hasLoaded = true
         }
     }
@@ -133,13 +145,14 @@ final class TodayStore {
         )
         async let preparedResult: Result<API.PreparedWorkResponse, Error> = fetch("/v1/prepared")
         async let questionsResult: Result<API.QuestionsResponse, Error> = fetch("/v1/questions")
+        async let lookupsResult: Result<API.LookupsResponse, Error> = fetch("/v1/lookups")
         async let moodsResult: Result<API.MoodsResponse, Error> = fetch("/v1/moods", query: [URLQueryItem(name: "hours", value: "24")])
         async let accountsResult: Result<CalendarAccountListResponse, Error> = fetch("/v1/calendars/accounts")
         async let eventsResult: Result<CalendarEventListResponse, Error> = fetch("/v1/calendars/events", query: [
             URLQueryItem(name: "start_ts", value: String(Int(dayStart.timeIntervalSince1970))),
             URLQueryItem(name: "end_ts", value: String(Int(dayEnd.timeIntervalSince1970))),
         ])
-        let results = await (focusResult, preparedResult, questionsResult, moodsResult, accountsResult, eventsResult, briefingResult)
+        let results = await (focusResult, preparedResult, questionsResult, moodsResult, accountsResult, eventsResult, briefingResult, lookupsResult)
         guard loads.isCurrent(ticket) else { return }
 
         var failures: [Error] = []
@@ -160,6 +173,10 @@ final class TodayStore {
             if let response = value(results.2) { questions = response.questions }
             if let response = value(results.3) { moods = response.moods }
             if let response = value(results.6) { briefing = response.briefing }
+            if let response = value(results.7) {
+                lookups = response.open
+                closedLookups = response.closed
+            }
             let accounts = value(results.4)
             let shown = value(results.5)
             agendaFailed = accounts == nil || shown == nil
@@ -192,7 +209,8 @@ final class TodayStore {
         cache.save(
             Snapshot(
                 focus: focus, briefing: briefing, prepared: prepared, beingRedone: beingRedone, questions: questions,
-                moods: moods, events: events, calendars: calendars, eventsDay: eventsDay
+                moods: moods, events: events, calendars: calendars, eventsDay: eventsDay,
+                lookups: lookups, closedLookups: closedLookups
             ),
             as: Self.cacheKey
         )
@@ -341,6 +359,101 @@ final class TodayStore {
         await change {
             try await send()
             withAnimation(.snappy) { questions.removeAll { $0.id == question.id } }
+        }
+    }
+
+    // MARK: - On your mind
+
+    func ask(_ text: String) async -> Bool {
+        await change {
+            let asked: API.LookupAsked = try await client.post("/v1/lookups", body: API.LookupCreate(text: text))
+            withAnimation(.snappy) {
+                lookups.append(asked.lookup)
+                earlierLookup = asked.earlier
+            }
+        }
+    }
+
+    func addToLife(_ text: String, toasts: ToastCenter, now: Date = Clock.now) async -> Bool {
+        await change {
+            try await client.postNoContent("/v1/memory/events", body: API.NewEvent(happenedOn: now, title: text, sensitivity: .private))
+            toasts.show("Added to your timeline as private")
+        }
+    }
+
+    /// The answer was opened. It stays where it is until it's closed. If this doesn't go through it's still marked as
+    /// new, and nothing gets in the way of reading it.
+    func see(_ lookup: Lookup) async {
+        guard lookup.new else { return }
+        loads.invalidate()
+        guard let seen: Lookup = try? await client.patch("/v1/lookups/\(lookup.id)", body: API.LookupUpdate(seen: true)) else { return }
+        put(seen)
+        save()
+    }
+
+    func close(_ lookup: Lookup, toasts: ToastCenter) async -> Bool {
+        guard await update(lookup, API.LookupUpdate(closed: true)) else { return false }
+        toasts.show("Moved to earlier questions") { [weak self] in
+            Task { await self?.reopen(lookup) }
+        }
+        return true
+    }
+
+    @discardableResult
+    func reopen(_ lookup: Lookup) async -> Bool {
+        await update(lookup, API.LookupUpdate(closed: false))
+    }
+
+    /// Three more nights for one that wasn't found.
+    func keepLooking(_ lookup: Lookup) async -> Bool {
+        await update(lookup, API.LookupUpdate(again: true))
+    }
+
+    func followUp(_ lookup: Lookup, text: String, toasts: ToastCenter) async -> Bool {
+        await change {
+            let updated: Lookup = try await client.post("/v1/lookups/\(lookup.id)/follow-up", body: API.LookupCreate(text: text))
+            put(updated)
+            toasts.show("Claude looks it up tonight")
+        }
+    }
+
+    func makeTask(_ lookup: Lookup, toasts: ToastCenter) async -> Bool {
+        await change {
+            let made: API.LookupTask = try await client.post("/v1/lookups/\(lookup.id)/task")
+            withAnimation(.snappy) {
+                lookups.removeAll { $0.id == lookup.id }
+                closedLookups += 1
+            }
+            toasts.show("\u{201C}\(made.taskTitle)\u{201D} is in your tasks")
+        }
+    }
+
+    func earlierLookups(_ search: String) async throws -> API.ClosedLookups {
+        let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await client.get("/v1/lookups/closed", query: search.isEmpty ? [] : [URLQueryItem(name: "search", value: search)])
+    }
+
+    @discardableResult
+    private func update(_ lookup: Lookup, _ change: API.LookupUpdate) async -> Bool {
+        await self.change {
+            put(try await client.patch("/v1/lookups/\(lookup.id)", body: change))
+        }
+    }
+
+    /// Where it belongs now: in the list until it's closed.
+    private func put(_ lookup: Lookup) {
+        withAnimation(.snappy) {
+            let index = lookups.firstIndex { $0.id == lookup.id }
+            switch (index, lookup.state == .closed) {
+            case (let index?, false): lookups[index] = lookup
+            case (let index?, true):
+                lookups.remove(at: index)
+                closedLookups += 1
+            case (nil, false):
+                lookups.insert(lookup, at: 0)
+                closedLookups = max(closedLookups - 1, 0)
+            case (nil, true): break
+            }
         }
     }
 

@@ -43,6 +43,8 @@ enum PreviewData {
         case "/v1/briefing": return .json(["briefing": empty || state == .done ? null : briefing(long) as Any])
         case "/v1/prepared": return .json(["ready": empty || state == .done ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
         case "/v1/questions": return .json(["questions": empty || state == .done ? [] : questions(long)])
+        case "/v1/lookups": return .json(["open": empty || state == .done ? [] : lookups(long), "closed": empty ? 0 : 1] as JSON)
+        case "/v1/lookups/closed": return .json(["items": empty ? [] : [closedLookup], "total_count": empty ? 0 : 1] as JSON)
         case "/v1/moods": return .json(["moods": state == .done ? [["id": id(400), "mood": "tired", "why": null, "at": iso(date(22, 13))] as JSON] : []])
         case "/v1/calendars/accounts": return .json(["accounts": [account]])
         case "/v1/calendars/events": return .json(["events": empty ? [] : events(long)])
@@ -123,6 +125,48 @@ enum PreviewData {
                 "unsure": null, "private": true, "task_id": null, "created_at": iso(date(22, 8)),
             ],
         ]
+    }
+
+    private static func lookups(_ long: Bool) -> [JSON] {
+        let answered = lookup(320, long ? longTitle : "When does the low price on the phone plan end?", state: "answered", new: true, [
+            found("On 14 March. After that it costs 109 kr a month instead of 59.", at: date(22, 5), [
+                "details": "The price was for six months:\n\n- **To 14 March:** 59 kr\n- **After that:** 109 kr\n\nThere is no notice period.",
+                "sources": [
+                    ["label": "The contract from 14 September, page 2", "url": null],
+                    ["label": "northern-lights-mobile.example.com", "url": "https://www.example.com"],
+                ] as [JSON],
+                "unsure": "The price after that is from the list in September.",
+                "reminder": ["title": "Change the phone plan", "due": day(29), "task_id": id(107)] as JSON,
+            ]),
+        ])
+        let stuck = lookup(321, "Where is the warranty for the bicycle?", state: "stuck", new: true, tries: 3, [
+            entry("missing", "Not in your mail or your documents. The receipt from the shop would say.", at: date(22, 5)),
+        ])
+        let waiting = lookup(322, "What did we pay for the summer house last year?", state: "waiting", [])
+        guard long else { return [answered, stuck, waiting] }
+        return [answered, stuck, waiting, lookup(323, "When does the library card run out?", state: "waiting", tries: 1, [
+            entry("missing", "Not in your mail.", at: date(22, 5)),
+        ])]
+    }
+
+    private static var closedLookup: JSON {
+        lookup(324, "How long is the passport valid?", state: "closed", [found("Until 3 May 2029.", at: date(9, 5), [:])])
+    }
+
+    private static func lookup(_ number: Int, _ question: String, state: String, new: Bool = false, tries: Int = 0, _ answers: [JSON]) -> JSON {
+        [
+            "id": id(number), "question": question, "state": state, "new": new, "turn": 1, "tries": tries,
+            "entries": [entry("asked", question, at: date(21, 20))] + answers,
+            "created_at": iso(date(21, 20)), "closed_at": orNull(state == "closed" ? iso(date(22, 9)) : nil),
+        ]
+    }
+
+    private static func found(_ text: String, at: Date, _ more: JSON) -> JSON {
+        entry("found", text, at: at).merging(more) { $1 }
+    }
+
+    private static func entry(_ kind: String, _ text: String, at: Date) -> JSON {
+        ["kind": kind, "text": text, "details": null, "sources": [] as [JSON], "unsure": null, "next_step": null, "reminder": null, "at": iso(at)]
     }
 
     private static func questions(_ long: Bool) -> [JSON] {

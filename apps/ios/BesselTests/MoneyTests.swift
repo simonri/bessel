@@ -270,7 +270,7 @@ final class TransactionsStoreTests: XCTestCase {
         let request = try XCTUnwrap(MockURLProtocol.requests.last)
         XCTAssertEqual(request.httpMethod, "PATCH")
         XCTAssertEqual(request.url?.path, "/v1/transactions/\(transactionID)")
-        let body = try XCTUnwrap(sentBody(request))
+        let body = try XCTUnwrap(sentJSON(request))
         XCTAssertEqual(Set(body.keys), ["category_id"])
         XCTAssertEqual(body["category_id"] as? String, categoryID)
         XCTAssertEqual(store.transactions.first?.categoryId?.uuidString, categoryID)
@@ -285,7 +285,7 @@ final class TransactionsStoreTests: XCTestCase {
 
         _ = await store.setCategory(transaction, to: nil)
 
-        let body = try XCTUnwrap(sentBody(try XCTUnwrap(MockURLProtocol.requests.last)))
+        let body = try XCTUnwrap(sentJSON(try XCTUnwrap(MockURLProtocol.requests.last)))
         XCTAssertTrue(body["category_id"] is NSNull)
         XCTAssertNil(store.transactions.first?.categoryId)
     }
@@ -315,22 +315,4 @@ final class TransactionsStoreTests: XCTestCase {
 
         XCTAssertEqual(days.map { $0.transactions.map(\.id) }, [[later.id, sameDay.id], [earlier.id]])
     }
-}
-
-/// The JSON a request sent. URLSession hands a protocol the body as a stream.
-private func sentBody(_ request: URLRequest) -> [String: Any]? {
-    var data = request.httpBody
-    if data == nil, let stream = request.httpBodyStream {
-        stream.open()
-        defer { stream.close() }
-        var buffer = [UInt8](repeating: 0, count: 4096)
-        var read = Data()
-        while stream.hasBytesAvailable {
-            let count = stream.read(&buffer, maxLength: buffer.count)
-            guard count > 0 else { break }
-            read.append(buffer, count: count)
-        }
-        data = read
-    }
-    return data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
 }

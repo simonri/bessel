@@ -80,6 +80,7 @@ final class TodayStoreTests: XCTestCase {
     private let workID = UUID()
     private let questionID = UUID()
     private let moodID = UUID()
+    private let lookupID = UUID()
     private let calendarID = UUID()
     private let holidaysID = UUID()
 
@@ -91,6 +92,7 @@ final class TodayStoreTests: XCTestCase {
             "GET /v1/briefing": (200, #"{"briefing":null}"#),
             "GET /v1/prepared": (200, #"{"ready":[{"id":"\#(workID)","title":"Dentist times","why":"You asked","next_step":"Book the dentist","result":"Two times","unsure":null,"private":false,"task_id":null,"created_at":"2026-12-22T08:00:00Z"}],"being_redone":0}"#),
             "GET /v1/questions": (200, #"{"questions":[{"id":"\#(questionID)","kind":"question","text":"Tea or coffee?","why":null,"options":["Tea","Coffee"],"multiple":false,"asked_at":"2026-12-22T08:00:00Z"}]}"#),
+            "GET /v1/lookups": (200, #"{"open":[\#(lookupJSON())],"closed":2}"#),
             "GET /v1/moods": (200, #"{"moods":[]}"#),
             "GET /v1/calendars/accounts": (200, #"{"accounts":[]}"#),
             "GET /v1/calendars/events": (200, #"{"events":[]}"#),
@@ -126,6 +128,16 @@ final class TodayStoreTests: XCTestCase {
 
     private func sent(_ method: String) -> [String] {
         MockURLProtocol.requests.filter { $0.httpMethod == method }.map { $0.url!.path }
+    }
+
+    private func lookupJSON(state: String = "answered", new: Bool = true, question: String = "When does it end?") -> String {
+        #"{"id":"\#(lookupID)","question":"\#(question)","state":"\#(state)","new":\#(new),"turn":1,"tries":0,"entries":[{"kind":"asked","text":"\#(question)","at":"2026-12-21T20:00:00Z"},{"kind":"found","text":"On 14 March","at":"2026-12-22T05:00:00Z"}],"created_at":"2026-12-21T20:00:00Z","closed_at":null}"#
+    }
+
+    /// What was last sent there. A true reads as "1".
+    private func body(of path: String) -> [String: String] {
+        let request = MockURLProtocol.requests.last { $0.url?.path == path && $0.httpMethod != "GET" }
+        return request.flatMap(sentJSON)?.mapValues { "\($0)" } ?? [:]
     }
 
     private func focusJSON(_ id: UUID, title: String, taskID: UUID? = nil, done: Bool = false) -> String {
@@ -312,6 +324,126 @@ final class TodayStoreTests: XCTestCase {
         for _ in 0..<100 where store.prepared.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(store.prepared.map(\.id), [workID])
         XCTAssertEqual(store.beingRedone, 0)
+    }
+
+    func testOpeningAnAnswerKeepsItUntilItIsClosed() async {
+        answers["PATCH /v1/lookups/\(lookupID)"] = (200, lookupJSON(new: false))
+        let store = await loaded()
+        XCTAssertEqual(store.lookups[0].status, "On 14 March")
+
+        await store.see(store.lookups[0])
+
+        XCTAssertEqual(body(of: "/v1/lookups/\(lookupID)"), ["seen": "1"])
+        XCTAssertEqual(store.lookups.map(\.new), [false])
+
+        await store.see(store.lookups[0])
+        XCTAssertEqual(sent("PATCH").count, 1)
+    }
+
+    func testAnAnswerCanBeReadWhenItCouldNotBeMarkedAsSeen() async {
+        answers["PATCH /v1/lookups/\(lookupID)"] = (500, "{}")
+        let store = await loaded()
+
+        await store.see(store.lookups[0])
+
+        XCTAssertNil(store.errorMessage)
+        XCTAssertEqual(store.lookups.map(\.new), [true])
+    }
+
+    func testClosingAnAnswerCanBeUndone() async throws {
+        answers["PATCH /v1/lookups/\(lookupID)"] = (200, lookupJSON(state: "closed", new: false))
+        let store = await loaded()
+
+        let closed = await store.close(store.lookups[0], toasts: toasts)
+        XCTAssertTrue(closed)
+        XCTAssertEqual(body(of: "/v1/lookups/\(lookupID)"), ["closed": "1"])
+        XCTAssertTrue(store.lookups.isEmpty)
+        XCTAssertEqual(store.closedLookups, 3)
+
+        answers["PATCH /v1/lookups/\(lookupID)"] = (200, lookupJSON(new: false))
+        toasts.current?.action?()
+        for _ in 0..<100 where store.lookups.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(body(of: "/v1/lookups/\(lookupID)"), ["closed": "0"])
+        XCTAssertEqual(store.lookups.map(\.id), [lookupID])
+        XCTAssertEqual(store.closedLookups, 2)
+    }
+
+    func testAnAnswerThatCouldNotBeClosedStays() async {
+        answers["PATCH /v1/lookups/\(lookupID)"] = (500, "{}")
+        let store = await loaded()
+
+        let closed = await store.close(store.lookups[0], toasts: toasts)
+
+        XCTAssertFalse(closed)
+        XCTAssertEqual(store.lookups.count, 1)
+        XCTAssertNil(toasts.current)
+        XCTAssertNotNil(store.errorMessage)
+    }
+
+    func testAskingShowsWhatWasAlreadyAnswered() async {
+        let store = await loaded()
+        let asked = lookupJSON(state: "waiting", new: false, question: "Until when?").replacingOccurrences(of: "\(lookupID)", with: "\(UUID())")
+        answers["POST /v1/lookups"] = (201, #"{"lookup":\#(asked),"earlier":\#(lookupJSON())}"#)
+
+        let sent = await store.ask("Until when?")
+
+        XCTAssertTrue(sent)
+        XCTAssertEqual(body(of: "/v1/lookups"), ["text": "Until when?"])
+        XCTAssertEqual(store.lookups.map(\.question), ["When does it end?", "Until when?"])
+        XCTAssertEqual(store.lookups[1].status, "Claude looks it up tonight")
+        XCTAssertEqual(store.earlierLookup?.id, lookupID)
+    }
+
+    func testAskingMorePutsItBackToBeLookedUp() async {
+        answers["POST /v1/lookups/\(lookupID)/follow-up"] = (200, lookupJSON(state: "waiting", new: false))
+        let store = await loaded()
+
+        _ = await store.followUp(store.lookups[0], text: "And the price?", toasts: toasts)
+
+        XCTAssertEqual(body(of: "/v1/lookups/\(lookupID)/follow-up"), ["text": "And the price?"])
+        XCTAssertEqual(store.lookups.map(\.state), [.waiting])
+        XCTAssertEqual(toasts.current?.message, "Claude looks it up tonight")
+    }
+
+    func testAnAnswerBecomesATask() async {
+        answers["POST /v1/lookups/\(lookupID)/task"] = (200, #"{"task_id":"\#(UUID())","task_title":"Change the plan"}"#)
+        let store = await loaded()
+
+        _ = await store.makeTask(store.lookups[0], toasts: toasts)
+
+        XCTAssertTrue(store.lookups.isEmpty)
+        XCTAssertEqual(store.closedLookups, 3)
+        XCTAssertEqual(toasts.current?.message, "\u{201C}Change the plan\u{201D} is in your tasks")
+    }
+
+    func testAnswersAreThereAtTheNextLaunch() async {
+        let services = makeServices()
+        let store = TodayStore(services: services)
+        await store.load(now: now)
+
+        let next = relaunch(after: services)
+
+        XCTAssertEqual(next.lookups.map(\.id), [lookupID])
+        XCTAssertEqual(next.closedLookups, 2)
+    }
+
+    func testWhatHappenedGoesToLifeAsPrivate() async {
+        answers["POST /v1/memory/events"] = (201, "{}")
+        let store = await loaded()
+
+        let added = await store.addToLife("Long walk by the sea", toasts: toasts, now: now)
+
+        XCTAssertTrue(added)
+        let sent = body(of: "/v1/memory/events")
+        XCTAssertEqual(sent["title"], "Long walk by the sea")
+        XCTAssertEqual(sent["sensitivity"], "private")
+        XCTAssertEqual(sent["happened_on"], DateParsing.dateOnly.string(from: now))
+    }
+
+    func testOnlyWebPagesAreLinks() {
+        XCTAssertEqual(API.LookupSource(label: "A", url: "https://www.example.com").link?.host(), "www.example.com")
+        XCTAssertNil(API.LookupSource(label: "A", url: "bessel://tasks").link)
+        XCTAssertNil(API.LookupSource(label: "A", url: nil).link)
     }
 
     func testAnAnswerThatDoesNotGoThroughKeepsTheQuestion() async {

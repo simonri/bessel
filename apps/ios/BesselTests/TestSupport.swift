@@ -61,3 +61,21 @@ func makeTestClient(retryPolicy: RetryPolicy = RetryPolicy(maxAttempts: 3, baseD
 func temporaryURL(_ name: String) -> URL {
     FileManager.default.temporaryDirectory.appending(path: "bessel-tests-\(UUID().uuidString)").appending(path: name)
 }
+
+/// The JSON a request sent. URLSession hands a protocol the body as a stream.
+func sentJSON(_ request: URLRequest) -> [String: Any]? {
+    var data = request.httpBody
+    if data == nil, let stream = request.httpBodyStream {
+        stream.open()
+        defer { stream.close() }
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        var read = Data()
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            guard count > 0 else { break }
+            read.append(buffer, count: count)
+        }
+        data = read
+    }
+    return data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+}

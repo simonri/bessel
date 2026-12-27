@@ -173,24 +173,6 @@ final class ContactWordingTests: XCTestCase {
     }
 }
 
-/// The JSON a request sent. URLSession hands a protocol the body as a stream.
-private func sentJSON(_ request: URLRequest) -> [String: Any]? {
-    var data = request.httpBody
-    if data == nil, let stream = request.httpBodyStream {
-        stream.open()
-        defer { stream.close() }
-        var buffer = [UInt8](repeating: 0, count: 4096)
-        var read = Data()
-        while stream.hasBytesAvailable {
-            let count = stream.read(&buffer, maxLength: buffer.count)
-            guard count > 0 else { break }
-            read.append(buffer, count: count)
-        }
-        data = read
-    }
-    return data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-}
-
 /// The changes a store sent: "PUT /v1/contacts/…/tags" and the JSON with it.
 private final class SentChanges: @unchecked Sendable {
     var calls: [(route: String, body: [String: Any]?)] = []

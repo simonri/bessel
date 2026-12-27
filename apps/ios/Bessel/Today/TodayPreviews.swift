@@ -8,4 +8,7 @@ import SwiftUI
 #Preview("Long text") { PreviewPage { await PreviewPages(.long).today() } }
 #Preview("Done and tired") { PreviewPage { await PreviewPages(.done).today() } }
 #Preview("Prepared work") { PreviewPage { await PreviewPages(.normal).preparedWork() } }
+#Preview("An answer") { PreviewPage { await PreviewPages(.normal).lookup(0) } }
+#Preview("Not found") { PreviewPage { await PreviewPages(.normal).lookup(1) } }
+#Preview("Earlier questions") { PreviewPage { await PreviewPages(.normal).earlierLookups() } }
 #endif

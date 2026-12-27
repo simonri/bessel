@@ -106,3 +106,22 @@ extension Mood {
         }
     }
 }
+
+typealias Lookup = API.LookupSchema
+
+extension Lookup: Identifiable {
+    var latestAnswer: API.LookupEntry? { entries.last { $0.kind != .asked } }
+
+    /// The same words as on the web (lookups-block.tsx).
+    var status: String {
+        guard state == .waiting else { return latestAnswer?.text ?? "" }
+        return tries > 0 ? "Not found yet - Claude tries again tonight" : "Claude looks it up tonight"
+    }
+}
+
+extension API.LookupSource {
+    /// Only a web page: anything else is just its name.
+    var link: URL? {
+        url.flatMap(URL.init(string:)).flatMap { ["http", "https"].contains($0.scheme) ? $0 : nil }
+    }
+}

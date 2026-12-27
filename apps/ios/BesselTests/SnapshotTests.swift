@@ -72,6 +72,14 @@ final class SnapshotTests: XCTestCase {
         await compare()
     }
 
+    func testLookups() async {
+        await show(PreviewPages(.normal).lookup(0), "answered", [.wide, .dark, .largeText])
+        await show(PreviewPages(.normal).lookup(1), "not-found", [.narrow])
+        await show(PreviewPages(.normal).earlierLookups(), "earlier", [.wide])
+        await show(PreviewPages(.empty).earlierLookups(), "earlier-empty", [.wide])
+        await compare()
+    }
+
     func testTasks() async {
         for mode in TasksStore.Mode.allCases {
             await show(PreviewPages(.normal).tasks(mode), "normal-\(mode)")

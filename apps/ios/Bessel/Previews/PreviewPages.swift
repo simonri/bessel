@@ -48,6 +48,18 @@ struct PreviewPages {
         return shell(PreparedWorkSheet(work: store.prepared[0], store: store) {})
     }
 
+    /// The one the preview data gives `index`: answered, not found, or waiting.
+    func lookup(_ index: Int) async -> some View {
+        let store = TodayStore(services: services)
+        await store.load()
+        return shell(LookupSheet(lookup: store.lookups[index], store: store) {})
+    }
+
+    func earlierLookups() async -> some View {
+        let store = TodayStore(services: services)
+        return shell(EarlierLookupsSheet(store: store, found: try? await store.earlierLookups("")) {})
+    }
+
     func tasks(_ mode: TasksStore.Mode = .today) async -> some View {
         let store = TasksStore(services: services)
         store.mode = mode
