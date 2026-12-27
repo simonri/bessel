@@ -10,19 +10,19 @@ final class SnapshotTests: XCTestCase {
     /// iOS draws a little differently from one version to the next.
     private static let recordedOn = "26.0"
 
+    /// All in dark mode, which is the one that's used.
     private enum Look: String, CaseIterable {
         /// The narrowest iPhone, tall enough to show the whole page.
         case narrow
         /// The largest iPhone.
         case wide
-        case dark
         /// The narrowest, with text at an accessibility size.
         case largeText = "large-text"
 
         var size: CGSize {
             switch self {
             case .narrow: CGSize(width: 375, height: 2600)
-            case .wide, .dark: CGSize(width: 440, height: 956)
+            case .wide: CGSize(width: 440, height: 956)
             case .largeText: CGSize(width: 375, height: 2600)
             }
         }
@@ -65,7 +65,7 @@ final class SnapshotTests: XCTestCase {
         await show(PreviewPages(.long).today(), "long", [.narrow, .wide, .largeText])
         await show(PreviewPages(.done).today(), "done")
         await show(PreviewPages(.asks).today(), "asks", [.narrow, .largeText])
-        await show(PreviewPages(.normal).costs(), "costs-opened", [.wide, .dark, .largeText])
+        await show(PreviewPages(.normal).costs(), "costs-opened", [.wide, .largeText])
         await show(PreviewPages(.long).costs(), "costs-opened-long", [.narrow])
         await compare()
     }
@@ -84,12 +84,12 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testPreparedWork() async {
-        await show(PreviewPages(.normal).preparedWork(), "normal", [.wide, .dark, .largeText])
+        await show(PreviewPages(.normal).preparedWork(), "normal", [.wide, .largeText])
         await compare()
     }
 
     func testLookups() async {
-        await show(PreviewPages(.normal).lookup(0), "answered", [.wide, .dark, .largeText])
+        await show(PreviewPages(.normal).lookup(0), "answered", [.wide, .largeText])
         await show(PreviewPages(.normal).lookup(1), "not-found", [.narrow])
         await show(PreviewPages(.normal).earlierLookups(), "earlier", [.wide])
         await show(PreviewPages(.empty).earlierLookups(), "earlier-empty", [.wide])
@@ -160,7 +160,7 @@ final class SnapshotTests: XCTestCase {
         for look in looks {
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(origin: .zero, size: look.size)
-            window.traitOverrides.userInterfaceStyle = look == .dark ? .dark : .light
+            window.traitOverrides.userInterfaceStyle = .dark
             window.traitOverrides.preferredContentSizeCategory = look == .largeText ? .accessibilityExtraLarge : .large
             window.rootViewController = UIHostingController(rootView: page)
             window.isHidden = false

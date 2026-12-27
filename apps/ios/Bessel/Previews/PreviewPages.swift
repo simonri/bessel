@@ -170,18 +170,21 @@ struct PreviewPages {
     }
 }
 
-/// Loads a page before showing it.
+/// Loads a page before showing it, in dark mode like the snapshots.
 struct PreviewPage<Page: View>: View {
     let load: () async -> Page
 
     @State private var page: Page?
 
     var body: some View {
-        if let page {
-            page
-        } else {
-            Color.clear.task { page = await load() }
+        Group {
+            if let page {
+                page
+            } else {
+                Color.clear.task { page = await load() }
+            }
         }
+        .preferredColorScheme(.dark)
     }
 }
 

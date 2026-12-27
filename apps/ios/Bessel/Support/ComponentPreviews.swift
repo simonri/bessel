@@ -1,7 +1,7 @@
 #if DEBUG
 import SwiftUI
 
-#Preview("Components") { ComponentGallery() }
+#Preview("Components") { ComponentGallery().preferredColorScheme(.dark) }
 
 #Preview("Composer") {
     @Previewable @State var text = ""
