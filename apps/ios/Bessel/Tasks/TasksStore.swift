@@ -47,6 +47,8 @@ final class TasksStore {
     private(set) var hasLoaded = false
     /// Whether the tasks ever came over. Until then an empty list says nothing about them.
     private(set) var hasContent = false
+    /// Whether the last try to get them went through.
+    private(set) var isUpToDate = false
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
     /// A refresh that didn't go through; shown quietly over what's already there.
@@ -112,6 +114,12 @@ final class TasksStore {
     var boardReview: [TaskItem] { oneOffs.filter { $0.status == .inReview } }
     var visibleDone: [TaskItem] { done.filter(matchesFilter) }
 
+    /// Ticked off since the day began, latest first.
+    func doneToday(now: Date = Clock.now) -> [TaskItem] {
+        let day = Clock.dayStarts(now)..<Clock.dayStarts(now, plus: 1)
+        return done.filter { $0.completedAt.map(day.contains) ?? false }
+    }
+
     func whenGroups(now: Date = Clock.now) -> [WhenGroup] {
         var buckets: [WhenGroup.Key: [TaskItem]] = [:]
         for task in oneOffs + queued.filter(matchesFilter) {
@@ -169,11 +177,13 @@ final class TasksStore {
             doneEpoch += 1
             projects = projectList.map(\.name).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
             hasContent = true
+            isUpToDate = true
             loadError = nil
             loads.finish(ticket)
             cache.save(Snapshot(open: openItems, done: doneResponse.items, doneMaxPage: doneMaxPage, projects: projects), as: Self.cacheKey)
         } catch {
             guard loads.isCurrent(ticket), !error.isCancellation else { return }
+            isUpToDate = false
             loadError = error.userMessage
         }
     }

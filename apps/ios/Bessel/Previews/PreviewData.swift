@@ -7,6 +7,9 @@ enum PreviewData {
 
     /// Tuesday 22 December 2026, five past two in the afternoon.
     static let now = date(22, 14, 5)
+    /// The same day, twenty past nine in the evening and twenty to two at night.
+    static let evening = date(22, 21, 20)
+    static let night = date(23, 1, 40)
 
     static let anna = UUID(uuidString: "00000000-0000-4000-8000-0000000000A1")!
     /// Part of your life, but nothing is known yet.
@@ -34,16 +37,17 @@ enum PreviewData {
         }
         let long = state == .long
         let empty = state == .empty
+        let isQuiet = [.done, .eveningClear].contains(state)
         switch path {
         case "/v1/tasks":
             let asksForOpen = url.query()?.contains("status=todo") ?? false
-            return .json(page(empty || !asksForOpen ? [] : tasks(state)))
+            return .json(page(empty ? [] : asksForOpen ? tasks(state) : doneTasks(state)))
         case "/v1/projects": return .json([] as [JSON])
         case "/v1/focus": return .json(["focus": empty ? null : focus(state) as Any])
-        case "/v1/briefing": return .json(["briefing": empty || state == .done ? null : briefing(long) as Any])
-        case "/v1/prepared": return .json(["ready": empty || state == .done ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
-        case "/v1/questions": return .json(["questions": empty || state == .done ? [] : questions(long)])
-        case "/v1/lookups": return .json(["open": empty || state == .done ? [] : lookups(long), "closed": empty ? 0 : 1] as JSON)
+        case "/v1/briefing": return .json(["briefing": empty || isQuiet || state == .night ? null : briefing(long) as Any])
+        case "/v1/prepared": return .json(["ready": empty || isQuiet ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
+        case "/v1/questions": return .json(["questions": empty || isQuiet ? [] : questions(long)])
+        case "/v1/lookups": return .json(["open": empty || isQuiet || state == .nightOpen ? [] : lookups(long), "closed": empty ? 0 : 1] as JSON)
         case "/v1/lookups/closed": return .json(["items": empty ? [] : [closedLookup], "total_count": empty ? 0 : 1] as JSON)
         case "/v1/moods": return .json(["moods": state == .done ? [["id": id(400), "mood": "tired", "why": null, "at": iso(date(22, 13))] as JSON] : []])
         case "/v1/calendars/accounts": return .json(["accounts": [account]])
@@ -63,7 +67,21 @@ enum PreviewData {
 
     // MARK: - Today
 
+    private static func isFocusDone(_ state: PreviewState) -> Bool {
+        [.done, .eveningClear, .night].contains(state)
+    }
+
+    private static func doneTasks(_ state: PreviewState) -> [JSON] {
+        guard state == .night else { return [] }
+        return [
+            task(7, "Pay the electricity bill", due: 22, doneAt: date(22, 23, 10)),
+            task(8, "Take out the recycling", due: 22, doneAt: date(22, 18)),
+            task(9, "Something from the day before", due: 21, doneAt: date(22, 2)),
+        ]
+    }
+
     private static func tasks(_ state: PreviewState) -> [JSON] {
+        guard state != .eveningClear else { return [task(6, "Book a haircut", due: 28)] }
         let long = state == .long
         var tasks = [
             task(1, "Pick up the parcel", due: 21, priority: 3),
@@ -73,16 +91,16 @@ enum PreviewData {
             task(5, "Send the invoice for November", due: 22, project: "Work", priority: 2),
             task(6, "Book a haircut", due: 28),
         ]
-        if state != .done { tasks.insert(task(0, long ? longTitle : "Call grandma about Christmas dinner", due: 22, project: "Family", id: focusTask), at: 0) }
+        if !isFocusDone(state) { tasks.insert(task(0, long ? longTitle : "Call grandma about Christmas dinner", due: 22, project: "Family", id: focusTask), at: 0) }
         return tasks
     }
 
-    private static func task(_ number: Int, _ title: String, due: Int, project: String? = nil, priority: Int = 0, repeats: Bool = false, id taskID: String? = nil) -> JSON {
+    private static func task(_ number: Int, _ title: String, due: Int, project: String? = nil, priority: Int = 0, repeats: Bool = false, id taskID: String? = nil, doneAt: Date? = nil) -> JSON {
         [
-            "id": taskID ?? id(100 + number), "title": title, "description": null, "status": "todo", "priority": priority,
+            "id": taskID ?? id(100 + number), "title": title, "description": null, "status": doneAt == nil ? "todo" : "done", "priority": priority,
             "position": number * 1000, "due_date": day(due), "project": orNull(project), "is_recurring": repeats,
             "rrule_frequency": orNull(repeats ? "daily" : nil), "rrule_interval": orNull(repeats ? 1 : nil),
-            "created_at": iso(date(1)), "completed_at": null, "attachments": [] as [JSON],
+            "created_at": iso(date(1)), "completed_at": orNull(doneAt.map(iso)), "attachments": [] as [JSON],
         ]
     }
 
@@ -92,7 +110,7 @@ enum PreviewData {
             "why": state == .long
                 ? "She asked on Sunday and hasn't heard back. It takes ten minutes, it settles tomorrow for everyone, and you said last year that you wished you had called her earlier than the evening before."
                 : "She asked on Sunday and hasn't heard back.",
-            "task_id": focusTask, "done": state == .done,
+            "task_id": focusTask, "done": isFocusDone(state),
         ]
     }
 
@@ -191,6 +209,7 @@ enum PreviewData {
             event(1, "Dad's birthday", allDay: true),
             event(2, "Team wrap-up", from: date(22, 13, 30), to: date(22, 14, 30)),
             event(3, long ? "Glögg at Elsa and Johan's, with everyone from the second floor and their children" : "Glögg at Elsa's", from: date(22, 17), to: date(22, 19)),
+            event(4, long ? "The meeting about the ventilation with the housing association and everyone on the fourth floor" : "Catch-up with the team", from: date(23, 13), to: date(23, 14)),
         ]
     }
 

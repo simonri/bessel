@@ -27,8 +27,11 @@ struct TodayPlan {
     private(set) var skippable: [UUID] = []
 
     /// `skipped` are the ones put off today: they step back in the queue, and
-    /// the first of them returns when all are.
-    init(tasks: [TaskItem], chosen: DayFocus?, skipped: [UUID], now: Date = Clock.now) {
+    /// the first of them returns when all are. `elsewhere` are on the page
+    /// already. From the evening on only what Claude chose is asked about:
+    /// it's too late to be handed something new.
+    init(tasks: [TaskItem], chosen: DayFocus?, skipped: [UUID], elsewhere: Set<UUID> = [], now: Date = Clock.now) {
+        let handsOut = DayPart(now) == .day
         let queue = Self.queue(tasks, now: now)
         let review = tasks.filter { $0.status == .inReview && Self.isShown($0, now: now) }.sorted(by: Self.isMorePressing)
         let first = Self.first(in: queue, skipped: skipped)
@@ -40,14 +43,16 @@ struct TodayPlan {
 
         if let chosen, !isDone, !skipped.contains(chosen.id) {
             focus = Focus(title: chosen.title, why: chosen.why, task: chosenTask, chosen: chosen)
-            skippable = [chosen.id]
-            if let chosenTask, queue.count > 1 { skippable.append(chosenTask.id) }
-        } else if let first {
+            if handsOut {
+                skippable = [chosen.id]
+                if let chosenTask, queue.count > 1 { skippable.append(chosenTask.id) }
+            }
+        } else if let first, handsOut {
             focus = Focus(title: first.title, why: nil, task: first, chosen: nil)
             if queue.count > 1 { skippable = [first.id] }
         }
         rest = ([first].compactMap { $0 } + (queue + review).filter { $0.id != first?.id })
-            .filter { $0.id != focus?.task?.id }
+            .filter { $0.id != focus?.task?.id && !elsewhere.contains($0.id) }
     }
 
     /// What's put off after putting off `more` too. Once round with nothing

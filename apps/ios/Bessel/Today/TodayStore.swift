@@ -20,6 +20,8 @@ final class TodayStore {
     private(set) var hasLoaded = false
     /// Whether the last try to get today's events didn't go through.
     private(set) var agendaFailed = false
+    /// The day everything here came over for, or nil when some of it didn't at the last try.
+    private var completeDay: Date?
     /// A change that didn't go through; shown as an alert.
     var errorMessage: String?
     /// A refresh that didn't go through; shown quietly over what's already there.
@@ -46,7 +48,8 @@ final class TodayStore {
         var moods: [MoodEntry]
         var events: [CalendarEvent]
         var calendars: [CalendarInfo]
-        var eventsDay: Date?
+        /// Today and tomorrow, which `eventsDay` in an older cache was only half of.
+        var agendaDay: Date?
         // Not in what an older version of the app left behind.
         var lookups: [Lookup]?
         var closedLookups: Int?
@@ -78,7 +81,7 @@ final class TodayStore {
             moods = snapshot.moods
             events = snapshot.events
             calendars = snapshot.calendars
-            eventsDay = snapshot.eventsDay
+            eventsDay = snapshot.agendaDay
             lookups = snapshot.lookups ?? []
             closedLookups = snapshot.closedLookups ?? 0
             hasLoaded = true
@@ -88,7 +91,8 @@ final class TodayStore {
     // MARK: - Derived
 
     func plan(tasks: [TaskItem], now: Date = Clock.now) -> TodayPlan {
-        TodayPlan(tasks: tasks, chosen: chosen(now), skipped: skippedIDs(now), now: now)
+        let costly = Set(briefing(now: now)?.items.compactMap(\.taskId) ?? [])
+        return TodayPlan(tasks: tasks, chosen: chosen(now), skipped: skippedIDs(now), elsewhere: costly, now: now)
     }
 
     /// What you said you feel right now, or nil for as usual.
@@ -121,6 +125,15 @@ final class TodayStore {
 
     func knowsAgenda(now: Date = Clock.now) -> Bool {
         eventsDay.map { isToday($0, now) } ?? false
+    }
+
+    /// Whether it's true that nothing more needs you: only when everything is known.
+    func isClear(_ plan: TodayPlan, tasks: TasksStore, now: Date = Clock.now) -> Bool {
+        completeDay.map { isToday($0, now) } ?? false
+            && tasks.isUpToDate && tasks.queued.allSatisfy { !TodayPlan.isDue($0, now: now) }
+            && plan.focus == nil && plan.rest.isEmpty
+            && briefing(now: now) == nil && prepared.isEmpty && questions.isEmpty && !lookups.contains(where: \.new)
+            && agenda(now: now).allSatisfy(\.allDay)
     }
 
     /// What costs to miss, as far as it's still open. Yesterday's says nothing about today.
@@ -203,6 +216,7 @@ final class TodayStore {
                 eventsDay = eventsFrom
             }
         }
+        completeDay = failures.isEmpty ? eventsFrom : nil
         save()
         if failures.isEmpty {
             loadError = nil
@@ -224,7 +238,7 @@ final class TodayStore {
         cache.save(
             Snapshot(
                 focus: focus, briefing: briefing, prepared: prepared, beingRedone: beingRedone, questions: questions,
-                moods: moods, events: events, calendars: calendars, eventsDay: eventsDay,
+                moods: moods, events: events, calendars: calendars, agendaDay: eventsDay,
                 lookups: lookups, closedLookups: closedLookups
             ),
             as: Self.cacheKey

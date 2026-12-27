@@ -88,25 +88,67 @@ struct FinishedCard: View {
     }
 }
 
-/// What costs to miss: each thing with what happens otherwise, and a tap to be rid of it.
-struct BriefingCard: View {
+/// Said late at night: what got done today, if anything did.
+struct DoneTodayCard: View {
+    let title: String
+    let others: [String]
+
+    private static let named = 2
+
+    private var also: String? {
+        guard !others.isEmpty else { return nil }
+        let more = others.count > Self.named ? ["\(others.count - Self.named) more"] : []
+        return "Also: " + (others.prefix(Self.named) + more).joined(separator: ", ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Done today")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.positive)
+            Text(title)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Theme.foreground)
+            if let also {
+                Text(also)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.mutedForeground)
+            }
+        }
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// What costs to miss: a line each, and a tap for what happens otherwise and to be rid of it.
+struct CostsCard: View {
     let briefing: Briefing
     /// Nil for what isn't an open task.
     let opener: (BriefingItem) -> (() -> Void)?
     let onSettle: (BriefingItem, API.ItemState) async -> Void
 
+    @State private var opened: UUID?
     @State private var isSending = false
     @State private var settled = 0
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    init(briefing: Briefing, opened: UUID? = nil, opener: @escaping (BriefingItem) -> (() -> Void)?, onSettle: @escaping (BriefingItem, API.ItemState) async -> Void) {
+        self.briefing = briefing
+        self.opener = opener
+        self.onSettle = onSettle
+        _opened = State(initialValue: opened)
+    }
 
     var body: some View {
         TodaySection("Costs to miss") {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(briefing.items) { item in
                     if item.id != briefing.items.first?.id { Divider().overlay(Theme.border) }
                     row(item)
                 }
             }
+            .padding(.vertical, -14)
             .card()
             .disabled(isSending)
             .haptic(.success, trigger: settled)
@@ -120,20 +162,48 @@ struct BriefingCard: View {
     }
 
     private func row(_ item: BriefingItem) -> some View {
+        let isOpen = opened == item.id
+        return VStack(alignment: .leading, spacing: 12) {
+            Button {
+                withAnimation(.snappy) { opened = isOpen ? nil : item.id }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.title)
+                        .font(.body)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(isOpen || textSize.isAccessibilitySize ? nil : 1)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Text("Today")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.dueOverdue)
+                        .lineLimit(1)
+                        .fixedSize()
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.faintForeground)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(isOpen ? "Closes it" : "Shows why, and what to do")
+            if isOpen { details(item).transition(.opacity) }
+        }
+        .padding(.vertical, 14)
+    }
+
+    private func details(_ item: BriefingItem) -> some View {
         let open = opener(item)
         return VStack(alignment: .leading, spacing: 12) {
             Button { open?() } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.foreground)
-                    Text(item.why)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.mutedForeground)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                Text(item.why)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .allowsHitTesting(open != nil)
@@ -181,28 +251,41 @@ struct BriefingCard: View {
     }
 }
 
-struct AgendaRow: View {
-    let event: CalendarEvent
-    let color: Color
-    let now: Date
+/// Lines of the day in one card: a time or a circle first, then what it is.
+struct DayRow<Leading: View, Trailing: View>: View {
+    let title: String
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    @ScaledMetric(relativeTo: .subheadline) private var column = 52.0
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
+            leading.frame(minWidth: column, alignment: .leading)
+            Text(title)
+                .font(.body)
+                .foregroundStyle(Theme.foreground)
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            trailing
+        }
+        .padding(.vertical, 13)
+        .contentShape(Rectangle())
+    }
+}
+
+struct EventRow: View {
+    let event: CalendarEvent
+    let now: Date
+
+    var body: some View {
+        DayRow(title: event.displayTitle) {
             Text(time)
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(Theme.mutedForeground)
-                .frame(minWidth: 52, alignment: .leading)
-            Circle()
-                .fill(color)
-                .frame(width: 8, height: 8)
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 2 }
-            Text(event.displayTitle)
-                .font(.body)
-                .foregroundStyle(Theme.foreground)
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-        }
+        } trailing: {}
         .accessibilityElement(children: .combine)
     }
 
@@ -218,6 +301,35 @@ struct AgendaRow: View {
         if event.allDay { return "All day" }
         if event.start <= now { return "Now" }
         return Self.clock.string(from: event.start)
+    }
+}
+
+struct DueRow: View {
+    let task: TaskItem
+    /// Nil while it waits to be sent.
+    let onComplete: (() -> Void)?
+    let now: Date
+
+    @State private var isTicked = false
+
+    var body: some View {
+        DayRow(title: task.title) {
+            TaskTick(task: task, isTicked: $isTicked, onComplete: onComplete)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
+        } trailing: {
+            if onComplete == nil {
+                Image(systemName: "icloud.slash")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .accessibilityLabel("Waiting to sync")
+            } else if let due = task.dueDate, TaskItem.daysUntil(due, now: now) < 0 {
+                Text(QuickTask.dueLabel(due, now: now))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.dueOverdue)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
     }
 }
 
@@ -238,9 +350,12 @@ struct QuestionCard: View {
     /// With no options there's only your own words.
     private var showsField: Bool { isWriting || question.options.isEmpty }
     private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var heading: String {
+        (question.isIdea ? "An idea" : "A question") + (left > 0 ? ", \(left) more waiting" : "")
+    }
 
     var body: some View {
-        TodaySection(question.isIdea ? "An idea" : "A question") {
+        TodaySection(heading) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(question.text)
@@ -252,9 +367,11 @@ struct QuestionCard: View {
                             .foregroundStyle(Theme.mutedForeground)
                     }
                 }
-                VStack(spacing: 8) {
-                    ForEach(question.options, id: \.self) { option in
-                        optionButton(option)
+                if !question.options.isEmpty {
+                    FlowLayout(spacing: 8) {
+                        ForEach(question.options, id: \.self) { option in
+                            optionButton(option)
+                        }
                     }
                 }
                 if showsField {
@@ -265,21 +382,18 @@ struct QuestionCard: View {
                         .padding(.vertical, 12)
                         .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                ViewThatFits(in: .horizontal) {
-                    buttons(showsLeft: true)
-                    buttons(showsLeft: false)
-                }
-                .lineLimit(1)
-                // Quiet buttons bring their own room, more than the card needs below them.
-                .padding(.leading, showsField || question.multiple ? 0 : -10)
-                .padding(.vertical, showsField || question.multiple ? 0 : -8)
+                buttons
+                    .lineLimit(1)
+                    // Quiet buttons bring their own room, more than the card needs below them.
+                    .padding(.leading, showsField || question.multiple ? 0 : -10)
+                    .padding(.vertical, showsField || question.multiple ? 0 : -8)
             }
             .card()
             .disabled(isSending)
         }
     }
 
-    private func buttons(showsLeft: Bool) -> some View {
+    private var buttons: some View {
         HStack(spacing: 6) {
             if showsField || question.multiple {
                 Button("Answer") { send { await onAnswer(chosen, trimmedNote.nonEmpty) } }
@@ -295,12 +409,6 @@ struct QuestionCard: View {
             }
             Button(question.isIdea ? "Not for me" : "Skip") { send(onSkip) }
                 .buttonStyle(QuietButtonStyle())
-            Spacer(minLength: 0)
-            if showsLeft, left > 0 {
-                Text("\(left) more")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.faintForeground)
-            }
         }
     }
 
@@ -317,7 +425,6 @@ struct QuestionCard: View {
                     }
                 }
                 .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
                 if isChosen { Image(systemName: "checkmark") }
             }
             .font(.subheadline.weight(.medium))
@@ -397,24 +504,24 @@ struct MoodCard: View {
                         }
                     }
                 } else {
-                    HStack(spacing: 0) {
+                    HStack(spacing: 8) {
                         ForEach(Mood.allCases, id: \.self) { mood in
                             Button { send { await onMark(mood) } } label: {
-                                VStack(spacing: 6) {
-                                    Text(mood.emoji).font(.title)
-                                    Text(mood.label)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(Theme.mutedForeground)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
+                                Text(mood.label)
+                                    .font(.footnote.weight(.medium))
+                                    .foregroundStyle(Theme.foreground)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .padding(.horizontal, 2)
+                                    .padding(.vertical, 12)
+                                    .frame(maxWidth: .infinity)
+                                    .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(mood.label)
                         }
                     }
+                    .dynamicTypeSize(...Chip.largestText)
                 }
             }
             .card()

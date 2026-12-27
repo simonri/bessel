@@ -1,9 +1,7 @@
 # Bessel iOS
 
 Native SwiftUI app (iOS 17+), light and dark. Signs in with the same Auth0 +
-Google OAuth the web/desktop apps use. Tabs: Today (the day's one thing, work
-Claude prepared to approve, its questions, what's left on the calendar, tasks due
-and how you feel, by the same rules as the web's Today), Tasks, Calendar (a 3-day view of
+Google OAuth the web/desktop apps use. Tabs: Today (see below), Tasks, Calendar (a 3-day view of
 the calendars connected on the desktop, with full editing), Health (Apple Health
 sleep and workouts) and More (Recipes, Places, Contacts and Money); your profile opens from the avatar in
 each tab's navigation bar. Contacts is the Google address book, with your tags,
@@ -15,6 +13,23 @@ transactions by month with search and an account filter (a transaction's
 category can be changed), the month summary and investment holdings; the eye
 in its toolbar hides amounts on this device. Everything else about money,
 like connecting a bank, happens on the web or desktop.
+
+Which pages get opened is counted (`App/PageVisits.swift`), under names like
+`ios-today`, so what nobody uses can go.
+
+### Today
+
+Made for a glance, and different over the day (`Today/DayPart.swift`):
+
+- **Day**: the one thing, what costs to miss, what's ready for you, a question,
+  the calendar and due tasks in one card, what's on your mind, and your mood.
+- **Evening**, from 20:00: how it went and what still waits for you, tonight and
+  tomorrow. Nothing new to do is handed out.
+- **After midnight**: what got done, a line to put things down in, and what's
+  there when you wake up.
+
+The day turns over at 05:00, not at midnight (`Clock.wakingDay`), as on the web
+and in the API. Due dates, quick add and the calendar's "today" on this page go by it.
 
 ### Simulator against a local API
 
@@ -37,7 +52,7 @@ is `project.yml` (XcodeGen).
 ## How it looks
 
 Pages run on made-up data from `Bessel/Previews`, in each state they can be in:
-normal, empty, loading, error and long text. The same states are used twice:
+normal, empty, loading, error and long text, and Today at each time of day. The same states are used twice:
 
 - **Previews**: open `TodayPreviews.swift`, `ContactPreviews.swift` or
   `ComponentPreviews.swift` in Xcode to see them side by side.

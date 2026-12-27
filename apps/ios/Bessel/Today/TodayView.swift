@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The first tab: one thing to start with, what waits for a yes or an answer,
-/// and what's left of the day.
+/// The first tab, for a glance: one thing to start with and what's left of the
+/// day, in the evening how it went, and late at night what to put down.
 struct TodayView: View {
     let auth: AuthSession
     @Bindable var tasks: TasksStore
@@ -100,196 +100,312 @@ struct TodayView: View {
         let plan = store.plan(tasks: tasks.open, now: now)
         let mood = store.mood(now: now)
         return VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("\(Greeting.now(now)). It's \(Self.day.string(from: now)).")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
-                if let finished = plan.finished {
-                    FinishedCard(title: finished.title, day: now)
-                }
-                if let focus = plan.focus {
-                    FocusCard(
-                        focus: focus,
-                        onOpen: focus.task.map { task in { editingTask = task } },
-                        onDone: { act { await store.finish(focus, tasks: tasks, toasts: toasts) } },
-                        onSkip: plan.skippable.isEmpty ? nil : { store.skip(plan, tasks: tasks.open, now: now) }
-                    )
-                    .id(focus.id)
-                    .transition(.opacity)
-                }
-            }
-            if let briefing = store.briefing(now: now) {
-                BriefingCard(briefing: briefing) { item in
-                    tasks.open.first { $0.id == item.taskId }.map { task in { editingTask = task } }
-                } onSettle: { item, state in
-                    await store.settle(item, as: state, tasks: tasks, toasts: toasts)
-                    await store.loadIfStale()
-                }
-                .transition(.opacity)
-            }
-            if !store.prepared.isEmpty || store.beingRedone > 0 {
-                preparedSection
-            }
-            LookupsSection(store: store, onOpen: { openLookup = $0 }, onEarlier: { showsEarlierLookups = true })
-            if let question = store.questions.first {
-                QuestionCard(question: question, left: store.questions.count - 1) { chosen, note in
-                    await store.answer(question, chosen: chosen, note: note, tasks: tasks, toasts: toasts)
-                    await store.loadIfStale()
-                } onSkip: {
-                    await store.skip(question)
-                    await store.loadIfStale()
-                }
-                .id(question.id)
-                .transition(.opacity)
-            }
-            // Yesterday's calendar waits for today's, unless that didn't come.
-            if !store.calendars.isEmpty, store.knowsAgenda(now: now) || store.agendaFailed || !store.agenda(now: now).isEmpty {
-                agendaSection(now: now)
-            }
-            tasksSection(plan, goesEasy: mood.map { $0.mood != .energetic } ?? false, now: now)
-            MoodCard(
-                current: mood,
-                onMark: { mood in await store.mark(mood) },
-                onExplain: { entry, why in await store.explain(entry, why: why) },
-                onUndo: { entry in await store.takeBack(entry) }
-            )
-        }
-    }
-
-    // MARK: - Ready for you
-
-    private var preparedSection: some View {
-        TodaySection("Ready for you") {
-            if !store.prepared.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(store.prepared) { work in
-                        Button { openWork = work } label: {
-                            HStack(spacing: 12) {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(work.title)
-                                        .font(.body.weight(.medium))
-                                        .foregroundStyle(Theme.foreground)
-                                    Text(work.why)
-                                        .font(.subheadline)
-                                        .foregroundStyle(Theme.mutedForeground)
-                                        .lineLimit(2)
-                                }
-                                .multilineTextAlignment(.leading)
-                                Spacer(minLength: 0)
-                                Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(Theme.faintForeground)
-                            }
-                            .padding(.vertical, 12)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        if work.id != store.prepared.last?.id { Divider().overlay(Theme.border) }
-                    }
-                }
-                .padding(.vertical, -8)
-                .card()
-            }
-            if store.beingRedone > 0 {
-                Text("\(store.beingRedone) waiting for a new version")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
+            Text((DayPart(now) == .night ? "Still " : "") + Self.day.string(from: Clock.wakingDay(now)))
+                .font(.subheadline)
+                .foregroundStyle(Theme.mutedForeground)
+                .padding(.horizontal, 4)
+                // Close to the card it belongs with, but not to a heading.
+                .padding(.bottom, startsWithCard(plan, now: now) ? -12 : 0)
+            switch DayPart(now) {
+            case .day:
+                focusSection(plan, now: now)
+                costsSection(now: now)
+                readySection(store.lookups.filter(\.new))
+                questionSection
+                daySection(plan, goesEasy: goesEasy(mood), now: now)
+                mindSection("On your mind", store.lookups.filter { !$0.new })
+                moodSection(mood)
+            case .evening:
+                focusSection(plan, now: now)
+                costsSection(now: now)
+                // On your mind isn't here in the evening, so what was found is, read or not.
+                readySection(store.lookups.filter { $0.state != .waiting })
+                questionSection
+                if !goesEasy(mood) { leftRow(plan, now: now) }
+                tonightSection(now: now)
+                tomorrowSection("Tomorrow", now: now)
+                if store.isClear(plan, tasks: tasks, now: now) { quietLine("Nothing more needs you tonight.") }
+                moodSection(mood)
+            case .night:
+                if let focus = plan.focus { focusCard(focus, plan, now: now) }
+                doneSection(plan, now: now)
+                mindSection("Off your mind before you sleep", store.lookups)
+                costsSection(now: now)
+                tonightSection(now: now)
+                tomorrowSection("When you wake up", now: now)
+                quietLine(store.isClear(plan, tasks: tasks, now: now) ? "Nothing more needs you tonight. Sleep well." : "Sleep well.")
             }
         }
     }
 
-    // MARK: - Calendar
-
-    private func agendaSection(now: Date) -> some View {
-        let events = store.agenda(now: now)
-        return TodaySection("On the calendar") {
-            if events.isEmpty {
-                Text(store.knowsAgenda(now: now) ? "Nothing more today." : "Couldn't load your calendar. Pull down to try again.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
-            } else {
-                Button { onOpen(.calendar) } label: {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(events) { event in
-                            AgendaRow(event: event, color: color(of: event), now: now)
-                        }
-                    }
-                    .card()
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens the calendar")
-            }
-        }
+    private func startsWithCard(_ plan: TodayPlan, now: Date) -> Bool {
+        plan.focus != nil || plan.finished != nil || (DayPart(now) == .night && !tasks.doneToday(now: now).isEmpty)
     }
 
-    private func color(of event: CalendarEvent) -> Color {
-        event.colorId.map(EventColors.color)
-            ?? store.calendars.first { $0.id == event.calendarId }?.swiftColor
-            ?? Theme.faintForeground
+    private func quietLine(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.mutedForeground)
+            .padding(.horizontal, 4)
     }
 
-    // MARK: - Tasks
+    // MARK: - The one thing
 
     @ViewBuilder
-    private func tasksSection(_ plan: TodayPlan, goesEasy: Bool, now: Date) -> some View {
-        let waiting = tasks.queued.filter { TodayPlan.isDue($0, now: now) }
-        let count = plan.rest.count + waiting.count
-        if goesEasy, !showsAllTasks, plan.focus != nil {
-            // On a heavy day one thing is enough, and the rest is out of sight until asked for.
-            VStack(alignment: .leading, spacing: 0) {
-                Text("One thing is enough today, or nothing at all.")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
-                if count > 0 {
-                    Button("Show the other \(count)") {
-                        withAnimation(.snappy) { showsAllTasks = true }
-                    }
-                    .buttonStyle(QuietButtonStyle())
-                    .padding(.leading, -6)
+    private func focusSection(_ plan: TodayPlan, now: Date) -> some View {
+        if plan.finished != nil || plan.focus != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                if let finished = plan.finished {
+                    FinishedCard(title: finished.title, day: Clock.wakingDay(now))
                 }
+                if let focus = plan.focus { focusCard(focus, plan, now: now) }
             }
-        } else {
-            TodaySection(plan.focus == nil ? "Tasks" : "Then") {
-                if count == 0 {
-                    Text(emptyTasks(plan))
-                        .font(.subheadline)
+        }
+    }
+
+    private func focusCard(_ focus: TodayPlan.Focus, _ plan: TodayPlan, now: Date) -> some View {
+        FocusCard(
+            focus: focus,
+            onOpen: focus.task.map { task in { editingTask = task } },
+            onDone: { act { await store.finish(focus, tasks: tasks, toasts: toasts) } },
+            onSkip: plan.skippable.isEmpty ? nil : { store.skip(plan, tasks: tasks.open, now: now) }
+        )
+        .id(focus.id)
+        .transition(.opacity)
+    }
+
+    @ViewBuilder
+    private func doneSection(_ plan: TodayPlan, now: Date) -> some View {
+        let done = tasks.doneToday(now: now).filter { $0.id != plan.finished?.taskId }.map(\.title)
+        let titles = [plan.finished?.title].compactMap { $0 } + done
+        if let first = titles.first {
+            DoneTodayCard(title: first, others: Array(titles.dropFirst()))
+        }
+    }
+
+    // MARK: - What waits for you
+
+    @ViewBuilder
+    private func costsSection(now: Date) -> some View {
+        if let briefing = store.briefing(now: now) {
+            CostsCard(briefing: briefing) { item in
+                tasks.open.first { $0.id == item.taskId }.map { task in { editingTask = task } }
+            } onSettle: { item, state in
+                await store.settle(item, as: state, tasks: tasks, toasts: toasts)
+                await store.loadIfStale()
+            }
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private func readySection(_ answers: [Lookup]) -> some View {
+        if !store.prepared.isEmpty || !answers.isEmpty || store.beingRedone > 0 {
+            TodaySection("Ready for you") {
+                if !store.prepared.isEmpty || !answers.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(store.prepared) { work in
+                            if work.id != store.prepared.first?.id { Divider().overlay(Theme.border) }
+                            Button { openWork = work } label: { ReadyRow(title: work.title, detail: work.why) }
+                        }
+                        ForEach(answers) { lookup in
+                            if !store.prepared.isEmpty || lookup.id != answers.first?.id { Divider().overlay(Theme.border) }
+                            Button { openLookup = lookup } label: { ReadyRow(lookup) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -8)
+                    .card()
+                }
+                if store.beingRedone > 0 {
+                    Text("\(store.beingRedone) waiting for a new version")
+                        .font(.footnote)
                         .foregroundStyle(Theme.mutedForeground)
                         .padding(.horizontal, 4)
-                } else {
-                    let shown = plan.rest.prefix(Self.restShown)
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(shown) { task in
-                            TaskRow(task: task) {
-                                Task { await tasks.complete(task, toasts: toasts) }
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture { editingTask = task }
-                        }
-                        ForEach(waiting) { task in
-                            TaskRow(task: task, onComplete: nil, isWaiting: true)
-                        }
-                        if plan.rest.count > shown.count {
-                            Button("\(plan.rest.count - shown.count) more") { onOpen(.tasks) }
-                                .buttonStyle(QuietButtonStyle())
-                                .padding(.leading, 24)
-                                .padding(.vertical, -8)
-                        }
-                    }
-                    .card()
                 }
             }
         }
     }
 
-    private func emptyTasks(_ plan: TodayPlan) -> String {
-        guard tasks.hasContent else { return "Couldn't load your tasks. Pull down to try again." }
-        return plan.focus != nil || plan.finished != nil
-            ? "Nothing else is due. A good day to do something you like."
-            : "Nothing due today. Pick something from your tasks when you're ready."
+    @ViewBuilder
+    private var questionSection: some View {
+        if let question = store.questions.first {
+            QuestionCard(question: question, left: store.questions.count - 1) { chosen, note in
+                await store.answer(question, chosen: chosen, note: note, tasks: tasks, toasts: toasts)
+                await store.loadIfStale()
+            } onSkip: {
+                await store.skip(question)
+                await store.loadIfStale()
+            }
+            .id(question.id)
+            .transition(.opacity)
+        }
+    }
+
+    private func mindSection(_ title: String, _ lookups: [Lookup]) -> some View {
+        LookupsSection(title: title, store: store, lookups: lookups, onOpen: { openLookup = $0 }, onEarlier: { showsEarlierLookups = true })
+    }
+
+    private func moodSection(_ mood: MoodEntry?) -> some View {
+        MoodCard(
+            current: mood,
+            onMark: { mood in await store.mark(mood) },
+            onExplain: { entry, why in await store.explain(entry, why: why) },
+            onUndo: { entry in await store.takeBack(entry) }
+        )
+    }
+
+    // MARK: - The day
+
+    private func goesEasy(_ mood: MoodEntry?) -> Bool { mood.map { $0.mood != .energetic } ?? false }
+
+    /// Added without a connection, and due.
+    private func waiting(now: Date) -> [TaskItem] { tasks.queued.filter { TodayPlan.isDue($0, now: now) } }
+
+    private func daySection(_ plan: TodayPlan, goesEasy: Bool, now: Date) -> some View {
+        let events = store.agenda(now: now)
+        let waiting = waiting(now: now)
+        let count = plan.rest.count + waiting.count
+        // On a heavy day one thing is enough, and the rest is out of sight until asked for.
+        let hides = goesEasy && !showsAllTasks && plan.focus != nil
+        let shown = hides ? [] : Array(plan.rest.prefix(Self.restShown))
+        let notes = dayNotes(plan, isEmpty: events.isEmpty && count == 0, hides: hides, now: now)
+        return VStack(alignment: .leading, spacing: 10) {
+            if !events.isEmpty || !shown.isEmpty || !notes.isEmpty || (!hides && count > 0) {
+                TodaySection("The day") {
+                    if !events.isEmpty || (!hides && count > 0) {
+                        rows {
+                            ForEach(events) { event in
+                                if event.id != events.first?.id { Divider().overlay(Theme.border) }
+                                eventButton(event, now: now)
+                            }
+                            ForEach(shown) { task in
+                                if !events.isEmpty || task.id != shown.first?.id { Divider().overlay(Theme.border) }
+                                DueRow(task: task, onComplete: { Task { await tasks.complete(task, toasts: toasts) } }, now: now)
+                                    .onTapGesture { editingTask = task }
+                            }
+                            if !hides {
+                                ForEach(waiting) { task in
+                                    if !events.isEmpty || !shown.isEmpty || task.id != waiting.first?.id { Divider().overlay(Theme.border) }
+                                    DueRow(task: task, onComplete: nil, now: now)
+                                }
+                                if plan.rest.count > shown.count {
+                                    more("\(plan.rest.count - shown.count) more to do", .tasks)
+                                }
+                            }
+                        }
+                    }
+                    ForEach(notes, id: \.self, content: quietLine)
+                }
+            }
+            if hides {
+                VStack(alignment: .leading, spacing: 0) {
+                    quietLine("One thing is enough today, or nothing at all.")
+                    if count > 0 {
+                        Button("Show the other \(count)") {
+                            withAnimation(.snappy) { showsAllTasks = true }
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                        .padding(.leading, -6)
+                    }
+                }
+            }
+        }
+    }
+
+    /// What didn't load is never the same as nothing.
+    private func dayNotes(_ plan: TodayPlan, isEmpty: Bool, hides: Bool, now: Date) -> [String] {
+        var notes: [String] = []
+        if !tasks.hasContent { notes.append("Couldn't load your tasks. Pull down to try again.") }
+        if let note = calendarNote(now: now) { notes.append(note) }
+        guard notes.isEmpty, isEmpty, !hides else { return notes }
+        return [
+            plan.focus != nil || plan.finished != nil
+                ? "Nothing else is due. A good day to do something you like."
+                : "Nothing due today. Pick something from your tasks when you're ready.",
+        ]
+    }
+
+    private func calendarNote(now: Date) -> String? {
+        !store.calendars.isEmpty && store.agendaFailed && !store.knowsAgenda(now: now)
+            ? "Couldn't load your calendar. Pull down to try again." : nil
+    }
+
+    /// Evenings only say that there's more, not what.
+    @ViewBuilder
+    private func leftRow(_ plan: TodayPlan, now: Date) -> some View {
+        let count = plan.rest.count + waiting(now: now).count
+        if count > 0 {
+            Button { onOpen(.tasks) } label: {
+                HStack(spacing: 6) {
+                    Text(count == 1 ? "1 task left today" : "\(count) tasks left today")
+                        .font(.subheadline)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(Theme.mutedForeground)
+                .padding(.horizontal, 4)
+                .contentShape(Rectangle().inset(by: -10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens your tasks")
+        } else if !tasks.hasContent {
+            quietLine("Couldn't load your tasks. Pull down to try again.")
+        }
+    }
+
+    /// Only what has a time: the day itself is nearly over.
+    @ViewBuilder
+    private func tonightSection(now: Date) -> some View {
+        let events = store.agenda(now: now).filter { !$0.allDay }
+        if !events.isEmpty {
+            TodaySection("Tonight") { eventRows(events, now: now) }
+        }
+    }
+
+    @ViewBuilder
+    private func tomorrowSection(_ title: String, now: Date) -> some View {
+        let events = store.tomorrow(now: now)
+        if !events.isEmpty {
+            TodaySection(title) { eventRows(events, now: now) }
+        } else if let note = calendarNote(now: now) {
+            TodaySection(title) { quietLine(note) }
+        } else if !store.calendars.isEmpty, store.knowsAgenda(now: now) {
+            TodaySection(title) { quietLine("Nothing on the calendar.") }
+        }
+    }
+
+    private func eventRows(_ events: [CalendarEvent], now: Date) -> some View {
+        rows {
+            ForEach(events.prefix(Self.restShown)) { event in
+                if event.id != events.first?.id { Divider().overlay(Theme.border) }
+                eventButton(event, now: now)
+            }
+            if events.count > Self.restShown {
+                more("\(events.count - Self.restShown) more", .calendar)
+            }
+        }
+    }
+
+    private func eventButton(_ event: CalendarEvent, now: Date) -> some View {
+        Button { onOpen(.calendar) } label: { EventRow(event: event, now: now) }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the calendar")
+    }
+
+    @ViewBuilder
+    private func more(_ title: String, _ tab: AppTab) -> some View {
+        Divider().overlay(Theme.border)
+        Button(title) { onOpen(tab) }
+            .buttonStyle(QuietButtonStyle())
+            .padding(.leading, -10)
+            .padding(.vertical, 2)
+    }
+
+    private func rows(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.vertical, -13)
+            .card()
     }
 
     /// A change dropped any refresh already on its way, so ask again after it.

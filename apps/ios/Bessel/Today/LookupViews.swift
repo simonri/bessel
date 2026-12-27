@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// A line for what you wonder, and every question that isn't closed with what was found.
+/// A line for what you wonder, and the questions that aren't closed with what was found.
 struct LookupsSection: View {
+    let title: String
     let store: TodayStore
+    /// The ones that aren't elsewhere on the page.
+    let lookups: [Lookup]
     let onOpen: (Lookup) -> Void
     let onEarlier: () -> Void
 
@@ -17,13 +20,13 @@ struct LookupsSection: View {
 
     /// New answers are never behind "Show all".
     private var shown: [Lookup] {
-        showsAll ? store.lookups : Array(store.lookups.prefix(max(Self.shownAtFirst, store.lookups.count(where: \.new))))
+        showsAll ? lookups : Array(lookups.prefix(max(Self.shownAtFirst, lookups.count(where: \.new))))
     }
 
     var body: some View {
-        TodaySection("On your mind") {
+        TodaySection(title) {
             VStack(alignment: .leading, spacing: 12) {
-                TextField("What do you wonder, or what happened today?", text: $text, axis: .vertical)
+                TextField("A question, or what happened", text: $text, axis: .vertical)
                     .lineLimit(1...5)
                     .focused($isFocused)
                     .padding(.horizontal, 14)
@@ -44,7 +47,7 @@ struct LookupsSection: View {
                         store.earlierLookup = nil
                         onOpen(earlier)
                     } label: {
-                        LookupRow(title: "You asked something like this before", detail: earlier.question)
+                        ReadyRow(title: "You asked something like this before", detail: earlier.question)
                     }
                     .buttonStyle(.plain)
                 }
@@ -52,10 +55,7 @@ struct LookupsSection: View {
                     VStack(spacing: 0) {
                         ForEach(shown) { lookup in
                             Button { onOpen(lookup) } label: {
-                                LookupRow(
-                                    title: lookup.question, detail: lookup.status,
-                                    badge: lookup.state == .stuck ? "Not found" : lookup.new ? "New answer" : nil
-                                )
+                                ReadyRow(lookup)
                             }
                             .buttonStyle(.plain)
                             if lookup.id != shown.last?.id { Divider().overlay(Theme.border) }
@@ -63,8 +63,8 @@ struct LookupsSection: View {
                     }
                     .padding(.bottom, -8)
                 }
-                if shown.count < store.lookups.count {
-                    Button("Show all \(store.lookups.count)") { withAnimation(.snappy) { showsAll = true } }
+                if shown.count < lookups.count {
+                    Button("Show all \(lookups.count)") { withAnimation(.snappy) { showsAll = true } }
                         .buttonStyle(QuietButtonStyle())
                         .padding(.leading, -10)
                 }
@@ -94,7 +94,8 @@ struct LookupsSection: View {
     }
 }
 
-private struct LookupRow: View {
+/// Something to open and read, with a line on what's in it.
+struct ReadyRow: View {
     let title: String
     let detail: String
     var badge: String?
@@ -123,6 +124,15 @@ private struct LookupRow: View {
         }
         .padding(.vertical, 12)
         .contentShape(Rectangle())
+    }
+}
+
+extension ReadyRow {
+    init(_ lookup: Lookup) {
+        self.init(
+            title: lookup.question, detail: lookup.status,
+            badge: lookup.state == .stuck ? "Not found" : lookup.new ? "New answer" : nil
+        )
     }
 }
 
@@ -340,7 +350,7 @@ struct EarlierLookupsSheet: View {
                         VStack(spacing: 0) {
                             ForEach(found.items) { lookup in
                                 Button { opened = lookup } label: {
-                                    LookupRow(title: lookup.question, detail: lookup.latestAnswer?.text ?? "Never answered")
+                                    ReadyRow(title: lookup.question, detail: lookup.latestAnswer?.text ?? "Never answered")
                                 }
                                 .buttonStyle(.plain)
                                 if lookup.id != found.items.last?.id { Divider().overlay(Theme.border) }

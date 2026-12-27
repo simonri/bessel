@@ -11,7 +11,7 @@ struct PreviewPages {
     private let toasts = ToastCenter()
 
     init(_ state: PreviewState) {
-        Clock.stoppedAt = PreviewData.now
+        Clock.stoppedAt = PreviewAPI.now(state)
         self.state = state
         auth.useStaticToken("preview")
         let configuration = URLSessionConfiguration.ephemeral
@@ -40,6 +40,20 @@ struct PreviewPages {
             showLoadError(store.loadError ?? tasks.loadError)
         }
         return shell(TodayView(auth: auth, services: services, tasks: tasks, isActive: false, store: store) { _ in })
+    }
+
+    /// What costs to miss, with the first line opened.
+    func costs() async -> some View {
+        let store = TodayStore(services: services)
+        await store.load()
+        return VStack {
+            if let briefing = store.briefing() {
+                CostsCard(briefing: briefing, opened: briefing.items.first?.id, opener: { _ in {} }, onSettle: { _, _ in })
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(Theme.background)
     }
 
     func preparedWork() async -> some View {

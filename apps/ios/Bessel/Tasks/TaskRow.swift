@@ -13,15 +13,8 @@ struct TaskRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Button(action: tick) {
-                CheckCircle(isChecked: isDone)
-                    .padding(.top, 1)
-                    .contentShape(Rectangle().inset(by: -8))
-            }
-            .buttonStyle(.plain)
-            .disabled(onComplete == nil)
-            .haptic(.success, trigger: isTicked) { _, new in new }
-            .accessibilityLabel(isDone ? "Completed" : "Complete \(task.title)")
+            TaskTick(task: task, isTicked: $isTicked, onComplete: onComplete)
+                .padding(.top, 1)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(task.title)
@@ -47,20 +40,6 @@ struct TaskRow: View {
             }
         }
         .padding(.vertical, 4)
-        // The row outlives a complete-then-undo (same task, same identity),
-        // so the optimistic tick has to follow the task back to open.
-        .onChange(of: task.status) { _, status in
-            if status != .done { isTicked = false }
-        }
-    }
-
-    private func tick() {
-        guard let onComplete, !isTicked else { return }
-        isTicked = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            onComplete()
-        }
     }
 
     private var hasMeta: Bool {
@@ -103,6 +82,41 @@ struct TaskRow: View {
         if days < 0 { return Theme.dueOverdue }
         if days == 0 { return Theme.dueToday }
         return Theme.mutedForeground
+    }
+}
+
+/// The circle that ticks a task off: it fills first, and then the task goes.
+struct TaskTick: View {
+    let task: TaskItem
+    @Binding var isTicked: Bool
+    /// Nil for finished tasks, which show a static tick.
+    let onComplete: (() -> Void)?
+
+    private var isDone: Bool { task.status == .done || isTicked }
+
+    var body: some View {
+        Button(action: tick) {
+            CheckCircle(isChecked: isDone)
+                .contentShape(Rectangle().inset(by: -8))
+        }
+        .buttonStyle(.plain)
+        .disabled(onComplete == nil)
+        .haptic(.success, trigger: isTicked) { _, new in new }
+        .accessibilityLabel(isDone ? "Completed" : "Complete \(task.title)")
+        // The row outlives a complete-then-undo (same task, same identity),
+        // so the optimistic tick has to follow the task back to open.
+        .onChange(of: task.status) { _, status in
+            if status != .done { isTicked = false }
+        }
+    }
+
+    private func tick() {
+        guard let onComplete, !isTicked else { return }
+        isTicked = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            onComplete()
+        }
     }
 }
 

@@ -431,14 +431,36 @@ struct ToastOverlay: View {
     }
 }
 
-/// A friendly line depending on the time of day.
-enum Greeting {
-    static func now(_ date: Date = .now) -> String {
-        switch Calendar.current.component(.hour, from: date) {
-        case 5..<12: "Good morning"
-        case 12..<17: "Good afternoon"
-        case 17..<22: "Good evening"
-        default: "Hey night owl"
+/// Lays its parts out like words: side by side, and on a new line when the next doesn't fit.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let frames = frames(of: subviews, within: width)
+        return CGSize(width: proposal.width ?? frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for (subview, frame) in zip(subviews, frames(of: subviews, within: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(of subviews: Subviews, within width: CGFloat) -> [CGRect] {
+        var origin = CGPoint.zero
+        var lineHeight: CGFloat = 0
+        return subviews.map { subview in
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if origin.x > 0, origin.x + size.width > width {
+                origin = CGPoint(x: 0, y: origin.y + lineHeight + spacing)
+                lineHeight = 0
+            }
+            defer {
+                origin.x += size.width + spacing
+                lineHeight = max(lineHeight, size.height)
+            }
+            return CGRect(origin: origin, size: size)
         }
     }
 }

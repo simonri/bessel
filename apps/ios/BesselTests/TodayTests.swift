@@ -70,6 +70,30 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertEqual(second.rest.map(\.title), ["A"])
         XCTAssertTrue(twice.isEmpty)
     }
+
+    private func at(_ hour: Int) -> Date { Calendar.current.date(byAdding: .hour, value: hour - 12, to: now)! }
+
+    func testTheEveningBeginsAtEightAndTheNightAtMidnight() {
+        XCTAssertEqual([5, 19, 20, 23, 24, 28, 29].map { DayPart(at($0)) }, [.day, .day, .evening, .evening, .night, .night, .day])
+    }
+
+    func testTheEveningHandsOutNothingNew() {
+        let tasks = [task("Doing", status: "in_progress"), task("Due", due: 0)]
+        for hour in [20, 25] {
+            let plan = TodayPlan(tasks: tasks, chosen: nil, skipped: [], now: at(hour))
+            XCTAssertNil(plan.focus)
+            XCTAssertEqual(plan.rest.map(\.title), ["Doing", "Due"], "Still counted")
+        }
+        let chosen = TodayPlan(tasks: tasks, chosen: focus("Ring your mum"), skipped: [], now: at(20))
+        XCTAssertEqual(chosen.focus?.title, "Ring your mum")
+        XCTAssertTrue(chosen.skippable.isEmpty)
+    }
+
+    func testWhatIsAlreadyOnThePageIsNotListedAgain() {
+        let bill = task("Pay the bill", due: 0, priority: 1)
+        let plan = TodayPlan(tasks: [bill, task("Due", due: 0)], chosen: focus("Rest"), skipped: [], elsewhere: [bill.id], now: now)
+        XCTAssertEqual(plan.rest.map(\.title), ["Due"])
+    }
 }
 
 @MainActor
@@ -552,5 +576,51 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertEqual(store.agenda(now: night).map(\.title), ["Today's", "Party", "Night bus"])
         XCTAssertEqual(store.tomorrow(now: night).map(\.title), ["Tomorrow's", "Early flight", "Brunch", "Next night"])
         XCTAssertEqual(store.tomorrow(now: now).map(\.title), store.tomorrow(now: night).map(\.title))
+    }
+
+    func testNothingMoreNeedsYouOnlyWhenThatIsKnownAndTrue() async throws {
+        let evening = now.addingTimeInterval(9 * 3600)
+        let quiet = answers.merging([
+            "GET /v1/prepared": (200, #"{"ready":[],"being_redone":0}"#), "GET /v1/questions": (200, #"{"questions":[]}"#),
+            "GET /v1/lookups": (200, #"{"open":[],"closed":0}"#), "GET /v1/projects": (200, "[]"),
+            "GET /v1/tasks": (200, #"{"items":[],"pagination":{"total_count":0,"max_page":1}}"#),
+        ]) { $1 }
+        func isClear(_ changes: [String: (Int, String)] = [:], at time: Date) async -> Bool {
+            answers = quiet.merging(changes) { $1 }
+            cacheRoot = temporaryURL("cache")
+            let services = makeServices()
+            let store = TodayStore(services: services), tasks = TasksStore(services: services)
+            await store.load(now: now)
+            await tasks.load()
+            return store.isClear(store.plan(tasks: tasks.open, now: time), tasks: tasks, now: time)
+        }
+        let due = #"{"items":[{"id":"\#(UUID())","title":"Due","status":"todo","priority":0,"position":1,"due_date":"\#(DateParsing.dateOnly.string(from: now))","is_recurring":false,"created_at":"2026-10-27T08:00:00Z","attachments":[]}],"pagination":{"total_count":1,"max_page":1}}"#
+
+        let clear = await isClear(at: evening)
+        XCTAssertTrue(clear)
+        let nextDay = await isClear(at: Clock.dayStarts(now, plus: 1))
+        XCTAssertFalse(nextDay, "What was known yesterday")
+        for (path, answer) in [
+            ("GET /v1/tasks", (500, "{}")), ("GET /v1/briefing", (500, "{}")), ("GET /v1/tasks", (200, due)),
+            ("GET /v1/focus", (200, #"{"focus":\#(focusJSON(UUID(), title: "Rest"))}"#)),
+            ("GET /v1/briefing", (200, briefingJSON(items: [itemJSON(billID, "Pay the bill")]))),
+            ("GET /v1/lookups", (200, #"{"open":[\#(lookupJSON())],"closed":0}"#)),
+        ] {
+            let stillClear = await isClear([path: answer], at: evening)
+            XCTAssertFalse(stillClear, "\(path) \(answer)")
+        }
+    }
+
+    func testWhatGotDoneTodayIsFromFiveToFive() async {
+        func done(_ title: String, _ hours: Double) -> String {
+            let at = ISO8601DateFormatter().string(from: now.addingTimeInterval(hours * 3600))
+            return #"{"id":"\#(UUID())","title":"\#(title)","status":"done","priority":0,"position":1,"is_recurring":false,"created_at":"2026-10-27T08:00:00Z","completed_at":"\#(at)","attachments":[]}"#
+        }
+        answers["GET /v1/projects"] = (200, "[]")
+        answers["GET /v1/tasks"] = (200, #"{"items":[\#([done("At one", 13), done("At noon", 0), done("At four last night", -8)].joined(separator: ","))],"pagination":{"total_count":3,"max_page":1}}"#)
+        let tasks = TasksStore(services: makeServices())
+        await tasks.load()
+
+        XCTAssertEqual(tasks.doneToday(now: night).map(\.title), ["At one", "At noon"])
     }
 }

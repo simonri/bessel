@@ -64,6 +64,21 @@ final class SnapshotTests: XCTestCase {
         await show(PreviewPages(.error).today(), "error")
         await show(PreviewPages(.long).today(), "long", [.narrow, .wide, .largeText])
         await show(PreviewPages(.done).today(), "done")
+        await show(PreviewPages(.normal).costs(), "costs-opened", [.wide, .dark, .largeText])
+        await show(PreviewPages(.long).costs(), "costs-opened-long", [.narrow])
+        await compare()
+    }
+
+    /// The clock stands still for all that's shown at once, so each time of day has its own.
+    func testTodayInTheEvening() async {
+        await show(PreviewPages(.evening).today(), "open", Look.allCases)
+        await show(PreviewPages(.eveningClear).today(), "clear")
+        await compare()
+    }
+
+    func testTodayAfterMidnight() async {
+        await show(PreviewPages(.night).today(), "done", Look.allCases)
+        await show(PreviewPages(.nightOpen).today(), "open")
         await compare()
     }
 
