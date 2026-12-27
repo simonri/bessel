@@ -7,7 +7,7 @@ from api.briefing.repository import BriefingRepository
 from api.briefing.schemas import BriefingItem, BriefingSchema, NewItem, PastBriefing, PastItem
 from api.exceptions import ConflictError, ResourceNotFound, ValidationError
 from api.focus.service import focus_service
-from api.mcp.dates import today_for
+from api.mcp.dates import waking_day_for
 from api.models.briefing import Briefing, ItemState
 from api.models.question import StepKind
 from api.models.task import Task
@@ -77,10 +77,10 @@ class BriefingService:
       return None
     # The day's one thing already stands first on Today.
     focus = await focus_service.get(session, user, day)
-    return _shown(briefing, await self._tasks(session, user, [briefing]), today_for(user), focus.task_id if focus else None)
+    return _shown(briefing, await self._tasks(session, user, [briefing]), waking_day_for(user), focus.task_id if focus else None)
 
   async def history(self, session: AsyncSession, user: User, days: int) -> list[PastBriefing]:
-    briefings = await BriefingRepository.from_session(session).since(user.id, today_for(user) - timedelta(days=days - 1))
+    briefings = await BriefingRepository.from_session(session).since(user.id, waking_day_for(user) - timedelta(days=days - 1))
     tasks = await self._tasks(session, user, briefings)
 
     def closed(item: Item) -> bool:
@@ -98,7 +98,7 @@ class BriefingService:
 
   async def leave(self, session: AsyncSession, user: User, items: Sequence[NewItem], closing: str | None) -> BriefingSchema:
     """Puts today's list on Today, or a new one in its place. What was already clicked stays clicked."""
-    today = today_for(user)
+    today = waking_day_for(user)
     closing = (closing or "").strip() or None
     new = [await self._checked(session, user, item) for item in items]
     if any(_same(item, other) for i, item in enumerate(new) for other in new[:i]):
@@ -141,7 +141,7 @@ class BriefingService:
       if task and item["taken"]:
         await put_back(session, task, item["taken"])
     elif task and task.status in OPEN_TASK_STATUSES:
-      taken = await self._act(session, task, state, today_for(user))
+      taken = await self._act(session, task, state, waking_day_for(user))
     briefing.items = [{**item, "state": state, "taken": taken} if other is item else other for other in briefing.items]
     await session.flush()
 

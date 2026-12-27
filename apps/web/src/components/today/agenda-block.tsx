@@ -24,7 +24,7 @@ import { useOpenSettings } from "@/components/settings-dialog";
 import { SoftButton } from "@/components/ui-kit";
 import { useSettings } from "@/hooks/use-settings";
 import { client } from "@/lib/client";
-import { fromApiDate } from "@/lib/local-day";
+import { fromApiDate, wakingDay } from "@/lib/local-day";
 import { Amount } from "@/lib/privacy";
 import { Block } from "./block";
 import { useGetStarted } from "./get-started";
@@ -37,7 +37,7 @@ const WEEK = 9 * 24 * HOUR;
 /** Everything dated in the week ahead, from every page that has dates. */
 function useWeekAgenda(now: Date, tasks: readonly TaskSchema[]): AgendaItem[] {
   // From the start of the day, so the query key stays the same all day.
-  const day = startOfDay(now).getTime() / 1000;
+  const day = startOfDay(wakingDay(now)).getTime() / 1000;
   const { data: calendars } = useQuery(listCalendarAccountsOptions({ client }));
   const { data: calendar } = useQuery(
     listCalendarEventsOptions({
@@ -80,7 +80,7 @@ function useWeekAgenda(now: Date, tasks: readonly TaskSchema[]): AgendaItem[] {
 
 function dayLabel(day: string, now: Date): string {
   const date = parseISO(day);
-  const days = differenceInCalendarDays(date, now);
+  const days = differenceInCalendarDays(date, wakingDay(now));
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";
   return format(date, "EEE d MMM");

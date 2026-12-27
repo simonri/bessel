@@ -32,6 +32,12 @@ vi.mock("@bessel/client", async (importOriginal) => ({
           days: 1,
           visits: 3,
         },
+        {
+          page: "ios-today",
+          last_day: new Date("2026-10-06T00:00:00Z"),
+          days: 4,
+          visits: 9,
+        },
       ],
     }),
   }),
@@ -120,6 +126,8 @@ describe("PagesPage", () => {
     render(page);
     expect(await screen.findByText("Last opened 7 Oct 2026")).toBeTruthy();
     expect(screen.getByText("1 day")).toBeTruthy();
+    expect(screen.getByText("iPhone - today")).toBeTruthy();
+    expect(screen.getByText("4 days")).toBeTruthy();
     // Hidden from the sidebar, so not listed as unused.
     expect(screen.queryByText(/^Not opened since/)).toBeNull();
   });

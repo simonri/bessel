@@ -19,7 +19,7 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { CardList, PageHeader, QuietButton } from "@/components/ui-kit";
 import { useTaskStatusActions } from "@/hooks/use-task-status-actions";
 import { client } from "@/lib/client";
-import { apiDate } from "@/lib/local-day";
+import { apiDate, localIsoDay, wakingDay } from "@/lib/local-day";
 import { userStorage } from "@/lib/user-storage";
 import { AgendaBlock } from "./agenda-block";
 import { Block } from "./block";
@@ -103,10 +103,14 @@ function useChosenFocus(day: string) {
   });
   const focus = data?.focus;
   return {
-    chosen: focus && !focus.done ? focus : null,
+    // Moved or let go on the phone, it is dealt with.
+    chosen: focus?.state === "open" ? focus : null,
     done: focus?.done ? focus : null,
-    finish: (id: string) =>
-      update.mutate({ path: { focus_id: id }, body: { done: true } }),
+    finish: (id: string, answer?: string) =>
+      update.mutate({
+        path: { focus_id: id },
+        body: { state: "done", answer },
+      }),
   };
 }
 
@@ -127,17 +131,18 @@ export function TasksPart({
   now: Date;
   tasks: TaskSchema[] | undefined;
 }) {
+  const day = localIsoDay(wakingDay(now));
   const actions = useTaskStatusActions();
   const openPage = useOpenPage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const skipped = useSkipped(format(now, "yyyy-MM-dd"));
+  const skipped = useSkipped(day);
   const onboarding = useGetStarted().shown;
   const mood = useMood(now);
   const [showRest, setShowRest] = useState(false);
   // On a heavy day one thing is enough, and the rest is out of sight until asked for.
   const goEasy = mood !== null && mood.mood !== "energetic" && !showRest;
-  const { chosen, done, finish } = useChosenFocus(format(now, "yyyy-MM-dd"));
-  const briefing = useBriefing(format(now, "yyyy-MM-dd"));
+  const { chosen, done, finish } = useChosenFocus(day);
+  const briefing = useBriefing(day);
   if (!tasks) return null;
   const today = todayTasks(tasks, now, skipped.ids);
   const { hasOther } = today;
@@ -177,6 +182,14 @@ export function TasksPart({
           key={byClaude?.id ?? focus?.id}
           title={byClaude?.title ?? focus?.title ?? ""}
           why={byClaude?.why}
+          url={byClaude?.url}
+          asks={byClaude?.asks}
+          answer={byClaude?.answer}
+          onAnswer={(answer) => {
+            if (!byClaude) return;
+            finish(byClaude.id, answer);
+            if (focus) actions.complete(focus);
+          }}
           task={focus}
           onOpen={focus ? () => setSelectedId(focus.id) : undefined}
           onStart={focus ? () => actions.start(focus) : undefined}
@@ -270,7 +283,7 @@ export function TodayPage() {
   const tasks = useOpenTasks();
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader title={format(now, "EEEE d MMMM")} />
+      <PageHeader title={format(wakingDay(now), "EEEE d MMMM")} />
       <div className="flex flex-col gap-3">
         <GetStartedCard />
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">

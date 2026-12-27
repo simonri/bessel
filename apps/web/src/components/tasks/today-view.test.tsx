@@ -3,6 +3,7 @@ import type { TaskSchema } from "@bessel/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { wakingDay } from "@/lib/local-day";
 import { TodayView } from "./today-view";
 
 afterEach(cleanup);
@@ -51,7 +52,7 @@ describe("TodayView", () => {
 
 describe("TodayView routines", () => {
   const day = (offset: number) => {
-    const d = new Date();
+    const d = wakingDay(new Date());
     d.setDate(d.getDate() + offset);
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` as unknown as Date;

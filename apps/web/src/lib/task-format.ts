@@ -8,7 +8,7 @@ import {
   Eye,
   XCircle,
 } from "lucide-react";
-import { fromApiDate } from "@/lib/local-day";
+import { fromApiDate, wakingDay } from "@/lib/local-day";
 
 export const STATUS_CONFIG: Record<
   string,
@@ -95,7 +95,8 @@ export function daysUntilDue(
   now: Date = new Date(),
 ): number {
   return Math.round(
-    (startOfLocalDay(parseDueDate(value)) - startOfLocalDay(now)) / DAY_MS,
+    (startOfLocalDay(parseDueDate(value)) - startOfLocalDay(wakingDay(now))) /
+      DAY_MS,
   );
 }
 

@@ -107,3 +107,12 @@ def zone_for(user: User) -> ZoneInfo:
 
 def today_for(user: User) -> date:
   return today_in(zone_for(user))
+
+
+# As in the apps (apps/web/src/lib/local-day.ts, apps/ios/Bessel/Support/Clock.swift).
+DAY_STARTS = timedelta(hours=5)
+
+
+def waking_day_for(user: User) -> date:
+  """The day the user is still in: what they see on Today turns over at five in the morning, not at midnight."""
+  return (datetime.now(zone_for(user)).replace(tzinfo=None) - DAY_STARTS).date()

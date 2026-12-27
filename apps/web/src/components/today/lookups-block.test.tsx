@@ -10,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiDate, localIsoDay } from "@/lib/local-day";
+import { apiDate, localIsoDay, wakingDay } from "@/lib/local-day";
 
 type Call = { path: { lookup_id: string }; body?: Record<string, unknown> };
 const api = vi.hoisted(() => ({
@@ -181,7 +181,7 @@ describe("LookupsBlock", () => {
     await waitFor(() => expect(api.life).toHaveBeenCalledTimes(1));
     expect(api.life.mock.calls[0][0]).toMatchObject({
       title: "Met an old friend",
-      happened_on: apiDate(localIsoDay(new Date())),
+      happened_on: apiDate(localIsoDay(wakingDay(new Date()))),
       sensitivity: "private",
     });
     expect(api.asked).not.toHaveBeenCalled();

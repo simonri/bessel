@@ -141,6 +141,12 @@ describe("the task to start with", () => {
     expect(focus().textContent).toContain("Second");
     again.unmount();
 
+    const night = mount(
+      <TasksPart now={new Date(2026, 9, 9, 2)} tasks={tasks} />,
+    );
+    expect(focus().textContent).toContain("Second");
+    night.unmount();
+
     mount(<TasksPart now={new Date(2026, 9, 9, 9)} tasks={tasks} />);
     expect(focus().textContent).toContain("First");
   });
@@ -176,6 +182,10 @@ describe("what Claude chose for the day", () => {
     why: "It's due tomorrow",
     task_id: null,
     done: false,
+    state: "open",
+    url: null,
+    asks: null,
+    answer: null,
     ...extra,
   });
 
@@ -190,14 +200,14 @@ describe("what Claude chose for the day", () => {
 
   it("is ticked off here, and then the tasks take over", async () => {
     daily.focus = chosen();
-    daily.update.mockResolvedValue(chosen({ done: true }));
+    daily.update.mockResolvedValue(chosen({ done: true, state: "done" }));
     mount(<TasksPart now={NOW} tasks={tasks} />);
     await screen.findByText("It's due tomorrow");
     fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     await waitFor(() => expect(focus().textContent).toContain("First"));
     expect(daily.update.mock.calls[0][0]).toMatchObject({
       path: { focus_id: "f1" },
-      body: { done: true },
+      body: { state: "done" },
     });
     expect(actions.complete).not.toHaveBeenCalled();
     expect(screen.getByText(/^- done\./)).toBeTruthy();
@@ -205,7 +215,7 @@ describe("what Claude chose for the day", () => {
 
   it("finishes the task behind it too, which isn't listed again", async () => {
     daily.focus = chosen({ task_id: "Second" });
-    daily.update.mockResolvedValue(chosen({ done: true }));
+    daily.update.mockResolvedValue(chosen({ done: true, state: "done" }));
     mount(<TasksPart now={NOW} tasks={tasks} />);
     await screen.findByText("It's due tomorrow");
     expect(
@@ -213,6 +223,44 @@ describe("what Claude chose for the day", () => {
     ).not.toContain("Second");
     fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     expect(actions.complete).toHaveBeenCalledWith(tasks[1]);
+  });
+
+  it.each(["moved", "dropped"])("is gone once it was %s", async (state) => {
+    daily.focus = chosen({ state });
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(focus().textContent).toContain("First");
+    expect(screen.queryByText("Pay the invoice")).toBeNull();
+  });
+
+  it.each([
+    ["tel:+4621000000", "Call +4621000000"],
+    ["https://www.example.com/pay", "Open example.com"],
+  ])("opens where it's done", async (url, name) => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    daily.focus = chosen({ url });
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    fireEvent.click(await screen.findByRole("button", { name }));
+    expect(open).toHaveBeenCalledWith(url, "_blank", "noopener");
+  });
+
+  it("is done by writing what it asks for", async () => {
+    daily.focus = chosen({ asks: "What do you want from next year?" });
+    daily.update.mockResolvedValue(chosen({ done: true, state: "done" }));
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    const field = await screen.findByRole("textbox", {
+      name: "What do you want from next year?",
+    });
+    const save = screen.getByRole("button", { name: "Save" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(field, { target: { value: " More time outside " } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(daily.update.mock.calls[0][0]).toMatchObject({
+        path: { focus_id: "f1" },
+        body: { state: "done", answer: "More time outside" },
+      }),
+    );
   });
 
   it("steps aside for something else", async () => {
@@ -234,6 +282,10 @@ describe("Claude's choice while the page stays open", () => {
     why: "It's due tomorrow",
     task_id: "First",
     done: false,
+    state: "open",
+    url: null,
+    asks: null,
+    answer: null,
     ...extra,
   });
 

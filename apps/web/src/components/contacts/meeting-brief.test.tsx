@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { localIsoDay, wakingDay } from "@/lib/local-day";
 
 const api = vi.hoisted(() => ({
   followUps: [] as unknown[],
@@ -27,7 +27,7 @@ vi.mock("@bessel/client", async (importOriginal) => ({
 
 const { MeetingBrief } = await import("./meeting-brief");
 
-const today = format(new Date(), "yyyy-MM-dd");
+const today = localIsoDay(wakingDay(new Date()));
 const utcDay = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const ref = (id: string, display_name: string) => ({
   id,

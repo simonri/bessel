@@ -1162,14 +1162,30 @@ enum API {
         var why: String?
         var taskId: UUID?
         var done: Bool
+        var state: FocusState
+        var url: String?
+        var asks: String?
+        var answer: String?
     }
 
     struct FocusResponse: Codable, Hashable {
         var focus: Focus?
     }
 
+    enum FocusState: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case `open`
+        case done
+        case moved
+        case dropped
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [FocusState] = [.`open`, .done, .moved, .dropped]
+    }
+
     struct FocusUpdate: Encodable, Hashable {
-        var done: Bool
+        var done: Bool??
+        var state: FocusState??
+        var answer: String??
     }
 
     struct GoalCheckinCreate: Codable, Hashable {
@@ -7649,6 +7665,10 @@ extension API.Focus {
         case why
         case taskId
         case done
+        case state
+        case url
+        case asks
+        case answer
     }
 
     init(from decoder: Decoder) throws {
@@ -7659,6 +7679,10 @@ extension API.Focus {
         self.why = try container.decodeIfPresent(String.self, forKey: .why)
         self.taskId = try container.decodeIfPresent(UUID.self, forKey: .taskId)
         self.done = try container.decode(Bool.self, forKey: .done)
+        self.state = try container.decode(API.FocusState.self, forKey: .state)
+        self.url = try container.decodeIfPresent(String.self, forKey: .url)
+        self.asks = try container.decodeIfPresent(String.self, forKey: .asks)
+        self.answer = try container.decodeIfPresent(String.self, forKey: .answer)
     }
 
     private enum EncodingKeys: String, CodingKey {
@@ -7668,6 +7692,10 @@ extension API.Focus {
         case why
         case taskId = "task_id"
         case done
+        case state
+        case url
+        case asks
+        case answer
     }
 
     func encode(to encoder: Encoder) throws {
@@ -7678,6 +7706,10 @@ extension API.Focus {
         try container.encodeIfPresent(self.why, forKey: .why)
         try container.encodeIfPresent(self.taskId, forKey: .taskId)
         try container.encode(self.done, forKey: .done)
+        try container.encode(self.state, forKey: .state)
+        try container.encodeIfPresent(self.url, forKey: .url)
+        try container.encodeIfPresent(self.asks, forKey: .asks)
+        try container.encodeIfPresent(self.answer, forKey: .answer)
     }
 }
 
@@ -7704,11 +7736,15 @@ extension API.FocusResponse {
 extension API.FocusUpdate {
     private enum EncodingKeys: String, CodingKey {
         case done
+        case state
+        case answer
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
-        try container.encode(self.done, forKey: .done)
+        if let value = self.done { try container.encode(value, forKey: .done) }
+        if let value = self.state { try container.encode(value, forKey: .state) }
+        if let value = self.answer { try container.encode(value, forKey: .answer) }
     }
 }
 

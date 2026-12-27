@@ -78,7 +78,7 @@ export function AgentUsageDropdown() {
     refetchInterval: 60_000,
   });
 
-  const todayStr = useLocalDay();
+  const todayStr = useLocalDay(0);
   const today = useMemo(() => parseISO(todayStr), [todayStr]);
   const range = useMemo(
     () => ({

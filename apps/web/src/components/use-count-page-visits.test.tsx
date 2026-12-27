@@ -13,7 +13,7 @@ const { useCountPageVisits } = await import("./use-count-page-visits");
 
 const focused = vi.spyOn(document, "hasFocus");
 beforeEach(() => {
-  vi.useFakeTimers({ now: new Date(2026, 9, 8, 23, 50) });
+  vi.useFakeTimers({ now: new Date(2026, 9, 9, 4, 50) });
   count.mockReset().mockResolvedValue({});
   focused.mockReturnValue(true);
 });

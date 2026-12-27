@@ -92,7 +92,7 @@ enum PreviewData {
             "why": state == .long
                 ? "She asked on Sunday and hasn't heard back. It takes ten minutes, it settles tomorrow for everyone, and you said last year that you wished you had called her earlier than the evening before."
                 : "She asked on Sunday and hasn't heard back.",
-            "task_id": focusTask, "done": state == .done,
+            "task_id": focusTask, "done": state == .done, "state": state == .done ? "done" : "open", "url": null, "asks": null, "answer": null,
         ]
     }
 

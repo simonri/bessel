@@ -25,6 +25,9 @@ const NEEDS: Record<OptionalPage, string> = {
   canvas: "A board of widgets. Its agents and terminals need the desktop app.",
 };
 
+/** What the iPhone app starts its pages' names with when it counts them. */
+const IPHONE = "ios-";
+
 const day = (date: Date) => format(fromApiDate(date), "d MMM yyyy");
 
 function PageUseSection() {
@@ -41,7 +44,7 @@ function PageUseSection() {
   return (
     <SettingsSection
       title="What you open"
-      description={`Counted since ${since}, for the last 60 days, so Claude can suggest what to improve or remove. Kept in your account only. Widgets on the canvas and the iPhone app aren't counted.`}
+      description={`Counted since ${since}, for the last 60 days, so Claude can suggest what to improve or remove. Kept in your account only. Widgets on the canvas aren't counted.`}
     >
       {PRIMARY_PAGES.filter(isVisible)
         .map((page) => ({ page, use: used.get(page) }))
@@ -54,6 +57,19 @@ function PageUseSection() {
           >
             <span className="text-13 text-soft tabular-nums">
               {use?.days ?? 0} {use?.days === 1 ? "day" : "days"}
+            </span>
+          </SettingsRow>
+        ))}
+      {data.pages
+        .filter(({ page }) => page.startsWith(IPHONE))
+        .map((use) => (
+          <SettingsRow
+            key={use.page}
+            label={`iPhone - ${use.page.slice(IPHONE.length)}`}
+            description={said(use)}
+          >
+            <span className="text-13 text-soft tabular-nums">
+              {use.days} {use.days === 1 ? "day" : "days"}
             </span>
           </SettingsRow>
         ))}
