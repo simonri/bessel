@@ -31,8 +31,8 @@ SHOWN_PAYMENTS = 12
 KEPT_CHANGES = 30
 
 
-def _shown(subscription: Subscription, rows: Sequence[RecurringRow], today: date) -> SubscriptionSchema:
-  payments = terms.payments_of(subscription, rows)
+def _shown(subscription: Subscription, rows: Sequence[RecurringRow], everyone: Sequence[Subscription], today: date) -> SubscriptionSchema:
+  payments = terms.payments_of(subscription, rows, everyone)
   in_currency = [row for row in payments if row.currency == subscription.currency]
   prices = terms.prices_of(subscription)
   price = terms.price_on(prices, today)
@@ -84,7 +84,7 @@ class SubscriptionService:
   async def overview(self, session: AsyncSession, user: User, today: date) -> SubscriptionsResponse:
     subscriptions = await SubscriptionRepository.from_session(session).of_user(user.id)
     rows = await self._rows(session, user, today) if subscriptions else []
-    shown = [_shown(subscription, rows, today) for subscription in subscriptions]
+    shown = [_shown(subscription, rows, subscriptions, today) for subscription in subscriptions]
     shown.sort(key=lambda item: item.state == SubscriptionState.ended)
     return SubscriptionsResponse(subscriptions=shown, totals=_totals(shown))
 
@@ -101,7 +101,7 @@ class SubscriptionService:
     subscription.sources = [source.model_dump(mode="json") for source in new.sources]
     session.add(subscription)
     await session.flush()
-    return _shown(subscription, await self._rows(session, user, today), today)
+    return await self._show(session, user, subscription, today)
 
   async def update(
     self,
@@ -124,7 +124,7 @@ class SubscriptionService:
       for name, value in values.items():
         setattr(subscription, name, value)
       await session.flush()
-    return _shown(subscription, await self._rows(session, user, today), today)
+    return await self._show(session, user, subscription, today)
 
   async def undo(self, session: AsyncSession, user: User, subscription_id: UUID, today: date) -> SubscriptionSchema:
     """Takes back the latest change, whoever made it."""
@@ -137,7 +137,7 @@ class SubscriptionService:
       setattr(subscription, name, date.fromisoformat(value) if is_day and value else value)
     subscription.changes = subscription.changes[:-1]
     await session.flush()
-    return _shown(subscription, await self._rows(session, user, today), today)
+    return await self._show(session, user, subscription, today)
 
   async def remove(self, session: AsyncSession, user: User, subscription_id: UUID) -> None:
     (await self._find(session, user, subscription_id)).set_deleted_at()
@@ -147,7 +147,7 @@ class SubscriptionService:
     subscription = await self._find(session, user, subscription_id, removed=True)
     subscription.deleted_at = None
     await session.flush()
-    return _shown(subscription, await self._rows(session, user, today), today)
+    return await self._show(session, user, subscription, today)
 
   async def _refuse_known(self, session: AsyncSession, user: User, new: SubscriptionCreate) -> None:
     repo = SubscriptionRepository.from_session(session)
@@ -157,6 +157,10 @@ class SubscriptionService:
     known = next((old for old in await repo.of_user(user.id) if old.name.casefold() == wanted), None)
     if known:
       raise ConflictError(f"{known.name!r} is already there: change it with id {known.id}, or give this one a name that tells them apart")
+
+  async def _show(self, session: AsyncSession, user: User, subscription: Subscription, today: date) -> SubscriptionSchema:
+    everyone = await SubscriptionRepository.from_session(session).of_user(user.id)
+    return _shown(subscription, await self._rows(session, user, today), everyone, today)
 
   async def _rows(self, session: AsyncSession, user: User, today: date) -> list[RecurringRow]:
     return await TransactionRepository.from_session(session).recurring_rows(user.id, since=today - HISTORY)

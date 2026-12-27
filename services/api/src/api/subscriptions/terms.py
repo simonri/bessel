@@ -1,5 +1,6 @@
 """What a subscription's terms mean on a given day: its price, its next payment, what changes, and the last day to leave."""
 
+import math
 from collections.abc import Sequence
 from datetime import date, timedelta
 
@@ -26,6 +27,8 @@ OLD_PRICE_LINGERS = timedelta(days=45)
 LAST_INVOICE = timedelta(days=7)
 # Paying two or three invoices at once is no new price.
 INVOICES_AT_ONCE = (2, 3)
+# When several share the same bank text (an app store), a payment this many times off every price was for something else.
+FAR_OFF = 2
 
 
 def prices_of(subscription: Subscription) -> list[PriceStep]:
@@ -47,9 +50,24 @@ def is_payment(subscription: Subscription, *labels: str | None) -> bool:
   return any(word.casefold() in text for word in subscription.match for text in texts)
 
 
-def payments_of(subscription: Subscription, rows: Sequence[RecurringRow]) -> list[RecurringRow]:
-  """Its payments among `rows`, in their order."""
-  return [row for row in rows if row.direction == TransactionDirection.debit and is_payment(subscription, row.name, row.description)]
+def _times_off(subscription: Subscription, row: RecurringRow) -> float:
+  price = price_on(prices_of(subscription), row.transaction_date).amount
+  if row.currency != subscription.currency or not price or not row.amount:
+    return math.inf
+  return max(price / row.amount, row.amount / price)
+
+
+def payments_of(subscription: Subscription, rows: Sequence[RecurringRow], everyone: Sequence[Subscription]) -> list[RecurringRow]:
+  """Its payments among `rows`, in their order. One whose text fits several of `everyone` goes to the nearest in price."""
+  others = [other for other in everyone if other.id != subscription.id]
+  payments = []
+  for row in rows:
+    if row.direction != TransactionDirection.debit or not is_payment(subscription, row.name, row.description):
+      continue
+    rivals = [_times_off(other, row) for other in others if is_payment(other, row.name, row.description)]
+    if not rivals or _times_off(subscription, row) <= min(FAR_OFF, *rivals):
+      payments.append(row)
+  return payments
 
 
 def next_charge(subscription: Subscription, last_paid: date | None, today: date) -> date | None:

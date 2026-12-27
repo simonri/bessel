@@ -186,6 +186,24 @@ class TestSubscriptions:
     assert (await change(client, item, payments_checked_on=str(day)))["issues"] == []
 
   @pytest.mark.asyncio
+  async def test_payments_to_the_same_shop_go_to_the_one_with_that_price(self, client: AsyncClient, save_fixture: SaveFixture, checking: BankAccount) -> None:
+    shop = {"match": ["APP STORE"], "notice_count": None, "notice_unit": None}
+    for day, amount in [(date(2026, 7, 8), 1_200), (date(2026, 8, 3), 4_900), (date(2026, 9, 8), 1_500), (date(2026, 9, 28), 59_900)]:
+      await pay(save_fixture, checking, day, amount, "APP STORE")
+    await add(client, **shop, name="Storage", prices=[{"from_date": "2026-01-08", "amount": 1_200}])
+    course = await add(client, **shop, name="Course", cadence="yearly", prices=[{"from_date": "2026-09-28", "amount": 59_900}])
+    assert [payment["amount"] for payment in course["payments"]] == [59_900]
+
+    await add(client, **shop, name="Music", prices=[{"from_date": "2026-01-08", "amount": 2_000}])
+    storage, music, course = sorted((await overview(client))["subscriptions"], key=lambda item: item["amount"])
+    # The 49 kr was for something else. The 15 kr is what the storage costs now: nearer its price than the music's.
+    assert music["payments"] == []
+    assert [payment["amount"] for payment in storage["payments"]] == [1_500, 1_200]
+    assert [issue["paid"] for issue in storage["issues"]] == [1_500]
+    assert [payment["amount"] for payment in course["payments"]] == [59_900]
+    assert course["issues"] == []
+
+  @pytest.mark.asyncio
   async def test_a_change_can_be_undone(self, client: AsyncClient) -> None:
     item = await add(client, unsure="Does it end by itself?")
     changed = await change(client, item, unsure=None, charged_on="2026-08-05", prices=[{"from_date": "2026-08-01", "amount": 40_000}], name=None)
