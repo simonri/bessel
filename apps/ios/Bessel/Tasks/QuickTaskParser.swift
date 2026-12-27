@@ -21,7 +21,7 @@ struct QuickTask: Equatable {
     var tokens: [Token]
 
     static func parse(_ input: String, projects: [String], now: Date = Clock.now, calendar: Calendar = .current) -> QuickTask {
-        let today = calendar.startOfDay(for: now)
+        let today = calendar.startOfDay(for: Clock.wakingDay(now, calendar: calendar))
         let words = input.split(whereSeparator: \.isWhitespace).map(String.init)
         var kept: [String] = []
         var tokens: [Token] = []
@@ -73,7 +73,7 @@ struct QuickTask: Equatable {
     }
 
     static func dueLabel(_ due: Date, now: Date = Clock.now, calendar: Calendar = .current) -> String {
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: due)).day ?? 0
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Clock.wakingDay(now, calendar: calendar)), to: calendar.startOfDay(for: due)).day ?? 0
         if days == 0 { return "Today" }
         if days == 1 { return "Tomorrow" }
         if days == -1 { return "Yesterday" }

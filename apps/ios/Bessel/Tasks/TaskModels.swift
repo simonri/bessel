@@ -44,9 +44,10 @@ extension TaskUpdate {
 }
 
 extension TaskItem {
+    /// From the day you're still in: at two at night tomorrow is the day after you've slept.
     static func daysUntil(_ date: Date, now: Date = Clock.now) -> Int {
         let calendar = Calendar.current
-        return calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: Clock.wakingDay(now)), to: calendar.startOfDay(for: date)).day ?? 0
     }
 
     /// The task as a prompt for Claude, same text as the desktop app's copy

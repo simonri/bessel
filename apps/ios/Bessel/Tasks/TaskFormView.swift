@@ -204,7 +204,7 @@ struct TaskFormView: View {
 
     private var dueChips: some View {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
+        let today = calendar.startOfDay(for: Clock.wakingDay())
         let options: [(String, Date?)] = [
             ("Today", today),
             ("Tomorrow", calendar.date(byAdding: .day, value: 1, to: today)),
@@ -249,7 +249,7 @@ struct TaskFormView: View {
     }
 
     private var dueBinding: Binding<Date> {
-        Binding(get: { dueDate ?? .now }, set: { dueDate = Calendar.current.startOfDay(for: $0) })
+        Binding(get: { dueDate ?? Clock.wakingDay() }, set: { dueDate = Calendar.current.startOfDay(for: $0) })
     }
 
     private func sameDay(_ lhs: Date?, _ rhs: Date?) -> Bool {

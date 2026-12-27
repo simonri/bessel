@@ -98,29 +98,46 @@ final class TodayStore {
 
     /// What's left of today, all-day events first.
     func agenda(now: Date = Clock.now) -> [CalendarEvent] {
-        let dayStart = Calendar.current.startOfDay(for: now)
-        let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart)!
-        return events
-            .filter { $0.start < dayEnd && $0.end > now && $0.myResponse != "declined" }
+        let tomorrow = Clock.dayStarts(now, plus: 1)
+        return shownEvents(allDayOn: Clock.wakingDay(now)) { $0.start < tomorrow && $0.end > now }
+    }
+
+    /// What's on the calendar once you've slept.
+    func tomorrow(now: Date = Clock.now) -> [CalendarEvent] {
+        let starts = Clock.dayStarts(now, plus: 1), ends = Clock.dayStarts(now, plus: 2)
+        return shownEvents(allDayOn: Clock.wakingDay(starts)) { (starts..<ends).contains($0.start) }
+    }
+
+    private func shownEvents(allDayOn day: Date, timed isShown: (CalendarEvent) -> Bool) -> [CalendarEvent] {
+        events
+            .filter { $0.myResponse != "declined" && ($0.allDay ? $0.start <= day && $0.end > day : isShown($0)) }
             .sorted(by: CalendarEvent.displayOrder)
     }
 
+    /// Yesterday's, from the cache, isn't today's.
+    private func isToday(_ day: Date, _ now: Date) -> Bool {
+        Calendar.current.isDate(day, inSameDayAs: Clock.wakingDay(now))
+    }
+
     func knowsAgenda(now: Date = Clock.now) -> Bool {
-        eventsDay.map { Calendar.current.isDate($0, inSameDayAs: now) } ?? false
+        eventsDay.map { isToday($0, now) } ?? false
     }
 
     /// What costs to miss, as far as it's still open. Yesterday's says nothing about today.
     func briefing(now: Date = Clock.now) -> Briefing? {
-        briefing.flatMap { Calendar.current.isDate($0.day, inSameDayAs: now) && !$0.items.isEmpty ? $0 : nil }
+        briefing.flatMap { isToday($0.day, now) && !$0.items.isEmpty ? $0 : nil }
     }
 
-    /// Yesterday's, from the cache, isn't today's.
     private func chosen(_ now: Date) -> DayFocus? {
-        focus.flatMap { Calendar.current.isDate($0.day, inSameDayAs: now) ? $0 : nil }
+        focus.flatMap { isToday($0.day, now) ? $0 : nil }
+    }
+
+    private static func dayKey(_ now: Date) -> String {
+        DateParsing.dateOnly.string(from: Clock.wakingDay(now))
     }
 
     private func skippedIDs(_ now: Date) -> [UUID] {
-        skipped?.day == DateParsing.dateOnly.string(from: now) ? skipped?.ids ?? [] : []
+        skipped?.day == Self.dayKey(now) ? skipped?.ids ?? [] : []
     }
 
     // MARK: - Loading
@@ -134,23 +151,21 @@ final class TodayStore {
     func load(now: Date = Clock.now) async {
         let ticket = loads.begin()
         defer { hasLoaded = true }
-        let dayStart = Calendar.current.startOfDay(for: now)
-        let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart)!
+        let day = [URLQueryItem(name: "day", value: Self.dayKey(now))]
+        // Tomorrow's too, and all-day events begin at midnight.
+        let eventsFrom = Calendar.current.startOfDay(for: Clock.wakingDay(now))
+        let eventsTo = Clock.dayStarts(now, plus: 2)
 
-        async let focusResult: Result<API.FocusResponse, Error> = fetch(
-            "/v1/focus", query: [URLQueryItem(name: "day", value: DateParsing.dateOnly.string(from: now))]
-        )
-        async let briefingResult: Result<API.BriefingResponse, Error> = fetch(
-            "/v1/briefing", query: [URLQueryItem(name: "day", value: DateParsing.dateOnly.string(from: now))]
-        )
+        async let focusResult: Result<API.FocusResponse, Error> = fetch("/v1/focus", query: day)
+        async let briefingResult: Result<API.BriefingResponse, Error> = fetch("/v1/briefing", query: day)
         async let preparedResult: Result<API.PreparedWorkResponse, Error> = fetch("/v1/prepared")
         async let questionsResult: Result<API.QuestionsResponse, Error> = fetch("/v1/questions")
         async let lookupsResult: Result<API.LookupsResponse, Error> = fetch("/v1/lookups")
         async let moodsResult: Result<API.MoodsResponse, Error> = fetch("/v1/moods", query: [URLQueryItem(name: "hours", value: "24")])
         async let accountsResult: Result<CalendarAccountListResponse, Error> = fetch("/v1/calendars/accounts")
         async let eventsResult: Result<CalendarEventListResponse, Error> = fetch("/v1/calendars/events", query: [
-            URLQueryItem(name: "start_ts", value: String(Int(dayStart.timeIntervalSince1970))),
-            URLQueryItem(name: "end_ts", value: String(Int(dayEnd.timeIntervalSince1970))),
+            URLQueryItem(name: "start_ts", value: String(Int(eventsFrom.timeIntervalSince1970))),
+            URLQueryItem(name: "end_ts", value: String(Int(eventsTo.timeIntervalSince1970))),
         ])
         let results = await (focusResult, preparedResult, questionsResult, moodsResult, accountsResult, eventsResult, briefingResult, lookupsResult)
         guard loads.isCurrent(ticket) else { return }
@@ -185,7 +200,7 @@ final class TodayStore {
                 calendars = accounts.accounts.flatMap(\.calendars).filter { !$0.hidden && $0.writable }
                 let ids = Set(calendars.map(\.id))
                 events = shown.events.filter { ids.contains($0.calendarId) }
-                eventsDay = dayStart
+                eventsDay = eventsFrom
             }
         }
         save()
@@ -258,7 +273,7 @@ final class TodayStore {
 
     func skip(_ plan: TodayPlan, tasks: [TaskItem], now: Date = Clock.now) {
         let ids = TodayPlan.skipping(plan.skippable, after: skippedIDs(now), tasks: tasks, now: now)
-        let value = Skipped(day: DateParsing.dateOnly.string(from: now), ids: ids)
+        let value = Skipped(day: Self.dayKey(now), ids: ids)
         withAnimation(.snappy) { skipped = value }
         cache.save(value, as: Self.skippedKey)
     }
@@ -376,7 +391,7 @@ final class TodayStore {
 
     func addToLife(_ text: String, toasts: ToastCenter, now: Date = Clock.now) async -> Bool {
         await change {
-            try await client.postNoContent("/v1/memory/events", body: API.NewEvent(happenedOn: now, title: text, sensitivity: .private))
+            try await client.postNoContent("/v1/memory/events", body: API.NewEvent(happenedOn: Clock.wakingDay(now), title: text, sensitivity: .private))
             toasts.show("Added to your timeline as private")
         }
     }

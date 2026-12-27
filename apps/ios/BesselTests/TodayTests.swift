@@ -1,7 +1,8 @@
 import XCTest
 @testable import Bessel
 
-private let now = Date.now
+/// Noon, so what's due and on the calendar is the same whatever the clock says.
+private let now = Clock.wakingDay(.now)
 
 private func task(
     _ title: String, status: String = "todo", due days: Int? = nil, priority: Int = 0, position: Double = 1000, recurring: Bool = false, id: UUID = UUID()
@@ -505,5 +506,51 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertNil(store.loadError)
         XCTAssertEqual(store.calendars.map(\.id), [calendarID])
         XCTAssertEqual(store.agenda(now: noon).map(\.title), ["On now", "Later"])
+    }
+
+    /// Up late on `now`'s day: twenty to two the next morning.
+    private var night: Date { Calendar.current.date(byAdding: .minute, value: 13 * 60 + 40, to: now)! }
+
+    func testLateAtNightItIsStillTheDayBefore() async throws {
+        let id = UUID()
+        answers["GET /v1/focus"] = (200, #"{"focus":\#(focusJSON(id, title: "Rest"))}"#)
+        answers["GET /v1/briefing"] = (200, briefingJSON(items: [itemJSON(billID, "Pay the bill")]))
+        let store = TodayStore(services: makeServices())
+        await store.load(now: night)
+
+        for path in ["/v1/focus", "/v1/briefing"] {
+            let query = MockURLProtocol.requests.first { $0.url?.path == path }?.url?.query()
+            XCTAssertEqual(query, "day=\(DateParsing.dateOnly.string(from: now))")
+        }
+        XCTAssertEqual(store.plan(tasks: [], now: night).focus?.title, "Rest")
+        XCTAssertNotNil(store.briefing(now: night))
+        XCTAssertTrue(store.knowsAgenda(now: night))
+        let morning = Clock.dayStarts(now, plus: 1)
+        XCTAssertNil(store.plan(tasks: [], now: morning).focus)
+        XCTAssertNil(store.briefing(now: morning))
+        XCTAssertFalse(store.knowsAgenda(now: morning))
+    }
+
+    func testTheCalendarTurnsOverAtFive() async throws {
+        func timed(_ title: String, _ hours: Double, _ length: Double = 1) -> String {
+            let iso = ISO8601DateFormatter()
+            let start = now.addingTimeInterval(hours * 3600)
+            return #"{"id":"\#(UUID())","calendar_id":"\#(calendarID)","title":"\#(title)","all_day":false,"start_at":"\#(iso.string(from: start))","end_at":"\#(iso.string(from: start.addingTimeInterval(length * 3600)))","attendees":[],"editable":true,"busy":true,"recurring":false}"#
+        }
+        func allDay(_ title: String, _ days: Int) -> String {
+            func day(_ days: Int) -> String { DateParsing.dateOnly.string(from: Calendar.current.date(byAdding: .day, value: days, to: now)!) }
+            return #"{"id":"\#(UUID())","calendar_id":"\#(calendarID)","title":"\#(title)","all_day":true,"start_date":"\#(day(days))","end_date":"\#(day(days + 1))","attendees":[],"editable":true,"busy":true,"recurring":false}"#
+        }
+        answers["GET /v1/calendars/accounts"] = (200, #"{"accounts":[{"id":"\#(UUID())","provider":"google","email":"a@example.com","can_write":true,"status":"active","calendars":[{"id":"\#(calendarID)","name":"Home","color":"33b679","hidden":false,"writable":true,"primary":true}]}]}"#)
+        answers["GET /v1/calendars/events"] = (200, "{\"events\":[" + [
+            allDay("Today's", 0), allDay("Tomorrow's", 1), timed("Party", 9, 8), timed("Night bus", 16), timed("Early flight", 17.5), timed("Brunch", 23), timed("Next night", 40),
+            timed("The day after", 47),
+        ].joined(separator: ",") + "]}")
+        let store = await loaded()
+
+        XCTAssertEqual(store.agenda(now: now).map(\.title), ["Today's", "Party", "Night bus"])
+        XCTAssertEqual(store.agenda(now: night).map(\.title), ["Today's", "Party", "Night bus"])
+        XCTAssertEqual(store.tomorrow(now: night).map(\.title), ["Tomorrow's", "Early flight", "Brunch", "Next night"])
+        XCTAssertEqual(store.tomorrow(now: now).map(\.title), store.tomorrow(now: night).map(\.title))
     }
 }
