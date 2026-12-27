@@ -221,34 +221,64 @@ struct FinishedCard: View {
     }
 }
 
-/// Said late at night: what got done today, if anything did.
-struct DoneTodayCard: View {
-    let title: String
-    let others: [String]
+/// Said late at night: what got done today. It's over, so it's quiet.
+struct DoneToday: View {
+    let titles: [String]
 
-    private static let named = 2
+    @Environment(\.dynamicTypeSize) private var textSize
 
-    private var also: String? {
-        guard !others.isEmpty else { return nil }
-        let more = others.count > Self.named ? ["\(others.count - Self.named) more"] : []
-        return "Also: " + (others.prefix(Self.named) + more).joined(separator: ", ")
+    private static let named = 3
+
+    /// A reference number or due date in brackets says nothing once it's done.
+    static func short(_ title: String) -> String {
+        title.replacing(/\s*\([^()]*\)\s*$/, with: "").nonEmpty ?? title
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Done today")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.positive)
-            Text(title)
-                .font(.title2.weight(.bold))
+        TodaySection("Done today") {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(titles.prefix(Self.named).enumerated()), id: \.offset) { _, title in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: "checkmark")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(Theme.positive)
+                            .accessibilityHidden(true)
+                        Text(Self.short(title))
+                            .font(.body)
+                            .foregroundStyle(Theme.foreground)
+                            .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+                    }
+                }
+                if titles.count > Self.named {
+                    Text("And \(titles.count - Self.named) more")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.mutedForeground)
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The first thing said late at night: whether you can put the day down.
+struct NightLead: View {
+    let lines: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(lines[0])
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(Theme.foreground)
-            if let also {
-                Text(also)
-                    .font(.subheadline)
+            ForEach(lines.dropFirst(), id: \.self) { line in
+                Text(line)
+                    .font(.body)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
-        .card()
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 4)
+        .padding(.bottom, 8)
         .accessibilityElement(children: .combine)
     }
 }

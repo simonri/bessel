@@ -37,7 +37,7 @@ enum PreviewData {
         }
         let long = state == .long
         let empty = state == .empty
-        let isQuiet = [.done, .eveningClear].contains(state)
+        let isQuiet = [.done, .eveningClear, .nightQuiet].contains(state)
         switch path {
         case "/v1/tasks":
             let asksForOpen = url.query()?.contains("status=todo") ?? false
@@ -51,7 +51,7 @@ enum PreviewData {
         case "/v1/lookups/closed": return .json(["items": empty ? [] : [closedLookup], "total_count": empty ? 0 : 1] as JSON)
         case "/v1/moods": return .json(["moods": state == .done ? [["id": id(400), "mood": "tired", "why": null, "at": iso(date(22, 13))] as JSON] : []])
         case "/v1/calendars/accounts": return .json(["accounts": [account]])
-        case "/v1/calendars/events": return .json(["events": empty ? [] : events(long)])
+        case "/v1/calendars/events": return .json(["events": empty || state == .nightQuiet ? [] : events(long)])
         case "/v1/contacts": return .json(page(empty ? [] : contacts(long)))
         case "/v1/contacts/sources": return .json([] as [JSON])
         case "/v1/contacts/reminders": return .json(["dates": empty ? [] : reminders(long)])
@@ -68,7 +68,7 @@ enum PreviewData {
     // MARK: - Today
 
     private static func isFocusDone(_ state: PreviewState) -> Bool {
-        [.done, .eveningClear, .night].contains(state)
+        [.done, .eveningClear, .night, .nightQuiet].contains(state)
     }
 
     private static func doneTasks(_ state: PreviewState) -> [JSON] {
@@ -81,7 +81,7 @@ enum PreviewData {
     }
 
     private static func tasks(_ state: PreviewState) -> [JSON] {
-        guard state != .eveningClear else { return [task(6, "Book a haircut", due: 28)] }
+        guard ![.eveningClear, .nightQuiet].contains(state) else { return [task(6, "Book a haircut", due: 28)] }
         let long = state == .long
         var tasks = [
             task(1, "Pick up the parcel", due: 21, priority: 3),
@@ -106,7 +106,7 @@ enum PreviewData {
 
     private static func focus(_ state: PreviewState) -> JSON {
         [
-            "id": id(200), "day": day(22), "title": state == .long ? longTitle : "Call grandma about Christmas dinner",
+            "id": id(200), "day": day(22), "title": state == .long ? longTitle : state == .nightQuiet ? "Pay the electricity bill 612,50 kr (#20461, due 22 Dec)" : "Call grandma about Christmas dinner",
             "why": state == .long
                 ? "She asked on Sunday and hasn't heard back. It takes ten minutes, it settles tomorrow for everyone, and you said last year that you wished you had called her earlier than the evening before."
                 : "She asked on Sunday and hasn't heard back.",

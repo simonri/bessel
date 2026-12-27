@@ -12,6 +12,7 @@ import SwiftUI
 #Preview("Evening, all done") { PreviewPage { await PreviewPages(.eveningClear).today() } }
 #Preview("After midnight") { PreviewPage { await PreviewPages(.night).today() } }
 #Preview("After midnight, still open") { PreviewPage { await PreviewPages(.nightOpen).today() } }
+#Preview("After midnight, a quiet day") { PreviewPage { await PreviewPages(.nightQuiet).today() } }
 #Preview("Costs to miss, opened") { PreviewPage { await PreviewPages(.normal).costs() } }
 #Preview("Prepared work") { PreviewPage { await PreviewPages(.normal).preparedWork() } }
 #Preview("An answer") { PreviewPage { await PreviewPages(.normal).lookup(0) } }

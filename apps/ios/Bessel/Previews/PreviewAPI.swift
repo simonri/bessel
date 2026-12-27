@@ -19,6 +19,8 @@ enum PreviewState: String, CaseIterable {
     /// Today after midnight, and with the one thing still open.
     case night
     case nightOpen = "night-open"
+    /// And on most nights, when little happened and nothing is planned.
+    case nightQuiet = "night-quiet"
     /// A contact whose own part is still loading, or didn't load.
     case personLoading = "person-loading"
     case personError = "person-error"
@@ -37,7 +39,7 @@ final class PreviewAPI: URLProtocol {
     static func now(_ state: PreviewState) -> Date {
         switch state {
         case .evening, .eveningClear: PreviewData.evening
-        case .night, .nightOpen: PreviewData.night
+        case .night, .nightOpen, .nightQuiet: PreviewData.night
         default: PreviewData.now
         }
     }

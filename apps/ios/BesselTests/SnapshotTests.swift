@@ -80,6 +80,7 @@ final class SnapshotTests: XCTestCase {
     func testTodayAfterMidnight() async {
         await show(PreviewPages(.night).today(), "done", Look.allCases)
         await show(PreviewPages(.nightOpen).today(), "open")
+        await show(PreviewPages(.nightQuiet).today(), "quiet", Look.allCases)
         await compare()
     }
 

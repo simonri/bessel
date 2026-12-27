@@ -45,6 +45,7 @@ struct TodayView: View {
                         if hasLoaded {
                             content(now: Clock.at(context.date))
                                 .padding(.horizontal, 16)
+                                .padding(.top, Theme.pageTop)
                                 .padding(.bottom, 24)
                         }
                     }
@@ -53,13 +54,13 @@ struct TodayView: View {
                 .refreshable { await refresh() }
                 .contentMargins(.bottom, 80, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
+                .navigationTitle(DayPart(Clock.at(context.date)) == .night ? "Good night" : "Today")
             }
             .background(Theme.background)
             .overlay {
                 if !hasLoaded { ProgressView() }
             }
             .quickAddTask(to: tasks, confirms: true)
-            .navigationTitle("Today")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ProfileToolbarItem(auth: auth)
@@ -127,19 +128,34 @@ struct TodayView: View {
                 if store.isClear(plan, tasks: tasks, now: now) { quietLine("Nothing more needs you tonight.") }
                 moodSection(mood)
             case .night:
+                let facts = nightFacts(plan, now: now)
+                // Nothing on the calendar is no comfort while something still costs to miss.
+                let leads = plan.focus == nil && store.briefing(now: now) == nil && !facts.isEmpty
+                if leads { NightLead(lines: facts) }
                 if let focus = plan.focus { focusCard(focus, plan, now: now) }
-                doneSection(plan, now: now)
-                mindSection("Off your mind before you sleep", store.lookups)
                 costsSection(now: now)
+                mindSection("Off your mind before you sleep", store.lookups, showsEarlier: false)
                 tonightSection(now: now)
-                tomorrowSection("When you wake up", now: now)
-                quietLine(store.isClear(plan, tasks: tasks, now: now) ? "Nothing more needs you tonight. Sleep well." : "Sleep well.")
+                if !hasFreeMorning(now: now) { tomorrowSection("When you wake up", now: now) }
+                doneSection(plan, now: now)
+                if !leads { ForEach(facts, id: \.self, content: quietLine) }
             }
         }
     }
 
     private func startsWithCard(_ plan: TodayPlan, now: Date) -> Bool {
-        plan.focus != nil || plan.finished != nil || (DayPart(now) == .night && !tasks.doneToday(now: now).isEmpty)
+        plan.focus != nil || (plan.finished != nil && DayPart(now) != .night)
+    }
+
+    private func hasFreeMorning(now: Date) -> Bool {
+        !store.calendars.isEmpty && store.knowsAgenda(now: now) && store.tomorrow(now: now).isEmpty
+    }
+
+    private func nightFacts(_ plan: TodayPlan, now: Date) -> [String] {
+        [
+            store.isClear(plan, tasks: tasks, now: now) ? "Nothing more needs you tonight." : nil,
+            hasFreeMorning(now: now) ? "Nothing on the calendar when you wake up." : nil,
+        ].compactMap { $0 }
     }
 
     private func quietLine(_ text: String) -> some View {
@@ -190,9 +206,7 @@ struct TodayView: View {
     private func doneSection(_ plan: TodayPlan, now: Date) -> some View {
         let done = tasks.doneToday(now: now).filter { $0.id != plan.finished?.taskId }.map(\.title)
         let titles = [plan.finished?.title].compactMap { $0 } + done
-        if let first = titles.first {
-            DoneTodayCard(title: first, others: Array(titles.dropFirst()))
-        }
+        if !titles.isEmpty { DoneToday(titles: titles) }
     }
 
     // MARK: - What waits for you
@@ -256,8 +270,8 @@ struct TodayView: View {
         }
     }
 
-    private func mindSection(_ title: String, _ lookups: [Lookup]) -> some View {
-        LookupsSection(title: title, store: store, lookups: lookups, onOpen: { openLookup = $0 }, onEarlier: { showsEarlierLookups = true })
+    private func mindSection(_ title: String, _ lookups: [Lookup], showsEarlier: Bool = true) -> some View {
+        LookupsSection(title: title, store: store, lookups: lookups, onOpen: { openLookup = $0 }, onEarlier: showsEarlier ? { showsEarlierLookups = true } : nil)
     }
 
     private func moodSection(_ mood: MoodEntry?) -> some View {

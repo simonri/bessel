@@ -25,8 +25,8 @@ Made for a glance, and different over the day (`Today/DayPart.swift`):
   the calendar and due tasks in one card, what's on your mind, and your mood.
 - **Evening**, from 20:00: how it went and what still waits for you, tonight and
   tomorrow. Nothing new to do is handed out.
-- **After midnight**: what got done, a line to put things down in, and what's
-  there when you wake up.
+- **After midnight**: first whether anything more needs you, then a line to put
+  things down in, what's there when you wake up, and quietly what got done.
 
 The one thing is done where it stands: a number to call, a page to open, a few
 words to write, or work Claude prepared for it. From 20:00 until the day turns over

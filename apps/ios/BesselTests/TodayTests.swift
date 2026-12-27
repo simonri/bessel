@@ -756,4 +756,9 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertEqual(label("https://www.example.com/book"), "Open example.com")
         for url in ["tel:", "http://example.com", "sms:+46701234567", "bessel://tasks", nil] { XCTAssertNil(label(url)) }
     }
+
+    func testWhatIsDoneLosesTheReferenceInBracketsAtItsEnd() {
+        XCTAssertEqual(DoneToday.short("Pay the bill 612,50 kr (#20461, due 22 Dec)"), "Pay the bill 612,50 kr")
+        for title in ["Call (again) about the bill", "(#20461)", "Water the plants"] { XCTAssertEqual(DoneToday.short(title), title) }
+    }
 }

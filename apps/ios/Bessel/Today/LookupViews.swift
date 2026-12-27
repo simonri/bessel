@@ -7,7 +7,8 @@ struct LookupsSection: View {
     /// The ones that aren't elsewhere on the page.
     let lookups: [Lookup]
     let onOpen: (Lookup) -> Void
-    let onEarlier: () -> Void
+    /// Nil where they would only be in the way.
+    let onEarlier: (() -> Void)?
 
     @State private var text = ""
     @State private var isSending = false
@@ -29,9 +30,6 @@ struct LookupsSection: View {
                 TextField("A question, or what happened", text: $text, axis: .vertical)
                     .lineLimit(1...5)
                     .focused($isFocused)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 if !trimmed.isEmpty {
                     HStack(spacing: 6) {
                         Button("Look it up") { send { await store.ask(trimmed) } }
@@ -42,36 +40,39 @@ struct LookupsSection: View {
                         }
                     }
                 }
-                if let earlier = store.earlierLookup {
-                    Button {
-                        store.earlierLookup = nil
-                        onOpen(earlier)
-                    } label: {
-                        ReadyRow(title: "You asked something like this before", detail: earlier.question)
-                    }
-                    .buttonStyle(.plain)
-                }
-                if !shown.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(shown) { lookup in
-                            Button { onOpen(lookup) } label: {
-                                ReadyRow(lookup)
-                            }
-                            .buttonStyle(.plain)
-                            if lookup.id != shown.last?.id { Divider().overlay(Theme.border) }
-                        }
-                    }
-                    .padding(.bottom, -8)
-                }
-                if shown.count < lookups.count {
-                    Button("Show all \(lookups.count)") { withAnimation(.snappy) { showsAll = true } }
-                        .buttonStyle(QuietButtonStyle())
-                        .padding(.leading, -10)
-                }
             }
             .card()
+            // The card is the field, so all of it is.
+            .contentShape(Rectangle())
+            .onTapGesture { isFocused = true }
             .disabled(isSending)
-            if store.closedLookups > 0 {
+            if store.earlierLookup != nil || !shown.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let earlier = store.earlierLookup {
+                        Button {
+                            store.earlierLookup = nil
+                            onOpen(earlier)
+                        } label: {
+                            ReadyRow(title: "You asked something like this before", detail: earlier.question)
+                        }
+                        if !shown.isEmpty { Divider().overlay(Theme.border) }
+                    }
+                    ForEach(shown) { lookup in
+                        Button { onOpen(lookup) } label: { ReadyRow(lookup) }
+                        if lookup.id != shown.last?.id { Divider().overlay(Theme.border) }
+                    }
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -8)
+                .card()
+                .disabled(isSending)
+            }
+            if shown.count < lookups.count {
+                Button("Show all \(lookups.count)") { withAnimation(.snappy) { showsAll = true } }
+                    .buttonStyle(QuietButtonStyle())
+                    .padding(.leading, -6)
+            }
+            if let onEarlier, store.closedLookups > 0 {
                 Button("Earlier questions", action: onEarlier)
                     .buttonStyle(QuietButtonStyle())
                     .padding(.leading, -6)
