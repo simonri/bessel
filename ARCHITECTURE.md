@@ -83,17 +83,8 @@ and parsers; `memory` into facts, events, people and search. `mail` exists only 
 ### Jobs
 
 `worker/` runs Dramatiq with three queues and a scheduler in the same container. Actors don't retry: the next scheduled
-run is the retry.
-
-| When | What |
-|---|---|
-| Every minute | Ask iCloud calendars whether anything changed |
-| Every 15 minutes | Sync all calendars and contacts |
-| 06:00 and 18:00 | Banks (Enable Banking) |
-| 07:40 and 18:40 | Montrose |
-| Every 6 hours | Warn about syncs that have stopped |
-| At night | Clear deleted contacts and old window titles, and activity events that then only repeat the one before |
-| On demand | A calendar after Google says it changed, or a sync someone asked for |
+run is the retry. A calendar is also synced when Google says it changed, and any sync can be asked for.
+[What runs on its own](#what-runs-on-its-own) has the times.
 
 Avanza and Klarna aren't synced by the server: the desktop app signs in, and uploads or passes on what it gets.
 
@@ -149,6 +140,46 @@ newer server doesn't blank a screen. A job on a Mac (`apps/ios/scripts/keep_curr
 
 Both write to a local database first, send in batches, and move on only when the server has answered, so an outage loses
 nothing. The server ignores rows it has seen.
+
+## What runs on its own
+
+Everything with a clock, in Swedish time. Add a line here when you add one.
+
+**Claude**, as scheduled tasks on claude.ai that reach Bessel through `/mcp`. They are changed there, not in this
+repository. Their shared rules are the note `rapportregler` in Bessel, which wins over each task's own instructions, and
+each keeps its state in a note of its own. None of them may send, pay or book.
+
+| When | What | Leaves |
+|---|---|---|
+| 05:30 Nattskiftet | Looks up what was asked under "On your mind", then does the first half of one or two tasks | Answers and prepared work on Today |
+| 06:30 Drömmen | Writes the diary, tidies memory and saves lasting facts that were found, picks the day's one thing, asks up to three questions. Sundays: searches for what has been missed | Life, and the focus and questions on Today |
+| 08:30 Morgonen | Says what to do today, what lies ready and what costs to miss | A short report, "Costs to miss" on Today and a notification |
+| 22:02 Kvällen | Ticks off what is clearly done. Speaks only when something can't wait until morning | Usually nothing |
+
+**The worker** (`cron_trigger` in each module's `tasks.py`):
+
+| When | What |
+|---|---|
+| Every minute | Ask iCloud calendars whether anything changed |
+| Every 15 minutes | Sync all calendars and contacts |
+| 06:00 and 18:00 | Banks (Enable Banking) |
+| 07:40 and 18:40 | Montrose |
+| Every 6 hours | Warn about syncs that have stopped |
+| At night | Clear contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
+
+**The computer Bessel runs on** (systemd timers in `deploy/home/systemd`; `systemctl --user list-timers 'bessel-*'` shows the
+last and next run):
+
+| When | What |
+|---|---|
+| Every other minute | Fetch a new version if there is one |
+| 03:15 | Back up the database, uploaded files and settings, encrypted |
+| The 2nd of each month, 04:45 | Restore a backup, to know that it works |
+
+**The Mac**, every 30 minutes (`apps/ios/scripts/keep_current.py`): build the iPhone app if it changed, and install it.
+
+**The desktop app**, while it is open: looks for a new version of itself and for what the Mac reports every 30 minutes, and
+uploads Claude Code usage and Avanza data.
 
 ## From a change to production
 
