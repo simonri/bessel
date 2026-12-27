@@ -23,6 +23,7 @@ import type {
   CreateProjectResponse,
   CreateRecipeResponse,
   CreateResetResponse,
+  CreateSubscriptionResponse,
   CreateTaskResponse,
   CreateTimeEntryResponse,
   CreateTimeProjectResponse,
@@ -92,6 +93,7 @@ import type {
   ListRecurringPaymentsResponse,
   ListReflectionsResponse,
   ListResetsResponse,
+  ListSubscriptionsResponse,
   ListTasksResponse,
   ListTimeEntriesResponse,
   ListTimeProjectsResponse,
@@ -109,11 +111,13 @@ import type {
   ReopenTaskResponse,
   RespondToCalendarEventResponse,
   RestoreAssistantNoteVersionResponse,
+  RestoreSubscriptionResponse,
   SaveMemoryEventResponse,
   SayWhyResponse,
   SearchEverythingResponse,
   SetProjectLocationResponse,
   UndoCompleteTaskResponse,
+  UndoSubscriptionChangeResponse,
   UpdateBankAccountResponse,
   UpdateCalendarEventResponse,
   UpdateCategoryResponse,
@@ -129,6 +133,7 @@ import type {
   UpdatePlaceResponse,
   UpdateProjectResponse,
   UpdateRecipeResponse,
+  UpdateSubscriptionResponse,
   UpdateTaskResponse,
   UpdateTimeEntryResponse,
   UpdateTimeProjectResponse,
@@ -397,6 +402,113 @@ export const updateLookupResponseTransformer = async (
   data: any,
 ): Promise<UpdateLookupResponse> => {
   data = lookupSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+const priceStepSchemaResponseTransformer = (data: any) => {
+  data.from_date = new Date(data.from_date);
+  return data;
+};
+
+const subscriptionEventSchemaResponseTransformer = (data: any) => {
+  data.date = new Date(data.date);
+  if (data.act_by) {
+    data.act_by = new Date(data.act_by);
+  }
+  return data;
+};
+
+const subscriptionIssueSchemaResponseTransformer = (data: any) => {
+  data.date = new Date(data.date);
+  return data;
+};
+
+const subscriptionPaymentSchemaResponseTransformer = (data: any) => {
+  data.date = new Date(data.date);
+  return data;
+};
+
+const subscriptionChangeSchemaResponseTransformer = (data: any) => {
+  data.at = new Date(data.at);
+  return data;
+};
+
+const subscriptionSchemaSchemaResponseTransformer = (data: any) => {
+  if (data.started_on) {
+    data.started_on = new Date(data.started_on);
+  }
+  if (data.charged_on) {
+    data.charged_on = new Date(data.charged_on);
+  }
+  if (data.binding_until) {
+    data.binding_until = new Date(data.binding_until);
+  }
+  if (data.ends_on) {
+    data.ends_on = new Date(data.ends_on);
+  }
+  data.prices = data.prices.map((item: any) =>
+    priceStepSchemaResponseTransformer(item),
+  );
+  if (data.next_charge) {
+    data.next_charge = new Date(data.next_charge);
+  }
+  data.events = data.events.map((item: any) =>
+    subscriptionEventSchemaResponseTransformer(item),
+  );
+  data.issues = data.issues.map((item: any) =>
+    subscriptionIssueSchemaResponseTransformer(item),
+  );
+  data.payments = data.payments.map((item: any) =>
+    subscriptionPaymentSchemaResponseTransformer(item),
+  );
+  if (data.paid_since) {
+    data.paid_since = new Date(data.paid_since);
+  }
+  data.changes = data.changes.map((item: any) =>
+    subscriptionChangeSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+const subscriptionsResponseSchemaResponseTransformer = (data: any) => {
+  data.subscriptions = data.subscriptions.map((item: any) =>
+    subscriptionSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listSubscriptionsResponseTransformer = async (
+  data: any,
+): Promise<ListSubscriptionsResponse> => {
+  data = subscriptionsResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const createSubscriptionResponseTransformer = async (
+  data: any,
+): Promise<CreateSubscriptionResponse> => {
+  data = subscriptionSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+export const updateSubscriptionResponseTransformer = async (
+  data: any,
+): Promise<UpdateSubscriptionResponse> => {
+  data = subscriptionSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+export const undoSubscriptionChangeResponseTransformer = async (
+  data: any,
+): Promise<UndoSubscriptionChangeResponse> => {
+  data = subscriptionSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+export const restoreSubscriptionResponseTransformer = async (
+  data: any,
+): Promise<RestoreSubscriptionResponse> => {
+  data = subscriptionSchemaSchemaResponseTransformer(data);
   return data;
 };
 

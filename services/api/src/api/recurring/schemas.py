@@ -17,6 +17,7 @@ class PriceChangeSchema(Schema):
 class RecurringSeriesSchema(Schema):
   key: str = Field(description="The group of transactions it comes from; with `typical_amount`, what a review refers to.")
   review_id: UUID4 | None = Field(description="The user's review of it, if any.")
+  subscription_id: UUID4 | None = Field(description="The subscription whose payments these are, if the user keeps one.")
   decision: RecurringDecision | None
   name: str = Field(description="The user's name for it, or what the transactions are called.")
   detected_name: str

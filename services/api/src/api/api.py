@@ -38,6 +38,7 @@ from api.questions.endpoints import router as questions_router
 from api.recipes.endpoints import router as recipes_router
 from api.recurring.endpoints import router as recurring_router
 from api.search.endpoints import router as search_router
+from api.subscriptions.endpoints import router as subscriptions_router
 from api.tasks.endpoints import router as tasks_router
 from api.time_tracking.endpoints import router as time_tracking_router
 from api.timeline.endpoints import router as timeline_router
@@ -58,6 +59,7 @@ router.include_router(briefing_router)
 router.include_router(page_visits_router)
 router.include_router(prepared_router)
 router.include_router(lookups_router)
+router.include_router(subscriptions_router)
 router.include_router(moods_router)
 router.include_router(whatsapp_router)
 router.include_router(memory_router)

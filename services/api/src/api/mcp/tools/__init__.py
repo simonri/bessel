@@ -2,7 +2,7 @@
 
 Each tool resolves the caller from the bearer token via `user_session` and goes
 through the same repositories and services as the REST endpoints. Tools never
-delete anything, and money is only ever read.
+delete anything, and money is only ever read; the terms of a subscription can be written down.
 """
 
 from api.mcp.tools import (
@@ -26,6 +26,7 @@ from api.mcp.tools import (
   prepared,
   questions,
   recipes,
+  subscriptions,
   tasks,
   time_tracking,
   weather,
@@ -56,6 +57,7 @@ TOOLS: list[ToolSpec] = [
   *questions.TOOLS,
   *prepared.TOOLS,
   *lookups.TOOLS,
+  *subscriptions.TOOLS,
   *moods.TOOLS,
   *whatsapp.TOOLS,
 ]

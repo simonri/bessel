@@ -43,6 +43,7 @@ import {
   createRecipe,
   createRecurringReview,
   createReset,
+  createSubscription,
   createTask,
   createTimeEntry,
   createTimeProject,
@@ -171,6 +172,7 @@ import {
   listRecurringPayments,
   listReflections,
   listResets,
+  listSubscriptions,
   listTasks,
   listTimeEntries,
   listTimeProjects,
@@ -190,6 +192,7 @@ import {
   putGymTopSet,
   receiveWhatsappMessages,
   removeRecipeCooked,
+  removeSubscription,
   removeTransactionDocument,
   renameTransaction,
   reopenQuestion,
@@ -198,6 +201,7 @@ import {
   reportAvanzaSyncFailed,
   respondToCalendarEvent,
   restoreAssistantNoteVersion,
+  restoreSubscription,
   reviewTransactions,
   revokeIngestToken,
   saveGoalPlan,
@@ -224,6 +228,7 @@ import {
   undoCompleteTask,
   undoMemoryChange,
   undoReset,
+  undoSubscriptionChange,
   unpairTransfer,
   updateBankAccount,
   updateCalendar,
@@ -244,6 +249,7 @@ import {
   updateProject,
   updateRecipe,
   updateRecurringReview,
+  updateSubscription,
   updateTask,
   updateTimeEntry,
   updateTimeProject,
@@ -351,6 +357,9 @@ import type {
   CreateResetData,
   CreateResetError,
   CreateResetResponse,
+  CreateSubscriptionData,
+  CreateSubscriptionError,
+  CreateSubscriptionResponse,
   CreateTaskData,
   CreateTaskError,
   CreateTaskResponse,
@@ -693,6 +702,8 @@ import type {
   ListResetsData,
   ListResetsError,
   ListResetsResponse,
+  ListSubscriptionsData,
+  ListSubscriptionsResponse,
   ListTasksData,
   ListTasksError,
   ListTasksResponse,
@@ -745,6 +756,9 @@ import type {
   RemoveRecipeCookedData,
   RemoveRecipeCookedError,
   RemoveRecipeCookedResponse,
+  RemoveSubscriptionData,
+  RemoveSubscriptionError,
+  RemoveSubscriptionResponse,
   RemoveTransactionDocumentData,
   RemoveTransactionDocumentError,
   RemoveTransactionDocumentResponse,
@@ -769,6 +783,9 @@ import type {
   RestoreAssistantNoteVersionData,
   RestoreAssistantNoteVersionError,
   RestoreAssistantNoteVersionResponse,
+  RestoreSubscriptionData,
+  RestoreSubscriptionError,
+  RestoreSubscriptionResponse,
   ReviewTransactionsData,
   ReviewTransactionsError,
   ReviewTransactionsResponse,
@@ -841,6 +858,9 @@ import type {
   UndoResetData,
   UndoResetError,
   UndoResetResponse,
+  UndoSubscriptionChangeData,
+  UndoSubscriptionChangeError,
+  UndoSubscriptionChangeResponse,
   UnpairTransferData,
   UnpairTransferError,
   UnpairTransferResponse,
@@ -901,6 +921,9 @@ import type {
   UpdateRecurringReviewData,
   UpdateRecurringReviewError,
   UpdateRecurringReviewResponse,
+  UpdateSubscriptionData,
+  UpdateSubscriptionError,
+  UpdateSubscriptionResponse,
   UpdateTaskData,
   UpdateTaskError,
   UpdateTaskResponse,
@@ -2028,6 +2051,177 @@ export const makeLookupATaskMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await makeLookupATask({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listSubscriptionsQueryKey = (
+  options?: Options<ListSubscriptionsData>,
+) => createQueryKey("listSubscriptions", options);
+
+/**
+ * List Subscriptions
+ *
+ * What the user pays for on terms: the price now and later, the next payment, and the last day to leave.
+ */
+export const listSubscriptionsOptions = (
+  options?: Options<ListSubscriptionsData>,
+) =>
+  queryOptions<
+    ListSubscriptionsResponse,
+    DefaultError,
+    ListSubscriptionsResponse,
+    ReturnType<typeof listSubscriptionsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listSubscriptions({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listSubscriptionsQueryKey(options),
+  });
+
+/**
+ * Create Subscription
+ */
+export const createSubscriptionMutation = (
+  options?: Partial<Options<CreateSubscriptionData>>,
+): UseMutationOptions<
+  CreateSubscriptionResponse,
+  CreateSubscriptionError,
+  Options<CreateSubscriptionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateSubscriptionResponse,
+    CreateSubscriptionError,
+    Options<CreateSubscriptionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSubscription({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Remove Subscription
+ *
+ * Off the list, and not added again by an assistant. Cancels nothing.
+ */
+export const removeSubscriptionMutation = (
+  options?: Partial<Options<RemoveSubscriptionData>>,
+): UseMutationOptions<
+  RemoveSubscriptionResponse,
+  RemoveSubscriptionError,
+  Options<RemoveSubscriptionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RemoveSubscriptionResponse,
+    RemoveSubscriptionError,
+    Options<RemoveSubscriptionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removeSubscription({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Update Subscription
+ *
+ * Changes only what is sent, and keeps what it was.
+ */
+export const updateSubscriptionMutation = (
+  options?: Partial<Options<UpdateSubscriptionData>>,
+): UseMutationOptions<
+  UpdateSubscriptionResponse,
+  UpdateSubscriptionError,
+  Options<UpdateSubscriptionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateSubscriptionResponse,
+    UpdateSubscriptionError,
+    Options<UpdateSubscriptionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateSubscription({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Undo Subscription Change
+ *
+ * Takes back the latest change, whoever made it.
+ */
+export const undoSubscriptionChangeMutation = (
+  options?: Partial<Options<UndoSubscriptionChangeData>>,
+): UseMutationOptions<
+  UndoSubscriptionChangeResponse,
+  UndoSubscriptionChangeError,
+  Options<UndoSubscriptionChangeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UndoSubscriptionChangeResponse,
+    UndoSubscriptionChangeError,
+    Options<UndoSubscriptionChangeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await undoSubscriptionChange({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Restore Subscription
+ */
+export const restoreSubscriptionMutation = (
+  options?: Partial<Options<RestoreSubscriptionData>>,
+): UseMutationOptions<
+  RestoreSubscriptionResponse,
+  RestoreSubscriptionError,
+  Options<RestoreSubscriptionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RestoreSubscriptionResponse,
+    RestoreSubscriptionError,
+    Options<RestoreSubscriptionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await restoreSubscription({
         ...options,
         ...fnOptions,
         throwOnError: true,

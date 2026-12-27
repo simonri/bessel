@@ -86,6 +86,13 @@ AUDITED: set[str] = {
   "GET /v1/prepared",
   "POST /v1/prepared/{work_id}/approve",
   "PATCH /v1/prepared/{work_id}",
+  # Subscriptions are in test_subscriptions.py.
+  "GET /v1/subscriptions",
+  "POST /v1/subscriptions",
+  "PATCH /v1/subscriptions/{subscription_id}",
+  "POST /v1/subscriptions/{subscription_id}/undo",
+  "POST /v1/subscriptions/{subscription_id}/restore",
+  "DELETE /v1/subscriptions/{subscription_id}",
   # What the user wonders is in test_lookups.py.
   "GET /v1/lookups",
   "GET /v1/lookups/closed",

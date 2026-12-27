@@ -3709,6 +3709,12 @@ export const CategoryUpdateSchema = {
   title: "CategoryUpdate",
 } as const;
 
+export const ChangedBySchema = {
+  type: "string",
+  enum: ["user", "assistant"],
+  title: "ChangedBy",
+} as const;
+
 export const ClientDiagnosticsUploadSchema = {
   properties: {
     platform: {
@@ -5823,6 +5829,12 @@ export const EventHitSchema = {
   type: "object",
   required: ["id", "title", "all_day", "start_at", "start_date"],
   title: "EventHit",
+} as const;
+
+export const EventKindSchema = {
+  type: "string",
+  enum: ["trial_ends", "price_change", "binding_ends", "renews", "ends"],
+  title: "EventKind",
 } as const;
 
 export const EventReplyUpdateSchema = {
@@ -8830,6 +8842,12 @@ export const InvestmentPerformanceResponseSchema = {
   title: "InvestmentPerformanceResponse",
 } as const;
 
+export const IssueKindSchema = {
+  type: "string",
+  enum: ["price_differs", "charged_after_end"],
+  title: "IssueKind",
+} as const;
+
 export const ItemStateSchema = {
   type: "string",
   enum: ["open", "done", "later"],
@@ -11045,6 +11063,12 @@ export const NewVisitSchema = {
   title: "NewVisit",
 } as const;
 
+export const NoticeUnitSchema = {
+  type: "string",
+  enum: ["days", "months"],
+  title: "NoticeUnit",
+} as const;
+
 export const NotificationCreateSchema = {
   properties: {
     title: {
@@ -12874,6 +12898,34 @@ export const PriceChangeSchemaSchema = {
   title: "PriceChangeSchema",
 } as const;
 
+export const PriceStepSchema = {
+  properties: {
+    from_date: {
+      type: "string",
+      format: "date",
+      title: "From Date",
+      description: "The first day it costs this.",
+    },
+    amount: {
+      type: "integer",
+      minimum: 0,
+      title: "Amount",
+      description:
+        "Minor units per payment, fees included. 0 for a free trial.",
+    },
+    approximate: {
+      type: "boolean",
+      title: "Approximate",
+      description:
+        "Not promised anywhere, such as today's list price for a later year.",
+      default: false,
+    },
+  },
+  type: "object",
+  required: ["from_date", "amount"],
+  title: "PriceStep",
+} as const;
+
 export const ProjectCreateSchema = {
   properties: {
     name: {
@@ -13932,6 +13984,20 @@ export const RecurringSeriesSchemaSchema = {
       title: "Review Id",
       description: "The user's review of it, if any.",
     },
+    subscription_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid4",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Subscription Id",
+      description:
+        "The subscription whose payments these are, if the user keeps one.",
+    },
     decision: {
       anyOf: [
         {
@@ -14063,6 +14129,7 @@ export const RecurringSeriesSchemaSchema = {
   required: [
     "key",
     "review_id",
+    "subscription_id",
     "decision",
     "name",
     "detected_name",
@@ -14618,6 +14685,1021 @@ export const StepSchemaSchema = {
   type: "object",
   required: ["option", "task_id", "task_title", "do", "day"],
   title: "StepSchema",
+} as const;
+
+export const SubscriptionChangeSchema = {
+  properties: {
+    at: {
+      type: "string",
+      format: "date-time",
+      title: "At",
+    },
+    by: {
+      $ref: "#/components/schemas/ChangedBy",
+    },
+    fields: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Fields",
+    },
+    why: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Why",
+    },
+  },
+  type: "object",
+  required: ["at", "by", "fields", "why"],
+  title: "SubscriptionChange",
+} as const;
+
+export const SubscriptionCreateSchema = {
+  properties: {
+    varies: {
+      type: "boolean",
+      title: "Varies",
+      description: "Follows an exchange rate or use.",
+      default: false,
+    },
+    started_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Started On",
+    },
+    charged_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Charged On",
+      description: "Any day it is charged; the others are counted from it.",
+    },
+    binding_until: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Binding Until",
+      description: "Can't be left before this day.",
+    },
+    notice_count: {
+      anyOf: [
+        {
+          type: "integer",
+          maximum: 365,
+          minimum: 1,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Notice Count",
+    },
+    notice_unit: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/NoticeUnit",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    ends_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Ends On",
+      description: "The last day it runs, once cancelled.",
+    },
+    payment_method: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 120,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Payment Method",
+    },
+    how_to_cancel: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "How To Cancel",
+    },
+    cancel_url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+          pattern: "^https?://[^\\s/@]+(/\\S*)?$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Cancel Url",
+    },
+    terms: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 4000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Terms",
+      description: "Anything else worth knowing.",
+    },
+    sources: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionSource",
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Sources",
+      default: [],
+    },
+    unsure: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Unsure",
+      description: "What the user should confirm.",
+    },
+    match: {
+      items: {
+        type: "string",
+        maxLength: 100,
+        minLength: 3,
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Match",
+      description: "Words in a transaction that make it a payment of this.",
+      default: [],
+    },
+    name: {
+      type: "string",
+      maxLength: 120,
+      minLength: 1,
+      title: "Name",
+    },
+    is_business: {
+      type: "boolean",
+      title: "Is Business",
+      default: false,
+    },
+    currency: {
+      type: "string",
+      pattern: "^[A-Za-z]{3}$",
+      title: "Currency",
+    },
+    cadence: {
+      $ref: "#/components/schemas/RecurringCadence",
+    },
+    prices: {
+      items: {
+        $ref: "#/components/schemas/PriceStep",
+      },
+      type: "array",
+      maxItems: 20,
+      minItems: 1,
+      title: "Prices",
+    },
+  },
+  type: "object",
+  required: ["name", "currency", "cadence", "prices"],
+  title: "SubscriptionCreate",
+} as const;
+
+export const SubscriptionEventSchema = {
+  properties: {
+    kind: {
+      $ref: "#/components/schemas/EventKind",
+    },
+    date: {
+      type: "string",
+      format: "date",
+      title: "Date",
+    },
+    old_amount: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Old Amount",
+      description: "Minor units, what it costs until then.",
+    },
+    amount: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Amount",
+      description: "Minor units, what it costs from then.",
+    },
+    approximate: {
+      type: "boolean",
+      title: "Approximate",
+    },
+    act_by: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Act By",
+      description:
+        "The last day to cancel to avoid it; none when there is nothing to avoid or it can't be left by then.",
+    },
+  },
+  type: "object",
+  required: ["kind", "date", "old_amount", "amount", "approximate", "act_by"],
+  title: "SubscriptionEvent",
+} as const;
+
+export const SubscriptionIssueSchema = {
+  properties: {
+    kind: {
+      $ref: "#/components/schemas/IssueKind",
+    },
+    date: {
+      type: "string",
+      format: "date",
+      title: "Date",
+    },
+    paid: {
+      type: "integer",
+      title: "Paid",
+    },
+    expected: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Expected",
+    },
+  },
+  type: "object",
+  required: ["kind", "date", "paid", "expected"],
+  title: "SubscriptionIssue",
+} as const;
+
+export const SubscriptionPaymentSchema = {
+  properties: {
+    transaction_id: {
+      type: "string",
+      format: "uuid",
+      title: "Transaction Id",
+    },
+    date: {
+      type: "string",
+      format: "date",
+      title: "Date",
+    },
+    amount: {
+      type: "integer",
+      title: "Amount",
+    },
+    currency: {
+      type: "string",
+      title: "Currency",
+    },
+  },
+  type: "object",
+  required: ["transaction_id", "date", "amount", "currency"],
+  title: "SubscriptionPayment",
+} as const;
+
+export const SubscriptionSchemaSchema = {
+  properties: {
+    varies: {
+      type: "boolean",
+      title: "Varies",
+      description: "Follows an exchange rate or use.",
+      default: false,
+    },
+    started_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Started On",
+    },
+    charged_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Charged On",
+      description: "Any day it is charged; the others are counted from it.",
+    },
+    binding_until: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Binding Until",
+      description: "Can't be left before this day.",
+    },
+    notice_count: {
+      anyOf: [
+        {
+          type: "integer",
+          maximum: 365,
+          minimum: 1,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Notice Count",
+    },
+    notice_unit: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/NoticeUnit",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    ends_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Ends On",
+      description: "The last day it runs, once cancelled.",
+    },
+    payment_method: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 120,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Payment Method",
+    },
+    how_to_cancel: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "How To Cancel",
+    },
+    cancel_url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+          pattern: "^https?://[^\\s/@]+(/\\S*)?$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Cancel Url",
+    },
+    terms: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 4000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Terms",
+      description: "Anything else worth knowing.",
+    },
+    sources: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionSource",
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Sources",
+      default: [],
+    },
+    unsure: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Unsure",
+      description: "What the user should confirm.",
+    },
+    match: {
+      items: {
+        type: "string",
+        maxLength: 100,
+        minLength: 3,
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Match",
+      description: "Words in a transaction that make it a payment of this.",
+      default: [],
+    },
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    is_business: {
+      type: "boolean",
+      title: "Is Business",
+    },
+    currency: {
+      type: "string",
+      title: "Currency",
+    },
+    cadence: {
+      $ref: "#/components/schemas/RecurringCadence",
+    },
+    prices: {
+      items: {
+        $ref: "#/components/schemas/PriceStep",
+      },
+      type: "array",
+      title: "Prices",
+    },
+    state: {
+      $ref: "#/components/schemas/SubscriptionState",
+    },
+    amount: {
+      type: "integer",
+      title: "Amount",
+      description: "Minor units, what a payment is today.",
+    },
+    approximate: {
+      type: "boolean",
+      title: "Approximate",
+    },
+    per_month: {
+      type: "integer",
+      title: "Per Month",
+      description: "Minor units in an average month, at today's price.",
+    },
+    per_year: {
+      type: "integer",
+      title: "Per Year",
+    },
+    next_charge: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Next Charge",
+    },
+    next_amount: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Next Amount",
+    },
+    events: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionEvent",
+      },
+      type: "array",
+      title: "Events",
+      description: "What will change, soonest first.",
+    },
+    issues: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionIssue",
+      },
+      type: "array",
+      title: "Issues",
+      description: "Payments that aren't what was agreed.",
+    },
+    payments: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionPayment",
+      },
+      type: "array",
+      title: "Payments",
+      description: "The latest payments seen, newest first.",
+    },
+    paid_total: {
+      type: "integer",
+      title: "Paid Total",
+      description: "All payments seen in its own currency, in minor units.",
+    },
+    paid_count: {
+      type: "integer",
+      title: "Paid Count",
+    },
+    paid_since: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Paid Since",
+      description: "The first payment seen.",
+    },
+    changes: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionChange",
+      },
+      type: "array",
+      title: "Changes",
+      description: "Newest first.",
+    },
+  },
+  type: "object",
+  required: [
+    "varies",
+    "started_on",
+    "charged_on",
+    "binding_until",
+    "notice_count",
+    "notice_unit",
+    "ends_on",
+    "payment_method",
+    "how_to_cancel",
+    "cancel_url",
+    "terms",
+    "sources",
+    "unsure",
+    "match",
+    "id",
+    "name",
+    "is_business",
+    "currency",
+    "cadence",
+    "prices",
+    "state",
+    "amount",
+    "approximate",
+    "per_month",
+    "per_year",
+    "next_charge",
+    "next_amount",
+    "events",
+    "issues",
+    "payments",
+    "paid_total",
+    "paid_count",
+    "paid_since",
+    "changes",
+  ],
+  title: "SubscriptionSchema",
+} as const;
+
+export const SubscriptionSourceSchema = {
+  properties: {
+    label: {
+      type: "string",
+      maxLength: 200,
+      minLength: 1,
+      title: "Label",
+      description: "Where it says so: 'Order confirmation, 28 July'.",
+    },
+    url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+          pattern: "^https?://[^\\s/@]+(/\\S*)?$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Url",
+    },
+  },
+  type: "object",
+  required: ["label"],
+  title: "SubscriptionSource",
+} as const;
+
+export const SubscriptionStateSchema = {
+  type: "string",
+  enum: ["active", "trial", "cancelled", "ended"],
+  title: "SubscriptionState",
+} as const;
+
+export const SubscriptionTotalSchema = {
+  properties: {
+    is_business: {
+      type: "boolean",
+      title: "Is Business",
+    },
+    currency: {
+      type: "string",
+      title: "Currency",
+    },
+    count: {
+      type: "integer",
+      title: "Count",
+    },
+    per_month: {
+      type: "integer",
+      title: "Per Month",
+    },
+    per_year: {
+      type: "integer",
+      title: "Per Year",
+    },
+  },
+  type: "object",
+  required: ["is_business", "currency", "count", "per_month", "per_year"],
+  title: "SubscriptionTotal",
+} as const;
+
+export const SubscriptionUpdateSchema = {
+  properties: {
+    varies: {
+      type: "boolean",
+      title: "Varies",
+      description: "Follows an exchange rate or use.",
+      default: false,
+    },
+    started_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Started On",
+    },
+    charged_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Charged On",
+      description: "Any day it is charged; the others are counted from it.",
+    },
+    binding_until: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Binding Until",
+      description: "Can't be left before this day.",
+    },
+    notice_count: {
+      anyOf: [
+        {
+          type: "integer",
+          maximum: 365,
+          minimum: 1,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Notice Count",
+    },
+    notice_unit: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/NoticeUnit",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    ends_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Ends On",
+      description: "The last day it runs, once cancelled.",
+    },
+    payment_method: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 120,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Payment Method",
+    },
+    how_to_cancel: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "How To Cancel",
+    },
+    cancel_url: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 2000,
+          pattern: "^https?://[^\\s/@]+(/\\S*)?$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Cancel Url",
+    },
+    terms: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 4000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Terms",
+      description: "Anything else worth knowing.",
+    },
+    sources: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionSource",
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Sources",
+      default: [],
+    },
+    unsure: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Unsure",
+      description: "What the user should confirm.",
+    },
+    match: {
+      items: {
+        type: "string",
+        maxLength: 100,
+        minLength: 3,
+      },
+      type: "array",
+      maxItems: 10,
+      title: "Match",
+      description: "Words in a transaction that make it a payment of this.",
+      default: [],
+    },
+    name: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 120,
+          minLength: 1,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Name",
+    },
+    is_business: {
+      anyOf: [
+        {
+          type: "boolean",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Is Business",
+    },
+    currency: {
+      anyOf: [
+        {
+          type: "string",
+          pattern: "^[A-Za-z]{3}$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Currency",
+    },
+    cadence: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/RecurringCadence",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    prices: {
+      anyOf: [
+        {
+          items: {
+            $ref: "#/components/schemas/PriceStep",
+          },
+          type: "array",
+          maxItems: 20,
+          minItems: 1,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Prices",
+    },
+    payments_checked_on: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Payments Checked On",
+      description: "Payments up to this day that looked wrong are explained.",
+    },
+  },
+  type: "object",
+  title: "SubscriptionUpdate",
+  description: "Only what is sent changes; null empties what can be empty.",
+} as const;
+
+export const SubscriptionsResponseSchema = {
+  properties: {
+    subscriptions: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionSchema",
+      },
+      type: "array",
+      title: "Subscriptions",
+      description: "Running ones by name, then ended ones.",
+    },
+    totals: {
+      items: {
+        $ref: "#/components/schemas/SubscriptionTotal",
+      },
+      type: "array",
+      title: "Totals",
+      description:
+        "Of running ones, per owner and currency, at today's prices.",
+    },
+  },
+  type: "object",
+  required: ["subscriptions", "totals"],
+  title: "SubscriptionsResponse",
 } as const;
 
 export const SummaryCategorySchema = {

@@ -32,6 +32,7 @@ import {
   createProjectResponseTransformer,
   createRecipeResponseTransformer,
   createResetResponseTransformer,
+  createSubscriptionResponseTransformer,
   createTaskResponseTransformer,
   createTimeEntryResponseTransformer,
   createTimeProjectResponseTransformer,
@@ -101,6 +102,7 @@ import {
   listRecurringPaymentsResponseTransformer,
   listReflectionsResponseTransformer,
   listResetsResponseTransformer,
+  listSubscriptionsResponseTransformer,
   listTasksResponseTransformer,
   listTimeEntriesResponseTransformer,
   listTimeProjectsResponseTransformer,
@@ -118,11 +120,13 @@ import {
   reopenTaskResponseTransformer,
   respondToCalendarEventResponseTransformer,
   restoreAssistantNoteVersionResponseTransformer,
+  restoreSubscriptionResponseTransformer,
   saveMemoryEventResponseTransformer,
   sayWhyResponseTransformer,
   searchEverythingResponseTransformer,
   setProjectLocationResponseTransformer,
   undoCompleteTaskResponseTransformer,
+  undoSubscriptionChangeResponseTransformer,
   updateBankAccountResponseTransformer,
   updateCalendarEventResponseTransformer,
   updateCategoryResponseTransformer,
@@ -138,6 +142,7 @@ import {
   updatePlaceResponseTransformer,
   updateProjectResponseTransformer,
   updateRecipeResponseTransformer,
+  updateSubscriptionResponseTransformer,
   updateTaskResponseTransformer,
   updateTimeEntryResponseTransformer,
   updateTimeProjectResponseTransformer,
@@ -244,6 +249,9 @@ import type {
   CreateResetData,
   CreateResetErrors,
   CreateResetResponses,
+  CreateSubscriptionData,
+  CreateSubscriptionErrors,
+  CreateSubscriptionResponses,
   CreateTaskData,
   CreateTaskErrors,
   CreateTaskResponses,
@@ -591,6 +599,8 @@ import type {
   ListResetsData,
   ListResetsErrors,
   ListResetsResponses,
+  ListSubscriptionsData,
+  ListSubscriptionsResponses,
   ListTasksData,
   ListTasksErrors,
   ListTasksResponses,
@@ -643,6 +653,9 @@ import type {
   RemoveRecipeCookedData,
   RemoveRecipeCookedErrors,
   RemoveRecipeCookedResponses,
+  RemoveSubscriptionData,
+  RemoveSubscriptionErrors,
+  RemoveSubscriptionResponses,
   RemoveTransactionDocumentData,
   RemoveTransactionDocumentErrors,
   RemoveTransactionDocumentResponses,
@@ -667,6 +680,9 @@ import type {
   RestoreAssistantNoteVersionData,
   RestoreAssistantNoteVersionErrors,
   RestoreAssistantNoteVersionResponses,
+  RestoreSubscriptionData,
+  RestoreSubscriptionErrors,
+  RestoreSubscriptionResponses,
   ReviewTransactionsData,
   ReviewTransactionsErrors,
   ReviewTransactionsResponses,
@@ -743,6 +759,9 @@ import type {
   UndoResetData,
   UndoResetErrors,
   UndoResetResponses,
+  UndoSubscriptionChangeData,
+  UndoSubscriptionChangeErrors,
+  UndoSubscriptionChangeResponses,
   UnpairTransferData,
   UnpairTransferErrors,
   UnpairTransferResponses,
@@ -803,6 +822,9 @@ import type {
   UpdateRecurringReviewData,
   UpdateRecurringReviewErrors,
   UpdateRecurringReviewResponses,
+  UpdateSubscriptionData,
+  UpdateSubscriptionErrors,
+  UpdateSubscriptionResponses,
   UpdateTaskData,
   UpdateTaskErrors,
   UpdateTaskResponses,
@@ -1544,6 +1566,143 @@ export const makeLookupATask = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/lookups/{lookup_id}/task",
+    ...options,
+  });
+
+/**
+ * List Subscriptions
+ *
+ * What the user pays for on terms: the price now and later, the next payment, and the last day to leave.
+ */
+export const listSubscriptions = <ThrowOnError extends boolean = false>(
+  options?: Options<ListSubscriptionsData, ThrowOnError>,
+): RequestResult<ListSubscriptionsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListSubscriptionsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    responseTransformer: listSubscriptionsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/subscriptions",
+    ...options,
+  });
+
+/**
+ * Create Subscription
+ */
+export const createSubscription = <ThrowOnError extends boolean = false>(
+  options: Options<CreateSubscriptionData, ThrowOnError>,
+): RequestResult<
+  CreateSubscriptionResponses,
+  CreateSubscriptionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateSubscriptionResponses,
+    CreateSubscriptionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: createSubscriptionResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/subscriptions",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Remove Subscription
+ *
+ * Off the list, and not added again by an assistant. Cancels nothing.
+ */
+export const removeSubscription = <ThrowOnError extends boolean = false>(
+  options: Options<RemoveSubscriptionData, ThrowOnError>,
+): RequestResult<
+  RemoveSubscriptionResponses,
+  RemoveSubscriptionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemoveSubscriptionResponses,
+    RemoveSubscriptionErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/subscriptions/{subscription_id}",
+    ...options,
+  });
+
+/**
+ * Update Subscription
+ *
+ * Changes only what is sent, and keeps what it was.
+ */
+export const updateSubscription = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateSubscriptionData, ThrowOnError>,
+): RequestResult<
+  UpdateSubscriptionResponses,
+  UpdateSubscriptionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateSubscriptionResponses,
+    UpdateSubscriptionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: updateSubscriptionResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/subscriptions/{subscription_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Undo Subscription Change
+ *
+ * Takes back the latest change, whoever made it.
+ */
+export const undoSubscriptionChange = <ThrowOnError extends boolean = false>(
+  options: Options<UndoSubscriptionChangeData, ThrowOnError>,
+): RequestResult<
+  UndoSubscriptionChangeResponses,
+  UndoSubscriptionChangeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UndoSubscriptionChangeResponses,
+    UndoSubscriptionChangeErrors,
+    ThrowOnError
+  >({
+    responseTransformer: undoSubscriptionChangeResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/subscriptions/{subscription_id}/undo",
+    ...options,
+  });
+
+/**
+ * Restore Subscription
+ */
+export const restoreSubscription = <ThrowOnError extends boolean = false>(
+  options: Options<RestoreSubscriptionData, ThrowOnError>,
+): RequestResult<
+  RestoreSubscriptionResponses,
+  RestoreSubscriptionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RestoreSubscriptionResponses,
+    RestoreSubscriptionErrors,
+    ThrowOnError
+  >({
+    responseTransformer: restoreSubscriptionResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/subscriptions/{subscription_id}/restore",
     ...options,
   });
 

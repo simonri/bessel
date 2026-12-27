@@ -176,6 +176,7 @@ class TestTools:
       "ask_questions",
       "prepare_work",
       "answer_lookup",
+      "save_subscription",
       "leave_briefing",
       "draft_email",
       "draft_reply",
@@ -205,6 +206,7 @@ class TestTools:
       "save_note",
       "prepare_work",
       "leave_briefing",
+      "save_subscription",
     }
 
   @pytest.mark.asyncio
@@ -214,6 +216,7 @@ class TestTools:
       tools = (await client.list_tools()).tools
     open_world = {t.name for t in tools if t.annotations and t.annotations.open_world_hint is not False}
     assert open_world == {
+      "get_subscriptions",
       "search_emails",
       "read_email",
       "read_attachment",
@@ -279,8 +282,8 @@ class TestTools:
       tools = (await client.list_tools()).tools
     seen_by_model = sum(len(t.description or "") + len(json.dumps(t.input_schema)) for t in tools)
     whole = sum(len(t.model_dump_json(exclude_none=True, by_alias=True)) for t in tools)
-    assert seen_by_model <= 85_000, seen_by_model
-    assert whole <= 217_000, whole
+    assert seen_by_model <= 90_000, seen_by_model
+    assert whole <= 232_000, whole
 
   @pytest.mark.asyncio
   async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
@@ -365,6 +368,8 @@ ISOLATION_TESTED = {
   "get_prepared_work",
   "get_lookups",
   "answer_lookup",
+  "get_subscriptions",
+  "save_subscription",
   "get_focus",
   "set_focus",
   "get_computer_activity",

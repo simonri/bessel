@@ -7,11 +7,14 @@ from datetime import date, timedelta
 from uuid import UUID
 
 from api.models.recurring_series import RecurringDecision, RecurringKind, RecurringSeries
+from api.models.subscription import Subscription
 from api.models.transaction import TransactionDirection
 from api.postgres import AsyncSession
 from api.recurring.detection import HISTORY, RecurringStatus, Series, detect, occurrences
 from api.recurring.repository import RecurringSeriesRepository
 from api.recurring.schemas import PriceChangeSchema, RecurringResponse, RecurringSeriesSchema, RecurringTotal, UpcomingPayment
+from api.subscriptions.repository import SubscriptionRepository
+from api.subscriptions.terms import is_payment
 from api.transactions.repository import TransactionRepository
 
 
@@ -106,11 +109,13 @@ def monthly_totals(reviewed: Sequence[ReviewedSeries]) -> list[RecurringTotal]:
   return sorted(totals.values(), key=lambda t: (t.is_business, -t.money_out, t.currency))
 
 
-def to_schema(item: ReviewedSeries) -> RecurringSeriesSchema:
+def to_schema(item: ReviewedSeries, subscriptions: Sequence[Subscription] = ()) -> RecurringSeriesSchema:
   series = item.series
+  paid_for = next((s for s in subscriptions if series.direction == TransactionDirection.debit and is_payment(s, series.name)), None)
   return RecurringSeriesSchema(
     key=series.key,
     review_id=item.review.id if item.review else None,
+    subscription_id=paid_for.id if paid_for else None,
     decision=item.decision,
     name=item.name,
     detected_name=series.name,
@@ -154,8 +159,9 @@ def to_upcoming(payment: ExpectedPayment) -> UpcomingPayment:
 
 async def overview(session: AsyncSession, user_id: UUID, *, today: date, days: int) -> RecurringResponse:
   reviewed = await reviewed_series(session, user_id, today=today)
+  subscriptions = await SubscriptionRepository.from_session(session).of_user(user_id)
   return RecurringResponse(
-    series=[to_schema(item) for item in reviewed],
+    series=[to_schema(item, subscriptions) for item in reviewed],
     upcoming=[to_upcoming(p) for p in expected_between(reviewed, today, today + timedelta(days=days - 1))],
     totals=monthly_totals(reviewed),
   )

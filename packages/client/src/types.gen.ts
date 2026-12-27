@@ -2392,6 +2392,16 @@ export type CategoryUpdate = {
 };
 
 /**
+ * ChangedBy
+ */
+export const ChangedBy = { USER: "user", ASSISTANT: "assistant" } as const;
+
+/**
+ * ChangedBy
+ */
+export type ChangedBy = (typeof ChangedBy)[keyof typeof ChangedBy];
+
+/**
  * ClientDiagnosticsUpload
  */
 export type ClientDiagnosticsUpload = {
@@ -3630,6 +3640,22 @@ export type EventHit = {
    */
   start_date: Date | null;
 };
+
+/**
+ * EventKind
+ */
+export const EventKind = {
+  TRIAL_ENDS: "trial_ends",
+  PRICE_CHANGE: "price_change",
+  BINDING_ENDS: "binding_ends",
+  RENEWS: "renews",
+  ENDS: "ends",
+} as const;
+
+/**
+ * EventKind
+ */
+export type EventKind = (typeof EventKind)[keyof typeof EventKind];
 
 /**
  * EventReplyUpdate
@@ -5467,6 +5493,19 @@ export type InvestmentPerformanceResponse = {
 };
 
 /**
+ * IssueKind
+ */
+export const IssueKind = {
+  PRICE_DIFFERS: "price_differs",
+  CHARGED_AFTER_END: "charged_after_end",
+} as const;
+
+/**
+ * IssueKind
+ */
+export type IssueKind = (typeof IssueKind)[keyof typeof IssueKind];
+
+/**
  * ItemState
  */
 export const ItemState = {
@@ -6886,6 +6925,16 @@ export type NewVisit = {
 };
 
 /**
+ * NoticeUnit
+ */
+export const NoticeUnit = { DAYS: "days", MONTHS: "months" } as const;
+
+/**
+ * NoticeUnit
+ */
+export type NoticeUnit = (typeof NoticeUnit)[keyof typeof NoticeUnit];
+
+/**
  * NotificationCreate
  */
 export type NotificationCreate = {
@@ -7878,6 +7927,30 @@ export type PriceChangeSchema = {
 };
 
 /**
+ * PriceStep
+ */
+export type PriceStep = {
+  /**
+   * From Date
+   *
+   * The first day it costs this.
+   */
+  from_date: Date;
+  /**
+   * Amount
+   *
+   * Minor units per payment, fees included. 0 for a free trial.
+   */
+  amount: number;
+  /**
+   * Approximate
+   *
+   * Not promised anywhere, such as today's list price for a later year.
+   */
+  approximate?: boolean;
+};
+
+/**
  * ProjectCreate
  */
 export type ProjectCreate = {
@@ -8522,6 +8595,12 @@ export type RecurringSeriesSchema = {
    * The user's review of it, if any.
    */
   review_id: string | null;
+  /**
+   * Subscription Id
+   *
+   * The subscription whose payments these are, if the user keeps one.
+   */
+  subscription_id: string | null;
   decision: RecurringDecision | null;
   /**
    * Name
@@ -9003,6 +9082,526 @@ export type StepSchema = {
    * Day
    */
   day: Date | null;
+};
+
+/**
+ * SubscriptionChange
+ */
+export type SubscriptionChange = {
+  /**
+   * At
+   */
+  at: Date;
+  by: ChangedBy;
+  /**
+   * Fields
+   */
+  fields: Array<string>;
+  /**
+   * Why
+   */
+  why: string | null;
+};
+
+/**
+ * SubscriptionCreate
+ */
+export type SubscriptionCreate = {
+  /**
+   * Varies
+   *
+   * Follows an exchange rate or use.
+   */
+  varies?: boolean;
+  /**
+   * Started On
+   */
+  started_on?: Date | null;
+  /**
+   * Charged On
+   *
+   * Any day it is charged; the others are counted from it.
+   */
+  charged_on?: Date | null;
+  /**
+   * Binding Until
+   *
+   * Can't be left before this day.
+   */
+  binding_until?: Date | null;
+  /**
+   * Notice Count
+   */
+  notice_count?: number | null;
+  notice_unit?: NoticeUnit | null;
+  /**
+   * Ends On
+   *
+   * The last day it runs, once cancelled.
+   */
+  ends_on?: Date | null;
+  /**
+   * Payment Method
+   */
+  payment_method?: string | null;
+  /**
+   * How To Cancel
+   */
+  how_to_cancel?: string | null;
+  /**
+   * Cancel Url
+   */
+  cancel_url?: string | null;
+  /**
+   * Terms
+   *
+   * Anything else worth knowing.
+   */
+  terms?: string | null;
+  /**
+   * Sources
+   */
+  sources?: Array<SubscriptionSource>;
+  /**
+   * Unsure
+   *
+   * What the user should confirm.
+   */
+  unsure?: string | null;
+  /**
+   * Match
+   *
+   * Words in a transaction that make it a payment of this.
+   */
+  match?: Array<string>;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Is Business
+   */
+  is_business?: boolean;
+  /**
+   * Currency
+   */
+  currency: string;
+  cadence: RecurringCadence;
+  /**
+   * Prices
+   */
+  prices: Array<PriceStep>;
+};
+
+/**
+ * SubscriptionEvent
+ */
+export type SubscriptionEvent = {
+  kind: EventKind;
+  /**
+   * Date
+   */
+  date: Date;
+  /**
+   * Old Amount
+   *
+   * Minor units, what it costs until then.
+   */
+  old_amount: number | null;
+  /**
+   * Amount
+   *
+   * Minor units, what it costs from then.
+   */
+  amount: number | null;
+  /**
+   * Approximate
+   */
+  approximate: boolean;
+  /**
+   * Act By
+   *
+   * The last day to cancel to avoid it; none when there is nothing to avoid or it can't be left by then.
+   */
+  act_by: Date | null;
+};
+
+/**
+ * SubscriptionIssue
+ */
+export type SubscriptionIssue = {
+  kind: IssueKind;
+  /**
+   * Date
+   */
+  date: Date;
+  /**
+   * Paid
+   */
+  paid: number;
+  /**
+   * Expected
+   */
+  expected: number | null;
+};
+
+/**
+ * SubscriptionPayment
+ */
+export type SubscriptionPayment = {
+  /**
+   * Transaction Id
+   */
+  transaction_id: string;
+  /**
+   * Date
+   */
+  date: Date;
+  /**
+   * Amount
+   */
+  amount: number;
+  /**
+   * Currency
+   */
+  currency: string;
+};
+
+/**
+ * SubscriptionSchema
+ */
+export type SubscriptionSchema = {
+  /**
+   * Varies
+   *
+   * Follows an exchange rate or use.
+   */
+  varies: boolean;
+  /**
+   * Started On
+   */
+  started_on: Date | null;
+  /**
+   * Charged On
+   *
+   * Any day it is charged; the others are counted from it.
+   */
+  charged_on: Date | null;
+  /**
+   * Binding Until
+   *
+   * Can't be left before this day.
+   */
+  binding_until: Date | null;
+  /**
+   * Notice Count
+   */
+  notice_count: number | null;
+  notice_unit: NoticeUnit | null;
+  /**
+   * Ends On
+   *
+   * The last day it runs, once cancelled.
+   */
+  ends_on: Date | null;
+  /**
+   * Payment Method
+   */
+  payment_method: string | null;
+  /**
+   * How To Cancel
+   */
+  how_to_cancel: string | null;
+  /**
+   * Cancel Url
+   */
+  cancel_url: string | null;
+  /**
+   * Terms
+   *
+   * Anything else worth knowing.
+   */
+  terms: string | null;
+  /**
+   * Sources
+   */
+  sources: Array<SubscriptionSource>;
+  /**
+   * Unsure
+   *
+   * What the user should confirm.
+   */
+  unsure: string | null;
+  /**
+   * Match
+   *
+   * Words in a transaction that make it a payment of this.
+   */
+  match: Array<string>;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Is Business
+   */
+  is_business: boolean;
+  /**
+   * Currency
+   */
+  currency: string;
+  cadence: RecurringCadence;
+  /**
+   * Prices
+   */
+  prices: Array<PriceStep>;
+  state: SubscriptionState;
+  /**
+   * Amount
+   *
+   * Minor units, what a payment is today.
+   */
+  amount: number;
+  /**
+   * Approximate
+   */
+  approximate: boolean;
+  /**
+   * Per Month
+   *
+   * Minor units in an average month, at today's price.
+   */
+  per_month: number;
+  /**
+   * Per Year
+   */
+  per_year: number;
+  /**
+   * Next Charge
+   */
+  next_charge: Date | null;
+  /**
+   * Next Amount
+   */
+  next_amount: number | null;
+  /**
+   * Events
+   *
+   * What will change, soonest first.
+   */
+  events: Array<SubscriptionEvent>;
+  /**
+   * Issues
+   *
+   * Payments that aren't what was agreed.
+   */
+  issues: Array<SubscriptionIssue>;
+  /**
+   * Payments
+   *
+   * The latest payments seen, newest first.
+   */
+  payments: Array<SubscriptionPayment>;
+  /**
+   * Paid Total
+   *
+   * All payments seen in its own currency, in minor units.
+   */
+  paid_total: number;
+  /**
+   * Paid Count
+   */
+  paid_count: number;
+  /**
+   * Paid Since
+   *
+   * The first payment seen.
+   */
+  paid_since: Date | null;
+  /**
+   * Changes
+   *
+   * Newest first.
+   */
+  changes: Array<SubscriptionChange>;
+};
+
+/**
+ * SubscriptionSource
+ */
+export type SubscriptionSource = {
+  /**
+   * Label
+   *
+   * Where it says so: 'Order confirmation, 28 July'.
+   */
+  label: string;
+  /**
+   * Url
+   */
+  url?: string | null;
+};
+
+/**
+ * SubscriptionState
+ */
+export const SubscriptionState = {
+  ACTIVE: "active",
+  TRIAL: "trial",
+  CANCELLED: "cancelled",
+  ENDED: "ended",
+} as const;
+
+/**
+ * SubscriptionState
+ */
+export type SubscriptionState =
+  (typeof SubscriptionState)[keyof typeof SubscriptionState];
+
+/**
+ * SubscriptionTotal
+ */
+export type SubscriptionTotal = {
+  /**
+   * Is Business
+   */
+  is_business: boolean;
+  /**
+   * Currency
+   */
+  currency: string;
+  /**
+   * Count
+   */
+  count: number;
+  /**
+   * Per Month
+   */
+  per_month: number;
+  /**
+   * Per Year
+   */
+  per_year: number;
+};
+
+/**
+ * SubscriptionUpdate
+ *
+ * Only what is sent changes; null empties what can be empty.
+ */
+export type SubscriptionUpdate = {
+  /**
+   * Varies
+   *
+   * Follows an exchange rate or use.
+   */
+  varies?: boolean;
+  /**
+   * Started On
+   */
+  started_on?: Date | null;
+  /**
+   * Charged On
+   *
+   * Any day it is charged; the others are counted from it.
+   */
+  charged_on?: Date | null;
+  /**
+   * Binding Until
+   *
+   * Can't be left before this day.
+   */
+  binding_until?: Date | null;
+  /**
+   * Notice Count
+   */
+  notice_count?: number | null;
+  notice_unit?: NoticeUnit | null;
+  /**
+   * Ends On
+   *
+   * The last day it runs, once cancelled.
+   */
+  ends_on?: Date | null;
+  /**
+   * Payment Method
+   */
+  payment_method?: string | null;
+  /**
+   * How To Cancel
+   */
+  how_to_cancel?: string | null;
+  /**
+   * Cancel Url
+   */
+  cancel_url?: string | null;
+  /**
+   * Terms
+   *
+   * Anything else worth knowing.
+   */
+  terms?: string | null;
+  /**
+   * Sources
+   */
+  sources?: Array<SubscriptionSource>;
+  /**
+   * Unsure
+   *
+   * What the user should confirm.
+   */
+  unsure?: string | null;
+  /**
+   * Match
+   *
+   * Words in a transaction that make it a payment of this.
+   */
+  match?: Array<string>;
+  /**
+   * Name
+   */
+  name?: string | null;
+  /**
+   * Is Business
+   */
+  is_business?: boolean | null;
+  /**
+   * Currency
+   */
+  currency?: string | null;
+  cadence?: RecurringCadence | null;
+  /**
+   * Prices
+   */
+  prices?: Array<PriceStep> | null;
+  /**
+   * Payments Checked On
+   *
+   * Payments up to this day that looked wrong are explained.
+   */
+  payments_checked_on?: Date | null;
+};
+
+/**
+ * SubscriptionsResponse
+ */
+export type SubscriptionsResponse = {
+  /**
+   * Subscriptions
+   *
+   * Running ones by name, then ended ones.
+   */
+  subscriptions: Array<SubscriptionSchema>;
+  /**
+   * Totals
+   *
+   * Of running ones, per owner and currency, at today's prices.
+   */
+  totals: Array<SubscriptionTotal>;
 };
 
 /**
@@ -12359,6 +12958,178 @@ export type MakeLookupATaskResponses = {
 
 export type MakeLookupATaskResponse =
   MakeLookupATaskResponses[keyof MakeLookupATaskResponses];
+
+export type ListSubscriptionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/subscriptions";
+};
+
+export type ListSubscriptionsResponses = {
+  /**
+   * Successful Response
+   */
+  200: SubscriptionsResponse;
+};
+
+export type ListSubscriptionsResponse =
+  ListSubscriptionsResponses[keyof ListSubscriptionsResponses];
+
+export type CreateSubscriptionData = {
+  body: SubscriptionCreate;
+  path?: never;
+  query?: never;
+  url: "/v1/subscriptions";
+};
+
+export type CreateSubscriptionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CreateSubscriptionError =
+  CreateSubscriptionErrors[keyof CreateSubscriptionErrors];
+
+export type CreateSubscriptionResponses = {
+  /**
+   * Successful Response
+   */
+  201: SubscriptionSchema;
+};
+
+export type CreateSubscriptionResponse =
+  CreateSubscriptionResponses[keyof CreateSubscriptionResponses];
+
+export type RemoveSubscriptionData = {
+  body?: never;
+  path: {
+    /**
+     * Subscription Id
+     */
+    subscription_id: string;
+  };
+  query?: never;
+  url: "/v1/subscriptions/{subscription_id}";
+};
+
+export type RemoveSubscriptionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RemoveSubscriptionError =
+  RemoveSubscriptionErrors[keyof RemoveSubscriptionErrors];
+
+export type RemoveSubscriptionResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RemoveSubscriptionResponse =
+  RemoveSubscriptionResponses[keyof RemoveSubscriptionResponses];
+
+export type UpdateSubscriptionData = {
+  body: SubscriptionUpdate;
+  path: {
+    /**
+     * Subscription Id
+     */
+    subscription_id: string;
+  };
+  query?: never;
+  url: "/v1/subscriptions/{subscription_id}";
+};
+
+export type UpdateSubscriptionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateSubscriptionError =
+  UpdateSubscriptionErrors[keyof UpdateSubscriptionErrors];
+
+export type UpdateSubscriptionResponses = {
+  /**
+   * Successful Response
+   */
+  200: SubscriptionSchema;
+};
+
+export type UpdateSubscriptionResponse =
+  UpdateSubscriptionResponses[keyof UpdateSubscriptionResponses];
+
+export type UndoSubscriptionChangeData = {
+  body?: never;
+  path: {
+    /**
+     * Subscription Id
+     */
+    subscription_id: string;
+  };
+  query?: never;
+  url: "/v1/subscriptions/{subscription_id}/undo";
+};
+
+export type UndoSubscriptionChangeErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UndoSubscriptionChangeError =
+  UndoSubscriptionChangeErrors[keyof UndoSubscriptionChangeErrors];
+
+export type UndoSubscriptionChangeResponses = {
+  /**
+   * Successful Response
+   */
+  200: SubscriptionSchema;
+};
+
+export type UndoSubscriptionChangeResponse =
+  UndoSubscriptionChangeResponses[keyof UndoSubscriptionChangeResponses];
+
+export type RestoreSubscriptionData = {
+  body?: never;
+  path: {
+    /**
+     * Subscription Id
+     */
+    subscription_id: string;
+  };
+  query?: never;
+  url: "/v1/subscriptions/{subscription_id}/restore";
+};
+
+export type RestoreSubscriptionErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type RestoreSubscriptionError =
+  RestoreSubscriptionErrors[keyof RestoreSubscriptionErrors];
+
+export type RestoreSubscriptionResponses = {
+  /**
+   * Successful Response
+   */
+  200: SubscriptionSchema;
+};
+
+export type RestoreSubscriptionResponse =
+  RestoreSubscriptionResponses[keyof RestoreSubscriptionResponses];
 
 export type ListMoodsData = {
   body?: never;

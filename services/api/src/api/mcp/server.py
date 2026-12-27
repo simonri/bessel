@@ -37,7 +37,7 @@ saved places and location history (stays and trips), time tracked on projects, C
 usage, days-since counters, and iCloud Mail. get_patterns gives the user's own base rates \
 and lagged effects over months. Tasks and recipes can be created and updated, and calendar \
 events added; mail is read without marking it read, and replies are only saved as drafts, \
-never sent; contacts and money are read-only, and nothing can be deleted. get_note and \
+never sent; contacts and money are read-only (only the terms of subscriptions can be written down), and nothing can be deleted. get_note and \
 save_note keep a routine's own working state between runs.
 
 Days can be written as YYYY-MM-DD or relative ("today", "fri", "next week"), and \

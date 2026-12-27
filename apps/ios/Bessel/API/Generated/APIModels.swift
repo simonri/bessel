@@ -711,6 +711,14 @@ enum API {
         var income: Bool??
     }
 
+    enum ChangedBy: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case user
+        case assistant
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [ChangedBy] = [.user, .assistant]
+    }
+
     struct ClientDiagnosticsUpload: Codable, Hashable {
         var platform: String
         var version: String
@@ -1081,6 +1089,17 @@ enum API {
         var allDay: Bool
         var startAt: Date?
         var startDate: Date?
+    }
+
+    enum EventKind: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case trialEnds = "trial_ends"
+        case priceChange = "price_change"
+        case bindingEnds = "binding_ends"
+        case renews
+        case ends
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [EventKind] = [.trialEnds, .priceChange, .bindingEnds, .renews, .ends]
     }
 
     struct EventReplyUpdate: Codable, Hashable {
@@ -1614,6 +1633,14 @@ enum API {
         @Lossy var leftOut: [LeftOutAccount]
     }
 
+    enum IssueKind: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case priceDiffers = "price_differs"
+        case chargedAfterEnd = "charged_after_end"
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [IssueKind] = [.priceDiffers, .chargedAfterEnd]
+    }
+
     enum ItemState: String, Codable, Hashable, CaseIterable, LenientEnum {
         case `open`
         case done
@@ -2070,6 +2097,14 @@ enum API {
         var page: String
     }
 
+    enum NoticeUnit: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case days
+        case months
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [NoticeUnit] = [.days, .months]
+    }
+
     struct NotificationCreate: Codable, Hashable {
         var title: String
         var body: String?
@@ -2343,6 +2378,12 @@ enum API {
         var newAmount: Int
     }
 
+    struct PriceStep: Codable, Hashable {
+        var fromDate: Date
+        var amount: Int
+        var approximate: Bool = false
+    }
+
     struct ProjectCreate: Codable, Hashable {
         var name: String
         var path: String?
@@ -2574,6 +2615,7 @@ enum API {
     struct RecurringSeriesSchema: Codable, Hashable {
         var key: String
         var reviewId: UUID?
+        var subscriptionId: UUID?
         var decision: RecurringDecision?
         var name: String
         var detectedName: String
@@ -2724,6 +2766,146 @@ enum API {
         var taskTitle: String
         var `do`: StepKind
         var day: Date?
+    }
+
+    struct SubscriptionChange: Codable, Hashable {
+        var at: Date
+        var by: ChangedBy
+        var fields: [String]
+        var why: String?
+    }
+
+    struct SubscriptionCreate: Codable, Hashable {
+        var varies: Bool = false
+        var startedOn: Date?
+        var chargedOn: Date?
+        var bindingUntil: Date?
+        var noticeCount: Int?
+        var noticeUnit: NoticeUnit?
+        var endsOn: Date?
+        var paymentMethod: String?
+        var howToCancel: String?
+        var cancelUrl: String?
+        var terms: String?
+        @Lossy var sources: [SubscriptionSource] = []
+        var unsure: String?
+        var match: [String] = []
+        var name: String
+        var isBusiness: Bool = false
+        var currency: String
+        var cadence: RecurringCadence
+        @Lossy var prices: [PriceStep]
+    }
+
+    struct SubscriptionEvent: Codable, Hashable {
+        var kind: EventKind
+        var date: Date
+        var oldAmount: Int?
+        var amount: Int?
+        var approximate: Bool
+        var actBy: Date?
+    }
+
+    struct SubscriptionIssue: Codable, Hashable {
+        var kind: IssueKind
+        var date: Date
+        var paid: Int
+        var expected: Int?
+    }
+
+    struct SubscriptionPayment: Codable, Hashable {
+        var transactionId: UUID
+        var date: Date
+        var amount: Int
+        var currency: String
+    }
+
+    struct SubscriptionSchema: Codable, Hashable {
+        var varies: Bool = false
+        var startedOn: Date?
+        var chargedOn: Date?
+        var bindingUntil: Date?
+        var noticeCount: Int?
+        var noticeUnit: NoticeUnit?
+        var endsOn: Date?
+        var paymentMethod: String?
+        var howToCancel: String?
+        var cancelUrl: String?
+        var terms: String?
+        @Lossy var sources: [SubscriptionSource] = []
+        var unsure: String?
+        var match: [String] = []
+        var id: UUID
+        var name: String
+        var isBusiness: Bool
+        var currency: String
+        var cadence: RecurringCadence
+        @Lossy var prices: [PriceStep]
+        var state: SubscriptionState
+        var amount: Int
+        var approximate: Bool
+        var perMonth: Int
+        var perYear: Int
+        var nextCharge: Date?
+        var nextAmount: Int?
+        @Lossy var events: [SubscriptionEvent]
+        @Lossy var issues: [SubscriptionIssue]
+        @Lossy var payments: [SubscriptionPayment]
+        var paidTotal: Int
+        var paidCount: Int
+        var paidSince: Date?
+        @Lossy var changes: [SubscriptionChange]
+    }
+
+    struct SubscriptionSource: Codable, Hashable {
+        var label: String
+        var url: String?
+    }
+
+    enum SubscriptionState: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case active
+        case trial
+        case cancelled
+        case ended
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [SubscriptionState] = [.active, .trial, .cancelled, .ended]
+    }
+
+    struct SubscriptionTotal: Codable, Hashable {
+        var isBusiness: Bool
+        var currency: String
+        var count: Int
+        var perMonth: Int
+        var perYear: Int
+    }
+
+    struct SubscriptionUpdate: Encodable, Hashable {
+        var varies: Bool?
+        var startedOn: Date??
+        var chargedOn: Date??
+        var bindingUntil: Date??
+        var noticeCount: Int??
+        var noticeUnit: NoticeUnit??
+        var endsOn: Date??
+        var paymentMethod: String??
+        var howToCancel: String??
+        var cancelUrl: String??
+        var terms: String??
+        var sources: [SubscriptionSource]?
+        var unsure: String??
+        var match: [String]?
+        var name: String??
+        var isBusiness: Bool??
+        var currency: String??
+        var cadence: RecurringCadence??
+        var prices: [PriceStep]??
+        var paymentsCheckedOn: Date??
+    }
+
+    struct SubscriptionsResponse: Codable, Hashable {
+        @Lossy var subscriptions: [SubscriptionSchema]
+        @Lossy var totals: [SubscriptionTotal]
     }
 
     struct SummaryCategory: Codable, Hashable {
@@ -11943,6 +12125,34 @@ extension API.PriceChangeSchema {
     }
 }
 
+extension API.PriceStep {
+    private enum DecodingKeys: String, CodingKey {
+        case fromDate
+        case amount
+        case approximate
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.fromDate = try container.decode(Date.self, forKey: .fromDate)
+        self.amount = try container.decode(Int.self, forKey: .amount)
+        self.approximate = try container.decodeIfPresent(Bool.self, forKey: .approximate) ?? false
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case fromDate = "from_date"
+        case amount
+        case approximate
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(API.Day(self.fromDate), forKey: .fromDate)
+        try container.encode(self.amount, forKey: .amount)
+        try container.encode(self.approximate, forKey: .approximate)
+    }
+}
+
 extension API.ProjectCreate {
     private enum DecodingKeys: String, CodingKey {
         case name
@@ -12702,6 +12912,7 @@ extension API.RecurringSeriesSchema {
     private enum DecodingKeys: String, CodingKey {
         case key
         case reviewId
+        case subscriptionId
         case decision
         case name
         case detectedName
@@ -12729,6 +12940,7 @@ extension API.RecurringSeriesSchema {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
         self.key = try container.decode(String.self, forKey: .key)
         self.reviewId = try container.decodeIfPresent(UUID.self, forKey: .reviewId)
+        self.subscriptionId = try container.decodeIfPresent(UUID.self, forKey: .subscriptionId)
         self.decision = try container.decodeIfPresent(API.RecurringDecision.self, forKey: .decision)
         self.name = try container.decode(String.self, forKey: .name)
         self.detectedName = try container.decode(String.self, forKey: .detectedName)
@@ -12755,6 +12967,7 @@ extension API.RecurringSeriesSchema {
     private enum EncodingKeys: String, CodingKey {
         case key
         case reviewId = "review_id"
+        case subscriptionId = "subscription_id"
         case decision
         case name
         case detectedName = "detected_name"
@@ -12782,6 +12995,7 @@ extension API.RecurringSeriesSchema {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.key, forKey: .key)
         try container.encodeIfPresent(self.reviewId, forKey: .reviewId)
+        try container.encodeIfPresent(self.subscriptionId, forKey: .subscriptionId)
         try container.encodeIfPresent(self.decision, forKey: .decision)
         try container.encode(self.name, forKey: .name)
         try container.encode(self.detectedName, forKey: .detectedName)
@@ -13223,6 +13437,519 @@ extension API.StepSchema {
         try container.encode(self.taskTitle, forKey: .taskTitle)
         try container.encode(self.do, forKey: .`do`)
         try container.encodeIfPresent(self.day.map(API.Day.init), forKey: .day)
+    }
+}
+
+extension API.SubscriptionChange {
+    private enum DecodingKeys: String, CodingKey {
+        case at
+        case by
+        case fields
+        case why
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.at = try container.decode(Date.self, forKey: .at)
+        self.by = try container.decode(API.ChangedBy.self, forKey: .by)
+        self.fields = try container.decode([String].self, forKey: .fields)
+        self.why = try container.decodeIfPresent(String.self, forKey: .why)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case at
+        case by
+        case fields
+        case why
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(API.Instant(self.at), forKey: .at)
+        try container.encode(self.by, forKey: .by)
+        try container.encode(self.fields, forKey: .fields)
+        try container.encodeIfPresent(self.why, forKey: .why)
+    }
+}
+
+extension API.SubscriptionCreate {
+    private enum DecodingKeys: String, CodingKey {
+        case varies
+        case startedOn
+        case chargedOn
+        case bindingUntil
+        case noticeCount
+        case noticeUnit
+        case endsOn
+        case paymentMethod
+        case howToCancel
+        case cancelUrl
+        case terms
+        case sources
+        case unsure
+        case match
+        case name
+        case isBusiness
+        case currency
+        case cadence
+        case prices
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.varies = try container.decodeIfPresent(Bool.self, forKey: .varies) ?? false
+        self.startedOn = try container.decodeIfPresent(Date.self, forKey: .startedOn)
+        self.chargedOn = try container.decodeIfPresent(Date.self, forKey: .chargedOn)
+        self.bindingUntil = try container.decodeIfPresent(Date.self, forKey: .bindingUntil)
+        self.noticeCount = try container.decodeIfPresent(Int.self, forKey: .noticeCount)
+        self.noticeUnit = try container.decodeIfPresent(API.NoticeUnit.self, forKey: .noticeUnit)
+        self.endsOn = try container.decodeIfPresent(Date.self, forKey: .endsOn)
+        self.paymentMethod = try container.decodeIfPresent(String.self, forKey: .paymentMethod)
+        self.howToCancel = try container.decodeIfPresent(String.self, forKey: .howToCancel)
+        self.cancelUrl = try container.decodeIfPresent(String.self, forKey: .cancelUrl)
+        self.terms = try container.decodeIfPresent(String.self, forKey: .terms)
+        self._sources = try container.decode(Lossy<API.SubscriptionSource>.self, forKey: .sources)
+        self.unsure = try container.decodeIfPresent(String.self, forKey: .unsure)
+        self.match = try container.decodeIfPresent([String].self, forKey: .match) ?? []
+        self.name = try container.decode(String.self, forKey: .name)
+        self.isBusiness = try container.decodeIfPresent(Bool.self, forKey: .isBusiness) ?? false
+        self.currency = try container.decode(String.self, forKey: .currency)
+        self.cadence = try container.decode(API.RecurringCadence.self, forKey: .cadence)
+        self._prices = try container.decode(Lossy<API.PriceStep>.self, forKey: .prices)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case varies
+        case startedOn = "started_on"
+        case chargedOn = "charged_on"
+        case bindingUntil = "binding_until"
+        case noticeCount = "notice_count"
+        case noticeUnit = "notice_unit"
+        case endsOn = "ends_on"
+        case paymentMethod = "payment_method"
+        case howToCancel = "how_to_cancel"
+        case cancelUrl = "cancel_url"
+        case terms
+        case sources
+        case unsure
+        case match
+        case name
+        case isBusiness = "is_business"
+        case currency
+        case cadence
+        case prices
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.varies, forKey: .varies)
+        try container.encodeIfPresent(self.startedOn.map(API.Day.init), forKey: .startedOn)
+        try container.encodeIfPresent(self.chargedOn.map(API.Day.init), forKey: .chargedOn)
+        try container.encodeIfPresent(self.bindingUntil.map(API.Day.init), forKey: .bindingUntil)
+        try container.encodeIfPresent(self.noticeCount, forKey: .noticeCount)
+        try container.encodeIfPresent(self.noticeUnit, forKey: .noticeUnit)
+        try container.encodeIfPresent(self.endsOn.map(API.Day.init), forKey: .endsOn)
+        try container.encodeIfPresent(self.paymentMethod, forKey: .paymentMethod)
+        try container.encodeIfPresent(self.howToCancel, forKey: .howToCancel)
+        try container.encodeIfPresent(self.cancelUrl, forKey: .cancelUrl)
+        try container.encodeIfPresent(self.terms, forKey: .terms)
+        try container.encode(self.sources, forKey: .sources)
+        try container.encodeIfPresent(self.unsure, forKey: .unsure)
+        try container.encode(self.match, forKey: .match)
+        try container.encode(self.name, forKey: .name)
+        try container.encode(self.isBusiness, forKey: .isBusiness)
+        try container.encode(self.currency, forKey: .currency)
+        try container.encode(self.cadence, forKey: .cadence)
+        try container.encode(self.prices, forKey: .prices)
+    }
+}
+
+extension API.SubscriptionEvent {
+    private enum DecodingKeys: String, CodingKey {
+        case kind
+        case date
+        case oldAmount
+        case amount
+        case approximate
+        case actBy
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.kind = try container.decode(API.EventKind.self, forKey: .kind)
+        self.date = try container.decode(Date.self, forKey: .date)
+        self.oldAmount = try container.decodeIfPresent(Int.self, forKey: .oldAmount)
+        self.amount = try container.decodeIfPresent(Int.self, forKey: .amount)
+        self.approximate = try container.decode(Bool.self, forKey: .approximate)
+        self.actBy = try container.decodeIfPresent(Date.self, forKey: .actBy)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case kind
+        case date
+        case oldAmount = "old_amount"
+        case amount
+        case approximate
+        case actBy = "act_by"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.kind, forKey: .kind)
+        try container.encode(API.Day(self.date), forKey: .date)
+        try container.encodeIfPresent(self.oldAmount, forKey: .oldAmount)
+        try container.encodeIfPresent(self.amount, forKey: .amount)
+        try container.encode(self.approximate, forKey: .approximate)
+        try container.encodeIfPresent(self.actBy.map(API.Day.init), forKey: .actBy)
+    }
+}
+
+extension API.SubscriptionIssue {
+    private enum DecodingKeys: String, CodingKey {
+        case kind
+        case date
+        case paid
+        case expected
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.kind = try container.decode(API.IssueKind.self, forKey: .kind)
+        self.date = try container.decode(Date.self, forKey: .date)
+        self.paid = try container.decode(Int.self, forKey: .paid)
+        self.expected = try container.decodeIfPresent(Int.self, forKey: .expected)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case kind
+        case date
+        case paid
+        case expected
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.kind, forKey: .kind)
+        try container.encode(API.Day(self.date), forKey: .date)
+        try container.encode(self.paid, forKey: .paid)
+        try container.encodeIfPresent(self.expected, forKey: .expected)
+    }
+}
+
+extension API.SubscriptionPayment {
+    private enum DecodingKeys: String, CodingKey {
+        case transactionId
+        case date
+        case amount
+        case currency
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.transactionId = try container.decode(UUID.self, forKey: .transactionId)
+        self.date = try container.decode(Date.self, forKey: .date)
+        self.amount = try container.decode(Int.self, forKey: .amount)
+        self.currency = try container.decode(String.self, forKey: .currency)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case transactionId = "transaction_id"
+        case date
+        case amount
+        case currency
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.transactionId, forKey: .transactionId)
+        try container.encode(API.Day(self.date), forKey: .date)
+        try container.encode(self.amount, forKey: .amount)
+        try container.encode(self.currency, forKey: .currency)
+    }
+}
+
+extension API.SubscriptionSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case varies
+        case startedOn
+        case chargedOn
+        case bindingUntil
+        case noticeCount
+        case noticeUnit
+        case endsOn
+        case paymentMethod
+        case howToCancel
+        case cancelUrl
+        case terms
+        case sources
+        case unsure
+        case match
+        case id
+        case name
+        case isBusiness
+        case currency
+        case cadence
+        case prices
+        case state
+        case amount
+        case approximate
+        case perMonth
+        case perYear
+        case nextCharge
+        case nextAmount
+        case events
+        case issues
+        case payments
+        case paidTotal
+        case paidCount
+        case paidSince
+        case changes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.varies = try container.decodeIfPresent(Bool.self, forKey: .varies) ?? false
+        self.startedOn = try container.decodeIfPresent(Date.self, forKey: .startedOn)
+        self.chargedOn = try container.decodeIfPresent(Date.self, forKey: .chargedOn)
+        self.bindingUntil = try container.decodeIfPresent(Date.self, forKey: .bindingUntil)
+        self.noticeCount = try container.decodeIfPresent(Int.self, forKey: .noticeCount)
+        self.noticeUnit = try container.decodeIfPresent(API.NoticeUnit.self, forKey: .noticeUnit)
+        self.endsOn = try container.decodeIfPresent(Date.self, forKey: .endsOn)
+        self.paymentMethod = try container.decodeIfPresent(String.self, forKey: .paymentMethod)
+        self.howToCancel = try container.decodeIfPresent(String.self, forKey: .howToCancel)
+        self.cancelUrl = try container.decodeIfPresent(String.self, forKey: .cancelUrl)
+        self.terms = try container.decodeIfPresent(String.self, forKey: .terms)
+        self._sources = try container.decode(Lossy<API.SubscriptionSource>.self, forKey: .sources)
+        self.unsure = try container.decodeIfPresent(String.self, forKey: .unsure)
+        self.match = try container.decodeIfPresent([String].self, forKey: .match) ?? []
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.isBusiness = try container.decode(Bool.self, forKey: .isBusiness)
+        self.currency = try container.decode(String.self, forKey: .currency)
+        self.cadence = try container.decode(API.RecurringCadence.self, forKey: .cadence)
+        self._prices = try container.decode(Lossy<API.PriceStep>.self, forKey: .prices)
+        self.state = try container.decode(API.SubscriptionState.self, forKey: .state)
+        self.amount = try container.decode(Int.self, forKey: .amount)
+        self.approximate = try container.decode(Bool.self, forKey: .approximate)
+        self.perMonth = try container.decode(Int.self, forKey: .perMonth)
+        self.perYear = try container.decode(Int.self, forKey: .perYear)
+        self.nextCharge = try container.decodeIfPresent(Date.self, forKey: .nextCharge)
+        self.nextAmount = try container.decodeIfPresent(Int.self, forKey: .nextAmount)
+        self._events = try container.decode(Lossy<API.SubscriptionEvent>.self, forKey: .events)
+        self._issues = try container.decode(Lossy<API.SubscriptionIssue>.self, forKey: .issues)
+        self._payments = try container.decode(Lossy<API.SubscriptionPayment>.self, forKey: .payments)
+        self.paidTotal = try container.decode(Int.self, forKey: .paidTotal)
+        self.paidCount = try container.decode(Int.self, forKey: .paidCount)
+        self.paidSince = try container.decodeIfPresent(Date.self, forKey: .paidSince)
+        self._changes = try container.decode(Lossy<API.SubscriptionChange>.self, forKey: .changes)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case varies
+        case startedOn = "started_on"
+        case chargedOn = "charged_on"
+        case bindingUntil = "binding_until"
+        case noticeCount = "notice_count"
+        case noticeUnit = "notice_unit"
+        case endsOn = "ends_on"
+        case paymentMethod = "payment_method"
+        case howToCancel = "how_to_cancel"
+        case cancelUrl = "cancel_url"
+        case terms
+        case sources
+        case unsure
+        case match
+        case id
+        case name
+        case isBusiness = "is_business"
+        case currency
+        case cadence
+        case prices
+        case state
+        case amount
+        case approximate
+        case perMonth = "per_month"
+        case perYear = "per_year"
+        case nextCharge = "next_charge"
+        case nextAmount = "next_amount"
+        case events
+        case issues
+        case payments
+        case paidTotal = "paid_total"
+        case paidCount = "paid_count"
+        case paidSince = "paid_since"
+        case changes
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.varies, forKey: .varies)
+        try container.encodeIfPresent(self.startedOn.map(API.Day.init), forKey: .startedOn)
+        try container.encodeIfPresent(self.chargedOn.map(API.Day.init), forKey: .chargedOn)
+        try container.encodeIfPresent(self.bindingUntil.map(API.Day.init), forKey: .bindingUntil)
+        try container.encodeIfPresent(self.noticeCount, forKey: .noticeCount)
+        try container.encodeIfPresent(self.noticeUnit, forKey: .noticeUnit)
+        try container.encodeIfPresent(self.endsOn.map(API.Day.init), forKey: .endsOn)
+        try container.encodeIfPresent(self.paymentMethod, forKey: .paymentMethod)
+        try container.encodeIfPresent(self.howToCancel, forKey: .howToCancel)
+        try container.encodeIfPresent(self.cancelUrl, forKey: .cancelUrl)
+        try container.encodeIfPresent(self.terms, forKey: .terms)
+        try container.encode(self.sources, forKey: .sources)
+        try container.encodeIfPresent(self.unsure, forKey: .unsure)
+        try container.encode(self.match, forKey: .match)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.name, forKey: .name)
+        try container.encode(self.isBusiness, forKey: .isBusiness)
+        try container.encode(self.currency, forKey: .currency)
+        try container.encode(self.cadence, forKey: .cadence)
+        try container.encode(self.prices, forKey: .prices)
+        try container.encode(self.state, forKey: .state)
+        try container.encode(self.amount, forKey: .amount)
+        try container.encode(self.approximate, forKey: .approximate)
+        try container.encode(self.perMonth, forKey: .perMonth)
+        try container.encode(self.perYear, forKey: .perYear)
+        try container.encodeIfPresent(self.nextCharge.map(API.Day.init), forKey: .nextCharge)
+        try container.encodeIfPresent(self.nextAmount, forKey: .nextAmount)
+        try container.encode(self.events, forKey: .events)
+        try container.encode(self.issues, forKey: .issues)
+        try container.encode(self.payments, forKey: .payments)
+        try container.encode(self.paidTotal, forKey: .paidTotal)
+        try container.encode(self.paidCount, forKey: .paidCount)
+        try container.encodeIfPresent(self.paidSince.map(API.Day.init), forKey: .paidSince)
+        try container.encode(self.changes, forKey: .changes)
+    }
+}
+
+extension API.SubscriptionSource {
+    private enum DecodingKeys: String, CodingKey {
+        case label
+        case url
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.url = try container.decodeIfPresent(String.self, forKey: .url)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case label
+        case url
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.label, forKey: .label)
+        try container.encodeIfPresent(self.url, forKey: .url)
+    }
+}
+
+extension API.SubscriptionTotal {
+    private enum DecodingKeys: String, CodingKey {
+        case isBusiness
+        case currency
+        case count
+        case perMonth
+        case perYear
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.isBusiness = try container.decode(Bool.self, forKey: .isBusiness)
+        self.currency = try container.decode(String.self, forKey: .currency)
+        self.count = try container.decode(Int.self, forKey: .count)
+        self.perMonth = try container.decode(Int.self, forKey: .perMonth)
+        self.perYear = try container.decode(Int.self, forKey: .perYear)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case isBusiness = "is_business"
+        case currency
+        case count
+        case perMonth = "per_month"
+        case perYear = "per_year"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.isBusiness, forKey: .isBusiness)
+        try container.encode(self.currency, forKey: .currency)
+        try container.encode(self.count, forKey: .count)
+        try container.encode(self.perMonth, forKey: .perMonth)
+        try container.encode(self.perYear, forKey: .perYear)
+    }
+}
+
+extension API.SubscriptionUpdate {
+    private enum EncodingKeys: String, CodingKey {
+        case varies
+        case startedOn = "started_on"
+        case chargedOn = "charged_on"
+        case bindingUntil = "binding_until"
+        case noticeCount = "notice_count"
+        case noticeUnit = "notice_unit"
+        case endsOn = "ends_on"
+        case paymentMethod = "payment_method"
+        case howToCancel = "how_to_cancel"
+        case cancelUrl = "cancel_url"
+        case terms
+        case sources
+        case unsure
+        case match
+        case name
+        case isBusiness = "is_business"
+        case currency
+        case cadence
+        case prices
+        case paymentsCheckedOn = "payments_checked_on"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.varies, forKey: .varies)
+        if let value = self.startedOn { try container.encode(value.map(API.Day.init), forKey: .startedOn) }
+        if let value = self.chargedOn { try container.encode(value.map(API.Day.init), forKey: .chargedOn) }
+        if let value = self.bindingUntil { try container.encode(value.map(API.Day.init), forKey: .bindingUntil) }
+        if let value = self.noticeCount { try container.encode(value, forKey: .noticeCount) }
+        if let value = self.noticeUnit { try container.encode(value, forKey: .noticeUnit) }
+        if let value = self.endsOn { try container.encode(value.map(API.Day.init), forKey: .endsOn) }
+        if let value = self.paymentMethod { try container.encode(value, forKey: .paymentMethod) }
+        if let value = self.howToCancel { try container.encode(value, forKey: .howToCancel) }
+        if let value = self.cancelUrl { try container.encode(value, forKey: .cancelUrl) }
+        if let value = self.terms { try container.encode(value, forKey: .terms) }
+        try container.encodeIfPresent(self.sources, forKey: .sources)
+        if let value = self.unsure { try container.encode(value, forKey: .unsure) }
+        try container.encodeIfPresent(self.match, forKey: .match)
+        if let value = self.name { try container.encode(value, forKey: .name) }
+        if let value = self.isBusiness { try container.encode(value, forKey: .isBusiness) }
+        if let value = self.currency { try container.encode(value, forKey: .currency) }
+        if let value = self.cadence { try container.encode(value, forKey: .cadence) }
+        if let value = self.prices { try container.encode(value, forKey: .prices) }
+        if let value = self.paymentsCheckedOn { try container.encode(value.map(API.Day.init), forKey: .paymentsCheckedOn) }
+    }
+}
+
+extension API.SubscriptionsResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case subscriptions
+        case totals
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._subscriptions = try container.decode(Lossy<API.SubscriptionSchema>.self, forKey: .subscriptions)
+        self._totals = try container.decode(Lossy<API.SubscriptionTotal>.self, forKey: .totals)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case subscriptions
+        case totals
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.subscriptions, forKey: .subscriptions)
+        try container.encode(self.totals, forKey: .totals)
     }
 }
 

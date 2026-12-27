@@ -59,6 +59,7 @@ from .recipe import Recipe, RecipeCook
 from .recurring_series import RecurringSeries
 from .security import Security
 from .security_price import SecurityPrice
+from .subscription import Subscription
 from .task import Task
 from .task_attachment import TaskAttachment
 from .time_tracking import TimeEntry, TimeProject
@@ -125,6 +126,7 @@ __all__ = [
   "LocationImport",
   "LocationSegment",
   "Lookup",
+  "Subscription",
   "EntryKind",
   "MemoryChange",
   "MemoryEvent",
