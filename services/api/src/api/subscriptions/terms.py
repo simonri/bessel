@@ -21,6 +21,8 @@ _STEP = {
 }
 # How far a payment may be from the price, as a share of it.
 EXACT, LOOSE = 0.02, 0.25
+# What follows use can move this much (20 kr) without being worth a word.
+SMALL = 20_00
 # An invoice for the old price can be paid this long after the new one began.
 OLD_PRICE_LINGERS = timedelta(days=45)
 # The last invoice can come a little after the end.
@@ -63,6 +65,8 @@ def payments_of(subscription: Subscription, rows: Sequence[RecurringRow], everyo
   payments = []
   for row in rows:
     if row.direction != TransactionDirection.debit or not is_payment(subscription, row.name, row.description):
+      continue
+    if subscription.started_on and row.transaction_date < subscription.started_on:
       continue
     rivals = [_times_off(other, row) for other in others if is_payment(other, row.name, row.description)]
     if not rivals or _times_off(subscription, row) <= min(FAR_OFF, *rivals):
@@ -138,7 +142,8 @@ def events_after(subscription: Subscription, upcoming: date | None, today: date)
 
 
 def _as_agreed(paid: int, step: PriceStep, *, varies: bool) -> bool:
-  if abs(paid - step.amount) <= (LOOSE if varies or step.approximate else EXACT) * step.amount:
+  off = abs(paid - step.amount)
+  if off <= (LOOSE if varies or step.approximate else EXACT) * step.amount or (varies and off <= SMALL):
     return True
   return any(abs(paid - step.amount * count) <= EXACT * step.amount * count for count in INVOICES_AT_ONCE)
 

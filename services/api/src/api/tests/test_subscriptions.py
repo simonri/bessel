@@ -152,6 +152,9 @@ class TestSubscriptions:
       (date(2026, 9, 27), 42_000, {}, ("price_differs", 38_100)),
       (date(2026, 9, 27), 42_000, {"varies": True}, None),
       (date(2026, 9, 27), 60_000, {"varies": True}, ("price_differs", 38_100)),
+      # What follows use moves a few kronor, and one with a set price doesn't.
+      (date(2026, 9, 27), 2_400, {"varies": True, "prices": [{"from_date": "2026-01-01", "amount": 500}]}, None),
+      (date(2026, 9, 27), 2_400, {"prices": [{"from_date": "2026-01-01", "amount": 500}]}, ("price_differs", 500)),
       # Two invoices at once, and an invoice in another currency.
       (date(2026, 9, 27), 76_200, {}, None),
       (date(2026, 9, 27), 3_900, {"currency": "USD"}, None),
@@ -184,6 +187,13 @@ class TestSubscriptions:
 
     assert [(i["kind"], i["expected"]) for i in item["issues"]] == ([issue] if issue else [])
     assert (await change(client, item, payments_checked_on=str(day)))["issues"] == []
+
+  @pytest.mark.asyncio
+  async def test_payments_from_before_it_started_are_not_its_own(self, client: AsyncClient, save_fixture: SaveFixture, checking: BankAccount) -> None:
+    await pay(save_fixture, checking, date(2026, 7, 31), 57_800)
+    await pay(save_fixture, checking, date(2026, 8, 1), 38_100)
+    item = await add(client, started_on="2026-08-01")
+    assert (item["paid_count"], item["paid_total"], item["paid_since"]) == (1, 38_100, "2026-08-01")
 
   @pytest.mark.asyncio
   async def test_payments_to_the_same_shop_go_to_the_one_with_that_price(self, client: AsyncClient, save_fixture: SaveFixture, checking: BankAccount) -> None:
