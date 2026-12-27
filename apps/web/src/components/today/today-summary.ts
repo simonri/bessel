@@ -7,7 +7,7 @@ import type {
 import { addDays, format, parseISO, subMonths, subYears } from "date-fns";
 import type { CalendarEvent } from "@/components/calendar/calendar-types";
 import { groupTasksByWhen } from "@/components/tasks/today-groups";
-import { fromApiDate } from "@/lib/local-day";
+import { fromApiDate, wakingDay } from "@/lib/local-day";
 import { parseDueDate } from "@/lib/task-format";
 
 export interface TodayTasks {
@@ -136,7 +136,7 @@ export function weekAgenda({
   /** The user lets private events show here. */
   showSensitive?: boolean;
 }): AgendaItem[] {
-  const today = dayKey(now);
+  const today = dayKey(wakingDay(now));
   const last = dayKey(addDays(parseISO(today), AGENDA_DAYS));
   const inWeek = (day: string) => day >= today && day <= last;
 

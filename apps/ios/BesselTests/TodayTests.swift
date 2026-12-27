@@ -13,7 +13,7 @@ private func task(
 }
 
 private func focus(_ title: String, taskID: UUID? = nil, done: Bool = false) -> DayFocus {
-    DayFocus(id: UUID(), day: now, title: title, why: "It has waited long enough", taskId: taskID, done: done)
+    DayFocus(id: UUID(), day: now, title: title, why: "It has waited long enough", taskId: taskID, done: done, state: done ? .done : .open)
 }
 
 final class TodayPlanTests: XCTestCase {
@@ -166,7 +166,7 @@ final class TodayStoreTests: XCTestCase {
     }
 
     private func focusJSON(_ id: UUID, title: String, taskID: UUID? = nil, done: Bool = false) -> String {
-        #"{"id":"\#(id)","day":"\#(DateParsing.dateOnly.string(from: now))","title":"\#(title)","why":null,"task_id":\#(taskID.map { "\"\($0)\"" } ?? "null"),"done":\#(done)}"#
+        #"{"id":"\#(id)","day":"\#(DateParsing.dateOnly.string(from: now))","title":"\#(title)","why":null,"task_id":\#(taskID.map { "\"\($0)\"" } ?? "null"),"done":\#(done),"state":"\#(done ? "done" : "open")"}"#
     }
 
     func testOnePartFailingLeavesTheOthersAndSaysSo() async {

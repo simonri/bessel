@@ -3,7 +3,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from api.mcp.dates import today_for
+from api.mcp.dates import waking_day_for
 from api.models.user import User
 from api.tests.fixtures.mcp import ConnectFixture, mcp_call, mcp_call_error
 from httpx import AsyncClient
@@ -13,7 +13,7 @@ BILL = {"title": "Pay the phone bill, 299 kr", "why": "A late fee from Friday"}
 
 @pytest.fixture
 def today(user: User) -> date:
-  return today_for(user)
+  return waking_day_for(user)
 
 
 async def leave(connect: ConnectFixture, *items: dict[str, Any], **more: Any) -> dict[str, Any]:

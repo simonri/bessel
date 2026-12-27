@@ -1195,6 +1195,8 @@ export const getDailyFocus = <ThrowOnError extends boolean = false>(
 
 /**
  * Update Daily Focus
+ *
+ * Done, put off to the next day with its task, or let go. Open takes any of them back.
  */
 export const updateDailyFocus = <ThrowOnError extends boolean = false>(
   options: Options<UpdateDailyFocusData, ThrowOnError>,

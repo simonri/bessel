@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from api.common.utils import utc_now
+from api.mcp.dates import DAY_STARTS
 from api.tests.fixtures.mcp import ConnectFixture, mcp_call, mcp_call_error
 from httpx import AsyncClient
 
@@ -154,7 +155,7 @@ class TestChanges:
 
 
 class TestFocus:
-  TODAY = utc_now().date().isoformat()
+  TODAY = (utc_now() - DAY_STARTS).date().isoformat()
 
   async def shown(self, client: AsyncClient) -> dict[str, Any] | None:
     return (await client.get("/v1/focus", params={"day": self.TODAY})).json()["focus"]

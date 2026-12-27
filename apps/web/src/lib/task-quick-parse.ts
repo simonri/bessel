@@ -3,6 +3,8 @@
 // Words are matched standalone (whitespace-separated), so "Monday meeting"
 // does set the task due Monday — the trade-off for typing dates anywhere.
 
+import { wakingDay } from "@/lib/local-day";
+
 export type QuickTokenKind = "due" | "project" | "priority";
 
 export interface QuickToken {
@@ -92,7 +94,7 @@ function upcomingDate(today: Date, month: number, day: number): Date | null {
 }
 
 export function dueLabel(due: Date, now = new Date()): string {
-  const today = startOfDay(now);
+  const today = startOfDay(wakingDay(now));
   const diff = Math.round(
     (startOfDay(due).getTime() - today.getTime()) / 86_400_000,
   );
@@ -168,7 +170,7 @@ export function parseQuickTask(
   projects: string[],
   now = new Date(),
 ): ParsedQuickTask {
-  const today = startOfDay(now);
+  const today = startOfDay(wakingDay(now));
   const words = input.trim().split(/\s+/).filter(Boolean);
   const kept: string[] = [];
   const tokens: QuickToken[] = [];

@@ -1106,6 +1106,7 @@ export {
   type ExportTransactionsWithReceiptsResponses,
   type Focus,
   type FocusResponse,
+  FocusState,
   type FocusUpdate,
   type FollowUpLookupData,
   type FollowUpLookupError,

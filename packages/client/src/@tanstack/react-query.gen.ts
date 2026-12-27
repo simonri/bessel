@@ -1462,6 +1462,8 @@ export const getDailyFocusOptions = (options: Options<GetDailyFocusData>) =>
 
 /**
  * Update Daily Focus
+ *
+ * Done, put off to the next day with its task, or let go. Open takes any of them back.
  */
 export const updateDailyFocusMutation = (
   options?: Partial<Options<UpdateDailyFocusData>>,

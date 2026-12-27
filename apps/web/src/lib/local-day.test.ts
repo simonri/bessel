@@ -7,6 +7,7 @@ import {
   msUntilNextLocalDay,
   useApiToday,
   useLocalDay,
+  wakingDay,
 } from "./local-day";
 
 afterEach(() => {
@@ -31,19 +32,46 @@ describe("localIsoDay", () => {
 });
 
 describe("msUntilNextLocalDay", () => {
-  it("counts to the next local midnight", () => {
-    expect(msUntilNextLocalDay(new Date(2026, 9, 7, 23, 0))).toBe(3_600_000);
+  it.each([
+    [new Date(2026, 9, 7, 23), 6],
+    [new Date(2026, 9, 8, 4), 1],
+    [new Date(2026, 9, 8, 5), 24],
+  ])("counts to five in the morning", (now, hours) => {
+    expect(msUntilNextLocalDay(now)).toBe(hours * 3_600_000);
+  });
+
+  it("counts to midnight for what goes by the date", () => {
+    expect(msUntilNextLocalDay(new Date(2026, 9, 7, 23), 0)).toBe(3_600_000);
+  });
+});
+
+describe("wakingDay", () => {
+  it.each([
+    [new Date(2026, 9, 8, 0, 30), "2026-10-07"],
+    [new Date(2026, 9, 8, 4, 59), "2026-10-07"],
+    [new Date(2026, 9, 8, 5, 0), "2026-10-08"],
+    [new Date(2026, 9, 8, 23, 59), "2026-10-08"],
+  ])("lasts until five the next morning", (now, day) => {
+    expect(localIsoDay(wakingDay(now))).toBe(day);
+    expect(localIsoDay(wakingDay(wakingDay(now)))).toBe(day);
   });
 });
 
 describe("useLocalDay", () => {
-  it("rolls over at local midnight while mounted", () => {
+  it("rolls over at five in the morning while mounted", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 9, 7, 23, 59, 0));
+    vi.setSystemTime(new Date(2026, 9, 8, 4, 59, 0));
     const { result } = renderHook(() => useLocalDay());
     expect(result.current).toBe("2026-10-07");
 
     act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(result.current).toBe("2026-10-08");
+  });
+
+  it("rolls over at midnight for what goes by the date", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 9, 8, 0, 30));
+    const { result } = renderHook(() => useLocalDay(0));
     expect(result.current).toBe("2026-10-08");
   });
 

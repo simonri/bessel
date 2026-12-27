@@ -3897,6 +3897,28 @@ export type Focus = {
    * Done
    */
   done: boolean;
+  /**
+   * moved: put off to the next day. dropped: let go, though its task is still there.
+   */
+  state: FocusState;
+  /**
+   * Url
+   *
+   * Where it is done: a web page, or tel: and a number to call.
+   */
+  url: string | null;
+  /**
+   * Asks
+   *
+   * Set when writing a few words is the whole of it: what to write.
+   */
+  asks: string | null;
+  /**
+   * Answer
+   *
+   * What the user wrote.
+   */
+  answer: string | null;
 };
 
 /**
@@ -3907,13 +3929,40 @@ export type FocusResponse = {
 };
 
 /**
+ * FocusState
+ */
+export const FocusState = {
+  OPEN: "open",
+  DONE: "done",
+  MOVED: "moved",
+  DROPPED: "dropped",
+} as const;
+
+/**
+ * FocusState
+ */
+export type FocusState = (typeof FocusState)[keyof typeof FocusState];
+
+/**
  * FocusUpdate
  */
 export type FocusUpdate = {
   /**
    * Done
+   *
+   * The same as the state done or open. Send one of them.
    */
-  done: boolean;
+  done?: boolean | null;
+  /**
+   * open takes back what was said before.
+   */
+  state?: FocusState | null;
+  /**
+   * Answer
+   *
+   * What was asked for in `asks`; it is done then.
+   */
+  answer?: string | null;
 };
 
 /**

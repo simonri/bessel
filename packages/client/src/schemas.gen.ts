@@ -6254,9 +6254,63 @@ export const FocusSchema = {
       type: "boolean",
       title: "Done",
     },
+    state: {
+      $ref: "#/components/schemas/FocusState",
+      description:
+        "moved: put off to the next day. dropped: let go, though its task is still there.",
+    },
+    url: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Url",
+      description:
+        "Where it is done: a web page, or tel: and a number to call.",
+    },
+    asks: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Asks",
+      description:
+        "Set when writing a few words is the whole of it: what to write.",
+    },
+    answer: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Answer",
+      description: "What the user wrote.",
+    },
   },
   type: "object",
-  required: ["id", "day", "title", "why", "task_id", "done"],
+  required: [
+    "id",
+    "day",
+    "title",
+    "why",
+    "task_id",
+    "done",
+    "state",
+    "url",
+    "asks",
+    "answer",
+  ],
   title: "Focus",
 } as const;
 
@@ -6278,15 +6332,52 @@ export const FocusResponseSchema = {
   title: "FocusResponse",
 } as const;
 
+export const FocusStateSchema = {
+  type: "string",
+  enum: ["open", "done", "moved", "dropped"],
+  title: "FocusState",
+} as const;
+
 export const FocusUpdateSchema = {
   properties: {
     done: {
-      type: "boolean",
+      anyOf: [
+        {
+          type: "boolean",
+        },
+        {
+          type: "null",
+        },
+      ],
       title: "Done",
+      description: "The same as the state done or open. Send one of them.",
+    },
+    state: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/FocusState",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description: "open takes back what was said before.",
+    },
+    answer: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 4000,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Answer",
+      description: "What was asked for in `asks`; it is done then.",
     },
   },
   type: "object",
-  required: ["done"],
   title: "FocusUpdate",
 } as const;
 

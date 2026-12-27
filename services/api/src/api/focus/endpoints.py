@@ -19,4 +19,5 @@ async def get_daily_focus(day: date, session: DBSession, current_user: CurrentDB
 
 @router.patch("/{focus_id}", summary="Update Daily Focus", response_model=Focus)
 async def update_daily_focus(focus_id: UUID, update: FocusUpdate, session: DBSession, current_user: CurrentDBUser) -> Focus:
-  return await focus_service.set_done(session, current_user, focus_id, update.done)
+  """Done, put off to the next day with its task, or let go. Open takes any of them back."""
+  return await focus_service.settle(session, current_user, focus_id, update.said, update.answer)

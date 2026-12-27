@@ -15,6 +15,7 @@ import { addDays, format, nextMonday } from "date-fns";
 import { Calendar, Check, Flag, Folder, Plus, Repeat, Tag } from "lucide-react";
 import { forwardRef, useState } from "react";
 import { RemovableChip, TextInput } from "@/components/ui-kit";
+import { wakingDay } from "@/lib/local-day";
 import {
   describeDue,
   formatRecurrence,
@@ -202,7 +203,7 @@ export function DuePicker({
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const info = describeDue(due);
-  const today = new Date();
+  const today = wakingDay(new Date());
   const typedDay = typed.trim()
     ? parseQuickTask(`x ${typed.trim()}`, []).dueDate
     : null;

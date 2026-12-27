@@ -1,11 +1,21 @@
 from datetime import date, datetime
+from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import TIMESTAMP, Date, ForeignKey, String, UniqueConstraint, Uuid
+from sqlalchemy import TIMESTAMP, Date, ForeignKey, String, Text, UniqueConstraint, Uuid
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.models.base import RecordModel
 from api.models.task import Task
+
+
+class FocusState(StrEnum):
+  open = "open"
+  done = "done"
+  moved = "moved"
+  dropped = "dropped"
 
 
 class DailyFocus(RecordModel):
@@ -18,6 +28,15 @@ class DailyFocus(RecordModel):
   title: Mapped[str] = mapped_column(String(200), nullable=False)
   why: Mapped[str | None] = mapped_column(String(500), nullable=True)
   task_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("tasks.id", ondelete="SET NULL"), nullable=True)
+  # Where it is done: a web page or a phone number.
+  url: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+  # What to write, when writing a few words is the whole of it, and what the user wrote.
+  asks: Mapped[str | None] = mapped_column(String(200), nullable=True)
+  answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+  # moved or dropped, when it didn't happen.
+  settled: Mapped[str | None] = mapped_column(String(20), nullable=True)
+  # What moving it did to its task, so it can be undone.
+  taken: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
   done_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
   task: Mapped[Task | None] = relationship(lazy="selectin")
