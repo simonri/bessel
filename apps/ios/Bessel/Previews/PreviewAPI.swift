@@ -11,6 +11,8 @@ enum PreviewState: String, CaseIterable {
     case long
     /// Today with its one thing done and a tired day.
     case done
+    /// Today with something to write, and work prepared for it.
+    case asks
     /// Today in the evening, and with nothing left to do.
     case evening
     case eveningClear = "evening-clear"

@@ -1,26 +1,65 @@
 import SwiftUI
 
-/// The one thing to do now, big enough to be the first thing read.
+/// The one thing to do now, big enough to be the first thing read, with what
+/// it takes to do it right there. In the evening it asks how it went.
 struct FocusCard: View {
     let focus: TodayPlan.Focus
+    let asksHowItWent: Bool
+    /// What Claude did the first part of, for this.
+    let prepared: [PreparedWork]
     let onOpen: (() -> Void)?
+    let onOpenWork: (PreparedWork) -> Void
     let onDone: () -> Void
+    /// Whether it went through.
+    let onAnswer: (String) async -> Bool
+    let onSettle: (API.FocusState) async -> Void
     /// Absent when there's nothing else to do instead.
     let onSkip: (() -> Void)?
 
     @State private var isDone = false
+    @State private var isSending = false
+    @State private var text: String
+    @FocusState private var isFocused: Bool
+    @Environment(\.openURL) private var openURL
+
+    /// What the API takes as an answer.
+    private static let longestAnswer = 4000
+
+    init(
+        focus: TodayPlan.Focus, asksHowItWent: Bool, prepared: [PreparedWork], onOpen: (() -> Void)?,
+        onOpenWork: @escaping (PreparedWork) -> Void, onDone: @escaping () -> Void, onAnswer: @escaping (String) async -> Bool,
+        onSettle: @escaping (API.FocusState) async -> Void, onSkip: (() -> Void)?
+    ) {
+        self.focus = focus
+        self.asksHowItWent = asksHowItWent
+        self.prepared = prepared
+        self.onOpen = onOpen
+        self.onOpenWork = onOpenWork
+        self.onDone = onDone
+        self.onAnswer = onAnswer
+        self.onSettle = onSettle
+        self.onSkip = onSkip
+        // Written before it was taken back.
+        _text = State(initialValue: focus.chosen?.answer ?? "")
+    }
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var asks: String? { focus.chosen?.asks?.nonEmpty }
+    private var label: String {
+        asksHowItWent ? "Did it happen?" : focus.isStarted ? "Doing now" : "Start here"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Button { onOpen?() } label: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(focus.isStarted ? "Doing now" : "Start here")
+                    Text(label)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.primary)
                     Text(focus.title)
                         .font(.title2.weight(.bold))
                         .foregroundStyle(Theme.foreground)
-                    if let why = focus.why, !why.isEmpty {
+                    if !asksHowItWent, let why = focus.why, !why.isEmpty {
                         Text(why)
                             .font(.subheadline)
                             .foregroundStyle(Theme.mutedForeground)
@@ -33,27 +72,121 @@ struct FocusCard: View {
             .buttonStyle(.plain)
             .disabled(onOpen == nil)
 
-            HStack(spacing: 6) {
-                Button {
-                    isDone = true
-                    onDone()
-                } label: {
-                    Label("Done", systemImage: "checkmark")
+            ForEach(prepared, content: workRow)
+
+            if let asks {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(asks)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.foreground)
+                    TextField("In your own words", text: $text, axis: .vertical)
+                        .lineLimit(1...6)
+                        .focused($isFocused)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityLabel(asks)
+                        .onChange(of: text) { _, new in
+                            if new.count > Self.longestAnswer { text = String(new.prefix(Self.longestAnswer)) }
+                        }
                 }
-                .buttonStyle(PillButtonStyle(isProminent: true))
-                .haptic(.success, trigger: isDone) { _, new in new }
-                if let onSkip {
-                    Button("Something else", action: onSkip)
-                        .buttonStyle(QuietButtonStyle())
-                }
+            }
+
+            FlowLayout(spacing: 6) {
+                if asksHowItWent { outcomes } else { actions }
             }
         }
         .card()
+        .disabled(isSending)
+        .haptic(.success, trigger: isDone) { _, new in new }
         // A change that didn't go through leaves the card here, to try again.
         .task(id: isDone) {
             guard isDone else { return }
             try? await Task.sleep(for: .seconds(1))
             isDone = false
+        }
+    }
+
+    /// One button stands out: the one that gets it done.
+    @ViewBuilder
+    private var actions: some View {
+        let way = focus.chosen?.way
+        if asks != nil { save }
+        if let way {
+            Button { openURL(way.url) } label: { Label(way.label, systemImage: way.icon).lineLimit(1).truncationMode(.middle) }
+                .buttonStyle(PillButtonStyle(isProminent: asks == nil))
+        }
+        if asks == nil {
+            Button(action: finish) {
+                // Room for all three on the narrowest iPhone.
+                if way == nil { Label("Done", systemImage: "checkmark") } else { Text("Done") }
+            }
+            .buttonStyle(PillButtonStyle(isProminent: way == nil))
+        }
+        if let onSkip {
+            Button("Something else", action: onSkip)
+                .buttonStyle(QuietButtonStyle())
+        }
+    }
+
+    @ViewBuilder
+    private var outcomes: some View {
+        if asks != nil, !trimmed.isEmpty {
+            save
+        } else {
+            Button("Yes", action: finish)
+                .buttonStyle(PillButtonStyle(isProminent: true))
+        }
+        Button("Tomorrow") { send { await onSettle(.moved) } }
+            .buttonStyle(QuietButtonStyle())
+        Button("Let it go") { send { await onSettle(.dropped) } }
+            .buttonStyle(QuietButtonStyle())
+    }
+
+    private var save: some View {
+        Button("Save") {
+            send { if await onAnswer(trimmed) { isDone = true } }
+        }
+        .buttonStyle(PillButtonStyle(isProminent: true))
+        .disabled(trimmed.isEmpty)
+    }
+
+    private func workRow(_ work: PreparedWork) -> some View {
+        Button { onOpenWork(work) } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ready for you")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.mutedForeground)
+                    Text(work.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.foreground)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.faintForeground)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func finish() {
+        isDone = true
+        onDone()
+    }
+
+    private func send(_ action: @escaping () async -> Void) {
+        isSending = true
+        isFocused = false
+        Task {
+            await action()
+            isSending = false
         }
     }
 }

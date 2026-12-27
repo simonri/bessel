@@ -38,10 +38,11 @@ struct TodayPlan {
         let chosenTask = chosen?.taskId.flatMap { id in tasks.first { $0.id == id } }
 
         // An open task says it isn't done, whatever the focus last said: it may have just been reopened.
-        let isDone = chosen?.done == true && chosenTask == nil
-        if isDone { finished = chosen }
+        if chosen?.state == .done, chosenTask == nil { finished = chosen }
+        // Moved or let go is dealt with too, and there's nothing to say about it.
+        let isOpen = chosen?.state == .open || (chosen?.state == .done && chosenTask != nil)
 
-        if let chosen, !isDone, !skipped.contains(chosen.id) {
+        if let chosen, isOpen, !skipped.contains(chosen.id) {
             focus = Focus(title: chosen.title, why: chosen.why, task: chosenTask, chosen: chosen)
             if handsOut {
                 skippable = [chosen.id]

@@ -273,7 +273,8 @@ final class TasksStore {
         rememberProject(updated.project)
     }
 
-    func complete(_ task: TaskItem, toasts: ToastCenter) async {
+    /// `onUndo` takes back what was said along with it.
+    func complete(_ task: TaskItem, toasts: ToastCenter, onUndo: (() async -> Void)? = nil) async {
         loads.invalidate()
         withAnimation(.snappy) { open.removeAll { $0.id == task.id } }
         do {
@@ -287,7 +288,10 @@ final class TasksStore {
                 }
             }
             toasts.show("Done") { [weak self] in
-                Task { await self?.undoComplete(response) }
+                Task {
+                    await onUndo?()
+                    await self?.undoComplete(response)
+                }
             }
         } catch {
             report(error)

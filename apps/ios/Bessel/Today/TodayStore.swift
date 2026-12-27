@@ -267,20 +267,50 @@ final class TodayStore {
         if let task = item.task {
             if item.chosen != nil {
                 loads.invalidate()
-                focus?.done = true
+                focus?.state = .done
             }
             await tasks.complete(task, toasts: toasts)
-        } else if let chosen = item.chosen, await setDone(chosen, true) {
+        } else if let chosen = item.chosen, await say(.done, about: chosen) {
             toasts.show("Done") { [weak self] in
-                Task { await self?.setDone(chosen, false) }
+                Task { await self?.say(.open, about: chosen) }
             }
         }
     }
 
+    /// What it asked for, written: that was all there was to do. False when it didn't go through.
+    func finish(_ item: TodayPlan.Focus, answer: String, tasks: TasksStore, toasts: ToastCenter) async -> Bool {
+        guard let chosen = item.chosen, await say(.done, about: chosen, answer: answer) else { return false }
+        let takeBack: () async -> Void = { [weak self] in await self?.say(.open, about: chosen) }
+        if let task = item.task {
+            await tasks.complete(task, toasts: toasts, onUndo: takeBack)
+        } else {
+            toasts.show("Saved") { Task { await takeBack() } }
+        }
+        return true
+    }
+
+    /// It didn't happen, and that's fine: tomorrow instead, or not at all.
+    func settle(_ item: TodayPlan.Focus, as state: API.FocusState, tasks: TasksStore, toasts: ToastCenter) async {
+        guard let chosen = item.chosen, await say(state, about: chosen) else { return }
+        let message = switch state {
+        case .moved: "Moved to tomorrow"
+        default: item.task == nil ? "Let go" : "Let go. The task is still in your tasks"
+        }
+        toasts.show(message) { [weak self] in
+            Task {
+                guard let self, await self.say(.open, about: chosen), state == .moved else { return }
+                await tasks.load()
+            }
+        }
+        // Its task moved along when it was due.
+        if state == .moved, item.task != nil { await tasks.load() }
+    }
+
     @discardableResult
-    private func setDone(_ chosen: DayFocus, _ done: Bool) async -> Bool {
+    private func say(_ state: API.FocusState, about chosen: DayFocus, answer: String? = nil) async -> Bool {
         await change {
-            let updated: DayFocus = try await client.patch("/v1/focus/\(chosen.id)", body: API.FocusUpdate(done: done))
+            let update = API.FocusUpdate(state: state, answer: answer.map { .some($0) })
+            let updated: DayFocus = try await client.patch("/v1/focus/\(chosen.id)", body: update)
             withAnimation(.snappy) { focus = updated }
         }
     }
@@ -315,6 +345,12 @@ final class TodayStore {
     }
 
     // MARK: - Prepared work
+
+    /// What's done for the same task as the one thing, which is where it's shown.
+    func prepared(for focus: TodayPlan.Focus?) -> [PreparedWork] {
+        guard let taskID = focus?.chosen?.taskId ?? focus?.task?.id else { return [] }
+        return prepared.filter { $0.taskId == taskID }
+    }
 
     func approve(_ work: PreparedWork, toasts: ToastCenter) async -> Bool {
         await change {

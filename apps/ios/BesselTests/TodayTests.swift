@@ -165,8 +165,8 @@ final class TodayStoreTests: XCTestCase {
         return request.flatMap(sentJSON)?.mapValues { "\($0)" } ?? [:]
     }
 
-    private func focusJSON(_ id: UUID, title: String, taskID: UUID? = nil, done: Bool = false) -> String {
-        #"{"id":"\#(id)","day":"\#(DateParsing.dateOnly.string(from: now))","title":"\#(title)","why":null,"task_id":\#(taskID.map { "\"\($0)\"" } ?? "null"),"done":\#(done),"state":"\#(done ? "done" : "open")"}"#
+    private func focusJSON(_ id: UUID, title: String, taskID: UUID? = nil, done: Bool = false, state: String? = nil, asks: String? = nil) -> String {
+        #"{"id":"\#(id)","day":"\#(DateParsing.dateOnly.string(from: now))","title":"\#(title)","why":null,"task_id":\#(taskID.map { "\"\($0)\"" } ?? "null"),"done":\#(done),"state":"\#(state ?? (done ? "done" : "open"))","asks":\#(asks.map { "\"\($0)\"" } ?? "null")}"#
     }
 
     func testOnePartFailingLeavesTheOthersAndSaysSo() async {
@@ -622,5 +622,138 @@ final class TodayStoreTests: XCTestCase {
         await tasks.load()
 
         XCTAssertEqual(tasks.doneToday(now: night).map(\.title), ["At one", "At noon"])
+    }
+
+    // MARK: - How it went
+
+    private let focusID = UUID()
+    private let focusTaskID = UUID()
+    private var focusPath: String { "/v1/focus/\(focusID)" }
+
+    /// The store and the tasks with one thing chosen, and its task due today when it has one.
+    private func chosen(withTask: Bool = false, asks: String? = nil) async throws -> (TodayStore, TasksStore, TodayPlan.Focus) {
+        answers["GET /v1/focus"] = (200, #"{"focus":\#(focusJSON(focusID, title: "Call mum", taskID: withTask ? focusTaskID : nil, asks: asks))}"#)
+        answers["GET /v1/projects"] = (200, "[]")
+        answers["GET /v1/tasks"] = (200, #"{"items":[\#(withTask ? taskJSON() : "")],"pagination":{"total_count":0,"max_page":1}}"#)
+        let services = makeServices()
+        let store = TodayStore(services: services), tasks = TasksStore(services: services)
+        await store.load(now: now)
+        await tasks.load()
+        return (store, tasks, try XCTUnwrap(store.plan(tasks: tasks.open, now: night).focus))
+    }
+
+    private func taskJSON(status: String = "todo") -> String {
+        #"{"id":"\#(focusTaskID)","title":"Call mum","status":"\#(status)","priority":0,"position":1,"due_date":"\#(DateParsing.dateOnly.string(from: now))","is_recurring":false,"created_at":"2026-10-27T08:00:00Z","attachments":[]}"#
+    }
+
+    private func undo(until isDone: () -> Bool) async throws {
+        try XCTUnwrap(toasts.current?.action)()
+        for _ in 0..<100 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(isDone())
+    }
+
+    func testItCanWaitForTomorrowAndItsTaskGoesAlong() async throws {
+        let (store, tasks, focus) = try await chosen(withTask: true)
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", taskID: focusTaskID, state: "moved"))
+        MockURLProtocol.requests = []
+
+        await store.settle(focus, as: .moved, tasks: tasks, toasts: toasts)
+
+        XCTAssertEqual(body(of: focusPath), ["state": "moved"])
+        XCTAssertEqual(toasts.current?.message, "Moved to tomorrow")
+        XCTAssertNil(store.plan(tasks: tasks.open, now: night).focus)
+        XCTAssertNil(store.plan(tasks: tasks.open, now: night).finished)
+        XCTAssertTrue(sent("GET").contains("/v1/tasks"), "Its task moved too")
+
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", taskID: focusTaskID))
+        MockURLProtocol.requests = []
+        try await undo { store.plan(tasks: tasks.open, now: night).focus != nil && sent("GET").contains("/v1/tasks") }
+        XCTAssertEqual(body(of: focusPath), ["state": "open"])
+    }
+
+    func testLettingItGoSaysThatTheTaskStays() async throws {
+        let (store, tasks, focus) = try await chosen(withTask: true)
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", taskID: focusTaskID, state: "dropped"))
+
+        await store.settle(focus, as: .dropped, tasks: tasks, toasts: toasts)
+
+        XCTAssertEqual(body(of: focusPath), ["state": "dropped"])
+        XCTAssertEqual(toasts.current?.message, "Let go. The task is still in your tasks")
+        let plan = store.plan(tasks: tasks.open, now: night)
+        XCTAssertNil(plan.focus)
+        XCTAssertEqual(plan.rest.map(\.title), ["Call mum"])
+
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", taskID: focusTaskID))
+        try await undo { store.plan(tasks: tasks.open, now: night).focus != nil }
+    }
+
+    func testLettingGoOfWhatIsNoTaskPromisesNone() async throws {
+        let (store, tasks, focus) = try await chosen()
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", state: "dropped"))
+        await store.settle(focus, as: .dropped, tasks: tasks, toasts: toasts)
+        XCTAssertEqual(toasts.current?.message, "Let go")
+    }
+
+    func testAnOutcomeThatDoesNotGoThroughLeavesTheCard() async throws {
+        let (store, tasks, focus) = try await chosen()
+        answers["PATCH \(focusPath)"] = (500, "{}")
+
+        await store.settle(focus, as: .moved, tasks: tasks, toasts: toasts)
+        let saved = await store.finish(focus, answer: "At six", tasks: tasks, toasts: toasts)
+
+        XCTAssertFalse(saved)
+        XCTAssertNil(toasts.current)
+        XCTAssertNotNil(store.errorMessage)
+        XCTAssertNotNil(store.plan(tasks: [], now: night).focus)
+    }
+
+    func testWritingWhatItAskedForIsDoingIt() async throws {
+        let (store, tasks, focus) = try await chosen(asks: "When?")
+        XCTAssertEqual(focus.chosen?.asks, "When?")
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", done: true))
+
+        let saved = await store.finish(focus, answer: "At six", tasks: tasks, toasts: toasts)
+
+        XCTAssertTrue(saved)
+        XCTAssertEqual(body(of: focusPath), ["state": "done", "answer": "At six"])
+        XCTAssertNotNil(store.plan(tasks: [], now: night).finished)
+
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum"))
+        try await undo { store.plan(tasks: [], now: night).focus != nil }
+        XCTAssertEqual(body(of: focusPath), ["state": "open"])
+    }
+
+    func testAnAnswerTicksOffItsTaskAndUndoTakesBackBoth() async throws {
+        let (store, tasks, focus) = try await chosen(withTask: true, asks: "When?")
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", taskID: focusTaskID, done: true))
+        answers["POST /v1/tasks/\(focusTaskID)/complete"] = (200, #"{"completed_task":\#(taskJSON(status: "done")),"next_task":null}"#)
+        answers["POST /v1/tasks/\(focusTaskID)/undo-complete"] = (200, taskJSON())
+
+        _ = await store.finish(focus, answer: "At six", tasks: tasks, toasts: toasts)
+        XCTAssertTrue(tasks.open.isEmpty)
+        XCTAssertNotNil(store.plan(tasks: tasks.open, now: night).finished)
+
+        answers["PATCH \(focusPath)"] = (200, focusJSON(focusID, title: "Call mum", taskID: focusTaskID))
+        try await undo { !tasks.open.isEmpty }
+        XCTAssertEqual(body(of: focusPath), ["state": "open"])
+        XCTAssertNotNil(store.plan(tasks: tasks.open, now: night).focus)
+    }
+
+    func testWorkPreparedForItIsFoundFromIt() async throws {
+        answers["GET /v1/prepared"]?.1.replace(#""task_id":null"#, with: #""task_id":"\#(focusTaskID)""#)
+        let (store, _, focus) = try await chosen(withTask: true)
+        XCTAssertEqual(store.prepared(for: focus).map(\.id), [workID])
+        XCTAssertTrue(store.prepared(for: nil).isEmpty)
+    }
+
+    func testTheWayIsOnlyANumberOrAWebPage() {
+        func label(_ url: String?) -> String? {
+            var focus = focus("Call")
+            focus.url = url
+            return focus.way?.label
+        }
+        XCTAssertEqual(label("tel:+46701234567"), "Call")
+        XCTAssertEqual(label("https://www.example.com/book"), "Open example.com")
+        for url in ["tel:", "http://example.com", "sms:+46701234567", "bessel://tasks", nil] { XCTAssertNil(label(url)) }
     }
 }

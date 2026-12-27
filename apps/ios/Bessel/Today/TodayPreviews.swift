@@ -7,6 +7,7 @@ import SwiftUI
 #Preview("Error") { PreviewPage { await PreviewPages(.error).today() } }
 #Preview("Long text") { PreviewPage { await PreviewPages(.long).today() } }
 #Preview("Done and tired") { PreviewPage { await PreviewPages(.done).today() } }
+#Preview("Something to write") { PreviewPage { await PreviewPages(.asks).today() } }
 #Preview("Evening") { PreviewPage { await PreviewPages(.evening).today() } }
 #Preview("Evening, all done") { PreviewPage { await PreviewPages(.eveningClear).today() } }
 #Preview("After midnight") { PreviewPage { await PreviewPages(.night).today() } }

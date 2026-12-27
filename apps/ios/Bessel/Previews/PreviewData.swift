@@ -45,7 +45,7 @@ enum PreviewData {
         case "/v1/projects": return .json([] as [JSON])
         case "/v1/focus": return .json(["focus": empty ? null : focus(state) as Any])
         case "/v1/briefing": return .json(["briefing": empty || isQuiet || state == .night ? null : briefing(long) as Any])
-        case "/v1/prepared": return .json(["ready": empty || isQuiet ? [] : prepared(long), "being_redone": long ? 2 : 0] as JSON)
+        case "/v1/prepared": return .json(["ready": empty || isQuiet ? [] : prepared(long, for: state == .asks ? focusTask : nil), "being_redone": long ? 2 : 0] as JSON)
         case "/v1/questions": return .json(["questions": empty || isQuiet ? [] : questions(long)])
         case "/v1/lookups": return .json(["open": empty || isQuiet || state == .nightOpen ? [] : lookups(long), "closed": empty ? 0 : 1] as JSON)
         case "/v1/lookups/closed": return .json(["items": empty ? [] : [closedLookup], "total_count": empty ? 0 : 1] as JSON)
@@ -110,7 +110,9 @@ enum PreviewData {
             "why": state == .long
                 ? "She asked on Sunday and hasn't heard back. It takes ten minutes, it settles tomorrow for everyone, and you said last year that you wished you had called her earlier than the evening before."
                 : "She asked on Sunday and hasn't heard back.",
-            "task_id": focusTask, "done": isFocusDone(state), "state": isFocusDone(state) ? "done" : "open", "url": null, "asks": null, "answer": null,
+            "task_id": focusTask, "done": isFocusDone(state), "state": isFocusDone(state) ? "done" : "open", "answer": null,
+            "url": orNull(state == .normal ? "tel:+46701234567" : state == .long ? "https://customers.northern-lights-electricity.example.com/bills" : nil),
+            "asks": orNull(state == .asks ? "What did she say about the time?" : nil),
         ]
     }
 
@@ -130,13 +132,13 @@ enum PreviewData {
         ]
     }
 
-    private static func prepared(_ long: Bool) -> [JSON] {
+    private static func prepared(_ long: Bool, for taskID: String?) -> [JSON] {
         [
             [
                 "id": id(300), "title": long ? longTitle : "Three times at the dentist", "why": "You have moved this one along since October",
                 "next_step": "Book the dentist for 8 January at 08:20",
                 "result": "**Best fit:** Friday 8 January at 08:20, before work.\n\nThe others:\n\n- Monday 11 January at 16:40\n- Wednesday 13 January at 12:10",
-                "unsure": "The price is from last year.", "private": false, "task_id": null, "created_at": iso(date(22, 8)),
+                "unsure": "The price is from last year.", "private": false, "task_id": orNull(taskID), "created_at": iso(date(22, 8)),
             ],
             [
                 "id": id(301), "title": "A reply to Anna about the weekend", "why": "She wrote on Sunday", "next_step": "Reply to Anna", "result": "A draft.",

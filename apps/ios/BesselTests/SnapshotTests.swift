@@ -64,6 +64,7 @@ final class SnapshotTests: XCTestCase {
         await show(PreviewPages(.error).today(), "error")
         await show(PreviewPages(.long).today(), "long", [.narrow, .wide, .largeText])
         await show(PreviewPages(.done).today(), "done")
+        await show(PreviewPages(.asks).today(), "asks", [.narrow, .largeText])
         await show(PreviewPages(.normal).costs(), "costs-opened", [.wide, .dark, .largeText])
         await show(PreviewPages(.long).costs(), "costs-opened-long", [.narrow])
         await compare()

@@ -110,7 +110,7 @@ struct TodayView: View {
             case .day:
                 focusSection(plan, now: now)
                 costsSection(now: now)
-                readySection(store.lookups.filter(\.new))
+                readySection(plan, store.lookups.filter(\.new))
                 questionSection
                 daySection(plan, goesEasy: goesEasy(mood), now: now)
                 mindSection("On your mind", store.lookups.filter { !$0.new })
@@ -119,7 +119,7 @@ struct TodayView: View {
                 focusSection(plan, now: now)
                 costsSection(now: now)
                 // On your mind isn't here in the evening, so what was found is, read or not.
-                readySection(store.lookups.filter { $0.state != .waiting })
+                readySection(plan, store.lookups.filter { $0.state != .waiting })
                 questionSection
                 if !goesEasy(mood) { leftRow(plan, now: now) }
                 tonightSection(now: now)
@@ -166,8 +166,20 @@ struct TodayView: View {
     private func focusCard(_ focus: TodayPlan.Focus, _ plan: TodayPlan, now: Date) -> some View {
         FocusCard(
             focus: focus,
+            asksHowItWent: focus.chosen != nil && DayPart(now) != .day,
+            prepared: store.prepared(for: focus),
             onOpen: focus.task.map { task in { editingTask = task } },
+            onOpenWork: { openWork = $0 },
             onDone: { act { await store.finish(focus, tasks: tasks, toasts: toasts) } },
+            onAnswer: { answer in
+                let saved = await store.finish(focus, answer: answer, tasks: tasks, toasts: toasts)
+                await store.loadIfStale()
+                return saved
+            },
+            onSettle: { state in
+                await store.settle(focus, as: state, tasks: tasks, toasts: toasts)
+                await store.loadIfStale()
+            },
             onSkip: plan.skippable.isEmpty ? nil : { store.skip(plan, tasks: tasks.open, now: now) }
         )
         .id(focus.id)
@@ -199,17 +211,19 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func readySection(_ answers: [Lookup]) -> some View {
-        if !store.prepared.isEmpty || !answers.isEmpty || store.beingRedone > 0 {
+    private func readySection(_ plan: TodayPlan, _ answers: [Lookup]) -> some View {
+        let onTheCard = store.prepared(for: plan.focus)
+        let prepared = store.prepared.filter { !onTheCard.contains($0) }
+        if !prepared.isEmpty || !answers.isEmpty || store.beingRedone > 0 {
             TodaySection("Ready for you") {
-                if !store.prepared.isEmpty || !answers.isEmpty {
+                if !prepared.isEmpty || !answers.isEmpty {
                     VStack(spacing: 0) {
-                        ForEach(store.prepared) { work in
-                            if work.id != store.prepared.first?.id { Divider().overlay(Theme.border) }
+                        ForEach(prepared) { work in
+                            if work.id != prepared.first?.id { Divider().overlay(Theme.border) }
                             Button { openWork = work } label: { ReadyRow(title: work.title, detail: work.why) }
                         }
                         ForEach(answers) { lookup in
-                            if !store.prepared.isEmpty || lookup.id != answers.first?.id { Divider().overlay(Theme.border) }
+                            if !prepared.isEmpty || lookup.id != answers.first?.id { Divider().overlay(Theme.border) }
                             Button { openLookup = lookup } label: { ReadyRow(lookup) }
                         }
                     }

@@ -26,12 +26,26 @@ extension ClaudeQuestion: Identifiable {
     }
 }
 
-extension BriefingItem: Identifiable {
-    /// Only a web page, and named so you know where a tap takes you.
-    var link: (url: URL, host: String)? {
-        guard let url = url.flatMap(URL.init(string:)), url.scheme == "https", let host = url.host() else { return nil }
+extension URL {
+    /// Only an https page, and its host the way it's said.
+    static func webPage(_ text: String) -> (url: URL, host: String)? {
+        guard let url = URL(string: text), url.scheme == "https", let host = url.host() else { return nil }
         return (url, host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
     }
+}
+
+extension DayFocus {
+    /// Where it's done: a number to call or a web page, and nothing else.
+    var way: (url: URL, label: String, icon: String)? {
+        guard let text = url else { return nil }
+        if let url = URL(string: text), url.scheme == "tel", text.count > "tel:".count { return (url, "Call", "phone.fill") }
+        return URL.webPage(text).map { ($0.url, "Open \($0.host)", "arrow.up.right") }
+    }
+}
+
+extension BriefingItem: Identifiable {
+    /// Only a web page, and named so you know where a tap takes you.
+    var link: (url: URL, host: String)? { url.flatMap(URL.webPage) }
 
     var laterLabel: String { movesTask ? "Move to tomorrow" : "Hide for today" }
 

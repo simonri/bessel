@@ -28,6 +28,10 @@ Made for a glance, and different over the day (`Today/DayPart.swift`):
 - **After midnight**: what got done, a line to put things down in, and what's
   there when you wake up.
 
+The one thing is done where it stands: a number to call, a page to open, a few
+words to write, or work Claude prepared for it. From 20:00 until the day turns over
+the card asks if it happened: yes, tomorrow, or let it go, each with Undo.
+
 The day turns over at 05:00, not at midnight (`Clock.wakingDay`), as on the web
 and in the API. Due dates, quick add and the calendar's "today" on this page go by it.
 
