@@ -19,13 +19,6 @@ struct TodayView: View {
     @Environment(ToastCenter.self) private var toasts
 
     private static let restShown = 4
-    /// Day first, like every date in Bessel.
-    private static let day: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.dateFormat = "EEEE d MMMM"
-        return formatter
-    }()
 
     init(auth: AuthSession, services: AppServices, tasks: TasksStore, isActive: Bool, store: TodayStore? = nil, onOpen: @escaping (AppTab) -> Void) {
         self.auth = auth
@@ -102,12 +95,6 @@ struct TodayView: View {
         let plan = store.plan(tasks: tasks.open, now: now)
         let mood = store.mood(now: now)
         return VStack(alignment: .leading, spacing: 24) {
-            Text((DayPart(now) == .night ? "Still " : "") + Self.day.string(from: Clock.wakingDay(now)))
-                .font(.support)
-                .foregroundStyle(Theme.mutedForeground)
-                .padding(.horizontal, 4)
-                // Close to the card it belongs with, but not to a heading.
-                .padding(.bottom, startsWithCard(plan, now: now) ? -12 : 0)
             if showsGuide(now: now) { guideCard }
             switch DayPart(now) {
             case .day:
@@ -143,10 +130,6 @@ struct TodayView: View {
                 if !leads { ForEach(facts, id: \.self, content: quietLine) }
             }
         }
-    }
-
-    private func startsWithCard(_ plan: TodayPlan, now: Date) -> Bool {
-        showsGuide(now: now) || plan.focus != nil || (plan.finished != nil && DayPart(now) != .night)
     }
 
     // MARK: - Just started
