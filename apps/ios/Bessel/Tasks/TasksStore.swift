@@ -93,6 +93,8 @@ final class TasksStore {
         }
     }
 
+    func images(of task: TaskItem) -> TaskImages { TaskImages(client: client, taskID: task.id) }
+
     var hasOpen: Bool { !open.isEmpty || !queued.isEmpty }
     /// Whether there has ever been a task.
     var hasAny: Bool { hasOpen || !done.isEmpty }

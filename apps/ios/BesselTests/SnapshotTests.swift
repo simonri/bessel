@@ -164,6 +164,16 @@ final class SnapshotTests: XCTestCase {
         await compare()
     }
 
+    func testTaskNotes() async throws {
+        await show(PreviewPages(.normal).taskNotes(), "notes")
+        try await Task.sleep(for: .milliseconds(600))
+        let image = try XCTUnwrap(UIImage(data: PreviewData.picture))
+        let marker = ImageMarker(id: "a", name: "wall.png", crop: ImageCrop(x: 0, y: 0, width: 50, height: 100))
+        show(TaskImageViewer(image: image, marker: marker, onChange: { _ in }) {}, "image")
+        show(TaskImageViewer(image: image, marker: marker, onChange: { _ in }, onRemove: {}, isCropping: true), "crop")
+        await compare()
+    }
+
     func testKlarnaImport() async {
         var differs = KlarnaImportTests.result
         differs.created = 0

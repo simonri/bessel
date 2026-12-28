@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct TaskFormView: View {
@@ -20,6 +21,28 @@ struct TaskFormView: View {
     @State private var showingDatePicker = false
     /// What most tasks never need, open from the start when this one does.
     @State private var showsMore = false
+    @State private var images: TaskImages
+    @State private var caret = NotesCaret()
+    @State private var opened: OpenedImage?
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var isPicking = false
+    /// Not in the text, from before images could be.
+    @State private var loose: [String]
+    /// As it was before an image was removed.
+    @State private var beforeRemoval: (notes: String, loose: [String])?
+    /// Reading what was picked or pasted, which isn't in the notes yet.
+    @State private var isAdding = false
+    @State private var imageError: String?
+
+    private struct OpenedImage: Identifiable { let id: String }
+
+    init(store: TasksStore, task: TaskItem) {
+        self.store = store
+        self.task = task
+        let inText = ImageMarker.ids(in: task.description ?? "")
+        _images = State(initialValue: store.images(of: task))
+        _loose = State(initialValue: task.attachments.map { $0.id.uuidString.lowercased() }.filter { !inText.contains($0) })
+    }
 
     var body: some View {
         NavigationStack {
@@ -28,10 +51,37 @@ struct TaskFormView: View {
                     TextField("Title", text: $title, axis: .vertical)
                         .font(.lead)
                         .lineLimit(1...4)
-                    TextField("Notes", text: $taskDescription, axis: .vertical)
-                        .lineLimit(2...8)
-                        .foregroundStyle(Theme.foreground)
-                    ForEach(TextLink.all(in: "\(title)\n\(taskDescription)"), content: linkRow)
+                    NotesEditor(text: notesBinding, images: images, version: images.version, caret: caret) { opened = OpenedImage(id: $0) } onPasteImages: { pasted in
+                        Task { await add(pasted.compactMap { $0.pngData() }) }
+                    }
+                    .frame(minHeight: 48, alignment: .top)
+                    ForEach(loose, id: \.self, content: looseImage)
+                    if beforeRemoval != nil {
+                        HStack {
+                            Text("Image removed")
+                                .foregroundStyle(Theme.mutedForeground)
+                            Spacer()
+                            Button("Undo", action: undoRemoval)
+                                .buttonStyle(.borderless)
+                        }
+                        .font(.support)
+                    }
+                    if let imageError {
+                        Text(imageError)
+                            .font(.note)
+                            .foregroundStyle(Theme.destructive)
+                    }
+                    Button {
+                        imageError = nil
+                        isPicking = true
+                    } label: {
+                        Label { Text("Add image") } icon: { Image(systemName: "photo").foregroundStyle(Theme.mutedForeground) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .tint(Theme.mutedForeground)
+                    ForEach(TextLink.all(in: "\(title)\n\(ImageMarker.map(taskDescription) { _ in nil })"), content: linkRow)
                 }
                 .listRowBackground(Theme.card)
 
@@ -123,11 +173,20 @@ struct TaskFormView: View {
                     } else {
                         Button("Save", action: save)
                             .fontWeight(.semibold)
-                            .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(isAdding || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
             .onAppear(perform: populate)
+            .photosPicker(isPresented: $isPicking, selection: $picked, matching: .images)
+            .onChange(of: picked) { _, items in
+                guard !items.isEmpty else { return }
+                picked = []
+                Task { await addPicked(items) }
+            }
+            .onChange(of: ImageMarker.ids(in: taskDescription).union(loose), initial: true) { _, ids in images.load(ids) }
+            .fullScreenCover(item: $opened, content: viewer)
+            .onDisappear { if opened == nil, !isPicking { images.close(before: [], kept: nil) } }
         }
         .presentationDetents([.large])
         .presentationCornerRadius(28)
@@ -290,6 +349,113 @@ struct TaskFormView: View {
         }
     }
 
+    // MARK: - Images
+
+    private var notesBinding: Binding<String> {
+        Binding(get: { taskDescription }, set: {
+            taskDescription = $0
+            beforeRemoval = nil
+        })
+    }
+
+    private func marker(_ id: String) -> ImageMarker? {
+        ImageMarker.all(in: taskDescription).first { $0.marker.id == id }?.marker
+    }
+
+    @ViewBuilder
+    private func viewer(_ opened: OpenedImage) -> some View {
+        let marker = marker(opened.id)
+        if case let .image(image) = images.shown[opened.id] {
+            TaskImageViewer(
+                image: image, marker: marker ?? ImageMarker(id: opened.id, name: "Image"),
+                onChange: marker == nil ? nil : { changed in
+                    taskDescription = ImageMarker.map(taskDescription) { $0.id == changed.id ? changed : $0 }
+                },
+                onRemove: { remove(opened.id) }
+            )
+        } else {
+            VStack(spacing: 20) {
+                EmptyState(emoji: "🖼️", title: "Couldn't load the image", detail: "It may have been deleted.")
+                Button("Remove it from the notes") {
+                    remove(opened.id)
+                    self.opened = nil
+                }
+                Button("Close") { self.opened = nil }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.background)
+        }
+    }
+
+    private func looseImage(_ id: String) -> some View {
+        Button { opened = OpenedImage(id: id) } label: {
+            if case let .image(image) = images.shown[id] {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: image.size.width, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Theme.fill)
+                    .frame(height: 160)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Image")
+    }
+
+    private func remove(_ id: String) {
+        let before = (taskDescription, loose)
+        loose.removeAll { $0 == id }
+        taskDescription = ImageMarker.map(taskDescription) { $0.id == id ? nil : $0 }
+        beforeRemoval = before
+    }
+
+    private func undoRemoval() {
+        guard let beforeRemoval else { return }
+        taskDescription = beforeRemoval.notes
+        loose = beforeRemoval.loose
+        self.beforeRemoval = nil
+    }
+
+    private func addPicked(_ items: [PhotosPickerItem]) async {
+        isAdding = true
+        defer { isAdding = false }
+        var files: [Data] = []
+        for item in items {
+            if let data = try? await item.loadTransferable(type: Data.self) { files.append(data) }
+        }
+        if files.count < items.count { imageError = "Couldn't read the image." }
+        await add(files)
+    }
+
+    private func add(_ files: [Data]) async {
+        isAdding = true
+        defer { isAdding = false }
+        images.onUploaded = { pending, id in
+            if id == nil { imageError = "Couldn't add the image. Try again." }
+            let change = { (marker: ImageMarker) -> ImageMarker? in
+                guard marker.id == pending else { return marker }
+                guard let id else { return nil }
+                var saved = marker
+                saved.id = id
+                return saved
+            }
+            taskDescription = ImageMarker.map(taskDescription, change)
+            beforeRemoval = beforeRemoval.map { (ImageMarker.map($0.notes, change), $0.loose) }
+            if opened?.id == pending { opened = id.map(OpenedImage.init) }
+        }
+        for file in files {
+            let marker = await images.add(file) { marker in
+                let added = ImageMarker.insert(marker, into: taskDescription, at: caret.offset)
+                caret.offset = added.end
+                taskDescription = added.text
+            }
+            if marker == nil { imageError = "Couldn't read the image." }
+        }
+    }
+
     // MARK: - Actions
 
     private func populate() {
@@ -311,7 +477,7 @@ struct TaskFormView: View {
         // Sent as a whole: a field emptied in the form goes as an explicit null.
         var update = TaskUpdate(
             title: trimmed(title) ?? task.title,
-            description: .some(trimmed(taskDescription)),
+            description: nil,
             status: status,
             priority: priority,
             dueDate: .some(dueDate),
@@ -330,8 +496,19 @@ struct TaskFormView: View {
         errorMessage = nil
         Task {
             defer { isSaving = false }
+            imageError = nil
+            images.mayBeSaved = true
+            await images.settled()
+            guard imageError == nil else {
+                images.mayBeSaved = false
+                return
+            }
+            let notes = trimmed(ImageMarker.map(taskDescription) { $0.isPending ? nil : $0 })
+            update.description = .some(notes)
             do {
                 try await store.update(task, with: update)
+                let before = ImageMarker.ids(in: task.description ?? "").union(task.attachments.map { $0.id.uuidString.lowercased() })
+                images.close(before: before, kept: ImageMarker.ids(in: notes ?? "").union(loose))
                 dismiss()
             } catch {
                 errorMessage = error.userMessage

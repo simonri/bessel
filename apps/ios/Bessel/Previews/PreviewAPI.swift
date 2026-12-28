@@ -34,6 +34,7 @@ enum PreviewState: String, CaseIterable {
 final class PreviewAPI: URLProtocol {
     enum Answer {
         case json(Any)
+        case file(Data)
         case failure
         case never
     }
@@ -57,6 +58,7 @@ final class PreviewAPI: URLProtocol {
         guard let url = request.url, let state = url.host()?.split(separator: ".").first.flatMap({ PreviewState(rawValue: String($0)) }) else { return }
         switch PreviewData.answer(url, method: request.httpMethod ?? "GET", state: state) {
         case let .json(body): respond(200, body)
+        case let .file(data): respond(200, data: data)
         case .failure: respond(500, ["detail": "Bessel can't be reached right now."])
         case .never: break
         }
@@ -65,8 +67,12 @@ final class PreviewAPI: URLProtocol {
     override func stopLoading() {}
 
     private func respond(_ status: Int, _ body: Any) {
+        guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
+        respond(status, data: data)
+    }
+
+    private func respond(_ status: Int, data: Data) {
         guard let url = request.url,
-              let data = try? JSONSerialization.data(withJSONObject: body),
               let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)
         else { return }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
