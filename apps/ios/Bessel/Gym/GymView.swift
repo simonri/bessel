@@ -622,19 +622,16 @@ private struct HistoryCard: View {
                     .foregroundStyle(Theme.foreground)
                     .padding(.leading, 4)
                 VStack(spacing: 0) {
-                    ForEach(Array(sets.reversed().enumerated()), id: \.element.performedOn) { index, set in
-                        if index > 0 {
-                            Theme.border.frame(height: 0.5).padding(.leading, 16)
-                        }
+                    ForEach(sets.reversed(), id: \.performedOn) { set in
                         HStack {
                             Text(set.performedOn.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                                .foregroundStyle(Theme.mutedForeground)
+                                .foregroundStyle(Theme.factLabel)
                             Spacer()
                             Text(GymFormat.weight(set.weightKg))
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.foreground)
                         }
-                        .font(.support)
+                        .font(.fact)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 46)
                         .contentShape(Rectangle())

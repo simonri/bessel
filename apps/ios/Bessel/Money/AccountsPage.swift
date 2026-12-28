@@ -64,12 +64,12 @@ private struct NetWorthCard: View {
                 if worth.owed > 0 {
                     HStack {
                         Text("Owed")
-                            .foregroundStyle(Theme.mutedForeground)
+                            .foregroundStyle(Theme.factLabel)
                         Spacer()
                         AmountText(minor: -worth.owed, currency: worth.currency, compact: true)
                             .foregroundStyle(Theme.destructive)
                     }
-                    .font(.reading)
+                    .font(.fact)
                 }
             }
         }
@@ -80,12 +80,12 @@ private struct NetWorthCard: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(label)
-                    .foregroundStyle(Theme.mutedForeground)
+                    .foregroundStyle(Theme.factLabel)
                 Spacer()
                 AmountText(minor: total.cash + total.investments, currency: total.currency, compact: true)
                     .foregroundStyle(Theme.foreground)
             }
-            .font(.reading)
+            .font(.fact)
             if total.investments != 0 {
                 HStack(spacing: 4) {
                     AmountText(minor: total.cash, currency: total.currency, compact: true)

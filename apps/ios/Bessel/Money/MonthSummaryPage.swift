@@ -202,7 +202,7 @@ private struct CategoriesCard: View {
                         AmountText(minor: category.total, currency: summary.currency)
                             .foregroundStyle(Theme.foreground)
                     }
-                    .font(.reading)
+                    .font(.fact)
                     GeometryReader { proxy in
                         Capsule()
                             .fill(Color(hexString: category.color) ?? Theme.primary)
@@ -215,12 +215,12 @@ private struct CategoriesCard: View {
             if rows.rest > 0 {
                 HStack {
                     Text("Everything else")
-                        .foregroundStyle(Theme.mutedForeground)
+                        .foregroundStyle(Theme.factLabel)
                     Spacer()
                     AmountText(minor: rows.rest, currency: summary.currency)
                         .foregroundStyle(Theme.mutedForeground)
                 }
-                .font(.reading)
+                .font(.fact)
             }
         }
         .card(padding: 18)
@@ -245,7 +245,7 @@ private struct MerchantsCard: View {
                     AmountText(minor: merchant.total, currency: summary.currency)
                         .foregroundStyle(Theme.foreground)
                 }
-                .font(.reading)
+                .font(.fact)
             }
         }
         .card(padding: 18)

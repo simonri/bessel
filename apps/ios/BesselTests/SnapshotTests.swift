@@ -55,6 +55,7 @@ final class SnapshotTests: XCTestCase {
 
     func testComponents() async {
         show(ComponentGallery(), "components")
+        show(FactGallery(), "facts")
         await compare()
     }
 

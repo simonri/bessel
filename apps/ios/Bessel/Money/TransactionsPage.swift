@@ -269,10 +269,8 @@ struct TransactionDetailView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         header(transaction)
                             .padding(.bottom, 8)
-                        details(transaction)
-                        if let history {
-                            shop(history, transaction)
-                        }
+                        filing(transaction)
+                        origin(transaction)
                         if !documents.isEmpty {
                             receipts
                         }
@@ -307,12 +305,12 @@ struct TransactionDetailView: View {
         }
     }
 
-    /// The category's colour, faint, from the top.
+    /// The category's colour as a glow behind the icon.
     private func wash(_ transaction: MoneyTransaction) -> some View {
         Theme.background
             .overlay(alignment: .top) {
-                LinearGradient(colors: [transaction.tint(category(transaction)).opacity(0.2), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 340)
+                RadialGradient(colors: [transaction.tint(category(transaction)).opacity(0.32), .clear], center: .init(x: 0.5, y: 0.15), startRadius: 0, endRadius: 330)
+                    .frame(height: 420)
             }
             .ignoresSafeArea()
     }
@@ -343,34 +341,39 @@ struct TransactionDetailView: View {
     }
 
     private func header(_ transaction: MoneyTransaction) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             TransactionIcon(transaction: transaction, category: category(transaction), size: 72)
                 .padding(.bottom, 8)
             Text(transaction.displayName)
-                .font(.heading)
+                .font(.reading)
                 .foregroundStyle(Theme.foreground)
                 .multilineTextAlignment(.center)
             AmountText(minor: transaction.signedAmount, currency: transaction.currency, sign: true, exact: true)
-                .font(.display)
+                .font(.amount)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(transaction.direction == .credit ? Theme.positive : Theme.foreground)
-            Text(transaction.transactionDate.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
+            Text(MoneyText.dayTitle(transaction.transactionDate))
                 .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func details(_ transaction: MoneyTransaction) -> some View {
-        rows {
+    private func filing(_ transaction: MoneyTransaction) -> some View {
+        FactCard {
             if transaction.takesCategory {
+                let category = category(transaction)
                 Button { picksCategory = true } label: {
-                    row("Category") {
-                        HStack(spacing: 6) {
-                            Text(transaction.filedAs(category(transaction)))
-                                .foregroundStyle(category(transaction)?.tint ?? Theme.primary)
+                    FactRow(label: "Category") {
+                        HStack(spacing: 8) {
+                            if let symbol = category.flatMap({ CategoryIcon.symbol(for: $0.name) }) {
+                                Image(systemName: symbol)
+                                    .accessibilityHidden(true)
+                            }
+                            Text(transaction.filedAs(category))
                                 .lineLimit(1)
-                            arrow
                         }
+                        .foregroundStyle(category?.tint ?? Theme.primary)
                     }
                 }
                 .buttonStyle(.plain)
@@ -380,104 +383,58 @@ struct TransactionDetailView: View {
                     }
                     .buttonStyle(PillButtonStyle())
                     .disabled(isFilingOthers)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 10)
                 }
             } else {
-                row("Kind") {
-                    Text(transaction.filedAs(nil))
-                        .foregroundStyle(Theme.foreground)
-                }
+                FactRow(label: "Kind") { Text(transaction.filedAs(nil)) }
             }
-            if let account = money.account(transaction.bankAccountId) {
-                divider
-                row("Account") {
-                    Text(account.name)
-                        .foregroundStyle(Theme.foreground)
-                        .lineLimit(1)
+            if let history {
+                FactRow(label: "\(transaction.direction == .debit ? "Paid" : "Received") since \(MonthKey.containing(history.since).title)") {
+                    AmountText(minor: history.total, currency: transaction.currency)
                 }
-            }
-            if transaction.isCompanyMoney {
-                divider
-                row("Belongs to") {
-                    Text("The company")
-                        .foregroundStyle(Theme.foreground)
+                Button {
+                    onSeeAll(transaction.displayName)
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text("See all \(history.count)")
+                            .font(.fact)
+                            .foregroundStyle(Theme.foreground)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.chevron)
+                            .foregroundStyle(Theme.faintForeground)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 48)
+                    .contentShape(Rectangle())
                 }
-            }
-            if let description = transaction.description, description != transaction.displayName {
-                divider
-                row("From the bank") {
-                    Text(description)
-                        .foregroundStyle(Theme.foreground)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
-            if let note = transaction.note, !note.isEmpty {
-                divider
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Note")
-                        .foregroundStyle(Theme.mutedForeground)
-                    Text(note)
-                        .foregroundStyle(Theme.foreground)
-                }
-                .font(.reading)
-                .padding(.vertical, 12)
+                .buttonStyle(.plain)
             }
         }
     }
 
-    private func shop(_ history: ShopHistory, _ transaction: MoneyTransaction) -> some View {
-        rows {
-            row("\(transaction.direction == .debit ? "Paid" : "Received") since \(MonthKey.containing(history.since).title)") {
-                AmountText(minor: history.total, currency: transaction.currency)
-                    .foregroundStyle(Theme.foreground)
-            }
-            divider
-            Button {
-                onSeeAll(transaction.displayName)
-                dismiss()
-            } label: {
-                HStack {
-                    Text("See all \(history.count)")
-                        .font(.reading)
-                        .foregroundStyle(Theme.foreground)
-                    Spacer()
-                    arrow
+    @ViewBuilder
+    private func origin(_ transaction: MoneyTransaction) -> some View {
+        let account = money.account(transaction.bankAccountId)
+        let bankText = transaction.description.flatMap { $0 == transaction.displayName ? nil : $0 }
+        let note = transaction.note.flatMap { $0.isEmpty ? nil : $0 }
+        if account != nil || transaction.isCompanyMoney || bankText != nil || note != nil {
+            FactCard {
+                if let account {
+                    FactRow(label: "Account") { Text(account.name).lineLimit(1) }
                 }
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
+                if transaction.isCompanyMoney {
+                    FactRow(label: "Belongs to") { Text("The company") }
+                }
+                if let bankText {
+                    FactRow(label: "From the bank") { Text(bankText) }
+                }
+                if let note {
+                    FactRow(label: "Note") { Text(note) }
+                }
             }
-            .buttonStyle(.plain)
         }
-    }
-
-    private var arrow: some View {
-        Image(systemName: "chevron.right")
-            .font(.chevron)
-            .foregroundStyle(Theme.faintForeground)
-            .accessibilityHidden(true)
-    }
-
-    private func rows(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 0, content: content)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private func row<Value: View>(_ label: String, @ViewBuilder value: () -> Value) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(label)
-                .foregroundStyle(Theme.mutedForeground)
-            Spacer(minLength: 8)
-            value()
-        }
-        .font(.reading)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
-    }
-
-    private var divider: some View {
-        Divider().overlay(Theme.border)
     }
 
     private var receipts: some View {

@@ -172,6 +172,41 @@ struct Composer<Accessories: View>: View {
     }
 }
 
+/// A fact with its label: "Account" to the left, "Everyday" to the right.
+struct FactRow<Value: View>: View {
+    let label: String
+    @ViewBuilder let value: Value
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label)
+                .foregroundStyle(Theme.factLabel)
+            Spacer(minLength: 8)
+            value
+                .foregroundStyle(Theme.foreground)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.fact)
+        .padding(.vertical, 6)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Facts together on a card, told apart by the space between them.
+struct FactCard<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
 /// A row of chips that scrolls sideways only. A horizontal ScrollView claims
 /// far more height than its content, so the row is sized to its chips,
 /// measured from an invisible copy.

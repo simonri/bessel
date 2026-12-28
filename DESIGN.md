@@ -159,7 +159,8 @@ controls, and `text-11` for the smallest. Numbers that line up or change get `ta
 
 The iPhone app is in the system's typeface, SF Pro, like the titles, tabs and menus iOS draws
 itself, and never in a second one. Its styles are named for their job in
-`apps/ios/Bessel/Support/Type.swift`: a row is always `reading` with a `note` under it, a card's
+`apps/ios/Bessel/Support/Type.swift`: a row in a list is always `reading` with a `note` under it, a
+fact with its label ("Account", "Everyday") is a `FactRow` with space around it and no lines, a card's
 `heading` or `lead` has `support` under it, and semibold is for what names something or can be
 pressed. A test fails for a style outside that list.
 

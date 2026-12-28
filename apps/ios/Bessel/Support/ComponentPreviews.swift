@@ -2,6 +2,7 @@
 import SwiftUI
 
 #Preview("Components") { ComponentGallery().preferredColorScheme(.dark) }
+#Preview("Facts") { FactGallery().preferredColorScheme(.dark) }
 
 #Preview("Composer") {
     @Previewable @State var text = ""

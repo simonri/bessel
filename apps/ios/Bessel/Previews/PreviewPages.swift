@@ -208,6 +208,20 @@ struct PreviewPage<Page: View>: View {
     }
 }
 
+/// Facts with their labels: short, too long for one line, and in a colour.
+struct FactGallery: View {
+    var body: some View {
+        FactCard {
+            FactRow(label: "Account") { Text("Everyday") }
+            FactRow(label: "From the bank") { Text("EXAMPLE SUPERMARKET CENTRAL STATION LOWER LEVEL 0042") }
+            FactRow(label: "Category") { Text("Groceries").foregroundStyle(Theme.positive) }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.background)
+    }
+}
+
 /// The shared parts in each of their looks.
 struct ComponentGallery: View {
     var body: some View {
@@ -221,6 +235,7 @@ struct ComponentGallery: View {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Reading").font(.reading)
+                        Text("Fact").font(.fact)
                         Text("Label").font(.label)
                         Text("Support").font(.support).foregroundStyle(Theme.mutedForeground)
                         Text("Note").font(.note).foregroundStyle(Theme.mutedForeground)

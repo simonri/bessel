@@ -21,19 +21,17 @@ struct ProfileView: View {
                     section("App") {
                         row("Apple Health", systemImage: "heart") {
                             Text(healthStatus)
-                                .foregroundStyle(Theme.mutedForeground)
+                                .foregroundStyle(Theme.factLabel)
                                 .lineLimit(1)
                                 .fixedSize()
                         }
-                        divider
                         row("Haptic feedback", systemImage: "iphone.radiowaves.left.and.right", iconSize: 14) {
                             Toggle("Haptic feedback", isOn: $hapticsEnabled)
                                 .labelsHidden()
                         }
-                        divider
                         row("Version", systemImage: "info.circle") {
                             Text(Self.versionLabel)
-                                .foregroundStyle(Theme.mutedForeground)
+                                .foregroundStyle(Theme.factLabel)
                         }
                     }
 
@@ -58,10 +56,10 @@ struct ProfileView: View {
                             Text("Log out")
                             Spacer()
                         }
-                        .font(.reading)
+                        .font(.fact)
                         .foregroundStyle(Theme.destructive)
                         .padding(.horizontal, 18)
-                        .frame(height: 60)
+                        .frame(height: 52)
                         .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -121,15 +119,9 @@ struct ProfileView: View {
             Spacer(minLength: 8)
             trailing()
         }
-        .font(.reading)
+        .font(.fact)
         .padding(.horizontal, 18)
-        .frame(minHeight: 60)
-    }
-
-    private var divider: some View {
-        Theme.border
-            .frame(height: 0.5)
-            .padding(.leading, 62)
+        .frame(minHeight: 52)
     }
 
     private var accountRow: some View {

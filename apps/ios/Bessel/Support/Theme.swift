@@ -16,6 +16,8 @@ enum Theme {
     static let fill = adaptive(light: .oklch(0.955, 0.008, 60), dark: .oklch(0.255, 0.006, 285))
     static let foreground = adaptive(light: .oklch(0.24, 0.012, 20), dark: .oklch(0.96, 0.003, 285))
     static let mutedForeground = adaptive(light: .oklch(0.55, 0.012, 30), dark: .oklch(0.68, 0.006, 285))
+    /// What a fact is, beside the fact itself: lighter than other quiet text, as it's read with it.
+    static let factLabel = adaptive(light: .oklch(0.48, 0.012, 30), dark: .oklch(0.79, 0.004, 285))
     static let faintForeground = adaptive(light: .oklch(0.72, 0.01, 30), dark: .oklch(0.5, 0.006, 285))
     static let border = adaptive(light: .oklch(0.24, 0.012, 20, alpha: 0.08), dark: .oklch(1, 0, 0, alpha: 0.09))
 

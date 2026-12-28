@@ -134,20 +134,10 @@ struct GolfCartView: View {
     }
 
     private func row(_ label: String, value: String, tone: Color? = nil) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(label)
-                    .font(.support)
-                    .foregroundStyle(Theme.mutedForeground)
-                Spacer()
-                Text(value)
-                    .font(.reading)
-                    .monospacedDigit()
-                    .foregroundStyle(tone ?? Theme.foreground)
-                    .multilineTextAlignment(.trailing)
-            }
-            .padding(.vertical, 11)
-            Theme.border.frame(height: 0.5)
+        FactRow(label: label) {
+            Text(value)
+                .monospacedDigit()
+                .foregroundStyle(tone ?? Theme.foreground)
         }
     }
 

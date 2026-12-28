@@ -4,7 +4,7 @@ import XCTest
 /// its own: they're all in `Support/Type.swift`.
 final class TypeTests: XCTestCase {
     private static let roles = [
-        "display", "lead", "fromAfar", "heading", "reading", "label", "support", "note", "fine", "grid", "chevron",
+        "amount", "display", "lead", "fromAfar", "heading", "reading", "fact", "label", "support", "note", "fine", "grid", "chevron",
     ]
 
     func testEveryTextUsesAStyleFromTheScale() throws {
