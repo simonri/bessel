@@ -1,20 +1,7 @@
 import { uploadTaskAttachmentMutation } from "@bessel/client";
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  indentWithTab,
-} from "@codemirror/commands";
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { EditorSelection, EditorState, Transaction } from "@codemirror/state";
-import {
-  drawSelection,
-  dropCursor,
-  EditorView,
-  keymap,
-  placeholder as placeholderText,
-} from "@codemirror/view";
 import { useMutation } from "@tanstack/react-query";
+import { Editor } from "@tiptap/core";
+import { Slice } from "@tiptap/pm/model";
 import {
   type Ref,
   useEffect,
@@ -27,16 +14,15 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { QuietButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
+import { descriptionExtensions, type ImageHost } from "./extensions";
 import {
-  findMarkers,
-  formatMarker,
   type ImageMarker,
   imageIds,
   isPending,
   mapMarkers,
   pendingId,
 } from "./image-marker";
-import { descriptionPreview, type ImageHost } from "./preview";
+import { parseMarkdown, writeMarkdown } from "./markdown";
 import { TaskImage } from "./task-image";
 
 export interface DescriptionEditorHandle {
@@ -50,62 +36,6 @@ export interface DescriptionEditorHandle {
   waiting: () => ReadonlyMap<string, File>;
 }
 
-const theme = EditorView.theme(
-  {
-    "&": { backgroundColor: "transparent", color: "inherit" },
-    "&.cm-focused": { outline: "none" },
-    ".cm-scroller": {
-      fontFamily: "inherit",
-      lineHeight: "inherit",
-      overflow: "visible",
-    },
-    // Or a wide image makes the text as wide as itself.
-    ".cm-content": {
-      minWidth: "0",
-      padding: "0",
-      caretColor: "var(--primary)",
-    },
-    ".cm-line": { padding: "0" },
-    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--primary)" },
-    ".cm-placeholder": { color: "var(--text-color-muted)" },
-    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
-      {
-        backgroundColor: "color-mix(in oklab, var(--primary) 35%, transparent)",
-      },
-  },
-  { dark: true },
-);
-
-/** Puts the mark around what's selected, or takes it away again. */
-function wrapWith(mark: string) {
-  return (view: EditorView) => {
-    view.dispatch(
-      view.state.changeByRange(({ from, to }) => {
-        const size = mark.length;
-        const wrapped =
-          view.state.sliceDoc(from - size, from) === mark &&
-          view.state.sliceDoc(to, to + size) === mark;
-        return wrapped
-          ? {
-              changes: [
-                { from: from - size, to: from },
-                { from: to, to: to + size },
-              ],
-              range: EditorSelection.range(from - size, to - size),
-            }
-          : {
-              changes: [
-                { from, insert: mark },
-                { from: to, insert: mark },
-              ],
-              range: EditorSelection.range(from + size, to + size),
-            };
-      }),
-    );
-    return true;
-  };
-}
-
 /** The images among what was pasted. A picture of the text it comes with, as from Word, isn't one. */
 function pastedImages(data: DataTransfer | null): File[] {
   const files = Array.from(data?.items ?? [])
@@ -116,6 +46,11 @@ function pastedImages(data: DataTransfer | null): File[] {
   return text === "" || files.some((file) => file.name === text) ? files : [];
 }
 
+const isBlank = ({ state: { doc } }: Editor) =>
+  doc.childCount === 1 &&
+  doc.child(0).type.name === "paragraph" &&
+  doc.child(0).content.size === 0;
+
 interface ShownImage {
   key: number;
   dom: HTMLElement;
@@ -123,8 +58,8 @@ interface ShownImage {
 }
 
 /**
- * A task's description, edited where it's read, with its images in place. What it edits is the plain text
- * itself, so nothing it doesn't know about is lost. Without a task yet, images wait in `waiting`.
+ * A task's description, edited where it's read and always looking the way it reads, as in Linear. It's kept as
+ * Markdown, which is only written again when something is changed. Without a task yet, images wait in `waiting`.
  */
 export default function DescriptionEditor({
   ref,
@@ -147,10 +82,13 @@ export default function DescriptionEditor({
   placeholder: string;
 }) {
   const parent = useRef<HTMLDivElement>(null);
-  const view = useRef<EditorView | null>(null);
+  const view = useRef<Editor | null>(null);
   const text = useRef(value);
   const files = useRef(new Map<string, File>());
   const inFlight = useRef(new Set<Promise<void>>());
+  /** How the editor writes what it was given: only a difference from this is a change. */
+  const asWritten = useRef("");
+  const [empty, setEmpty] = useState(value.trim() === "");
   const [images, setImages] = useState<ShownImage[]>([]);
 
   const upload = useMutation({
@@ -161,26 +99,23 @@ export default function DescriptionEditor({
   /** Changes the images' markers, also when the task was closed while one was uploading. */
   const changeMarkers = (
     change: (marker: ImageMarker) => ImageMarker | null,
-    inHistory = false,
   ) => {
     const editor = view.current;
     if (!editor) {
       text.current = mapMarkers(text.current, change);
       return;
     }
-    const changes = findMarkers(editor.state.doc.toString()).flatMap(
-      ({ from, to, ...marker }) => {
-        const next = change(marker);
-        return next === marker
-          ? []
-          : [{ from, to, insert: next ? formatMarker(next) : "" }];
-      },
-    );
-    if (changes.length > 0)
-      editor.dispatch({
-        changes,
-        annotations: Transaction.addToHistory.of(inHistory),
-      });
+    const { tr } = editor.state;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "taskImage") return;
+      const marker = node.attrs as ImageMarker;
+      const next = change(marker);
+      if (next === marker) return;
+      const at = tr.mapping.map(pos);
+      if (next) tr.setNodeMarkup(at, undefined, next);
+      else tr.delete(at, at + node.nodeSize);
+    });
+    if (tr.docChanged) editor.view.dispatch(tr.setMeta("addToHistory", false));
   };
 
   const send = (file: File, tempId: string) => {
@@ -210,23 +145,36 @@ export default function DescriptionEditor({
       toast.error("Only images can be added to a task");
     if (pictures.length === 0) return;
 
-    const { state } = editor;
-    const pos =
-      at ?? (editor.hasFocus ? state.selection.main.head : state.doc.length);
-    const line = state.doc.lineAt(pos);
-    const markers = pictures.map((file) => {
+    const images = pictures.map((file) => {
       const id = pendingId();
       files.current.set(id, file);
       send(file, id);
-      return formatMarker({ id, name: file.name, width: null, crop: null });
+      return {
+        type: "paragraph",
+        content: [
+          {
+            type: "taskImage",
+            attrs: { id, name: file.name, width: null, crop: null },
+          },
+        ],
+      };
     });
-    const insert = `${pos > line.from ? "\n" : ""}${markers.join("\n")}\n`;
-    editor.dispatch({
-      changes: { from: pos, insert },
-      selection: { anchor: pos + insert.length },
-      scrollIntoView: true,
-      userEvent: "input.drop",
-    });
+    const { doc, selection } = editor.state;
+    const pos = at ?? (editor.isFocused ? selection.to : doc.content.size);
+    const $pos = doc.resolve(pos);
+    // Below the line it's dropped on, or in its place when that line is empty.
+    const here = $pos.parent.isTextblock;
+    const range =
+      here && $pos.parent.content.size === 0
+        ? { from: $pos.before(), to: $pos.after() }
+        : here
+          ? $pos.after()
+          : pos;
+    editor
+      .chain()
+      .insertContentAt(range, [...images, { type: "paragraph" }])
+      .scrollIntoView()
+      .run();
   };
 
   const latest = useRef({
@@ -253,68 +201,63 @@ export default function DescriptionEditor({
       hide: (dom) =>
         setImages((shown) => shown.filter((image) => image.dom !== dom)),
     };
-    const editor = new EditorView({
-      parent: parent.current,
-      state: EditorState.create({
-        doc: text.current,
-        extensions: [
-          history(),
-          drawSelection(),
-          dropCursor(),
-          EditorView.lineWrapping,
-          markdown({ base: markdownLanguage }),
-          descriptionPreview(host),
-          theme,
-          placeholderText(placeholder),
-          EditorView.contentAttributes.of({
-            spellcheck: "true",
-            "aria-multiline": "true",
-            "aria-label": "Description",
-          }),
-          keymap.of([
-            {
-              key: "Mod-Enter",
-              run: () => {
-                latest.current.onSubmit?.();
-                return true;
-              },
-            },
-            { key: "Mod-b", run: wrapWith("**") },
-            { key: "Mod-i", run: wrapWith("*") },
-            ...historyKeymap,
-            indentWithTab,
-            ...defaultKeymap,
-          ]),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              text.current = update.state.doc.toString();
-              latest.current.onChange(text.current);
-              setRemoved(null);
-            }
-            if (update.focusChanged)
-              latest.current.onFocusChange?.(update.view.hasFocus);
-          }),
-          EditorView.domEventHandlers({
-            paste: (event) => {
-              const pasted = pastedImages(event.clipboardData);
-              if (pasted.length === 0) return false;
-              latest.current.addFiles(pasted);
-              return true;
-            },
-            drop: (event, target) => {
-              const dropped = Array.from(event.dataTransfer?.files ?? []);
-              if (dropped.length === 0) return false;
-              latest.current.addFiles(
-                dropped,
-                target.posAtCoords({ x: event.clientX, y: event.clientY }) ??
-                  undefined,
-              );
-              return true;
-            },
-          }),
-        ],
-      }),
+    const editor = new Editor({
+      element: parent.current,
+      injectCSS: false,
+      extensions: descriptionExtensions(host, () =>
+        latest.current.onSubmit?.(),
+      ),
+      content: parseMarkdown(text.current),
+      editorProps: {
+        attributes: {
+          role: "textbox",
+          "aria-multiline": "true",
+          "aria-label": "Description",
+          spellcheck: "true",
+          class:
+            "whitespace-pre-wrap break-words caret-primary outline-none [font-variant-ligatures:none]",
+        },
+        clipboardTextSerializer: (slice, { state }) =>
+          slice.content.firstChild?.isInline ||
+          state.selection.$from.parent.type.spec.code
+            ? slice.content.textBetween(0, slice.content.size, "\n", "\n")
+            : writeMarkdown(state.schema.nodes.doc.create(null, slice.content)),
+        clipboardTextParser: (pasted, _at, _plain, { state }) =>
+          Slice.maxOpen(
+            state.schema.nodeFromJSON(parseMarkdown(pasted)).content,
+          ),
+        handlePaste: (_, event) => {
+          const pasted = pastedImages(event.clipboardData);
+          if (pasted.length === 0) return false;
+          latest.current.addFiles(pasted);
+          return true;
+        },
+        handleDrop: (target, event) => {
+          const dropped = Array.from(event.dataTransfer?.files ?? []);
+          if (dropped.length === 0) return false;
+          event.preventDefault();
+          latest.current.addFiles(
+            dropped,
+            target.posAtCoords({ left: event.clientX, top: event.clientY })
+              ?.pos,
+          );
+          return true;
+        },
+      },
+      onUpdate: ({ editor: changed }) => {
+        setEmpty(isBlank(changed));
+        const next = writeMarkdown(changed.state.doc);
+        // As it was saved, until something in it is another.
+        if (next === asWritten.current) return;
+        asWritten.current = next;
+        text.current = next;
+        latest.current.onChange(next);
+        setRemoved(null);
+      },
+      onFocus: () => latest.current.onFocusChange?.(true),
+      onBlur: () => latest.current.onFocusChange?.(false),
     });
+    asWritten.current = writeMarkdown(editor.state.doc);
     view.current = editor;
     return () => {
       view.current = null;
@@ -325,13 +268,17 @@ export default function DescriptionEditor({
   }, []);
 
   useEffect(() => {
-    if (value === text.current) return;
-    text.current = value;
     const editor = view.current;
-    editor?.dispatch({
-      changes: { from: 0, to: editor.state.doc.length, insert: value },
-      annotations: Transaction.addToHistory.of(false),
-    });
+    if (value === text.current || !editor) return;
+    text.current = value;
+    const { schema, tr, doc } = editor.state;
+    const next = schema.nodeFromJSON(parseMarkdown(value));
+    asWritten.current = writeMarkdown(next);
+    editor.view.dispatch(
+      tr
+        .replaceWith(0, doc.content.size, next.content)
+        .setMeta("addToHistory", false),
+    );
   }, [value]);
 
   useImperativeHandle(ref, () => ({
@@ -340,7 +287,7 @@ export default function DescriptionEditor({
       while (inFlight.current.size > 0) await Promise.all(inFlight.current);
     },
     text: () => text.current,
-    focused: () => view.current?.hasFocus ?? false,
+    focused: () => view.current?.isFocused ?? false,
     waiting: () => {
       const inText = imageIds(text.current);
       return new Map(
@@ -356,17 +303,17 @@ export default function DescriptionEditor({
   ) => {
     const editor = view.current;
     if (!editor) return null;
-    const at = editor.posAtDOM(dom);
-    const found = findMarkers(editor.state.doc.toString()).find(
-      ({ from }) => from === at,
-    );
-    if (!found) return null;
-    const { from, to, ...marker } = found;
+    const { state } = editor;
+    const from = editor.view.posAtDOM(dom, 0);
+    const node = state.doc.nodeAt(from);
+    if (node?.type.name !== "taskImage") return null;
+    const marker = node.attrs as ImageMarker;
     const next = change(marker);
-    editor.dispatch({
-      changes: { from, to, insert: next ? formatMarker(next) : "" },
-      userEvent: next ? "input" : "delete",
-    });
+    editor.view.dispatch(
+      next
+        ? state.tr.setNodeMarkup(from, undefined, next)
+        : state.tr.delete(from, from + node.nodeSize),
+    );
     return { from, marker };
   };
 
@@ -378,18 +325,27 @@ export default function DescriptionEditor({
   const putBack = () => {
     const editor = view.current;
     if (!editor || !removed) return;
-    editor.dispatch({
-      changes: {
-        from: Math.min(removed.from, editor.state.doc.length),
-        insert: formatMarker(removed.marker),
-      },
-    });
+    const { doc, tr, schema } = editor.state;
+    const image = schema.nodes.taskImage.create(removed.marker);
+    editor.view.dispatch(
+      tr.insert(Math.min(removed.from, doc.content.size), image),
+    );
     setRemoved(null);
   };
 
   return (
     <>
-      <div ref={parent} data-image-room className="w-full" />
+      <div data-image-room className="relative w-full">
+        <div ref={parent} />
+        {empty && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 truncate text-muted"
+          >
+            {placeholder}
+          </span>
+        )}
+      </div>
       {images.map(({ key, dom, marker }) =>
         createPortal(
           <TaskImage
