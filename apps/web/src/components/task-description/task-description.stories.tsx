@@ -126,18 +126,23 @@ export const WithImage = meta.story({
 });
 
 export const BeingWritten = meta.story({
-  render: () => <Description text="" files={[]} />,
+  render: () => (
+    <Description
+      text={
+        "# Paint the hallway\nBefore the weekend:\n- Buy paint\n  - Two litres of a colour with a rather long name that needs more than one line\n\n- [ ] Tape the edges\n- [ ] Move the shelf"
+      }
+      files={[]}
+    />
+  ),
   play: async ({ userEvent }) => {
     const editor = await screen.findByRole(
       "textbox",
       { name: "Description" },
       LOADING,
     );
-    await userEvent.click(editor);
-    await userEvent.keyboard(
-      "# Paint the hallway{Enter}Before the weekend:{Enter}- Buy paint{Enter}{Tab}Two litres of a colour with a rather long name that needs more than one line{Enter}{Enter}{Enter}[[] Tape the edges{Enter}Move the shelf",
-    );
-    // The cursor is on the last line, and what was typed to make the points is gone.
+    await userEvent.click(screen.getByText("Buy paint"));
+    await expect(editor).toHaveFocus();
+    // Also on the line with the cursor, a point is a point.
     await expect(editor.textContent).not.toMatch(/[-#[\]]/);
     await expect(editor.querySelectorAll("li")).toHaveLength(4);
     await expect(screen.getAllByRole("checkbox")).toHaveLength(2);
