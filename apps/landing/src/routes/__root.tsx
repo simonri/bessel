@@ -10,7 +10,7 @@ import appCss from "../styles.css?url";
 const SITE_URL = "https://getbessel.com";
 const TITLE = "Bessel - your life, in one place";
 const DESCRIPTION =
-  "Claude can reason about almost anything except your life. Bessel connects your calendar, money, health, tasks and contacts, so it can help with your actual days. Free for macOS, Windows, Linux and the browser.";
+  "Claude can reason about almost anything except your life. Bessel connects your calendar, money, health, tasks and contacts, so it can help with your actual days. Free in the browser and for Linux.";
 const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 const STRUCTURED_DATA = {
@@ -18,7 +18,7 @@ const STRUCTURED_DATA = {
   "@type": "SoftwareApplication",
   name: "Bessel",
   applicationCategory: "LifestyleApplication",
-  operatingSystem: "macOS, Windows, Linux",
+  operatingSystem: "Linux, Web browser",
   description: DESCRIPTION,
   url: SITE_URL,
   offers: {
