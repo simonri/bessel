@@ -207,7 +207,7 @@ export function TaskDetailDialog({
         const active = document.activeElement;
         if (!(active instanceof HTMLElement)) return;
         if (active.matches("input, textarea")) e.preventDefault();
-        if (active.matches(".cm-content")) {
+        if (active.matches(".ProseMirror")) {
           e.preventDefault();
           active.blur();
         }

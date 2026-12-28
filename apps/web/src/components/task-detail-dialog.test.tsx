@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import type { TaskSchema } from "@bessel/client";
-import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -9,6 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { Editor } from "@tiptap/core";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,6 +50,7 @@ vi.mock("@bessel/client", async (importOriginal) => {
   };
 });
 
+const { writeMarkdown } = await import("./task-description/markdown");
 const { TaskDetailDialogController } = await import("./task-detail-dialog");
 
 const NOW = new Date(2026, 9, 21, 12, 0);
@@ -113,12 +114,11 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** The description's editor, once it has loaded. */
 async function editor() {
-  const view = EditorView.findFromDOM(
-    await screen.findByLabelText("Description"),
-  );
-  if (!view) throw new Error("No editor");
-  return view;
+  const dom = await screen.findByLabelText("Description");
+  return (dom as HTMLElement & { editor: Editor }).editor;
 }
+
+const written = (editor: Editor) => writeMarkdown(editor.state.doc);
 
 const image = (id: string) =>
   ({ id, filename: "shot.png", content_type: "image/png" }) as NonNullable<
@@ -248,10 +248,10 @@ describe("TaskDetailDialogController", () => {
       await screen.findByRole("button", { name: "Remove image" }),
     );
     await waitFor(() =>
-      expect(bodies()).toEqual([{ description: "Before\n\nAfter" }]),
+      expect(bodies()).toEqual([{ description: "Before\nAfter" }]),
     );
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(view.state.doc.toString()).toBe(text);
+    expect(written(view)).toBe(text);
     await waitFor(() => expect(bodies()[1]).toEqual({ description: text }));
 
     fireEvent.click(
@@ -271,7 +271,7 @@ describe("TaskDetailDialogController", () => {
       }),
     );
     const view = await editor();
-    view.dispatch({ changes: { from: 0, to: 27 } });
+    view.commands.deleteRange({ from: 1, to: 2 });
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -289,7 +289,7 @@ describe("TaskDetailDialogController", () => {
     );
     const view = await editor();
 
-    expect(view.contentDOM.textContent).toContain("[2026-12-26] Started");
+    expect(view.view.dom.textContent).toContain("[2026-12-26] Started");
     fireEvent.click(screen.getByRole("checkbox", { name: "Paint" }));
 
     await waitFor(() =>
@@ -325,11 +325,11 @@ describe("TaskDetailDialogController", () => {
     );
     const view = await editor();
 
-    view.focus();
-    view.dispatch({ changes: { from: 0, to: 3, insert: "New" } });
+    view.view.focus();
+    view.commands.insertContentAt({ from: 1, to: 4 }, "New");
     await flush();
     expect(api.update).not.toHaveBeenCalled();
-    fireEvent.keyDown(view.contentDOM, { key: "Escape" });
+    fireEvent.keyDown(view.view.dom, { key: "Escape" });
 
     await waitFor(() =>
       expect(bodies()).toEqual([{ description: "New notes" }]),
@@ -337,12 +337,25 @@ describe("TaskDetailDialogController", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("leaves a description written in another way alone until something in it is changed", async () => {
+    await mount(makeTask({ description: "1) One\n\nTwo" }));
+    const view = await editor();
+
+    // An empty line at the end is nothing to save.
+    view.chain().focus("end").splitBlock().run();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await flush();
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
   it("saves the description once when the task is closed while it's edited", async () => {
     await mount(makeTask({ description: "Old notes" }));
     const view = await editor();
 
-    view.focus();
-    view.dispatch({ changes: { from: 0, to: 3, insert: "New" } });
+    view.view.focus();
+    view.commands.insertContentAt({ from: 1, to: 4 }, "New");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await waitFor(() =>
@@ -367,8 +380,8 @@ describe("TaskDetailDialogController", () => {
     ]);
     expect(await screen.findByAltText("shot.png")).toBeTruthy();
     expect(screen.getByText("Uploading…")).toBeTruthy();
-    expect(view.state.doc.toString()).toMatch(
-      /^Notes\n!\[shot\.png\]\(attachment:pending:.+\)\n$/,
+    expect(written(view)).toMatch(
+      /^Notes\n\n!\[shot\.png\]\(attachment:pending:.+\)$/,
     );
     await flush();
     expect(api.update).not.toHaveBeenCalled();
@@ -376,7 +389,7 @@ describe("TaskDetailDialogController", () => {
     uploaded({ id: "a9" });
     await waitFor(() =>
       expect(bodies()).toEqual([
-        { description: "Notes\n![shot.png](attachment:a9)" },
+        { description: "Notes\n\n![shot.png](attachment:a9)" },
       ]),
     );
     expect(screen.queryByText("Uploading…")).toBeNull();
@@ -392,14 +405,12 @@ describe("TaskDetailDialogController", () => {
       new File(["x"], "notes.pdf", { type: "application/pdf" }),
     ]);
     expect(api.upload).not.toHaveBeenCalled();
-    expect(view.state.doc.toString()).toBe("Notes");
+    expect(written(view)).toBe("Notes");
 
     drop(screen.getByText("Status"), [
       new File(["x"], "shot.png", { type: "image/png" }),
     ]);
-    await waitFor(() =>
-      expect(view.state.doc.toString()).not.toContain("attachment"),
-    );
+    await waitFor(() => expect(written(view)).not.toContain("attachment"));
     await flush();
     expect(api.update).not.toHaveBeenCalled();
   });
@@ -424,7 +435,7 @@ describe("TaskDetailDialogController", () => {
         { description: "![shot.png|80](attachment:a1)" },
       ]),
     );
-    expect(view.state.doc.toString()).toBe("![shot.png|80](attachment:a1)");
+    expect(written(view)).toBe("![shot.png|80](attachment:a1)");
   });
 
   it("offers every empty property and saves a quick due date as that day at UTC midnight", async () => {

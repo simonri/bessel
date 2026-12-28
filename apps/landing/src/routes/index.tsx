@@ -12,27 +12,10 @@ import { useState } from "react";
 import heroSky from "@/assets/hero-sky.webp";
 import { CompareChat } from "@/components/compare-chat";
 import { ContextFlow } from "@/components/context-flow";
-import {
-  AppleLogo,
-  GitHubLogo,
-  LinuxLogo,
-  WindowsLogo,
-} from "@/components/icons";
+import { GitHubLogo, LinuxLogo } from "@/components/icons";
 import { LiveBackground } from "@/components/live-background";
 import { Wordmark } from "@/components/logo";
 import { TodayPreview } from "@/components/today-preview";
-import { type Platform, usePlatform } from "@/hooks/use-platform";
-
-const PLATFORM_ICON: Record<Platform, ReactNode> = {
-  mac: <AppleLogo className="size-4" />,
-  windows: <WindowsLogo className="size-4" />,
-  linux: <LinuxLogo className="size-4" />,
-};
-const PLATFORM_LABEL: Record<Platform, string> = {
-  mac: "macOS",
-  windows: "Windows",
-  linux: "Linux",
-};
 
 const GITHUB_URL = "https://github.com/simonri/bessel-releases";
 const DOWNLOAD_URL = `${GITHUB_URL}/releases/latest`;
@@ -47,18 +30,10 @@ const EXTERNAL_LINK_PROPS = {
 } as const;
 const isExternalHref = (href: string) => !href.startsWith("#");
 
-// Fixed, version-free artifact names (set via `artifactName` in
-// apps/desktop/package.json) so these links always resolve to whatever the
-// latest release published, with no landing-page redeploy per version.
-const PLATFORM_ASSET: Record<Platform, string> = {
-  mac: "Bessel-mac-arm64.dmg",
-  windows: "Bessel-win-x64.exe",
-  // electron-builder maps the Linux target's ${arch} to the distro-packaging
-  // convention (x86_64/aarch64), unlike mac/win which use the raw x64/arm64.
-  linux: "Bessel-linux-x86_64.AppImage",
-};
-const platformDownloadUrl = (platform: Platform) =>
-  `${DOWNLOAD_URL}/download/${PLATFORM_ASSET[platform]}`;
+// A fixed, version-free artifact name (`artifactName` in
+// apps/desktop/electron-builder.config.ts), so the link always resolves to the
+// latest release. Mac and Windows aren't built; add them here if they are again.
+const LINUX_DOWNLOAD_URL = `${DOWNLOAD_URL}/download/Bessel-linux-x86_64.AppImage`;
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
@@ -177,30 +152,29 @@ function Nav() {
   );
 }
 
-function SkyActions({ platform }: { platform: Platform }) {
+function SkyActions() {
   return (
     <div className="mx-auto flex w-full max-w-64 flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
       <a
-        href={platformDownloadUrl(platform)}
-        className="flex items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-3 text-sm font-medium text-cream [text-shadow:none] transition-transform duration-150 ease-out-strong active:scale-[0.97] pointer-fine:hover:bg-[#141210]"
-        download
-      >
-        {PLATFORM_ICON[platform]}
-        Download for {PLATFORM_LABEL[platform]}
-      </a>
-      <a
         href={APP_URL}
-        className="rounded-full border border-ink/25 bg-white/10 px-6 py-3 text-center text-sm text-ink backdrop-blur-[2px] transition-[transform,color,border-color,background-color] duration-150 ease-out-strong active:scale-[0.97] pointer-fine:hover:border-ink/45 pointer-fine:hover:bg-white/25"
+        className="rounded-full bg-ink px-6 py-3 text-center text-sm font-medium text-cream [text-shadow:none] transition-transform duration-150 ease-out-strong active:scale-[0.97] pointer-fine:hover:bg-[#141210]"
         {...EXTERNAL_LINK_PROPS}
       >
         Use in the browser
+      </a>
+      <a
+        href={LINUX_DOWNLOAD_URL}
+        className="flex items-center justify-center gap-2.5 rounded-full border border-ink/25 bg-white/10 px-6 py-3 text-sm text-ink backdrop-blur-[2px] transition-[transform,color,border-color,background-color] duration-150 ease-out-strong active:scale-[0.97] pointer-fine:hover:border-ink/45 pointer-fine:hover:bg-white/25"
+        download
+      >
+        <LinuxLogo className="size-4" />
+        Download for Linux
       </a>
     </div>
   );
 }
 
 function Hero() {
-  const platform = usePlatform() ?? "mac";
   return (
     // The scene runs under the chat cards and fades out below them, so the
     // cards sit in the meadow rather than on the picture's bottom edge.
@@ -229,7 +203,7 @@ function Hero() {
           So Claude can finally help with your actual life.
         </p>
         <div className="rise mt-8 w-full" style={riseDelay(0.25)}>
-          <SkyActions platform={platform} />
+          <SkyActions />
         </div>
       </div>
 
@@ -392,18 +366,7 @@ function Privacy() {
   );
 }
 
-const PLATFORMS: { id: Platform; icon: ReactNode; detail: string }[] = [
-  {
-    id: "mac",
-    icon: <AppleLogo className="size-4" />,
-    detail: "Apple Silicon",
-  },
-  { id: "windows", icon: <WindowsLogo className="size-4" />, detail: "64-bit" },
-  { id: "linux", icon: <LinuxLogo className="size-4" />, detail: "AppImage" },
-];
-
 function TheApp() {
-  const detected = usePlatform();
   return (
     <section
       id="download"
@@ -415,24 +378,17 @@ function TheApp() {
         subtitle="Your day at a glance on your computer or in the browser. An iPhone app is on the way."
       />
       <TodayPreview className="reveal mx-auto mt-12 max-w-2xl sm:mt-14" />
-      <div className="reveal mt-10 flex flex-wrap items-center justify-center gap-2">
-        {PLATFORMS.map((p) => (
-          <a
-            key={p.id}
-            href={platformDownloadUrl(p.id)}
-            className={`flex items-center gap-2.5 rounded-full border px-4 py-2 text-sm transition-[transform,border-color,background-color] duration-150 ease-out-strong active:scale-[0.97] ${
-              p.id === detected
-                ? "border-accent/40 bg-accent/[0.08] text-foreground pointer-fine:hover:border-accent/60"
-                : "border-white/[0.1] text-muted-foreground pointer-fine:hover:border-white/25 pointer-fine:hover:text-foreground"
-            }`}
-            download
-          >
-            {p.icon}
-            {PLATFORM_LABEL[p.id]}
-            <span className="text-xs text-faint-foreground">{p.detail}</span>
-            <DownloadIcon className="size-3.5 text-faint-foreground" />
-          </a>
-        ))}
+      <div className="reveal mt-10 flex justify-center">
+        <a
+          href={LINUX_DOWNLOAD_URL}
+          className="flex items-center gap-2.5 rounded-full border border-white/[0.1] px-4 py-2 text-sm text-foreground transition-[transform,border-color] duration-150 ease-out-strong active:scale-[0.97] pointer-fine:hover:border-white/25"
+          download
+        >
+          <LinuxLogo className="size-4" />
+          Linux
+          <span className="text-xs text-faint-foreground">AppImage</span>
+          <DownloadIcon className="size-3.5 text-faint-foreground" />
+        </a>
       </div>
       <p className="mt-4 text-center text-sm text-muted-foreground">
         Or{" "}
@@ -450,7 +406,6 @@ function TheApp() {
 }
 
 function Closing() {
-  const platform = usePlatform() ?? "mac";
   return (
     <section className="relative isolate mt-24 w-full overflow-hidden">
       <img
@@ -467,7 +422,7 @@ function Closing() {
           Free to use. Connect what you already have, then ask.
         </p>
         <div className="reveal mt-8">
-          <SkyActions platform={platform} />
+          <SkyActions />
         </div>
       </div>
     </section>
