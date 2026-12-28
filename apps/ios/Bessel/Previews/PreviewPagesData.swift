@@ -208,21 +208,42 @@ extension PreviewData {
     private static var health: JSON {
         [
             "date": realDay(0), "is_today": true, "insight": "A long night and a calm morning. A walk would do you good.", "bedtime_streak": 3,
-            "sleep": [
-                "score": 82, "label": "Good", "asleep_secs": 26_400, "usual_asleep_secs": 25_200, "sleep_onset": realTime(0, 0, 10), "wake_time": realTime(0, 7, 45),
-                "deep_secs": 4_200, "core_secs": 15_600, "rem_secs": 6_600, "awake_secs": 900,
-                "segments": [
-                    ["stage": "core", "start": realTime(0, 0, 10), "end": realTime(0, 2, 0)], ["stage": "deep", "start": realTime(0, 2, 0), "end": realTime(0, 3, 10)],
-                    ["stage": "rem", "start": realTime(0, 3, 10), "end": realTime(0, 5, 0)], ["stage": "core", "start": realTime(0, 5, 0), "end": realTime(0, 7, 45)],
-                ] as [JSON],
-            ] as JSON,
-            "move": [
-                "score": 64, "label": "On the way", "is_partial_day": true, "steps": 5_240, "usual_steps": 8_100, "active_energy_kcal": 310.0,
-                "usual_active_energy_kcal": 450.0, "exercise_minutes": 24.0, "workout_count": 1, "workout_minutes": 45.0,
-            ] as JSON,
-            "energy": ["score": 71, "label": "Steady", "resting_heart_rate": 54.0, "usual_resting_heart_rate": 56.0, "hrv_ms": 62.0, "usual_hrv_ms": 58.0] as JSON,
-            "week": (0..<7).map { ["date": realDay(6 - $0), "asleep_secs": 23_000 + $0 * 700, "move_score": 40 + $0 * 8, "workout_minutes": $0 % 3 == 0 ? 45.0 : 0.0] as JSON },
+            "sleep": sleep, "move": move, "energy": energy, "week": (0..<7).map(healthDay),
         ]
+    }
+
+    private static var sleep: JSON {
+        [
+            "score": 82, "label": "Good", "asleep_secs": 26_400, "usual_asleep_secs": 25_200, "sleep_onset": realTime(0, 0, 10), "wake_time": realTime(0, 7, 45),
+            "deep_secs": 4_200, "core_secs": 15_600, "rem_secs": 6_600, "awake_secs": 900, "segments": sleepStages,
+        ]
+    }
+
+    private static var sleepStages: [JSON] {
+        [
+            ["stage": "core", "start": realTime(0, 0, 10), "end": realTime(0, 2, 0)],
+            ["stage": "deep", "start": realTime(0, 2, 0), "end": realTime(0, 3, 10)],
+            ["stage": "rem", "start": realTime(0, 3, 10), "end": realTime(0, 5, 0)],
+            ["stage": "core", "start": realTime(0, 5, 0), "end": realTime(0, 7, 45)],
+        ]
+    }
+
+    private static var move: JSON {
+        [
+            "score": 64, "label": "On the way", "is_partial_day": true, "steps": 5_240, "usual_steps": 8_100, "active_energy_kcal": 310.0,
+            "usual_active_energy_kcal": 450.0, "exercise_minutes": 24.0, "workout_count": 1, "workout_minutes": 45.0,
+        ]
+    }
+
+    private static var energy: JSON {
+        ["score": 71, "label": "Steady", "resting_heart_rate": 54.0, "usual_resting_heart_rate": 56.0, "hrv_ms": 62.0, "usual_hrv_ms": 58.0]
+    }
+
+    private static func healthDay(_ index: Int) -> JSON {
+        let asleep = 23_000 + index * 700
+        let move = 40 + index * 8
+        let workout: Double = index % 3 == 0 ? 45 : 0
+        return ["date": realDay(6 - index), "asleep_secs": asleep, "move_score": move, "workout_minutes": workout]
     }
 
     private static var workouts: [JSON] {
