@@ -549,11 +549,16 @@ class TestWhatTheAppRead:
     def bill(krn: str, unique_id: str) -> dict[str, Any]:
       return {
         **payment(unique_id, "Bill", 10900, "2026-12-02"),
-        "actions": [{"type": "navigate", "value": {"origin": "payments"}}, {"type": "navigate", "value": {"transaction_krn": krn}}],
+        "actions": [{"type": "navigate", "value": {"origin": "payments"}}, {"type": "navigate", "value": {"transaction_krn": "krn:order", "capture_krn": krn}}],
       }
 
     def nameless(unique_id: str, title: str) -> dict[str, Any]:
-      return {**item(unique_id, title, "", 10900), "transactionKrn": f"krn:{unique_id}", "subtitle": [{"text": "12:00"}, {"text": None}]}
+      return {
+        **item(unique_id, title, "", 10900),
+        "transactionKrn": "krn:order",
+        "captureKrn": f"krn:{unique_id}",
+        "subtitle": [{"text": "12:00"}, {"text": None}],
+      }
 
     response = await _import_responses(
       client,
@@ -568,6 +573,28 @@ class TestWhatTheAppRead:
       ("Paid bill", 10900, TransactionDirection.debit),
       ("Payment for Bill", 10900, TransactionDirection.credit),
       ("Unpaid bill", 10900, TransactionDirection.debit),
+    ]
+
+  @pytest.mark.asyncio
+  async def test_returns_and_cancellations_reach_purchases_klarna_no_longer_names_a_plan_for(
+    self, client: AsyncClient, session: AsyncSession, account: BankAccount, klarna: list[dict[str, Any]]
+  ) -> None:
+    klarna.extend(item(i, title, "Pay in 30 days", 50000) for i, title in (("1", "Returned"), ("2", "Cancelled"), ("3", "Kept")))
+    await _import(client, account)
+    klarna[:] = [
+      {**item("1", "Returned", "", 20000), "subtitle": []},
+      {**item("2", "Cancelled", "", 50000, struck=True), "subtitle": []},
+      {**item("3", "Kept", "", 50000), "subtitle": []},
+      {**item("4", "Card", "", 700), "subtitle": []},
+    ]
+
+    result = await _import(client, account)
+
+    assert (result["created"], result["updated"], result["paid_at_purchase"]) == (0, 2, 1)
+    assert await _stored(session, account) == [
+      ("Cancelled", 0, TransactionDirection.debit),
+      ("Kept", 50000, TransactionDirection.debit),
+      ("Returned", 20000, TransactionDirection.debit),
     ]
 
   @pytest.mark.asyncio
