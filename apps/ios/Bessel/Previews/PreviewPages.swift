@@ -121,6 +121,13 @@ struct PreviewPages {
         return shell(TaskFormView(store: store, task: store.open[0]))
     }
 
+    /// The whole app, as someone signed in sees it.
+    func tabs() async -> some View {
+        await TodayStore(services: services).load()
+        await TasksStore(services: services).load()
+        return MainTabView(auth: auth, timelineImporter: TimelineImporter(), services: services)
+    }
+
     func settings() -> some View { shell(ProfileView(auth: auth)) }
 
     /// The More tab on one of its pages. Which one is a setting, so only one can be on screen at a time.

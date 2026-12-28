@@ -42,10 +42,10 @@ struct MainTabView: View {
     @AppStorage("health.section") private var healthSection: HealthSection = .health
     @Environment(\.scenePhase) private var scenePhase
 
-    init(auth: AuthSession, timelineImporter: TimelineImporter) {
+    init(auth: AuthSession, timelineImporter: TimelineImporter, services: AppServices? = nil) {
         self.auth = auth
         self.timelineImporter = timelineImporter
-        let services = AppServices(auth: auth)
+        let services = services ?? AppServices(auth: auth)
         _services = State(initialValue: services)
         _tasks = State(initialValue: TasksStore(services: services))
     }
@@ -53,7 +53,7 @@ struct MainTabView: View {
     private var page: String { PageVisits.name(of: selection, health: healthSection, more: moreSection) }
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: $selection.onReselect { ScrollToTop.onScreen() }) {
             TodayView(auth: auth, services: services, tasks: tasks, isActive: selection == .today) { selection = $0 }
                 .tabItem { Label(AppTab.today.title, systemImage: AppTab.today.icon) }
                 .tag(AppTab.today)
