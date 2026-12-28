@@ -92,6 +92,10 @@ export function WhatsAppLinkDialog({
             is closed. It stops when the computer is off and catches up after.
           </li>
           <li>
+            Voice messages are written out on this computer, without the sound
+            leaving it. The first one downloads 416 MB for that.
+          </li>
+          <li>
             Messages and a note of each call are kept encrypted in Bessel until
             you delete them. The people you write with aren't told.
           </li>

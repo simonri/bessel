@@ -118,14 +118,6 @@ func (n *names) logged(ctx context.Context, r *waSyncAction.CallLogRecord) (mess
 	return n.callMessage(ctx, r.GetCallID(), chat, caller, seconds(r.GetStartTime()), text)
 }
 
-// seconds reads a time that is given in seconds in the call log and in milliseconds elsewhere.
-func seconds(t int64) time.Time {
-	if t > 1e11 {
-		return time.UnixMilli(t)
-	}
-	return time.Unix(t, 0)
-}
-
 // ringing follows the calls that come in, from the first ring until they are over.
 type ringing struct {
 	names *names

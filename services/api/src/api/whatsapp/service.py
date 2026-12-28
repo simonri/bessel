@@ -1,3 +1,4 @@
+import re
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime, timedelta
@@ -9,12 +10,17 @@ from api.ingest_tokens.repository import IngestTokenRepository
 from api.models.whatsapp_message import WhatsAppMessage
 from api.postgres import AsyncSession
 from api.whatsapp.repository import WhatsAppRepository
-from api.whatsapp.schemas import IncomingMessage, IncomingReaction, WhatsAppChat, WhatsAppHit, WhatsAppReaction, WhatsAppStatus, WhatsAppText
+from api.whatsapp.schemas import IncomingMessage, IncomingReaction, WhatsAppChat, WhatsAppHit, WhatsAppReaction, WhatsAppReply, WhatsAppStatus, WhatsAppText
 
 # What the reader's token is called, alone or as "whatsapp@<computer>". Its last sign of life is known by it.
 READER = "whatsapp"
 
 SEARCHED_AT_A_TIME = 1000
+
+# How much of the message that is answered is shown with the answer.
+QUOTED = 200
+
+BARE_VOICE = re.compile(r"\[voice message[^\]]*\]")
 
 
 class WhatsAppService:
@@ -23,23 +29,27 @@ class WhatsAppService:
     latest = {(m.chat_id, m.message_id): m for m in messages}
     if deleted := [key for key, m in latest.items() if m.text is None]:
       await repository.remove(user_id, deleted)
+    written_out = await _written_out(repository, user_id, latest)
     now = utc_now()
     if rows := [
       {
         "id": generate_uuid(),
         "created_at": now,
         "user_id": user_id,
-        **m.model_dump(exclude={"text"}),
-        "encrypted_text": encrypt(m.text),
+        **m.model_dump(exclude={"text", "reply_to"}),
+        "encrypted_text": written_out.get(key) or encrypt(m.text),
+        "reply_to_id": m.reply_to and m.reply_to.message_id,
+        "reply_to_sender": m.reply_to and m.reply_to.sender,
+        "encrypted_reply_text": encrypt(m.reply_to.text) if m.reply_to and m.reply_to.text else None,
       }
-      for m in latest.values()
+      for key, m in latest.items()
       if m.text is not None
     ]:
       await repository.save(rows)
     await self._react(repository, user_id, reactions)
 
   async def _react(self, repository: WhatsAppRepository, user_id: UUID, reactions: list[IncomingReaction]) -> None:
-    latest = {(r.chat_id, r.message_id, r.sender_id): r for r in sorted(reactions, key=lambda r: r.reacted_at)}
+    latest = {(r.chat_id, r.message_id, r.sender_id, r.kind): r for r in sorted(reactions, key=lambda r: r.reacted_at)}
     for key, r in latest.items():
       if r.emoji is None:
         await repository.take_back(user_id, *key, r.reacted_at)
@@ -95,8 +105,15 @@ class WhatsAppService:
       limit=limit + 1,
     )
     reactions = await _reactions(repository, user_id, rows[:limit])
+    replies = await _replies(repository, user_id, rows[:limit])
     page = [
-      WhatsAppText(at=row.sent_at, sender=row.sender, text=decrypt(row.encrypted_text), reactions=reactions[row.chat_id, row.message_id])
+      WhatsAppText(
+        at=row.sent_at,
+        sender=row.sender,
+        text=decrypt(row.encrypted_text),
+        reply_to=replies.get(row.id),
+        reactions=reactions[row.chat_id, row.message_id],
+      )
       for row in rows[:limit]
     ]
     return page[::-1], len(rows) > limit
@@ -131,6 +148,7 @@ class WhatsAppService:
           found.append((row, text))
       offset += len(rows)
     reactions = await _reactions(repository, user_id, [row for row, _ in found])
+    replies = await _replies(repository, user_id, [row for row, _ in found])
     hits = [
       WhatsAppHit(
         chat_id=row.chat_id,
@@ -138,6 +156,7 @@ class WhatsAppService:
         at=row.sent_at,
         sender=row.sender,
         text=text,
+        reply_to=replies.get(row.id),
         reactions=reactions[row.chat_id, row.message_id],
       )
       for row, text in found
@@ -151,8 +170,43 @@ async def _reactions(
   """By chat and message."""
   by_message: defaultdict[tuple[str, str], list[WhatsAppReaction]] = defaultdict(list)
   for row in await repository.reactions(user_id, messages):
-    by_message[row.chat_id, row.message_id].append(WhatsAppReaction(sender=row.sender, emoji=decrypt(row.encrypted_emoji), at=row.reacted_at))
+    by_message[row.chat_id, row.message_id].append(
+      WhatsAppReaction(
+        sender=row.sender,
+        emoji=decrypt(row.encrypted_emoji) if row.kind == "emoji" else None,
+        vote=decrypt(row.encrypted_emoji) if row.kind == "vote" else None,
+        at=row.reacted_at,
+      )
+    )
   return by_message
+
+
+async def _replies(repository: WhatsAppRepository, user_id: UUID, messages: Sequence[WhatsAppMessage]) -> dict[UUID, WhatsAppReply]:
+  """What each message answers: as it reads now, or as it was quoted when it isn't here."""
+  answered = {(m.chat_id, m.reply_to_id) for m in messages if m.reply_to_id}
+  originals = {(m.chat_id, m.message_id): m for m in await repository.by_key(user_id, answered)}
+  replies = {}
+  for m in messages:
+    if not m.reply_to_id:
+      continue
+    original = originals.get((m.chat_id, m.reply_to_id))
+    text = original.encrypted_text if original else m.encrypted_reply_text
+    replies[m.id] = WhatsAppReply(
+      sender=original.sender if original else m.reply_to_sender,
+      text=_short(decrypt(text)) if text else None,
+    )
+  return replies
+
+
+async def _written_out(repository: WhatsAppRepository, user_id: UUID, messages: dict[tuple[str, str], IncomingMessage]) -> dict[tuple[str, str], str]:
+  """The encrypted text of voice messages that come again without their words, as when linking anew: they keep them."""
+  bare = [key for key, m in messages.items() if m.text and BARE_VOICE.fullmatch(m.text)]
+  return {(m.chat_id, m.message_id): m.encrypted_text for m in await repository.by_key(user_id, bare)}
+
+
+def _short(text: str) -> str:
+  text = " ".join(text.split())
+  return text if len(text) <= QUOTED else f"{text[: QUOTED - 1]}…"
 
 
 def _days_ago(days: int | None) -> datetime | None:

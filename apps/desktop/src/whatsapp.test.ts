@@ -82,6 +82,7 @@ beforeEach(() => {
   const bundled = path.join(world.home, "bundled");
   fs.mkdirSync(path.join(bundled, "build"), { recursive: true });
   fs.writeFileSync(path.join(bundled, "build/whatsapp-reader"), "");
+  fs.writeFileSync(path.join(bundled, "build/bessel-parakeet"), "speech");
   fs.writeFileSync(path.join(bundled, "bessel-whatsapp.service"), "");
   Object.assign(world, {
     linked: true,
@@ -146,6 +147,14 @@ describe("linking WhatsApp", () => {
         "utf8",
       ),
     ).toContain(token);
+  });
+
+  it("installs what writes out voice messages beside the reader", async () => {
+    const reader = await begin();
+    reader.emit("close");
+    const speech = path.join(world.home, ".local/bin/bessel-parakeet");
+    expect(fs.readFileSync(speech, "utf8")).toBe("speech");
+    expect(fs.statSync(speech).mode & 0o777).toBe(0o700);
   });
 
   it("tells when the earlier messages have arrived", async () => {

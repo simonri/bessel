@@ -1,9 +1,9 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Row, delete, exists, func, or_, select, tuple_
+from sqlalchemy import ColumnElement, Row, delete, exists, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 
 from api.common.repository.base import RepositoryBase
@@ -25,18 +25,29 @@ class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
   model = WhatsAppMessage
 
   async def save(self, rows: list[dict[str, Any]]) -> None:
-    """A message that is already there gets its new text and names, but keeps the day it came in."""
+    """A message that is already there gets its new text and names, but keeps the day it came in and what it answers."""
     statement = insert(WhatsAppMessage).values(rows)
-    changed = {name: statement.excluded[name] for name in ("chat_name", "sender", "encrypted_text")}
+    changed: dict[str, Any] = {name: statement.excluded[name] for name in ("chat_name", "sender", "encrypted_text")}
+    for name in ("reply_to_id", "reply_to_sender", "encrypted_reply_text"):
+      changed[name] = func.coalesce(statement.excluded[name], getattr(WhatsAppMessage, name))
     await self.session.execute(statement.on_conflict_do_update(constraint="whatsapp_messages_user_id_chat_id_message_id_key", set_=changed))
 
   async def remove(self, user_id: UUID, keys: list[tuple[str, str]]) -> None:
     for model in (WhatsAppMessage, WhatsAppReaction):
       await self.session.execute(delete(model).where(model.user_id == user_id, tuple_(model.chat_id, model.message_id).in_(keys)))
+    answers = tuple_(WhatsAppMessage.chat_id, WhatsAppMessage.reply_to_id).in_(keys)
+    await self.session.execute(update(WhatsAppMessage).where(WhatsAppMessage.user_id == user_id, answers).values(encrypted_reply_text=None))
 
   async def remove_all(self, user_id: UUID) -> None:
     for model in (WhatsAppMessage, WhatsAppReaction):
       await self.session.execute(delete(model).where(model.user_id == user_id))
+
+  async def by_key(self, user_id: UUID, keys: Collection[tuple[str, str]]) -> Sequence[WhatsAppMessage]:
+    """By chat and message id."""
+    if not keys:
+      return []
+    where = tuple_(WhatsAppMessage.chat_id, WhatsAppMessage.message_id).in_(keys)
+    return await self.get_all(self.get_base_statement().where(WhatsAppMessage.user_id == user_id, where))
 
   async def react(self, rows: list[dict[str, Any]]) -> None:
     """One each: another emoji replaces the one before. An earlier one that arrives late changes nothing."""
@@ -44,17 +55,18 @@ class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
     changed = {name: statement.excluded[name] for name in ("created_at", "sender", "reacted_at", "encrypted_emoji")}
     await self.session.execute(
       statement.on_conflict_do_update(
-        constraint="whatsapp_reactions_one_each_key", set_=changed, where=WhatsAppReaction.reacted_at < statement.excluded.reacted_at
+        constraint="whatsapp_reactions_one_of_a_kind_key", set_=changed, where=WhatsAppReaction.reacted_at < statement.excluded.reacted_at
       )
     )
 
-  async def take_back(self, user_id: UUID, chat_id: str, message_id: str, sender_id: str, at: datetime) -> None:
+  async def take_back(self, user_id: UUID, chat_id: str, message_id: str, sender_id: str, kind: str, at: datetime) -> None:
     await self.session.execute(
       delete(WhatsAppReaction).where(
         WhatsAppReaction.user_id == user_id,
         WhatsAppReaction.chat_id == chat_id,
         WhatsAppReaction.message_id == message_id,
         WhatsAppReaction.sender_id == sender_id,
+        WhatsAppReaction.kind == kind,
         WhatsAppReaction.reacted_at <= at,
       )
     )

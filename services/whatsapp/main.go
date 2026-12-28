@@ -111,6 +111,7 @@ func open(ctx context.Context) (*whatsmeow.Client, *outbox, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	_, box.hears = speechProgram()
 	client := whatsmeow.NewClient(device, waLog.Stdout("WhatsApp", "ERROR", false))
 	// A message counts as received only once it is safely in the outbox.
 	client.SynchronousAck = true
@@ -128,11 +129,20 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 		default:
 		}
 	}
-	names := &names{client: client, groups: map[string]string{}}
+	names := &names{client: client, groups: map[string]string{}, options: box.pollOptions}
 	box.named = names.named
 	keep := func(evt *events.Message) bool {
 		m, ok := names.message(ctx, evt)
-		return !ok || box.store(ctx, m)
+		if !ok {
+			return true
+		}
+		if !box.store(ctx, m) {
+			return false
+		}
+		if err := box.more(evt, m); err != nil {
+			fmt.Fprintln(os.Stderr, "Couldn't keep all of a message:", err)
+		}
+		return true
 	}
 	calls := &ringing{names: names, calls: map[string]*incoming{}}
 	keepCall := func(m message, ok bool) bool { return !ok || box.store(ctx, m) }
@@ -153,6 +163,11 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 					}
 					for _, reaction := range names.reactions(conversation.GetID(), m.GetMessage()) {
 						if !keep(reaction) {
+							return false
+						}
+					}
+					for _, vote := range names.votes(ctx, conversation.GetID(), m.GetMessage()) {
+						if !box.store(ctx, vote) {
 							return false
 						}
 					}
@@ -272,6 +287,16 @@ func run(ctx context.Context) error {
 	}
 	defer client.Disconnect()
 	fmt.Println("Reading.")
+	if program, found := speechProgram(); found {
+		dir, err := dataDir()
+		if err != nil {
+			return err
+		}
+		listener := &listener{box: box, fetch: fetcher(client), hear: parakeet(program, dir)}
+		go listener.run(ctx)
+	} else {
+		fmt.Println("Voice messages aren't written out: bessel-parakeet isn't installed.")
+	}
 	go func() {
 		// Names of groups are asked for as messages leave, which takes being logged in.
 		if client.WaitForConnection(30*time.Second) && !hasCalls {

@@ -20,18 +20,18 @@ const execFileAsync = promisify(execFile);
 // reading when the app is closed. Same places as `make install` there uses.
 const SERVICE = "bessel-whatsapp";
 const UNIT = `${SERVICE}.service`;
-const READER = path.join(
-  os.homedir(),
-  ".local",
-  "bin",
-  "bessel-whatsapp-reader",
-);
+const BIN_DIR = path.join(os.homedir(), ".local", "bin");
+const READER = path.join(BIN_DIR, "bessel-whatsapp-reader");
+// Writes out voice messages. The reader looks for it beside itself, and does without.
+const SPEECH = path.join(BIN_DIR, "bessel-parakeet");
 const ENV_FILE = path.join(os.homedir(), ".config", "bessel", "whatsapp.env");
 
 const bundled = () => {
   const dir = resolvePayloadSrcDir("whatsapp", "services/whatsapp");
+  const programs = path.join(dir, app.isPackaged ? "" : "build");
   return {
-    reader: path.join(dir, app.isPackaged ? "" : "build", "whatsapp-reader"),
+    reader: path.join(programs, "whatsapp-reader"),
+    speech: path.join(programs, "bessel-parakeet"),
     unit: path.join(dir, UNIT),
   };
 };
@@ -47,17 +47,26 @@ function tell(next: LinkStep | null) {
   broadcast("whatsapp:step", next);
 }
 
-/** Puts the bundled reader in place. A running one keeps its old file, so replace rather than write over it. */
+/** A running program keeps its old file, so replace rather than write over it. */
+function installProgram(from: string, to: string) {
+  const fresh = `${to}.new`;
+  fs.copyFileSync(from, fresh);
+  fs.chmodSync(fresh, 0o700);
+  fs.renameSync(fresh, to);
+}
+
+const isInstalled = (from: string, to: string) =>
+  fs.existsSync(to) && fs.readFileSync(from).equals(fs.readFileSync(to));
+
+/** Puts the bundled reader in place. */
 function installFiles() {
-  const { reader, unit } = bundled();
+  const { reader, speech, unit } = bundled();
   if (!fs.existsSync(reader))
     throw new Error("This version of the app has no WhatsApp reader");
-  fs.mkdirSync(path.dirname(READER), { recursive: true });
+  fs.mkdirSync(BIN_DIR, { recursive: true });
   fs.mkdirSync(SYSTEMD_USER_DIR, { recursive: true });
-  const fresh = `${READER}.new`;
-  fs.copyFileSync(reader, fresh);
-  fs.chmodSync(fresh, 0o700);
-  fs.renameSync(fresh, READER);
+  installProgram(reader, READER);
+  if (fs.existsSync(speech)) installProgram(speech, SPEECH);
   fs.copyFileSync(unit, path.join(SYSTEMD_USER_DIR, UNIT));
 }
 
@@ -148,9 +157,13 @@ async function link(ingestToken: string) {
 /** WhatsApp stops accepting old readers, so a linked one follows the app's version. */
 async function updateReader() {
   if (!app.isPackaged || !fs.existsSync(READER)) return;
-  const { reader } = bundled();
+  const { reader, speech } = bundled();
   if (!fs.existsSync(reader)) return;
-  if (fs.readFileSync(reader).equals(fs.readFileSync(READER))) return;
+  if (
+    isInstalled(reader, READER) &&
+    (!fs.existsSync(speech) || isInstalled(speech, SPEECH))
+  )
+    return;
   // Enabled rather than running: a reader WhatsApp turned away as too old has stopped, and this is what revives it.
   const { enabled } = await queryUnitStatus(UNIT);
   installFiles();

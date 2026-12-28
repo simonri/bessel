@@ -31,6 +31,10 @@ type message struct {
 	Text     *string   `json:"text"`
 	// Reaction is set when this is a reaction to the message MessageID, and empty when it was taken back.
 	Reaction *string `json:"reaction,omitempty"`
+	// Vote is set when this is a vote in the poll MessageID, and empty when it was taken back.
+	Vote *string `json:"vote,omitempty"`
+	// ReplyTo is the message this one answers.
+	ReplyTo *quote `json:"reply_to,omitempty"`
 }
 
 // reaction is what Bessel takes: api/whatsapp/schemas.py, IncomingReaction.
@@ -40,6 +44,7 @@ type reaction struct {
 	SenderID  string    `json:"sender_id"`
 	Sender    *string   `json:"sender"`
 	ReactedAt time.Time `json:"reacted_at"`
+	Kind      string    `json:"kind"`
 	Emoji     *string   `json:"emoji"`
 }
 
@@ -50,17 +55,21 @@ const ownID = "me"
 func split(all []message) (messages []message, reactions []reaction) {
 	messages, reactions = []message{}, []reaction{}
 	for _, m := range all {
-		if m.Reaction == nil {
+		kind, given := "emoji", m.Reaction
+		if m.Vote != nil {
+			kind, given = "vote", m.Vote
+		}
+		if given == nil {
 			m.SenderID = ""
 			messages = append(messages, m)
 			continue
 		}
-		r := reaction{ChatID: m.ChatID, MessageID: m.MessageID, SenderID: m.SenderID, Sender: m.Sender, ReactedAt: m.SentAt}
+		r := reaction{ChatID: m.ChatID, MessageID: m.MessageID, SenderID: m.SenderID, Sender: m.Sender, ReactedAt: m.SentAt, Kind: kind}
 		if r.SenderID == "" {
 			r.SenderID = ownID
 		}
-		if *m.Reaction != "" {
-			r.Emoji = m.Reaction
+		if *given != "" {
+			r.Emoji = given
 		}
 		reactions = append(reactions, r)
 	}
@@ -71,38 +80,15 @@ const (
 	maxText     = 60_000
 	maxName     = 200
 	maxReaction = 50
+	maxVote     = 500
 )
-
-// content is what a message says. Pictures and the like are named, not fetched.
-func content(m *waE2E.Message) string {
-	with := func(kind, caption string) string {
-		return strings.TrimSpace("[" + kind + "] " + caption)
-	}
-	switch {
-	case m.GetConversation() != "":
-		return m.GetConversation()
-	case m.GetExtendedTextMessage() != nil:
-		return m.GetExtendedTextMessage().GetText()
-	case m.GetImageMessage() != nil:
-		return with("photo", m.GetImageMessage().GetCaption())
-	case m.GetVideoMessage() != nil:
-		return with("video", m.GetVideoMessage().GetCaption())
-	case m.GetDocumentMessage() != nil:
-		return with("document", m.GetDocumentMessage().GetCaption())
-	case m.GetAudioMessage() != nil:
-		return with("voice message", "")
-	case m.GetLocationMessage() != nil:
-		return with("location", m.GetLocationMessage().GetName())
-	}
-	return ""
-}
 
 // convert gives what to store for an event, without names. A deleted message has no
 // text; an edited one goes by the id of the message it changes. View-once messages,
 // status updates and channels are left alone.
 func convert(evt *events.Message) (message, bool) {
 	chat := evt.Info.Chat
-	if evt.IsViewOnce || (chat.Server != types.DefaultUserServer && chat.Server != types.HiddenUserServer && chat.Server != types.GroupServer) {
+	if evt.IsViewOnce || evt.Message.GetAudioMessage().GetViewOnce() || (chat.Server != types.DefaultUserServer && chat.Server != types.HiddenUserServer && chat.Server != types.GroupServer) {
 		return message{}, false
 	}
 	m := message{MessageID: evt.Info.ID, IsGroup: chat.Server == types.GroupServer, SentAt: evt.Info.Timestamp.UTC()}
@@ -127,7 +113,7 @@ func convert(evt *events.Message) (message, bool) {
 		}
 	}
 	text := clean(content(body), maxText)
-	m.Text = &text
+	m.Text, m.ReplyTo = &text, quoted(body)
 	return m, text != "" && m.MessageID != ""
 }
 
@@ -142,8 +128,10 @@ func clean(text string, most int) string {
 // names tells who is who, from the phone's contacts and what people call themselves.
 type names struct {
 	client *whatsmeow.Client
-	mu     sync.Mutex
-	groups map[string]string
+	// options are those of a poll that was seen before.
+	options func(pollID string) []string
+	mu      sync.Mutex
+	groups  map[string]string
 }
 
 func (n *names) learn(conversations []*waHistorySync.Conversation) {
@@ -187,7 +175,44 @@ func (n *names) reactions(chat string, m *waWeb.WebMessageInfo) []*events.Messag
 	return found
 }
 
+// votes are the ones an earlier poll had when the phone sent it.
+func (n *names) votes(ctx context.Context, chat string, m *waWeb.WebMessageInfo) []message {
+	var found []message
+	for _, u := range m.GetPollUpdates() {
+		evt := n.fromHistory(chat, &waWeb.WebMessageInfo{Key: u.GetPollUpdateMessageKey(), Message: &waE2E.Message{}, MessageTimestamp: m.MessageTimestamp})
+		if evt == nil {
+			continue
+		}
+		if vote, ok := n.vote(ctx, evt, m.GetKey().GetID(), u.GetSenderTimestampMS(), u.GetVote()); ok {
+			found = append(found, vote)
+		}
+	}
+	return found
+}
+
+func (n *names) vote(ctx context.Context, evt *events.Message, poll string, at int64, vote *waE2E.PollVoteMessage) (message, bool) {
+	names := chosen(n.options(poll), vote.GetSelectedOptions())
+	if len(names) == 0 && len(vote.GetSelectedOptions()) > 0 {
+		// The poll is from before the reader, so what was voted for has no name.
+		return message{}, false
+	}
+	choice := clean(strings.Join(names, ", "), maxVote)
+	m := message{MessageID: poll, IsGroup: evt.Info.Chat.Server == types.GroupServer, SentAt: evt.Info.Timestamp.UTC(), Vote: &choice}
+	if at > 0 {
+		m.SentAt = time.UnixMilli(at).UTC()
+	}
+	return n.addressed(ctx, evt, m), poll != ""
+}
+
 func (n *names) message(ctx context.Context, evt *events.Message) (message, bool) {
+	if update := evt.Message.GetPollUpdateMessage(); update != nil {
+		vote, err := n.client.DecryptPollVote(ctx, evt)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Couldn't read a vote in a poll")
+			return message{}, false
+		}
+		return n.vote(ctx, evt, update.GetPollCreationMessageKey().GetID(), update.GetSenderTimestampMS(), vote)
+	}
 	if evt.Message.GetEncReactionMessage() != nil {
 		// In some groups reactions are encrypted once more.
 		opened, err := n.client.DecryptReaction(ctx, evt)
@@ -206,6 +231,11 @@ func (n *names) message(ctx context.Context, evt *events.Message) (message, bool
 	if !ok {
 		return m, false
 	}
+	return n.addressed(ctx, evt, m), true
+}
+
+// addressed says which chat it is in and who it is from.
+func (n *names) addressed(ctx context.Context, evt *events.Message, m message) message {
 	m.ChatID = n.person(ctx, evt.Info.Chat).String()
 	if m.IsGroup {
 		// What the history called it: the program that passes it on is another one, and can't ask about a group that was left.
@@ -214,7 +244,7 @@ func (n *names) message(ctx context.Context, evt *events.Message) (message, bool
 	if !evt.Info.IsFromMe {
 		m.SenderID, m.Called = n.person(ctx, evt.Info.Sender).String(), evt.Info.PushName
 	}
-	return m, true
+	return m
 }
 
 // named puts names on a message as it leaves. History arrives before the contacts do, and
@@ -229,6 +259,18 @@ func (n *names) named(ctx context.Context, m message) message {
 		}
 	}
 	m.Called = ""
+	if q := m.ReplyTo; q != nil {
+		about := *q
+		sender, err := types.ParseJID(q.SenderID)
+		if name := "Someone"; err != nil || sender.User == "" {
+			about.Sender = &name
+		} else if !n.isMe(sender) {
+			name = n.name(ctx, n.person(ctx, sender), "")
+			about.Sender = &name
+		}
+		about.SenderID = ""
+		m.ReplyTo = &about
+	}
 	chat, err := types.ParseJID(m.ChatID)
 	if err == nil {
 		chat = n.person(ctx, chat)

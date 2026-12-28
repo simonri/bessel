@@ -1574,6 +1574,7 @@ enum API {
         var sender: String?
         var sentAt: Date
         var text: String?
+        var replyTo: IncomingReply?
     }
 
     struct IncomingMessages: Codable, Hashable {
@@ -1587,7 +1588,14 @@ enum API {
         var senderId: String
         var sender: String?
         var reactedAt: Date
+        var kind: String = "emoji"
         var emoji: String?
+    }
+
+    struct IncomingReply: Codable, Hashable {
+        var messageId: String
+        var sender: String?
+        var text: String?
     }
 
     struct IngestTokenCreate: Codable, Hashable {
@@ -9204,6 +9212,7 @@ extension API.IncomingMessage {
         case sender
         case sentAt
         case text
+        case replyTo
     }
 
     init(from decoder: Decoder) throws {
@@ -9215,6 +9224,7 @@ extension API.IncomingMessage {
         self.sender = try container.decodeIfPresent(String.self, forKey: .sender)
         self.sentAt = try container.decode(Date.self, forKey: .sentAt)
         self.text = try container.decodeIfPresent(String.self, forKey: .text)
+        self.replyTo = try container.decodeIfPresent(API.IncomingReply.self, forKey: .replyTo)
     }
 
     private enum EncodingKeys: String, CodingKey {
@@ -9225,6 +9235,7 @@ extension API.IncomingMessage {
         case sender
         case sentAt = "sent_at"
         case text
+        case replyTo = "reply_to"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -9236,6 +9247,7 @@ extension API.IncomingMessage {
         try container.encodeIfPresent(self.sender, forKey: .sender)
         try container.encode(API.Instant(self.sentAt), forKey: .sentAt)
         try container.encodeIfPresent(self.text, forKey: .text)
+        try container.encodeIfPresent(self.replyTo, forKey: .replyTo)
     }
 }
 
@@ -9270,6 +9282,7 @@ extension API.IncomingReaction {
         case senderId
         case sender
         case reactedAt
+        case kind
         case emoji
     }
 
@@ -9280,6 +9293,7 @@ extension API.IncomingReaction {
         self.senderId = try container.decode(String.self, forKey: .senderId)
         self.sender = try container.decodeIfPresent(String.self, forKey: .sender)
         self.reactedAt = try container.decode(Date.self, forKey: .reactedAt)
+        self.kind = try container.decodeIfPresent(String.self, forKey: .kind) ?? "emoji"
         self.emoji = try container.decodeIfPresent(String.self, forKey: .emoji)
     }
 
@@ -9289,6 +9303,7 @@ extension API.IncomingReaction {
         case senderId = "sender_id"
         case sender
         case reactedAt = "reacted_at"
+        case kind
         case emoji
     }
 
@@ -9299,7 +9314,36 @@ extension API.IncomingReaction {
         try container.encode(self.senderId, forKey: .senderId)
         try container.encodeIfPresent(self.sender, forKey: .sender)
         try container.encode(API.Instant(self.reactedAt), forKey: .reactedAt)
+        try container.encode(self.kind, forKey: .kind)
         try container.encodeIfPresent(self.emoji, forKey: .emoji)
+    }
+}
+
+extension API.IncomingReply {
+    private enum DecodingKeys: String, CodingKey {
+        case messageId
+        case sender
+        case text
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.messageId = try container.decode(String.self, forKey: .messageId)
+        self.sender = try container.decodeIfPresent(String.self, forKey: .sender)
+        self.text = try container.decodeIfPresent(String.self, forKey: .text)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case messageId = "message_id"
+        case sender
+        case text
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.messageId, forKey: .messageId)
+        try container.encodeIfPresent(self.sender, forKey: .sender)
+        try container.encodeIfPresent(self.text, forKey: .text)
     }
 }
 

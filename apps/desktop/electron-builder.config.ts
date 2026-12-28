@@ -33,6 +33,11 @@ const config: Configuration = {
       from: "../../services/whatsapp/build/whatsapp-reader",
       to: "whatsapp/whatsapp-reader",
     },
+    // `make parakeet` there.
+    {
+      from: "../../services/whatsapp/build/bessel-parakeet",
+      to: "whatsapp/bessel-parakeet",
+    },
     {
       from: "../../services/whatsapp/bessel-whatsapp.service",
       to: "whatsapp/bessel-whatsapp.service",

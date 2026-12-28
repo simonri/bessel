@@ -46,6 +46,7 @@ jobs:
         run: |
           go vet ./... && go test ./...
           go build -trimpath -o build/whatsapp-reader .
+          ./build-parakeet.sh
 
       - name: Compile
         run: pnpm run compile
@@ -64,6 +65,9 @@ jobs:
 
       - name: Check the WhatsApp reader in the packaged app
         run: test "$(XDG_DATA_HOME="$RUNNER_TEMP/whatsapp" release/linux-unpacked/resources/whatsapp/whatsapp-reader status)" = '{"linked":false}'
+
+      - name: Check the speech program in the packaged app
+        run: release/linux-unpacked/resources/whatsapp/bessel-parakeet --help
 
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')

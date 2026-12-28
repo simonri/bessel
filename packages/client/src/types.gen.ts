@@ -5291,6 +5291,7 @@ export type IncomingMessage = {
    * None when it was deleted in WhatsApp, which deletes it here too.
    */
   text: string | null;
+  reply_to?: IncomingReply | null;
 };
 
 /**
@@ -5326,7 +5327,7 @@ export type IncomingReaction = {
   /**
    * Sender Id
    *
-   * Who reacted, the same each time: one has one reaction to a message.
+   * Who reacted, the same each time: one has one reaction to a message, and one vote in a poll.
    */
   sender_id: string;
   /**
@@ -5340,11 +5341,39 @@ export type IncomingReaction = {
    */
   reacted_at: Date;
   /**
+   * Kind
+   */
+  kind?: "emoji" | "vote";
+  /**
    * Emoji
    *
-   * None when it was taken back.
+   * The emoji, or what was voted for. None when it was taken back.
    */
   emoji: string | null;
+};
+
+/**
+ * IncomingReply
+ */
+export type IncomingReply = {
+  /**
+   * Message Id
+   *
+   * The message that is answered.
+   */
+  message_id: string;
+  /**
+   * Sender
+   *
+   * Who wrote that one. None when the user did.
+   */
+  sender: string | null;
+  /**
+   * Text
+   *
+   * What it said, in short, if that is known.
+   */
+  text: string | null;
 };
 
 /**

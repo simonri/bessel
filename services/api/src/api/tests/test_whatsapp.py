@@ -115,6 +115,50 @@ class TestWhatsApp:
     assert await emojis() == []
 
   @pytest.mark.asyncio
+  async def test_a_vote_is_beside_the_emoji_of_the_same_person(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    await send(client, ingest_headers, message("1", "[poll] When?"))
+    await react(client, ingest_headers, reaction("1", "x"), reaction("1", "Friday", kind="vote", minute=2))
+    [poll] = (await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"}))["messages"]
+    assert [(r["emoji"], r["vote"]) for r in poll["reactions"]] == [("x", None), (None, "Friday")]
+    await react(client, ingest_headers, reaction("1", None, kind="vote", minute=3))
+    [poll] = (await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"}))["messages"]
+    assert [r["emoji"] for r in poll["reactions"]] == ["x"]
+
+  @pytest.mark.asyncio
+  async def test_a_reply_shows_what_it_answers(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    def answers(message_id: str, sender: str | None, text: str | None) -> dict[str, Any]:
+      return {"reply_to": {"message_id": message_id, "sender": sender, "text": text}}
+
+    async def replies() -> dict[str, Any]:
+      read = (await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"}))["messages"]
+      return {m["text"]: m["reply_to"] and (m["reply_to"]["sender"], m["reply_to"]["text"]) for m in read}
+
+    await send(
+      client,
+      ingest_headers,
+      message("1", "Dinner at 8? " + "x" * 300),
+      message("2", "Yes", sender=None, **answers("1", "Anna", "Dinner at 7?")),
+      message("3", "Nice", **answers("gone", None, "[status update] [photo]")),
+    )
+    shown = await replies()
+    assert shown["Yes"][0] == "Anna" and shown["Yes"][1].startswith("Dinner at 8?") and len(shown["Yes"][1]) <= 200
+    assert shown["Nice"] == (None, "[status update] [photo]")
+    assert [m["reply_to"]["sender"] for m in (await mcp_call(connect, "search_whatsapp", {"query": "yes"}))["messages"]] == ["Anna"]
+
+    await send(client, ingest_headers, message("2", "Yes!", sender=None))
+    assert (await replies())["Yes!"][0] == "Anna"
+    await send(client, ingest_headers, message("1", None))
+    assert (await replies())["Yes!"] == ("Anna", None)
+
+  @pytest.mark.asyncio
+  async def test_a_voice_message_keeps_its_words(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    await send(client, ingest_headers, message("1", "[voice message, 0:05]"), message("2", "[voice message, 0:09]", sent_at="2026-12-01T10:01:00Z"))
+    await send(client, ingest_headers, message("1", "[voice message, 0:05] See you"))
+    assert await texts(connect) == ["[voice message, 0:05] See you", "[voice message, 0:09]"]
+    await send(client, ingest_headers, message("1", "[voice message, 0:05]", chat_name="Anna B"))
+    assert (await texts(connect))[0] == "[voice message, 0:05] See you"
+
+  @pytest.mark.asyncio
   async def test_a_new_reaction_brings_up_an_old_message(
     self, connect: ConnectFixture, client: AsyncClient, session: AsyncSession, ingest_headers: dict[str, str]
   ) -> None:

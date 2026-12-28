@@ -8570,6 +8570,16 @@ export const IncomingMessageSchema = {
       description:
         "None when it was deleted in WhatsApp, which deletes it here too.",
     },
+    reply_to: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/IncomingReply",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
   },
   type: "object",
   required: [
@@ -8634,7 +8644,7 @@ export const IncomingReactionSchema = {
       pattern: "^[^\\x00]+$",
       title: "Sender Id",
       description:
-        "Who reacted, the same each time: one has one reaction to a message.",
+        "Who reacted, the same each time: one has one reaction to a message, and one vote in a poll.",
     },
     sender: {
       anyOf: [
@@ -8656,11 +8666,17 @@ export const IncomingReactionSchema = {
       format: "date-time",
       title: "Reacted At",
     },
+    kind: {
+      type: "string",
+      enum: ["emoji", "vote"],
+      title: "Kind",
+      default: "emoji",
+    },
     emoji: {
       anyOf: [
         {
           type: "string",
-          maxLength: 50,
+          maxLength: 500,
           minLength: 1,
           pattern: "^[^\\x00]+$",
         },
@@ -8669,7 +8685,8 @@ export const IncomingReactionSchema = {
         },
       ],
       title: "Emoji",
-      description: "None when it was taken back.",
+      description:
+        "The emoji, or what was voted for. None when it was taken back.",
     },
   },
   type: "object",
@@ -8682,6 +8699,51 @@ export const IncomingReactionSchema = {
     "emoji",
   ],
   title: "IncomingReaction",
+} as const;
+
+export const IncomingReplySchema = {
+  properties: {
+    message_id: {
+      type: "string",
+      maxLength: 100,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Message Id",
+      description: "The message that is answered.",
+    },
+    sender: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+          minLength: 1,
+          pattern: "^[^\\x00]+$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Sender",
+      description: "Who wrote that one. None when the user did.",
+    },
+    text: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 1000,
+          pattern: "^[^\\x00]*$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Text",
+      description: "What it said, in short, if that is known.",
+    },
+  },
+  type: "object",
+  required: ["message_id", "sender", "text"],
+  title: "IncomingReply",
 } as const;
 
 export const IngestTokenCreateSchema = {

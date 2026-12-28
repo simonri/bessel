@@ -11,6 +11,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"go.mau.fi/whatsmeow/types/events"
 )
 
 const (
@@ -27,6 +29,8 @@ type outbox struct {
 	named func(context.Context, message) message
 	// retry is how long to wait the first time a message can't be stored.
 	retry time.Duration
+	// hears is whether voice messages can be written out here.
+	hears bool
 }
 
 func openOutbox(dsn string) (*outbox, error) {
@@ -35,7 +39,13 @@ func openOutbox(dsn string) (*outbox, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL)")
+	_, err = db.Exec(`
+		CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, message TEXT NOT NULL);
+		CREATE TABLE IF NOT EXISTS voice (
+			id INTEGER PRIMARY KEY AUTOINCREMENT, message_id TEXT NOT NULL, message TEXT NOT NULL, audio BLOB NOT NULL,
+			tries INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL
+		);
+		CREATE TABLE IF NOT EXISTS polls (id TEXT PRIMARY KEY, options TEXT NOT NULL)`)
 	return &outbox{db: db, retry: time.Second, named: func(_ context.Context, m message) message { return m }}, err
 }
 
@@ -49,6 +59,38 @@ func (o *outbox) hasEarlierCalls() (bool, error) {
 func (o *outbox) haveEarlierCalls() error {
 	_, err := o.db.Exec("PRAGMA user_version = 1")
 	return err
+}
+
+// addPoll keeps what can be voted for: a vote only comes with the options' hashes.
+func (o *outbox) addPoll(id string, options []string) error {
+	raw, err := json.Marshal(options)
+	if err != nil {
+		return err
+	}
+	_, err = o.db.Exec("INSERT OR REPLACE INTO polls (id, options) VALUES (?, ?)", id, string(raw))
+	return err
+}
+
+func (o *outbox) pollOptions(id string) (options []string) {
+	var raw string
+	if o.db.QueryRow("SELECT options FROM polls WHERE id = ?", id).Scan(&raw) == nil {
+		_ = json.Unmarshal([]byte(raw), &options)
+	}
+	return options
+}
+
+// more keeps what a message needs beside itself: the sound of a voice message until it is written out, and a poll's options.
+func (o *outbox) more(evt *events.Message, m message) error {
+	if m.Text == nil && m.Reaction == nil && m.Vote == nil {
+		return o.forgetVoice(m.MessageID)
+	}
+	if poll := pollIn(evt.Message); poll != nil {
+		return o.addPoll(m.MessageID, options(poll))
+	}
+	if audio := evt.Message.GetAudioMessage(); audio.GetPTT() && o.hears {
+		return o.addVoice(m, audio)
+	}
+	return nil
 }
 
 func (o *outbox) add(m message) error {
