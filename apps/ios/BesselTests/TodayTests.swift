@@ -761,4 +761,32 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertEqual(DoneToday.short("Pay the bill 612,50 kr (#20461, due 22 Dec)"), "Pay the bill 612,50 kr")
         for title in ["Call (again) about the bill", "(#20461)", "Water the plants"] { XCTAssertEqual(DoneToday.short(title), title) }
     }
+
+    func testOnlySomeoneNewIsShownHowADayGoes() {
+        let new = StartGuide(hasTask: false, hasCalendar: false)
+        let hasTask = StartGuide(hasTask: true, hasCalendar: false)
+        let finished = StartGuide(hasTask: true, hasCalendar: true)
+
+        XCTAssertTrue(StartGuide.isShown(new, progress: .unseen, isKnown: true))
+        XCTAssertFalse(StartGuide.isShown(new, progress: .unseen, isKnown: false), "Nothing loaded isn't nothing there")
+        XCTAssertFalse(StartGuide.isShown(hasTask, progress: .unseen, isKnown: true), "Not new")
+
+        XCTAssertTrue(StartGuide.isShown(hasTask, progress: .started, isKnown: true), "The calendar is left")
+        XCTAssertFalse(StartGuide.isShown(finished, progress: .started, isKnown: true))
+        XCTAssertFalse(StartGuide.isShown(new, progress: .closed, isKnown: true))
+    }
+
+    func testAFinishedTaskMeansNotNew() async throws {
+        answers["GET /v1/projects"] = (200, "[]")
+        answers["GET /v1/tasks"] = (200, #"{"items":[],"pagination":{"total_count":0,"max_page":1}}"#)
+        let empty = TasksStore(services: makeServices())
+        await empty.load()
+        XCTAssertFalse(empty.hasAny)
+
+        let (_, used, _) = try await chosen(withTask: true)
+        answers["POST /v1/tasks/\(focusTaskID)/complete"] = (200, #"{"completed_task":\#(taskJSON(status: "done")),"next_task":null}"#)
+        await used.complete(try XCTUnwrap(used.open.first), toasts: toasts)
+        XCTAssertFalse(used.hasOpen)
+        XCTAssertTrue(used.hasAny)
+    }
 }

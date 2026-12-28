@@ -636,7 +636,7 @@ struct MoodCard: View {
     @State private var isSending = false
 
     var body: some View {
-        TodaySection("Not quite as usual?") {
+        TodaySection("Feeling different today?") {
             Group {
                 if let current {
                     VStack(alignment: .leading, spacing: 12) {

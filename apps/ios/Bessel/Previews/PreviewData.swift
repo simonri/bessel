@@ -36,7 +36,7 @@ enum PreviewData {
         default: break
         }
         let long = state == .long
-        let empty = state == .empty
+        let empty = [.empty, .firstDay].contains(state)
         let isQuiet = [.done, .eveningClear, .nightQuiet].contains(state)
         switch path {
         case "/v1/tasks":
@@ -50,7 +50,7 @@ enum PreviewData {
         case "/v1/lookups": return .json(["open": empty || isQuiet || state == .nightOpen ? [] : lookups(long), "closed": empty ? 0 : 1] as JSON)
         case "/v1/lookups/closed": return .json(["items": empty ? [] : [closedLookup], "total_count": empty ? 0 : 1] as JSON)
         case "/v1/moods": return .json(["moods": state == .done ? [["id": id(400), "mood": "tired", "why": null, "at": iso(date(22, 13))] as JSON] : []])
-        case "/v1/calendars/accounts": return .json(["accounts": [account]])
+        case "/v1/calendars/accounts": return .json(["accounts": state == .firstDay ? [] : [account]])
         case "/v1/calendars/events": return .json(["events": empty || state == .nightQuiet ? [] : events(long)])
         case "/v1/contacts": return .json(page(empty ? [] : contacts(long)))
         case "/v1/contacts/sources": return .json([] as [JSON])

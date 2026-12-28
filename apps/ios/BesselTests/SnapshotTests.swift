@@ -45,6 +45,7 @@ final class SnapshotTests: XCTestCase {
             throw XCTSkip("The snapshots are from iOS \(Self.recordedOn), and this is \(version).")
         }
         UIView.setAnimationsEnabled(false)
+        StartGuide.forget()
     }
 
     override func tearDown() async throws {
@@ -64,6 +65,7 @@ final class SnapshotTests: XCTestCase {
         await show(PreviewPages(.error).today(), "error")
         await show(PreviewPages(.long).today(), "long", [.narrow, .wide, .largeText])
         await show(PreviewPages(.done).today(), "done")
+        await show(PreviewPages(.firstDay).today(), "first-day", Look.allCases)
         await show(PreviewPages(.asks).today(), "asks", [.narrow, .largeText])
         await show(PreviewPages(.normal).costs(), "costs-opened", [.wide, .largeText])
         await show(PreviewPages(.long).costs(), "costs-opened-long", [.narrow])

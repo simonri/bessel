@@ -2,14 +2,16 @@ import SwiftUI
 
 extension View {
     /// The round + in the corner, and the card it opens for adding a task.
-    func quickAddTask(to store: TasksStore, confirms: Bool = false) -> some View {
-        modifier(QuickAddTask(store: store, confirms: confirms))
+    func quickAddTask(to store: TasksStore, confirms: Bool = false, opensOn trigger: Int = 0) -> some View {
+        modifier(QuickAddTask(store: store, confirms: confirms, trigger: trigger))
     }
 }
 
 private struct QuickAddTask: ViewModifier {
     let store: TasksStore
     let confirms: Bool
+    /// Opens the card when it changes, for a button elsewhere on the page.
+    let trigger: Int
 
     @State private var composing = false
     @State private var draft = ""
@@ -46,6 +48,7 @@ private struct QuickAddTask: ViewModifier {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .onChange(of: trigger) { withAnimation(.snappy) { composing = true } }
             .onChange(of: isFocused) { _, focused in
                 if !focused { withAnimation(.snappy) { composing = false } }
             }

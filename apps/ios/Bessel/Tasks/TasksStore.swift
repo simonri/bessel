@@ -93,6 +93,9 @@ final class TasksStore {
         }
     }
 
+    var hasOpen: Bool { !open.isEmpty || !queued.isEmpty }
+    /// Whether there has ever been a task.
+    var hasAny: Bool { hasOpen || !done.isEmpty }
     var canLoadMoreDone: Bool { donePage < doneMaxPage }
 
     // MARK: - Derived lists

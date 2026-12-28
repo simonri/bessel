@@ -14,6 +14,8 @@ struct TodayView: View {
     @State private var openLookup: Lookup?
     @State private var showsEarlierLookups = false
     @State private var showsAllTasks = false
+    @State private var addsTask = 0
+    @AppStorage(StartGuide.progressKey) private var guideProgress: StartGuide.Progress = .unseen
     @Environment(ToastCenter.self) private var toasts
 
     private static let restShown = 4
@@ -60,7 +62,7 @@ struct TodayView: View {
             .overlay {
                 if !hasLoaded { ProgressView() }
             }
-            .quickAddTask(to: tasks, confirms: true)
+            .quickAddTask(to: tasks, confirms: true, opensOn: addsTask)
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ProfileToolbarItem(auth: auth)
@@ -107,13 +109,14 @@ struct TodayView: View {
                 .padding(.horizontal, 4)
                 // Close to the card it belongs with, but not to a heading.
                 .padding(.bottom, startsWithCard(plan, now: now) ? -12 : 0)
+            if showsGuide(now: now) { guideCard }
             switch DayPart(now) {
             case .day:
                 focusSection(plan, now: now)
                 costsSection(now: now)
                 readySection(plan, store.lookups.filter(\.new))
                 questionSection
-                daySection(plan, goesEasy: goesEasy(mood), now: now)
+                if !showsGuide(now: now) || tasks.hasOpen || !store.agenda(now: now).isEmpty { daySection(plan, goesEasy: goesEasy(mood), now: now) }
                 mindSection("On your mind", store.lookups.filter { !$0.new })
                 moodSection(mood)
             case .evening:
@@ -130,7 +133,7 @@ struct TodayView: View {
             case .night:
                 let facts = nightFacts(plan, now: now)
                 // Nothing on the calendar is no comfort while something still costs to miss.
-                let leads = plan.focus == nil && store.briefing(now: now) == nil && !facts.isEmpty
+                let leads = plan.focus == nil && store.briefing(now: now) == nil && !facts.isEmpty && !showsGuide(now: now)
                 if leads { NightLead(lines: facts) }
                 if let focus = plan.focus { focusCard(focus, plan, now: now) }
                 costsSection(now: now)
@@ -144,7 +147,26 @@ struct TodayView: View {
     }
 
     private func startsWithCard(_ plan: TodayPlan, now: Date) -> Bool {
-        plan.focus != nil || (plan.finished != nil && DayPart(now) != .night)
+        showsGuide(now: now) || plan.focus != nil || (plan.finished != nil && DayPart(now) != .night)
+    }
+
+    // MARK: - Just started
+
+    private var guide: StartGuide { StartGuide(hasTask: tasks.hasAny, hasCalendar: !store.calendars.isEmpty) }
+
+    private func showsGuide(now: Date) -> Bool {
+        tasks.hasContent && StartGuide.isShown(guide, progress: guideProgress, isKnown: tasks.isUpToDate && store.isComplete(now: now))
+    }
+
+    private var guideCard: some View {
+        StartGuideCard(
+            guide: guide,
+            onAddTask: { addsTask += 1 },
+            onConnectCalendar: { onOpen(.calendar) },
+            onClose: { withAnimation(.snappy) { guideProgress = .closed } }
+        )
+        .onAppear { guideProgress = .started }
+        .transition(.opacity)
     }
 
     private func hasFreeMorning(now: Date) -> Bool {

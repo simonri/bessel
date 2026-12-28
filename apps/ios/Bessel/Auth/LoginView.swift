@@ -18,7 +18,7 @@ struct LoginView: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundStyle(Theme.foreground)
                     .padding(.top, 18)
-                Text("Your tasks, health, recipes and places,\nall in one calm little spot.")
+                Text("One thing to start with each day,\nand the rest kept safe for you.")
                     .font(.body)
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)

@@ -123,6 +123,7 @@ final class AuthSession {
         DeleteOutbox.clear()
         GymOutbox.clear()
         TaskQueue.clear()
+        StartGuide.forget()
     }
 
     /// The session ran out without the user asking. Changes the server hasn't

@@ -35,7 +35,7 @@ struct LookupsSection: View {
                         Button("Look it up") { send { await store.ask(trimmed) } }
                             .buttonStyle(PillButtonStyle(isProminent: true))
                         if trimmed.count <= TodayStore.longestEvent {
-                            Button("Add to Life") { send { await store.addToLife(trimmed, toasts: toasts) } }
+                            Button("Save to timeline") { send { await store.addToLife(trimmed, toasts: toasts) } }
                                 .buttonStyle(QuietButtonStyle())
                         }
                     }

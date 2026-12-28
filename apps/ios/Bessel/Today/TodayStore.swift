@@ -127,9 +127,14 @@ final class TodayStore {
         eventsDay.map { isToday($0, now) } ?? false
     }
 
+    /// Whether all of it has loaded today.
+    func isComplete(now: Date = Clock.now) -> Bool {
+        completeDay.map { isToday($0, now) } ?? false
+    }
+
     /// Whether it's true that nothing more needs you: only when everything is known.
     func isClear(_ plan: TodayPlan, tasks: TasksStore, now: Date = Clock.now) -> Bool {
-        completeDay.map { isToday($0, now) } ?? false
+        isComplete(now: now)
             && tasks.isUpToDate && tasks.queued.allSatisfy { !TodayPlan.isDue($0, now: now) }
             && plan.focus == nil && plan.rest.isEmpty
             && briefing(now: now) == nil && prepared.isEmpty && questions.isEmpty && !lookups.contains(where: \.new)

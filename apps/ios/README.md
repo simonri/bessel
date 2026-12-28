@@ -28,6 +28,9 @@ Made for a glance, and different over the day (`Today/DayPart.swift`):
 - **After midnight**: first whether anything more needs you, then a line to put
   things down in, what's there when you wake up, and quietly what got done.
 
+Someone new gets a card on top that says how a day goes, with the first task and
+the calendar to add from it (`Today/StartGuide.swift`). It goes once both are there.
+
 The one thing is done where it stands: a number to call, a page to open, a few
 words to write, or work Claude prepared for it. From 20:00 until the day turns over
 the card asks if it happened: yes, tomorrow, or let it go, each with Undo.
