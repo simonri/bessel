@@ -45,15 +45,17 @@ def _duplicates(facts: Sequence[MemoryFact], vectors: dict[UUID, list[float]]) -
   return sorted(pairs, key=lambda pair: -pair[2])
 
 
+def _seems_about(fact: MemoryFact, mention: re.Pattern[str]) -> bool:
+  """Named by the attribute or first in the sentence; named further in, the fact is more often about the user."""
+  return bool(mention.search(fact.attribute) or mention.match(fact.statement.strip()))
+
+
 def _unlinked(facts: Sequence[MemoryFact], people: Sequence[MemoryPerson]) -> list[MemoryFact]:
   mentions = [(person.id, mention_of([person.name, *person.aliases])) for person in people]
   return [
     fact
     for fact in facts
-    if any(
-      mention is not None and person_id not in {p.id for p in fact.people} and (mention.search(fact.statement) or mention.search(fact.attribute))
-      for person_id, mention in mentions
-    )
+    if any(mention is not None and person_id not in {p.id for p in fact.people} and _seems_about(fact, mention) for person_id, mention in mentions)
   ]
 
 

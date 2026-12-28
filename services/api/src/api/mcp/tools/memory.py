@@ -111,7 +111,7 @@ async def get_person(
 
   Call it whenever the user names a person, before answering, and never ask who that is first. Facts are marked with how
   sensitive they are: leave private ones out of reports and of answers about something else. To go further, search
-  the user's mail and messages for the same name.
+  the user's mail and messages for the same name, and the diary with get_timeline(query=their name).
   """
   async with user_session(ctx) as (session, user):
     return await memory_people_service.dossier(session, user, name, tz=zone_for(user))
@@ -144,7 +144,7 @@ async def get_timeline(
   start: Annotated[str | None, Field(description=f"From this day: {DAY_HELP}. Leave out for as far back as it goes.")] = None,
   end: Annotated[str | None, Field(description="To this day, the same way. Leave out to include what is coming.")] = None,
   query: Annotated[str | None, Field(max_length=300, description="Only what mentions all of these words.")] = None,
-  person: Annotated[str | None, Field(max_length=200, description="What this person was part of, and their own life.")] = None,
+  person: Annotated[str | None, Field(max_length=200, description="What this person was part of, and their own life; never diary entries or chapters.")] = None,
   diary: Annotated[bool, Field(description="Include the diary entries of each day and the chapters that sum up weeks and months.")] = True,
   limit: Annotated[int, Field(ge=1, le=200)] = 50,
   offset: Annotated[int, Field(ge=0)] = 0,
@@ -192,7 +192,7 @@ async def remember(
   facts say the same, and fix whichever is wrong where they disagree. Store observations with their evidence, not
   judgements of the user; what the user says wins over what you inferred, and an inference must name the facts it was
   checked against in based_on. About other people keep only what matters for the user's relationship with them,
-  never message contents, and name them in `people`. What happened on one day goes in save_events.
+  never message contents, and name those a fact is about in `people`. What happened on one day goes in save_events.
   """
   async with user_session(ctx) as (session, user), recorded(session, user):
     results = await memory_service.remember(session, user, facts, today=today_for(user))

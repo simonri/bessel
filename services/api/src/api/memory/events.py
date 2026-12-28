@@ -106,7 +106,8 @@ class MemoryEventService:
     sensitive: Sequence[MemorySensitivity] | None = None,
   ) -> tuple[list[EventBrief], int]:
     """The user's own events overlapping the days, newest first, and how many there are in all; with `person`, those they
-    were part of and their own life; with `lives`, everyone's. Without `diary`, only what happened: no days or chapters. `sensitive` None shows every kind."""
+    were part of and their own life, never the user's days and chapters; with `lives`, everyone's. Without `diary`, only
+    what happened: no days or chapters. `sensitive` None shows every kind."""
     events = await MemoryEventRepository.from_session(session).list_between(user.id, start=start, end=end)
     who: set[UUID] | None = None
     if person is not None:
@@ -122,7 +123,7 @@ class MemoryEventService:
         return False
       if who is None and event.about_id is not None and not lives:
         return False
-      if who is not None and not who & {event.about_id, *(p.id for p in event.people)}:
+      if who is not None and (event.kind != MemoryEventKind.event or not who & {event.about_id, *(p.id for p in event.people)}):
         return False
       text = f"{event.title} {event.detail or ''} {' '.join(p.name for p in (*event.people, *([event.about] if event.about else [])))}".casefold()
       return all(word in text for word in words)

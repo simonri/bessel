@@ -45,7 +45,10 @@ PeopleNames = Annotated[
   list[PersonName],
   Field(
     max_length=20,
-    description=("Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name."),
+    description=(
+      "Everyone besides the user it is about, by name, e.g. ['Anna']. It is shown on their page, so leave out whoever it only names: "
+      + "'Eats what mum cooks' is about the user. Someone new is added; use the full name when two people share a first name."
+    ),
   ),
 ]
 
@@ -274,8 +277,9 @@ class NewEvent(Schema):
   kind: MemoryEventKind = Field(
     default=MemoryEventKind.event,
     description=(
-      "event: one thing that happened. day: the diary entry summing up a whole day, one per day. chapter: the story of a "
-      + "week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it."
+      "event: one thing that happened, also when a diary entry tells it: only events reach the page of the people in them. "
+      + "day: the diary entry summing up a whole day, one per day. chapter: the story of a week, a month or a year, from "
+      + "happened_on to ended_on. Saving a day or a chapter again replaces it."
     ),
   )
   people: PeopleNames = Field(default_factory=list)
@@ -391,7 +395,7 @@ class PersonDossier(Schema):
   others: list[PersonBrief] = Field(description="Others the name could mean. When `person` is empty and there are several, ask which one.")
   facts: list[PersonFact]
   life: list[EventBrief] = Field(description="Their own life, oldest first: where they were born, moved, worked, and what they have told.")
-  timeline: list[EventBrief] = Field(description="What the user and they did together, newest first.")
+  timeline: list[EventBrief] = Field(description="What the user and they did together, newest first. Diary entries and chapters are never here.")
   contact: PersonCard | None
   other_contacts: list[str] = Field(description="More people in the address book by this name.")
   moments: list[PersonMoment] = Field(description="Calendar events with them, past and coming, and what was logged after meeting them, newest first.")
@@ -415,7 +419,9 @@ class MemoryReview(Schema):
   contested: list[ProfileFact] = Field(description="Facts with evidence against them: settle them.")
   old_guesses: list[ProfileFact] = Field(description="Hypotheses that never got support: reject or test them.")
   events_as_facts: list[ProfileFact] = Field(description="Facts that tell what happened one day: save them with save_events, then end them.")
-  people_unlinked: list[ProfileFact] = Field(description="Facts naming someone known without being linked to them: update `people`.")
+  people_unlinked: list[ProfileFact] = Field(
+    description="Facts that seem to be about someone they aren't linked to: update `people` if so, and leave those that are about the user."
+  )
   same_name: list[list[PersonBrief]] = Field(description="People who may be the same person.")
   decisions_due: list[EventBrief] = Field(description="Decisions whose day to look back has come: ask how it turned out and save the outcome.")
   total_facts: int

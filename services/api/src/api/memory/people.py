@@ -20,7 +20,7 @@ from api.memory.repository import MemoryEventRepository, MemoryFactRepository, M
 from api.memory.schemas import EventBrief, PersonBrief, PersonCard, PersonDetail, PersonDossier, PersonFact, PersonMoment, PersonUpdate
 from api.models.calendar_event import CalendarEvent
 from api.models.contact import Contact, ContactMethodKind
-from api.models.memory_event import MemoryEvent
+from api.models.memory_event import MemoryEvent, MemoryEventKind
 from api.models.memory_fact import MemoryFact, MemorySensitivity
 from api.models.memory_person import MemoryPerson
 from api.models.user import User
@@ -220,10 +220,12 @@ class MemoryPeopleService:
     await session.flush()
 
   async def dossier_of(self, session: AsyncSession, user: User, person_id: UUID, *, tz: ZoneInfo) -> PersonDossier:
+    """Their page: only what is about them, not what merely names them."""
     person = await self._owned(session, user, person_id)
-    return await self._dossier(session, user, person.name, person, tz=tz)
+    return await self._dossier(session, user, person.name, person, tz=tz, mentions=False)
 
   async def dossier(self, session: AsyncSession, user: User, name: str, *, tz: ZoneInfo) -> PersonDossier:
+    """For an assistant: also what names them without being about them, marked as mentioned."""
     people = await MemoryPersonRepository.from_session(session).list_all(user.id)
     matches = matching(name, people)
     if len(matches) > 1:
@@ -244,7 +246,7 @@ class MemoryPeopleService:
       moments=[],
     )
 
-  async def _dossier(self, session: AsyncSession, user: User, name: str, person: MemoryPerson | None, *, tz: ZoneInfo) -> PersonDossier:
+  async def _dossier(self, session: AsyncSession, user: User, name: str, person: MemoryPerson | None, *, tz: ZoneInfo, mentions: bool = True) -> PersonDossier:
     names = [name, *(_names(person) if person else [])]
     contacts = await ContactRepository.from_session(session).list_for_user(user.id)
     contact = next((c for c in contacts if person and c.id == person.contact_id), None)
@@ -260,7 +262,7 @@ class MemoryPeopleService:
     for fact in await MemoryFactRepository.from_session(session).list_current(user.id):
       if person is not None and any(p.id == person.id for p in fact.people):
         facts.append(person_fact(fact, mentioned=False))
-      elif mention is not None and seen_facts < MENTIONS_MAX and (mention.search(fact.attribute) or mention.search(fact.statement)):
+      elif mentions and mention is not None and seen_facts < MENTIONS_MAX and (mention.search(fact.attribute) or mention.search(fact.statement)):
         seen_facts += 1
         facts.append(person_fact(fact, mentioned=True))
     facts.sort(key=lambda fact: (fact.mentioned, -fact.importance))
@@ -270,10 +272,11 @@ class MemoryPeopleService:
     events = [
       event
       for event in everything
-      if event.about_id is None
+      if event.kind == MemoryEventKind.event
+      and event.about_id is None
       and (
         (person is not None and any(p.id == person.id for p in event.people))
-        or (mention is not None and (mention.search(event.title) or mention.search(event.detail or "")))
+        or (mentions and mention is not None and (mention.search(event.title) or mention.search(event.detail or "")))
       )
     ]
     moments = await self._moments(session, user, contact, mention, tz)

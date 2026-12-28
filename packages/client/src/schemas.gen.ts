@@ -11148,7 +11148,7 @@ export const NewEventSchema = {
     kind: {
       $ref: "#/components/schemas/MemoryEventKind",
       description:
-        "event: one thing that happened. day: the diary entry summing up a whole day, one per day. chapter: the story of a week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it.",
+        "event: one thing that happened, also when a diary entry tells it: only events reach the page of the people in them. day: the diary entry summing up a whole day, one per day. chapter: the story of a week, a month or a year, from happened_on to ended_on. Saving a day or a chapter again replaces it.",
       default: "event",
     },
     people: {
@@ -11162,7 +11162,7 @@ export const NewEventSchema = {
       maxItems: 20,
       title: "People",
       description:
-        "Everyone besides the user it is about, by name, e.g. ['Anna']. Someone new is added; use the full name when two people share a first name.",
+        "Everyone besides the user it is about, by name, e.g. ['Anna']. It is shown on their page, so leave out whoever it only names: 'Eats what mum cooks' is about the user. Someone new is added; use the full name when two people share a first name.",
     },
     review_on: {
       anyOf: [
@@ -12065,7 +12065,8 @@ export const PersonDossierSchema = {
       },
       type: "array",
       title: "Timeline",
-      description: "What the user and they did together, newest first.",
+      description:
+        "What the user and they did together, newest first. Diary entries and chapters are never here.",
     },
     contact: {
       anyOf: [

@@ -1,9 +1,12 @@
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import pytest
 from api.mcp import dates as memory_tools
 from api.memory import service
+from api.memory.people import memory_people_service
 from api.models.calendar_account import CalendarAccount
 from api.models.calendar_event import CalendarEvent
 from api.models.contact import Contact, ContactSource
@@ -63,6 +66,27 @@ class TestPerson:
     assert found["facts"][0]["sensitivity"] == "relationships"
     assert [e["title"] for e in found["timeline"]] == ["Middag"]
     assert (found["contact"]["name"], found["contact"]["birthday"], found["contact"]["notes"]) == ("Anna 🌸", "--05-03", "Vegetarian")
+
+  @pytest.mark.asyncio
+  async def test_their_page_holds_only_what_is_about_them(self, connect: ConnectFixture, session: AsyncSession, user: User) -> None:
+    await remember(connect, fact("jobb", "Är läkare", people=["Anna"]), fact("dykning", "Dyker gärna med Anna", area="fritid"))
+    await events(
+      connect,
+      {"title": "Middag", "happened_on": "2026-05-03", "people": ["Anna"]},
+      {"title": "Handlade present till Anna", "happened_on": "2026-05-04"},
+      {"title": "Föddes", "happened_on": "1992-05-03", "about": "Anna"},
+      {"title": "Lång dag", "happened_on": "2026-05-03", "kind": "day", "detail": "Åt med Anna", "people": ["Anna"]},
+      {"title": "Vårveckan", "happened_on": "2026-04-27", "ended_on": "2026-05-03", "kind": "chapter", "detail": "Med Anna", "people": ["Anna"]},
+    )
+    asked = await person(connect, "Anna")
+
+    page = await memory_people_service.dossier_of(session, user, UUID(asked["person"]["id"]), tz=ZoneInfo("Europe/Stockholm"))
+
+    assert ([f.attribute for f in page.facts], [e.title for e in page.timeline], [e.title for e in page.life]) == (["jobb"], ["Middag"], ["Föddes"])
+    assert [(f["attribute"], f["mentioned"]) for f in asked["facts"]] == [("jobb", False), ("dykning", True)]
+    assert [e["title"] for e in asked["timeline"]] == ["Handlade present till Anna", "Middag"]
+    assert await timeline(connect, person="Anna") == ["Middag", "Föddes"]
+    assert set(await timeline(connect, query="anna", start="2026-05-03", end="2026-05-03")) == {"Lång dag", "Middag", "Vårveckan"}
 
   @pytest.mark.asyncio
   async def test_other_names_find_the_same_person(self, connect: ConnectFixture) -> None:
@@ -341,13 +365,14 @@ class TestReview:
         )
       )
     await session.flush()
-    [_, _, day, named, _] = await remember(
+    [_, _, day, named, *_] = await remember(
       connect,
       fact("boende", "Äger huset", area="hem"),
       fact("hemma", "Bor i villan", area="hem"),
       fact("dag 15 dec", "0 av 3 planpunkter", area="arbete"),
-      fact("lunch", "Äter ofta med Anna", area="mat"),
+      fact("lunch", "Anna äter gärna ute", area="mat"),
       fact("jobb", "Läkare", area="människor", people=["Anna"]),
+      fact("helg", "Fiskar ofta med Anna", area="fritid"),
     )
     await revise(connect, {"fact_id": named["fact"]["id"], "action": "doubt", "evidence": [{"source": "calendar"}]})
 
@@ -359,7 +384,7 @@ class TestReview:
     assert [f["id"] for f in found["events_as_facts"]] == [day["fact"]["id"]]
     assert [f["attribute"] for f in found["contested"]] == ["lunch"]
     assert [f["attribute"] for f in found["people_unlinked"]] == ["lunch"]
-    assert found["total_facts"] == 8
+    assert found["total_facts"] == 9
 
   @pytest.mark.asyncio
   async def test_a_fact_just_rewritten_is_no_longer_stale(self, connect: ConnectFixture, session: AsyncSession, user: User) -> None:
