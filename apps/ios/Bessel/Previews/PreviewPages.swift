@@ -62,7 +62,7 @@ struct PreviewPages {
         return shell(PreparedWorkSheet(work: store.prepared[0], store: store) {})
     }
 
-    /// The one the preview data gives `index`: answered, not found, or waiting.
+    /// The one the preview data gives `index`: answered, not found, waiting, or dealt with.
     func lookup(_ index: Int) async -> some View {
         let store = TodayStore(services: services)
         await store.load()

@@ -95,6 +95,7 @@ final class SnapshotTests: XCTestCase {
     func testLookups() async {
         await show(PreviewPages(.normal).lookup(0), "answered", [.wide])
         await show(PreviewPages(.normal).lookup(1), "not-found", [.narrow])
+        await show(PreviewPages(.normal).lookup(3), "dealt-with", [.narrow])
         await show(PreviewPages(.normal).earlierLookups(), "earlier", [.wide])
         await show(PreviewPages(.empty).earlierLookups(), "earlier-empty", [.wide])
         await compare()

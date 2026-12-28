@@ -22,7 +22,7 @@ Which pages get opened is counted (`App/PageVisits.swift`), under names like
 Made for a glance, and different over the day (`Today/DayPart.swift`):
 
 - **Day**: the one thing, what costs to miss, what's ready for you, a question,
-  the calendar and due tasks in one card, what's on your mind, and your mood.
+  the calendar and due tasks in one card, what you leave for Claude, and your mood.
 - **Evening**, from 20:00: how it went and what still waits for you, tonight and
   tomorrow. Nothing new to do is handed out.
 - **After midnight**: first whether anything more needs you, then a line to put

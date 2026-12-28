@@ -103,12 +103,12 @@ struct TodayView: View {
                 readySection(plan, store.lookups.filter(\.new))
                 questionSection
                 if !showsGuide(now: now) || tasks.hasOpen || !store.agenda(now: now).isEmpty { daySection(plan, goesEasy: goesEasy(mood), now: now) }
-                mindSection("On your mind", store.lookups.filter { !$0.new })
+                mindSection("For Claude", store.lookups.filter { !$0.new })
                 moodSection(mood)
             case .evening:
                 focusSection(plan, now: now)
                 costsSection(now: now)
-                // On your mind isn't here in the evening, so what was found is, read or not.
+                // For Claude isn't here in the evening, so what was found is, read or not.
                 readySection(plan, store.lookups.filter { $0.state != .waiting })
                 questionSection
                 if !goesEasy(mood) { leftRow(plan, now: now) }
@@ -242,7 +242,7 @@ struct TodayView: View {
                         }
                         ForEach(answers) { lookup in
                             if !prepared.isEmpty || lookup.id != answers.first?.id { Divider().overlay(Theme.border) }
-                            Button { openLookup = lookup } label: { ReadyRow(lookup) }
+                            LookupRow(lookup: lookup, store: store) { openLookup = lookup }
                         }
                     }
                     .buttonStyle(.plain)

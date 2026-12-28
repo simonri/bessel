@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A line for what you wonder, and the questions that aren't closed with what was found.
+/// Claude's own to-do list: a question, something to do or a complaint, taken in the night. Each one says
+/// what came of it, and stays until it's ticked off.
 struct LookupsSection: View {
     let title: String
     let store: TodayStore
@@ -14,8 +15,8 @@ struct LookupsSection: View {
     @State private var isSending = false
     @State private var showsAll = false
     @FocusState private var isFocused: Bool
-    @Environment(ToastCenter.self) private var toasts
 
+    private static let placeholder = "A question, something to do, or what annoys you"
     private static let shownAtFirst = 3
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -27,18 +28,21 @@ struct LookupsSection: View {
     var body: some View {
         TodaySection(title) {
             VStack(alignment: .leading, spacing: 12) {
-                TextField("A question, or what happened", text: $text, axis: .vertical)
-                    .lineLimit(1...5)
-                    .focused($isFocused)
-                if !trimmed.isEmpty {
-                    HStack(spacing: 6) {
-                        Button("Look it up") { send { await store.ask(trimmed) } }
-                            .buttonStyle(PillButtonStyle(isProminent: true))
-                        if trimmed.count <= TodayStore.longestEvent {
-                            Button("Save to timeline") { send { await store.addToLife(trimmed, toasts: toasts) } }
-                                .buttonStyle(QuietButtonStyle())
-                        }
+                ZStack(alignment: .topLeading) {
+                    // A field cuts its own placeholder after one line.
+                    if text.isEmpty {
+                        Text(Self.placeholder)
+                            .foregroundStyle(Color(uiColor: .placeholderText))
+                            .accessibilityHidden(true)
                     }
+                    TextField("", text: $text, axis: .vertical)
+                        .lineLimit(1...5)
+                        .focused($isFocused)
+                        .accessibilityLabel(Self.placeholder)
+                }
+                if !trimmed.isEmpty {
+                    Button("Hand over") { send { await store.ask(trimmed) } }
+                        .buttonStyle(PillButtonStyle(isProminent: true))
                 }
             }
             .card()
@@ -53,12 +57,12 @@ struct LookupsSection: View {
                             store.earlierLookup = nil
                             onOpen(earlier)
                         } label: {
-                            ReadyRow(title: "You asked something like this before", detail: earlier.question)
+                            ReadyRow(title: "You left something like this before", detail: earlier.question)
                         }
                         if !shown.isEmpty { Divider().overlay(Theme.border) }
                     }
                     ForEach(shown) { lookup in
-                        Button { onOpen(lookup) } label: { ReadyRow(lookup) }
+                        LookupRow(lookup: lookup, store: store) { onOpen(lookup) }
                         if lookup.id != shown.last?.id { Divider().overlay(Theme.border) }
                     }
                 }
@@ -72,8 +76,14 @@ struct LookupsSection: View {
                     .buttonStyle(QuietButtonStyle())
                     .padding(.leading, -6)
             }
+            if onEarlier != nil, store.hasLookups, store.lookups.isEmpty {
+                Text("Claude takes it tonight and answers here. Like \u{201C}When does my phone plan\u{2019}s low price end?\u{201D} or \u{201C}The morning report is too long.\u{201D}")
+                    .font(.note)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .padding(.horizontal, 4)
+            }
             if let onEarlier, store.closedLookups > 0 {
-                Button("Earlier questions", action: onEarlier)
+                Button("Earlier", action: onEarlier)
                     .buttonStyle(QuietButtonStyle())
                     .padding(.leading, -6)
             }
@@ -128,16 +138,53 @@ struct ReadyRow: View {
     }
 }
 
-extension ReadyRow {
-    init(_ lookup: Lookup) {
-        self.init(
-            title: lookup.question, detail: lookup.status,
-            badge: lookup.state == .stuck ? "Not found" : lookup.new ? "New answer" : nil
-        )
+/// One thing left for Claude: ticked off where it is, or opened to read. What's still waiting has nothing to tick.
+struct LookupRow: View {
+    let lookup: Lookup
+    let store: TodayStore
+    let onOpen: () -> Void
+
+    @State private var isTicked = false
+    @Environment(ToastCenter.self) private var toasts
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if lookup.state == .waiting {
+                CheckCircle(isChecked: false)
+                    .hidden()
+                    .overlay {
+                        Image(systemName: "moon")
+                            .font(.system(size: 17))
+                            .foregroundStyle(Theme.faintForeground)
+                    }
+                    .accessibilityHidden(true)
+            } else {
+                Button(action: tick) {
+                    CheckCircle(isChecked: isTicked)
+                        .contentShape(Rectangle().inset(by: -10))
+                }
+                .haptic(.success, trigger: isTicked) { _, new in new }
+                .accessibilityLabel("Done with \u{201C}\(lookup.question)\u{201D}")
+            }
+            Button(action: onOpen) {
+                ReadyRow(title: lookup.question, detail: lookup.status, badge: lookup.badge)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// It fills first, and then the row goes.
+    private func tick() {
+        guard !isTicked else { return }
+        isTicked = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            if await !store.close(lookup, toasts: toasts) { isTicked = false }
+        }
     }
 }
 
-/// One question with everything found so far. It only goes away when it's closed here.
+/// One thing left for Claude with everything said about it. It only goes away when it's closed here.
 struct LookupSheet: View {
     let lookup: Lookup
     let store: TodayStore
@@ -210,16 +257,16 @@ struct LookupSheet: View {
 
     private var subtitle: String {
         switch lookup.state {
-        case .waiting: "Claude looks it up tonight."
+        case .waiting: "Claude takes it tonight."
         case .stuck: "Looked for three nights in a row. Say where it might be, or let it go."
-        default: "Asked \(Self.day.string(from: lookup.createdAt))"
+        default: "Left \(Self.day.string(from: lookup.createdAt))"
         }
     }
 
     private func answer(_ entry: API.LookupEntry) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(entry.kind == .found ? "Found" : "Couldn't find it") \(Self.day.string(from: entry.at))")
+                Text("\(entry.heading) \(Self.day.string(from: entry.at))")
                     .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 Text(entry.text)
@@ -228,6 +275,10 @@ struct LookupSheet: View {
             }
             if let details = entry.details, !details.isEmpty {
                 MarkdownText(details).textSelection(.enabled)
+            }
+            ForEach(entry.tasks, id: \.taskId) { task in
+                Label("In your tasks: \(task.title)", systemImage: "checkmark.circle")
+                    .font(.support)
             }
             if let reminder = entry.reminder {
                 Label("In your tasks for \(Self.day.string(from: reminder.due)): \(reminder.title)", systemImage: "bell")
@@ -264,13 +315,13 @@ struct LookupSheet: View {
     private var actions: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                TextField(lookup.state == .stuck ? "It might be in…" : "Ask more about this", text: $more, axis: .vertical)
+                TextField(lookup.state == .stuck ? "It might be in…" : "Not quite? Say so, or ask more", text: $more, axis: .vertical)
                     .lineLimit(1...4)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                     .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 if !trimmed.isEmpty {
-                    Button("Look it up") { send { await store.followUp(lookup, text: trimmed, toasts: toasts) } }
+                    Button("Hand over") { send { await store.followUp(lookup, text: trimmed, toasts: toasts) } }
                         .buttonStyle(PillButtonStyle(isProminent: true))
                 }
             }
@@ -321,7 +372,7 @@ struct LookupSheet: View {
     }
 }
 
-/// Every question that was closed, with its answer, found by any word in it.
+/// Everything that was closed, with its answer, found by any word in it.
 struct EarlierLookupsSheet: View {
     let store: TodayStore
     let onTask: () -> Void
@@ -342,7 +393,7 @@ struct EarlierLookupsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    TextField("Search questions and answers", text: $search)
+                    TextField("Search what you left and the answers", text: $search)
                         .autocorrectionDisabled()
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
@@ -371,7 +422,7 @@ struct EarlierLookupsSheet: View {
                 .padding(16)
             }
             .background(Theme.background)
-            .navigationTitle("Earlier questions")
+            .navigationTitle("Earlier")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
