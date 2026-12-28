@@ -17,12 +17,12 @@ import {
   Disc,
   EmptyState,
   FoldArrow,
+  LinkButton,
   PageHeader,
   Panel,
   PanelRow,
   PrimaryButton,
   placeholderKeys,
-  QuietButton,
   SectionLabel,
   Segmented,
 } from "@/components/ui-kit";
@@ -128,9 +128,9 @@ function WhatHappens({
         ))}
       </Panel>
       {ahead.length > SHOWN_AHEAD && (
-        <QuietButton className="mt-2" onClick={() => setAll(!all)}>
+        <LinkButton className="mt-2" onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${ahead.length}`}
-        </QuietButton>
+        </LinkButton>
       )}
     </section>
   );

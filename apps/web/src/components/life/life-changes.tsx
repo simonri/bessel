@@ -15,6 +15,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
   EmptyState,
+  LinkButton,
   Notice,
   Panel,
   SectionLabel,
@@ -137,12 +138,12 @@ export function LifeChanges() {
         </section>
       ))}
       {changes.length === limit && limit < MAX && (
-        <SoftButton
+        <LinkButton
           className="self-center"
           onClick={() => setLimit(Math.min(limit + PAGE, MAX))}
         >
           Show more
-        </SoftButton>
+        </LinkButton>
       )}
     </div>
   );

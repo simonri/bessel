@@ -17,11 +17,11 @@ import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import {
   EmptyState,
+  LinkButton,
   Notice,
   OptionSelect,
   PrimaryButton,
   SearchInput,
-  SoftButton,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { EventDialog } from "./event-dialog";
@@ -112,12 +112,12 @@ export function LifeTimeline() {
         </EmptyState>
       )}
       {data && data.total > events.length && limit < MAX && (
-        <SoftButton
+        <LinkButton
           className="self-center"
           onClick={() => setLimit(Math.min(limit + PAGE, MAX))}
         >
           Show more
-        </SoftButton>
+        </LinkButton>
       )}
       {data && data.total > events.length && limit >= MAX && (
         <p className="text-center text-12 text-muted">

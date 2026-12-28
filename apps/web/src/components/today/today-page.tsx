@@ -16,7 +16,7 @@ import { useOpenPage } from "@/components/open-page-context";
 import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import { NewTaskButton } from "@/components/tasks/new-task-button";
 import { TaskRow } from "@/components/tasks/task-row";
-import { CardList, PageHeader, QuietButton } from "@/components/ui-kit";
+import { CardList, LinkButton, PageHeader } from "@/components/ui-kit";
 import { useTaskStatusActions } from "@/hooks/use-task-status-actions";
 import { client } from "@/lib/client";
 import { apiDate, localIsoDay, wakingDay } from "@/lib/local-day";
@@ -221,9 +221,9 @@ export function TasksPart({
             That one is enough today, or nothing at all.
           </p>
           {rest.length > 0 && (
-            <QuietButton className="-mr-2.5" onClick={() => setShowRest(true)}>
+            <LinkButton onClick={() => setShowRest(true)}>
               Show the other {rest.length}
-            </QuietButton>
+            </LinkButton>
           )}
         </div>
       ) : (

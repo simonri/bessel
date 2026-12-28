@@ -21,7 +21,8 @@ when a page goes its own way.
 |-----|-----|
 | The one thing to do here | `PrimaryButton` (tinted, never a solid fill) |
 | Any other button | `SoftButton`, with `destructive` for deleting |
-| Cancel, always, and "Clear", "Show all" | `QuietButton` |
+| Cancel, always, and "Clear", beside other buttons | `QuietButton` |
+| "Show all", "Show more", "Hide", "Undo" beside text | `LinkButton`: words alone, underlined under the pointer, never a background |
 | An icon alone | `IconButton`, or `PrimaryButton square` for the main action |
 | A filter or a quick pick | `Chip`; `RemovableChip` for something added to a list |
 | A word about the thing beside it | `Badge` with a tone |

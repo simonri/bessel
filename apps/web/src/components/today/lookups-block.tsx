@@ -14,6 +14,7 @@ import {
   Badge,
   Card,
   CardList,
+  LinkButton,
   QuietButton,
   SoftButton,
   TextInput,
@@ -138,9 +139,7 @@ export function LookupsBlock() {
       title="For Claude"
       action={
         (data?.closed ?? 0) > 0 && (
-          <QuietButton className="-mr-2.5" onClick={() => setSearching(true)}>
-            Earlier
-          </QuietButton>
+          <LinkButton onClick={() => setSearching(true)}>Earlier</LinkButton>
         )
       }
     >
@@ -196,13 +195,12 @@ export function LookupsBlock() {
               />
             ))}
             {shown.length < lookups.length && (
-              <button
-                type="button"
+              <LinkButton
+                className="mx-2 self-start"
                 onClick={() => setAll(true)}
-                className={`${ROW_STYLE} text-soft`}
               >
                 Show all {lookups.length}
-              </button>
+              </LinkButton>
             )}
           </CardList>
         </div>

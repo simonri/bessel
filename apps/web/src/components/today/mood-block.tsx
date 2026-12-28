@@ -8,7 +8,7 @@ import {
 } from "@bessel/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Card, QuietButton, SoftButton } from "@/components/ui-kit";
+import { Card, LinkButton, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 
 const MOODS: { mood: Mood; label: string }[] = [
@@ -65,13 +65,13 @@ export function MoodBlock({ now }: { now: Date }) {
                 <span className="text-muted"> - {current.why}</span>
               )}
             </p>
-            <QuietButton
-              className="-my-1 -mr-2.5"
+            <LinkButton
+              className="-my-1"
               disabled={pending}
               onClick={() => undo.mutate({ path: { mood_id: current.id } })}
             >
               Undo
-            </QuietButton>
+            </LinkButton>
           </div>
           {!current.why && (
             <div className="mt-2 flex flex-wrap gap-1.5">

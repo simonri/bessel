@@ -109,12 +109,6 @@ vi.mock("@bessel/client", async (importOriginal) => ({
       others: [],
       facts: [
         { id: "f1", attribute: "job", statement: "A doctor", mentioned: false },
-        {
-          id: "f2",
-          attribute: "diving",
-          statement: "Dives with Anna",
-          mentioned: true,
-        },
       ],
       life: [BORN],
       timeline: [EVENT],
@@ -267,17 +261,13 @@ describe("changes", () => {
 });
 
 describe("people", () => {
-  it("tells what is known, apart from where they're only mentioned", async () => {
+  it("tells what is known about them", async () => {
     mountPerson();
 
     const known = await screen.findByRole("region", {
       name: "What Claude knows",
     });
     expect(known.textContent).toContain("A doctor");
-    expect(known.textContent).not.toContain("Dives with Anna");
-    expect(
-      screen.getByRole("region", { name: "Also mentioned in" }).textContent,
-    ).toContain("Dives with Anna");
   });
 
   it("changes who they are", async () => {

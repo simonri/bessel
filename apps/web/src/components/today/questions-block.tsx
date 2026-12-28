@@ -13,8 +13,8 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import {
   Card,
+  LinkButton,
   PrimaryButton,
-  QuietButton,
   SoftButton,
   TextInput,
 } from "@/components/ui-kit";
@@ -156,17 +156,13 @@ function QuestionCard({
             </PrimaryButton>
           )}
           {!writing && (
-            <QuietButton onClick={() => setWriting(true)}>
+            <LinkButton onClick={() => setWriting(true)}>
               Write my own answer
-            </QuietButton>
+            </LinkButton>
           )}
-          <QuietButton
-            className="-mr-2.5 ml-auto"
-            disabled={pending}
-            onClick={onSkip}
-          >
+          <LinkButton className="ml-auto" disabled={pending} onClick={onSkip}>
             {idea ? "Don't suggest this" : "Don't ask again"}
-          </QuietButton>
+          </LinkButton>
         </div>
       </form>
     </Card>

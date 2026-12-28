@@ -6,6 +6,7 @@ import {
 } from "@bessel/ui/components/toggle-group";
 import { Bold, Italic, Plus } from "lucide-react";
 import preview from "#.storybook/preview";
+import { LinkButton } from "@/components/ui-kit";
 
 const meta = preview.meta({ title: "UI/Buttons" });
 
@@ -72,6 +73,16 @@ export const Toggles = meta.story({
           <Italic />
         </ToggleGroupItem>
       </ToggleGroup>
+    </div>
+  ),
+});
+
+export const Links = meta.story({
+  render: () => (
+    <div className="flex flex-wrap items-center gap-4">
+      <LinkButton>Show the other 3</LinkButton>
+      <LinkButton size="default">Show all 24</LinkButton>
+      <LinkButton disabled>Undo</LinkButton>
     </div>
   ),
 });

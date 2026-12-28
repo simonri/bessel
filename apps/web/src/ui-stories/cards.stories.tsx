@@ -6,10 +6,10 @@ import {
   Card,
   CardList,
   ChartTooltip,
+  LinkButton,
   Meter,
   Panel,
   PanelRow,
-  QuietButton,
   Segmented,
 } from "@/components/ui-kit";
 import { LONG_TEXT } from "./text";
@@ -42,10 +42,7 @@ export const Cards = meta.story({
       <Card title="With a picker" action={<Range />}>
         {LONG_TEXT}
       </Card>
-      <Card
-        title="With a way out"
-        action={<QuietButton className="-mr-2.5">Hide</QuietButton>}
-      >
+      <Card title="With a way out" action={<LinkButton>Hide</LinkButton>}>
         {LONG_TEXT}
       </Card>
       <Card label="Without a title">{LONG_TEXT}</Card>

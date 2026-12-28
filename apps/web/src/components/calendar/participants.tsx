@@ -15,14 +15,14 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { IconButton } from "@/components/ui-kit";
+import { IconButton, LinkButton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import type {
   AttendeeResponse,
   CalendarAttendee,
   Reply,
 } from "./calendar-types";
-import { plainControlClass, plainFieldClass, Row } from "./event-fields";
+import { plainFieldClass, Row } from "./event-fields";
 import { displayName, photoOf, suggestPeople, usePeople } from "./people";
 import { SCOPE_LABELS } from "./scope-menu";
 
@@ -318,13 +318,9 @@ export function ParticipantList({
       </ul>
       {all.length > shown.length && (
         <Row>
-          <button
-            type="button"
-            onClick={() => setShowAll(true)}
-            className={cn(plainControlClass, "text-muted")}
-          >
+          <LinkButton className="ml-1.5" onClick={() => setShowAll(true)}>
             Show all {all.length}
-          </button>
+          </LinkButton>
         </Row>
       )}
     </>

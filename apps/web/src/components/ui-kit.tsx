@@ -664,6 +664,26 @@ export function QuietButton({
   );
 }
 
+/** Shows more of what is here, or takes a small step beside the text: words alone, never a background. */
+export function LinkButton({
+  size = "sm",
+  className,
+  ...props
+}: LabelledButtonProps) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        LABELLED_BUTTON,
+        CONTROL_HEIGHT[size],
+        "text-soft underline-offset-4 hover:text-strong hover:underline",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 /** The one thing to do here. `square` for an icon alone. */
 export function PrimaryButton({
   size = "default",

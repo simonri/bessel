@@ -9,7 +9,7 @@ import {
 } from "react";
 import { TaskFormDialog } from "@/components/create-task-dialog";
 import { useOpenSettings } from "@/components/settings-dialog";
-import { Card, CardList, QuietButton, SoftButton } from "@/components/ui-kit";
+import { Card, CardList, LinkButton, SoftButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
@@ -164,12 +164,9 @@ export function GetStartedCard() {
     <Card
       title="Get started"
       action={
-        <QuietButton
-          className="-mr-2.5"
-          onClick={() => updateState({ hidden: true })}
-        >
+        <LinkButton onClick={() => updateState({ hidden: true })}>
           Hide
-        </QuietButton>
+        </LinkButton>
       }
     >
       <CardList as="ol">

@@ -1,8 +1,7 @@
 import type { ActivityAppSummary } from "@bessel/client";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
-import { cn } from "@bessel/ui/lib/utils";
 import { useState } from "react";
-import { Card, CardList, Disc, Meter } from "@/components/ui-kit";
+import { Card, CardList, Disc, LinkButton, Meter } from "@/components/ui-kit";
 import { pastel } from "@/lib/pastel";
 import { fmtDur } from "@/routes/_app/-activity-utils";
 import { appHue } from "./activity-insights";
@@ -51,13 +50,12 @@ export function AppBreakdown({
           );
         })}
         {apps.length > VISIBLE_APPS && (
-          <button
-            type="button"
+          <LinkButton
+            className="mx-2 self-start"
             onClick={() => setShowAll((v) => !v)}
-            className={cn(ROW_STYLE, "text-soft")}
           >
             {showAll ? "Show fewer" : `Show all ${apps.length} apps`}
-          </button>
+          </LinkButton>
         )}
       </CardList>
     </Card>

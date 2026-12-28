@@ -184,8 +184,7 @@ export function LifePerson({
     onError: () => toast.error("Couldn't remove them"),
   });
   const person = data?.person;
-  const about = data?.facts.filter((fact) => !fact.mentioned) ?? [];
-  const mentions = data?.facts.filter((fact) => fact.mentioned) ?? [];
+  const about = data?.facts ?? [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -296,11 +295,6 @@ export function LifePerson({
                   </div>
                 ))}
               </Panel>
-            </Part>
-          )}
-          {mentions.length > 0 && (
-            <Part title="Also mentioned in">
-              <Facts facts={mentions} />
             </Part>
           )}
           <EventDialog
