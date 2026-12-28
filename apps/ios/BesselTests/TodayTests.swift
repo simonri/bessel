@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Bessel
 
@@ -415,7 +416,7 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertTrue(sent)
         XCTAssertEqual(body(of: "/v1/lookups"), ["text": "Until when?"])
         XCTAssertEqual(store.lookups.map(\.question), ["When does it end?", "Until when?"])
-        XCTAssertEqual(store.lookups[1].status, "Claude looks it up tonight")
+        XCTAssertEqual(store.lookups[1].status, "Claude takes it tonight")
         XCTAssertEqual(store.earlierLookup?.id, lookupID)
     }
 
@@ -427,7 +428,7 @@ final class TodayStoreTests: XCTestCase {
 
         XCTAssertEqual(body(of: "/v1/lookups/\(lookupID)/follow-up"), ["text": "And the price?"])
         XCTAssertEqual(store.lookups.map(\.state), [.waiting])
-        XCTAssertEqual(toasts.current?.message, "Claude looks it up tonight")
+        XCTAssertEqual(toasts.current?.message, "Claude takes it tonight")
     }
 
     func testAnAnswerBecomesATask() async {
@@ -452,17 +453,60 @@ final class TodayStoreTests: XCTestCase {
         XCTAssertEqual(next.closedLookups, 2)
     }
 
-    func testWhatHappenedGoesToLifeAsPrivate() async {
-        answers["POST /v1/memory/events"] = (201, "{}")
+    func testEachOneSaysWhatCameOfIt() async throws {
+        func lookup(_ state: String, new: Bool = true, _ entry: String) async throws -> Lookup {
+            let json = #"{"id":"\#(UUID())","question":"Q","state":"\#(state)","new":\#(new),"turn":1,"tries":0,"entries":[{"kind":"asked","text":"Q","at":"2026-12-21T20:00:00Z"},{\#(entry),"text":"A","at":"2026-12-22T05:00:00Z"}],"created_at":"2026-12-21T20:00:00Z","closed_at":null}"#
+            answers["GET /v1/lookups"] = (200, #"{"open":[\#(json)],"closed":0}"#)
+            cacheRoot = temporaryURL("cache")
+            let store = await loaded()
+            return try XCTUnwrap(store.lookups.first)
+        }
+        let found = try await lookup("answered", #""kind":"found""#)
+        XCTAssertEqual(found.badge, "New answer")
+        XCTAssertEqual(found.latestAnswer?.heading, "Found")
+
+        let done = #""kind":"found","done":true,"tasks":[{"task_id":"\#(UUID())","title":"Call the shop"}]"#
+        let dealtWith = try await lookup("answered", done)
+        XCTAssertEqual(dealtWith.badge, "Dealt with")
+        XCTAssertEqual(dealtWith.latestAnswer?.heading, "Dealt with")
+        XCTAssertEqual(dealtWith.latestAnswer?.tasks.map(\.title), ["Call the shop"])
+        let read = try await lookup("answered", new: false, done)
+        XCTAssertNil(read.badge)
+
+        let stuck = try await lookup("stuck", new: false, #""kind":"missing""#)
+        XCTAssertEqual(stuck.badge, "Needs you")
+        XCTAssertEqual(stuck.latestAnswer?.heading, "Couldn't find it")
+    }
+
+    func testAnAnswerIsTickedOffInTheListAndTheTickComesBackWhenItFails() async throws {
+        answers["PATCH /v1/lookups/\(lookupID)"] = (500, "{}")
         let store = await loaded()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: ForEach(store.lookups) { LookupRow(lookup: $0, store: store) {} }.environment(toasts))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        func press() async throws {
+            try await Task.sleep(for: .milliseconds(200))
+            func find(_ element: NSObject) -> NSObject? {
+                if element.accessibilityLabel == "Done with \u{201C}When does it end?\u{201D}" { return element }
+                let inside = (element.accessibilityElements as? [NSObject] ?? []) + ((element as? UIView)?.subviews ?? [])
+                return inside.lazy.compactMap(find).first
+            }
+            XCTAssertTrue(try XCTUnwrap(find(window)).accessibilityActivate())
+            try await Task.sleep(for: .milliseconds(800))
+        }
 
-        let added = await store.addToLife("Long walk by the sea", toasts: toasts, now: now)
+        try await press()
+        XCTAssertEqual(store.lookups.count, 1)
+        XCTAssertNotNil(store.errorMessage)
 
-        XCTAssertTrue(added)
-        let sent = body(of: "/v1/memory/events")
-        XCTAssertEqual(sent["title"], "Long walk by the sea")
-        XCTAssertEqual(sent["sensitivity"], "private")
-        XCTAssertEqual(sent["happened_on"], DateParsing.dateOnly.string(from: now))
+        answers["PATCH /v1/lookups/\(lookupID)"] = (200, lookupJSON(state: "closed", new: false))
+        try await press()
+        XCTAssertTrue(store.lookups.isEmpty)
+        XCTAssertEqual(body(of: "/v1/lookups/\(lookupID)"), ["closed": "1"])
+        XCTAssertEqual(toasts.current?.message, "Moved to earlier")
+        XCTAssertNotNil(toasts.current?.action)
     }
 
     func testOnlyWebPagesAreLinks() {

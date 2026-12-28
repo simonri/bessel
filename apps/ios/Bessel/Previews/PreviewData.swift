@@ -183,8 +183,13 @@ enum PreviewData {
             entry("missing", "Not in your mail or your documents. The receipt from the shop would say.", at: date(22, 5)),
         ])
         let waiting = lookup(322, "What did we pay for the summer house last year?", state: "waiting", [])
-        guard long else { return [answered, stuck, waiting] }
-        return [answered, stuck, waiting, lookup(323, "When does the library card run out?", state: "waiting", tries: 1, [
+        let dealtWith = lookup(325, "The morning report is too long", state: "answered", new: true, [
+            found("It's five lines from tomorrow.", at: date(22, 5), [
+                "done": true, "tasks": [["task_id": id(108), "title": "Say if five lines is enough"]] as [JSON],
+            ]),
+        ])
+        guard long else { return [answered, stuck, waiting, dealtWith] }
+        return [answered, stuck, waiting, dealtWith, lookup(323, "When does the library card run out?", state: "waiting", tries: 1, [
             entry("missing", "Not in your mail.", at: date(22, 5)),
         ])]
     }

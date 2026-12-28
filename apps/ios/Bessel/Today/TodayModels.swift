@@ -129,7 +129,21 @@ extension Lookup: Identifiable {
     /// The same words as on the web (lookups-block.tsx).
     var status: String {
         guard state == .waiting else { return latestAnswer?.text ?? "" }
-        return tries > 0 ? "Not found yet - Claude tries again tonight" : "Claude looks it up tonight"
+        return tries > 0 ? "Not found yet - Claude tries again tonight" : "Claude takes it tonight"
+    }
+
+    var badge: String? {
+        if state == .stuck { return "Needs you" }
+        guard new else { return nil }
+        return latestAnswer?.done == true ? "Dealt with" : "New answer"
+    }
+}
+
+extension API.LookupEntry {
+    /// What came of it, over the answer.
+    var heading: String {
+        guard kind == .found else { return "Couldn't find it" }
+        return done ? "Dealt with" : "Found"
     }
 }
 

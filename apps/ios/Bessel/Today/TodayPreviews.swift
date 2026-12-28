@@ -17,6 +17,7 @@ import SwiftUI
 #Preview("Costs to miss, opened") { PreviewPage { await PreviewPages(.normal).costs() } }
 #Preview("Prepared work") { PreviewPage { await PreviewPages(.normal).preparedWork() } }
 #Preview("An answer") { PreviewPage { await PreviewPages(.normal).lookup(0) } }
-#Preview("Not found") { PreviewPage { await PreviewPages(.normal).lookup(1) } }
-#Preview("Earlier questions") { PreviewPage { await PreviewPages(.normal).earlierLookups() } }
+#Preview("Needs you") { PreviewPage { await PreviewPages(.normal).lookup(1) } }
+#Preview("Dealt with") { PreviewPage { await PreviewPages(.normal).lookup(3) } }
+#Preview("Earlier") { PreviewPage { await PreviewPages(.normal).earlierLookups() } }
 #endif

@@ -10,10 +10,12 @@ final class TodayStore {
     private(set) var prepared: [PreparedWork] = []
     private(set) var beingRedone = 0
     private(set) var questions: [ClaudeQuestion] = []
-    /// What you wondered: every question that isn't closed, new answers first.
+    /// What you left for Claude and haven't closed, new answers first.
     private(set) var lookups: [Lookup] = []
     private(set) var closedLookups = 0
-    /// An answer you already have to something like what was just asked.
+    /// Whether they ever came over. Until then an empty list says nothing about them.
+    private(set) var hasLookups = false
+    /// An answer you already have to something like what was just left.
     var earlierLookup: Lookup?
     /// The ones whose events are shown.
     private(set) var calendars: [CalendarInfo] = []
@@ -65,8 +67,6 @@ final class TodayStore {
     private static let skippedKey = "today.skipped"
     /// A feeling fades: after this long the day counts as usual again.
     private static let moodLasts: TimeInterval = 6 * 60 * 60
-    /// What Life takes as one event.
-    static let longestEvent = 300
 
     init(services: AppServices) {
         client = services.client
@@ -84,6 +84,7 @@ final class TodayStore {
             eventsDay = snapshot.agendaDay
             lookups = snapshot.lookups ?? []
             closedLookups = snapshot.closedLookups ?? 0
+            hasLookups = snapshot.lookups != nil
             hasLoaded = true
         }
     }
@@ -209,6 +210,7 @@ final class TodayStore {
             if let response = value(results.7) {
                 lookups = response.open
                 closedLookups = response.closed
+                hasLookups = true
             }
             let accounts = value(results.4)
             let shown = value(results.5)
@@ -444,13 +446,6 @@ final class TodayStore {
         }
     }
 
-    func addToLife(_ text: String, toasts: ToastCenter, now: Date = Clock.now) async -> Bool {
-        await change {
-            try await client.postNoContent("/v1/memory/events", body: API.NewEvent(happenedOn: Clock.wakingDay(now), title: text, sensitivity: .private))
-            toasts.show("Added to your timeline as private")
-        }
-    }
-
     /// The answer was opened. It stays where it is until it's closed. If this doesn't go through it's still marked as
     /// new, and nothing gets in the way of reading it.
     func see(_ lookup: Lookup) async {
@@ -463,7 +458,7 @@ final class TodayStore {
 
     func close(_ lookup: Lookup, toasts: ToastCenter) async -> Bool {
         guard await update(lookup, API.LookupUpdate(closed: true)) else { return false }
-        toasts.show("Moved to earlier questions") { [weak self] in
+        toasts.show("Moved to earlier") { [weak self] in
             Task { await self?.reopen(lookup) }
         }
         return true
@@ -483,7 +478,7 @@ final class TodayStore {
         await change {
             let updated: Lookup = try await client.post("/v1/lookups/\(lookup.id)/follow-up", body: API.LookupCreate(text: text))
             put(updated)
-            toasts.show("Claude looks it up tonight")
+            toasts.show("Claude takes it tonight")
         }
     }
 
