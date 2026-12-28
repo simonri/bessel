@@ -102,28 +102,13 @@ private struct NetWorthCard: View {
     }
 }
 
-/// Accounts with a sync problem, or a line saying all is well. Fixing one
+/// Accounts with a sync problem, and nothing when there are none. Fixing one
 /// means signing in to the bank, which happens on the web or desktop.
 private struct NeedsAttentionCard: View {
     let accounts: [MoneyAccount]
 
     var body: some View {
-        if accounts.isEmpty {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Theme.positive)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("All up to date")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.foreground)
-                    Text("Every account is importing as it should.")
-                        .font(.caption)
-                        .foregroundStyle(Theme.mutedForeground)
-                }
-            }
-            .card()
-        } else {
+        if !accounts.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeading(title: "Needs attention", count: accounts.count, tint: Theme.warning)
                 ForEach(accounts) { account in
@@ -168,14 +153,17 @@ private struct AccountGroup: View {
             HStack(alignment: .firstTextBaseline) {
                 SectionHeading(title: kind.label)
                 Spacer()
-                HStack(spacing: 4) {
-                    ForEach(Array(accounts.totalsByCurrency().enumerated()), id: \.offset) { index, total in
-                        if index > 0 { Text("+") }
-                        AmountText(minor: total.total, currency: total.currency)
+                // One account is its own total.
+                if accounts.count > 1 {
+                    HStack(spacing: 4) {
+                        ForEach(Array(accounts.totalsByCurrency().enumerated()), id: \.offset) { index, total in
+                            if index > 0 { Text("+") }
+                            AmountText(minor: total.total, currency: total.currency)
+                        }
                     }
+                    .font(.caption)
+                    .foregroundStyle(Theme.mutedForeground)
                 }
-                .font(.caption)
-                .foregroundStyle(Theme.mutedForeground)
             }
             .padding(.horizontal, 4)
             VStack(spacing: 0) {
@@ -200,6 +188,8 @@ private struct AccountRow: View {
     let account: MoneyAccount
 
     private var needsYou: Bool { account.source.issue != nil }
+    /// The heading above says "Savings" already.
+    private var type: String? { account.typeLabel.hasPrefix(account.kind.label) ? nil : account.typeLabel }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -209,21 +199,14 @@ private struct AccountRow: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.foreground)
                     .lineLimit(1)
-                HStack(spacing: 5) {
-                    Text(account.typeLabel)
-                        .lineLimit(1)
-                    Text("-")
-                    Circle()
-                        .fill(needsYou ? Theme.warning : Theme.positive)
-                        .frame(width: 6, height: 6)
-                    Text(needsYou ? "Needs you" : "Up to date")
-                        .foregroundStyle(needsYou ? Theme.warning : Theme.mutedForeground)
-                        .lineLimit(1)
-                        .layoutPriority(1)
+                if needsYou {
+                    Text("Needs you").foregroundStyle(Theme.warning)
+                } else if let type {
+                    Text(type).lineLimit(1)
                 }
-                .font(.caption)
-                .foregroundStyle(Theme.mutedForeground)
             }
+            .font(.caption)
+            .foregroundStyle(Theme.mutedForeground)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 AmountText(minor: account.value, currency: account.currency)

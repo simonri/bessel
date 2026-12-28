@@ -192,20 +192,20 @@ struct RecipesView<Header: View>: View {
     }
 
     private var filters: some View {
-        ChipRow(bleed: 16) {
-            FilterPill(title: "All", isSelected: typeFilter == nil) {
+        ChipRow(spacing: 2, bleed: 16) {
+            FilterPill(title: "All", isSelected: typeFilter == nil, isQuiet: true) {
                 withAnimation(.snappy) { typeFilter = nil }
             }
             ForEach(RecipeType.allCases) { type in
-                FilterPill(title: "\(type.emoji) \(type.plural)", isSelected: typeFilter == type) {
+                FilterPill(title: "\(type.emoji) \(type.plural)", isSelected: typeFilter == type, isQuiet: true) {
                     withAnimation(.snappy) { typeFilter = typeFilter == type ? nil : type }
                 }
             }
-            FilterPill(title: "🕰️ Not made lately", isSelected: sort == .cooked) {
+            FilterPill(title: "🕰️ Not made lately", isSelected: sort == .cooked, isQuiet: true) {
                 withAnimation(.snappy) { sort = sort == .cooked ? .title : .cooked }
             }
             if filtered.count > 1 {
-                FilterPill(title: "🎲 Surprise me", isSelected: false) {
+                FilterPill(title: "🎲 Surprise me", isSelected: false, isQuiet: true) {
                     if let pick = filtered.randomElement() { path.append(.recipe(pick.id)) }
                 }
             }
@@ -267,12 +267,6 @@ private struct RecipeCard: View {
                     .foregroundStyle(Theme.foreground)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                if let meta {
-                    Text(meta)
-                        .font(.caption)
-                        .foregroundStyle(Theme.mutedForeground)
-                        .lineLimit(1)
-                }
                 if recipe.lastCookedOn != nil {
                     Text(recipe.cookedLabel())
                         .font(.caption)
@@ -314,16 +308,5 @@ private struct RecipeCard: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-    }
-
-    private var meta: String? {
-        var parts: [String] = []
-        if recipe.ingredientCount > 0 {
-            parts.append("\(recipe.ingredientCount) ingredients")
-        }
-        if !recipe.body.steps.isEmpty {
-            parts.append("\(recipe.body.steps.count) steps")
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " - ")
     }
 }

@@ -34,6 +34,8 @@ struct Chip: View {
 struct FilterPill: View {
     let title: String
     let isSelected: Bool
+    /// For a row under another row of pills, so the first one leads.
+    var isQuiet = false
     let action: () -> Void
 
     var body: some View {
@@ -42,15 +44,25 @@ struct FilterPill: View {
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(isSelected ? Theme.background : Theme.foreground)
-                .padding(.horizontal, 14)
+                .foregroundStyle(textColor)
+                .padding(.horizontal, isQuiet ? 12 : 14)
                 .padding(.vertical, 7)
-                .background(isSelected ? Theme.foreground : Theme.fill, in: Capsule())
+                .background(fill, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .dynamicTypeSize(...Chip.largestText)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private var textColor: Color {
+        if isQuiet { return isSelected ? Theme.foreground : Theme.mutedForeground }
+        return isSelected ? Theme.background : Theme.foreground
+    }
+
+    private var fill: Color {
+        if isQuiet { return isSelected ? Theme.fill : .clear }
+        return isSelected ? Theme.foreground : Theme.fill
     }
 }
 

@@ -8,12 +8,15 @@ struct ContactsView<Header: View>: View {
 
     @State private var search = ""
 
+    /// Few enough to take in at once don't need a heading per letter.
+    private let fewContacts = 12
+
+    private var isByLetter: Bool { search.isEmpty && store.contacts.count > fewContacts }
+
     private var sections: [ContactSection] {
-        guard !search.isEmpty else { return store.sections }
-        return store.sections.compactMap { section in
-            let matching = section.contacts.filter { $0.matches(search) }
-            return matching.isEmpty ? nil : ContactSection(letter: section.letter, contacts: matching)
-        }
+        guard !isByLetter else { return store.sections }
+        let shown = store.sections.flatMap(\.contacts).filter { search.isEmpty || $0.matches(search) }
+        return shown.isEmpty ? [] : [ContactSection(letter: search.isEmpty ? "Everyone" : "Matches", contacts: shown)]
     }
 
     var body: some View {
@@ -33,7 +36,7 @@ struct ContactsView<Header: View>: View {
         }
     }
 
-    private var showsIndex: Bool { search.isEmpty && sections.count > 1 }
+    private var showsIndex: Bool { isByLetter && sections.count > 1 }
 
     private var list: some View {
         List {

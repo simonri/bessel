@@ -6,6 +6,8 @@ struct TaskRow: View {
     let onComplete: (() -> Void)?
     /// Added without a connection and not sent yet.
     var isWaiting = false
+    /// Off under a heading that says the day already.
+    var showsDue = true
 
     @State private var isTicked = false
 
@@ -43,7 +45,7 @@ struct TaskRow: View {
     }
 
     private var hasMeta: Bool {
-        isWaiting || task.dueDate != nil || task.completedAt != nil || task.project != nil || task.recurrenceLabel != nil
+        isWaiting || (showsDue && task.dueDate != nil) || task.completedAt != nil || task.project != nil || task.recurrenceLabel != nil
     }
 
     private var meta: some View {
@@ -58,9 +60,8 @@ struct TaskRow: View {
                 Text(completedAt.formatted(.relative(presentation: .named)))
                     .font(.caption)
                     .foregroundStyle(Theme.faintForeground)
-            } else if let due = task.dueDate {
-                Label(QuickTask.dueLabel(due), systemImage: "calendar")
-                    .labelStyle(CompactLabelStyle())
+            } else if showsDue, let due = task.dueDate {
+                Text(QuickTask.dueLabel(due))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(dueColor(due))
             }
@@ -71,7 +72,9 @@ struct TaskRow: View {
                     .foregroundStyle(Theme.mutedForeground)
             }
             if let project = task.project {
-                Chip(text: project, hue: PastelHue.forName(project))
+                Text(project)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.pastel(PastelHue.forName(project)))
             }
         }
         .lineLimit(1)

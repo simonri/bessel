@@ -160,12 +160,12 @@ struct GymPage<Header: View>: View {
 
     /// One muscle group at a time, only those some exercise works.
     private var muscleFilters: some View {
-        ChipRow(spacing: 6, bleed: 16) {
-            FilterPill(title: "All", isSelected: muscleFilter == nil) {
+        ChipRow(spacing: 2, bleed: 16) {
+            FilterPill(title: "All", isSelected: muscleFilter == nil, isQuiet: true) {
                 withAnimation(.snappy) { muscleFilter = nil }
             }
             ForEach(store.musclesInUse) { muscle in
-                FilterPill(title: muscle.label, isSelected: muscleFilter == muscle) {
+                FilterPill(title: muscle.label, isSelected: muscleFilter == muscle, isQuiet: true) {
                     withAnimation(.snappy) { muscleFilter = muscleFilter == muscle ? nil : muscle }
                 }
             }
@@ -221,11 +221,6 @@ private struct GymExerciseRow: View {
                     .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(Theme.mutedForeground)
-                if let muscles = exercise.musclesLabel {
-                    Text(muscles)
-                        .font(.caption)
-                        .foregroundStyle(Theme.faintForeground)
-                }
             }
             Spacer(minLength: 8)
             if exercise.recentSets.count > 1 {

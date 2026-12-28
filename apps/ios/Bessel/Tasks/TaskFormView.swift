@@ -18,6 +18,8 @@ struct TaskFormView: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var showingDatePicker = false
+    /// What most tasks never need, open from the start when this one does.
+    @State private var showsMore = false
 
     var body: some View {
         NavigationStack {
@@ -33,22 +35,6 @@ struct TaskFormView: View {
                 }
                 .listRowBackground(Theme.card)
 
-                pickerSection("Status") {
-                    HStack(spacing: 8) {
-                        statusPill("To do", .todo)
-                        statusPill("Doing", .inProgress)
-                        statusPill("Review", .inReview)
-                        statusPill("Done", .done)
-                    }
-                }
-
-                Section {
-                    suggestingField("Project", text: $project, suggestions: store.projects)
-                } header: {
-                    SectionHeading(title: "Project")
-                }
-                .listRowBackground(Theme.card)
-
                 pickerSection("When") {
                     dueChips
                 } rows: {
@@ -59,23 +45,47 @@ struct TaskFormView: View {
                     }
                 }
 
-                pickerSection("Repeat") {
-                    ChipRow(bleed: 16) {
-                        repeatPill("Never", nil)
-                        repeatPill("Every day", .daily)
-                        repeatPill("Every week", .weekly)
-                        repeatPill("Every month", .monthly)
-                    }
+                Section {
+                    suggestingField("Project", text: $project, suggestions: store.projects)
+                } header: {
+                    SectionHeading(title: "Project")
                 }
+                .listRowBackground(Theme.card)
 
-                pickerSection("Priority") {
-                    HStack(spacing: 8) {
-                        priorityPill("None", 0)
-                        priorityPill("Low", 1)
-                        priorityPill("Medium", 2)
-                        priorityPill("High", 3)
-                        priorityPill("Urgent", 4)
+                if showsMore {
+                    pickerSection("Repeat") {
+                        ChipRow(bleed: 16) {
+                            repeatPill("Never", nil)
+                            repeatPill("Every day", .daily)
+                            repeatPill("Every week", .weekly)
+                            repeatPill("Every month", .monthly)
+                        }
                     }
+
+                    pickerSection("Priority") {
+                        HStack(spacing: 8) {
+                            priorityPill("None", 0)
+                            priorityPill("Low", 1)
+                            priorityPill("Medium", 2)
+                            priorityPill("High", 3)
+                            priorityPill("Urgent", 4)
+                        }
+                    }
+
+                    pickerSection("Status") {
+                        HStack(spacing: 8) {
+                            statusPill("To do", .todo)
+                            statusPill("Doing", .inProgress)
+                            statusPill("Review", .inReview)
+                            statusPill("Done", .done)
+                        }
+                    }
+                } else {
+                    Section {
+                        Button("Repeat, priority and status") { withAnimation(.snappy) { showsMore = true } }
+                            .foregroundStyle(Theme.mutedForeground)
+                    }
+                    .listRowBackground(Theme.card)
                 }
 
                 if let errorMessage {
@@ -290,6 +300,7 @@ struct TaskFormView: View {
         dueDate = task.dueDate
         project = task.project ?? ""
         repeats = task.isRecurring ? task.rruleFrequency : nil
+        showsMore = task.isRecurring || task.priority > 0 || task.status != .todo
     }
 
     private func save() {

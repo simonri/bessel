@@ -132,9 +132,7 @@ struct TasksView: View {
             Section {
             } header: {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("Routines", systemImage: "repeat")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.mutedForeground)
+                    SectionHeading(title: "Routines")
                     ChipRow(inset: 16) {
                         ForEach(store.routines) { task in
                             RoutineChip(task: task, onSelect: { editingTask = task }) {
@@ -159,7 +157,7 @@ struct TasksView: View {
                     if store.isQueued(task) {
                         queuedRow(task)
                     } else {
-                        openRow(task)
+                        openRow(task, showsDue: group.key != .today)
                     }
                 }
             } header: {
@@ -281,10 +279,8 @@ struct TasksView: View {
 
     // MARK: - Rows
 
-    private func openRow(_ task: TaskItem) -> some View {
-        TaskRow(task: task) {
-            Task { await store.complete(task, toasts: toasts) }
-        }
+    private func openRow(_ task: TaskItem, showsDue: Bool = true) -> some View {
+        TaskRow(task: task, onComplete: { Task { await store.complete(task, toasts: toasts) } }, showsDue: showsDue)
         .contentShape(Rectangle())
         .onTapGesture { editingTask = task }
         .contextMenu { taskMenu(task) }

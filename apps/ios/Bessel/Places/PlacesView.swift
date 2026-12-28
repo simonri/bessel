@@ -58,7 +58,7 @@ struct PlacesView<Header: View>: View {
     private var statusPicker: some View {
         HStack(spacing: 8) {
             ForEach(PlaceStatus.allCases) { status in
-                FilterPill(title: "\(status.label)  \(store.count(status))", isSelected: store.status == status) {
+                FilterPill(title: "\(status.label)  \(store.count(status))", isSelected: store.status == status, isQuiet: true) {
                     withAnimation(.snappy) { store.status = status }
                 }
             }

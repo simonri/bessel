@@ -57,9 +57,9 @@ struct MoneyView<Header: View>: View {
     private var pageHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
-            ChipRow(bleed: 16, selection: page) {
+            ChipRow(spacing: 2, bleed: 16, selection: page) {
                 ForEach(MoneyPage.allCases) { option in
-                    FilterPill(title: option.title, isSelected: page == option) {
+                    FilterPill(title: option.title, isSelected: page == option, isQuiet: true) {
                         withAnimation(.snappy) { page = option }
                     }
                     .id(option)
