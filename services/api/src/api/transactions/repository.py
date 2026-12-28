@@ -552,6 +552,13 @@ class TransactionRepository(RepositoryBase[Transaction], RepositoryIDMixin[Trans
     statement = update(Transaction).where(Transaction.user_id == user_id, Transaction.transfer_id == transfer_id).values(transfer_id=None, not_a_transfer=True)
     return await self.execute_for_rowcount(statement)
 
+  async def imported_hashes(self, bank_account_id: UUID, dedup_hashes: Sequence[str]) -> set[str]:
+    """Which of these the account already has."""
+    statement = select(Transaction.dedup_hash).where(
+      Transaction.bank_account_id == bank_account_id, Transaction.dedup_hash.in_(dedup_hashes), Transaction.deleted_at.is_(None)
+    )
+    return set((await self.session.execute(statement)).scalars())
+
   async def update_amounts(self, user_id: UUID, bank_account_id: UUID, amounts: dict[str, tuple[int, TransactionDirection]]) -> int:
     """Brings already imported rows up to date with their source, by dedup hash; returns how many changed."""
     changed = 0

@@ -239,7 +239,7 @@ def is_pay_later(item: dict[str, Any], billed: Collection[str] = ()) -> bool:
   """Anything not paid at purchase, including plans Klarna adds later: a missed purchase is worse than an odd one.
 
   `billed` are the purchases Klarna's payments page has a bill for: Klarna sometimes leaves the plan's name out."""
-  if item.get("transactionKrn") in billed:
+  if item.get("captureKrn") in billed:
     return True
   item_plan = plan(item)
   return item_plan is not None and item_plan.lower() not in PAID_AT_PURCHASE
@@ -361,13 +361,13 @@ class KlarnaPayments:
 
   owed: int
   completed: list[dict[str, Any]]
-  # The transactionKrn of every purchase with a bill, paid or not.
+  # The captureKrn of every purchase with a bill, paid or not.
   billed: frozenset[str] = frozenset()
 
 
 def _purchases_billed(payment_items: Iterable[dict[str, Any]]) -> set[str]:
   values = [action.get("value") or {} for item in payment_items for action in item.get("actions") or []]
-  return {value["transaction_krn"] for value in values if value.get("transaction_krn")}
+  return {value["capture_krn"] for value in values if value.get("capture_krn")}
 
 
 def _paid_later(payment_item: dict[str, Any]) -> bool:
@@ -461,7 +461,12 @@ async def import_pay_later(
   """Imports the purchases Klarna lets the user pay later and their payments, and checks the result against what Klarna says is owed."""
   refused = [item for item in items if declined(item)]
   billed = payments.billed if payments else frozenset()
-  pay_later = [item for item in items if not declined(item) and is_pay_later(item, billed)]
+  transactions = TransactionRepository.from_session(session)
+  # Whatever Klarna says about them now, purchases imported before are followed for returns and cancellations.
+  known = await transactions.imported_hashes(bank_account_id, [dedup_hash(item["uniqueId"]) for item in items if item.get("uniqueId")])
+  pay_later = [
+    item for item in items if not declined(item) and (is_pay_later(item, billed) or (item.get("uniqueId") and dedup_hash(item["uniqueId"]) in known))
+  ]
   log.info("klarna_purchases_read", purchases=len(items), pay_later=len(pay_later), plans=dict(Counter(plan(item) or "none" for item in items)))
   parsed = [p for item in pay_later if (p := map_to_parsed(item)) is not None]
   paid = [p for item in (payments.completed if payments else []) if (p := payment_to_parsed(item)) is not None]
@@ -481,9 +486,7 @@ async def import_pay_later(
     )[0]
     for rows in (parsed, paid)
   ]
-  updated = await TransactionRepository.from_session(session).update_amounts(
-    user_id, bank_account_id, {**struck, **{p.dedup_hash: (p.amount_minor, p.direction) for p in parsed}}
-  )
+  updated = await transactions.update_amounts(user_id, bank_account_id, {**struck, **{p.dedup_hash: (p.amount_minor, p.direction) for p in parsed}})
   repository = KlarnaPayLaterRepository.from_session(session)
   state = await repository.get_for_account(bank_account_id)
   if state is None:
