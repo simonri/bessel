@@ -5303,6 +5303,48 @@ export type IncomingMessages = {
    * May be empty: that only says the reader is running.
    */
   messages: Array<IncomingMessage>;
+  /**
+   * Reactions
+   */
+  reactions?: Array<IncomingReaction>;
+};
+
+/**
+ * IncomingReaction
+ */
+export type IncomingReaction = {
+  /**
+   * Chat Id
+   */
+  chat_id: string;
+  /**
+   * Message Id
+   *
+   * The message it is about.
+   */
+  message_id: string;
+  /**
+   * Sender Id
+   *
+   * Who reacted, the same each time: one has one reaction to a message.
+   */
+  sender_id: string;
+  /**
+   * Sender
+   *
+   * None when the user reacted.
+   */
+  sender: string | null;
+  /**
+   * Reacted At
+   */
+  reacted_at: Date;
+  /**
+   * Emoji
+   *
+   * None when it was taken back.
+   */
+  emoji: string | null;
 };
 
 /**

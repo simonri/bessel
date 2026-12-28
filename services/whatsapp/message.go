@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -27,11 +29,48 @@ type message struct {
 	Called   string    `json:"called,omitempty"`
 	SentAt   time.Time `json:"sent_at"`
 	Text     *string   `json:"text"`
+	// Reaction is set when this is a reaction to the message MessageID, and empty when it was taken back.
+	Reaction *string `json:"reaction,omitempty"`
+}
+
+// reaction is what Bessel takes: api/whatsapp/schemas.py, IncomingReaction.
+type reaction struct {
+	ChatID    string    `json:"chat_id"`
+	MessageID string    `json:"message_id"`
+	SenderID  string    `json:"sender_id"`
+	Sender    *string   `json:"sender"`
+	ReactedAt time.Time `json:"reacted_at"`
+	Emoji     *string   `json:"emoji"`
+}
+
+// ownID is the sender id of the user's own reactions.
+const ownID = "me"
+
+// split tells what was said from the reactions to it.
+func split(all []message) (messages []message, reactions []reaction) {
+	messages, reactions = []message{}, []reaction{}
+	for _, m := range all {
+		if m.Reaction == nil {
+			m.SenderID = ""
+			messages = append(messages, m)
+			continue
+		}
+		r := reaction{ChatID: m.ChatID, MessageID: m.MessageID, SenderID: m.SenderID, Sender: m.Sender, ReactedAt: m.SentAt}
+		if r.SenderID == "" {
+			r.SenderID = ownID
+		}
+		if *m.Reaction != "" {
+			r.Emoji = m.Reaction
+		}
+		reactions = append(reactions, r)
+	}
+	return messages, reactions
 }
 
 const (
-	maxText = 60_000
-	maxName = 200
+	maxText     = 60_000
+	maxName     = 200
+	maxReaction = 50
 )
 
 // content is what a message says. Pictures and the like are named, not fetched.
@@ -68,6 +107,14 @@ func convert(evt *events.Message) (message, bool) {
 	}
 	m := message{MessageID: evt.Info.ID, IsGroup: chat.Server == types.GroupServer, SentAt: evt.Info.Timestamp.UTC()}
 	body := evt.Message
+	if r := body.GetReactionMessage(); r != nil {
+		emoji := clean(r.GetText(), maxReaction)
+		m.MessageID, m.Reaction = r.GetKey().GetID(), &emoji
+		if at := r.GetSenderTimestampMS(); at > 0 {
+			m.SentAt = time.UnixMilli(at).UTC()
+		}
+		return m, m.MessageID != ""
+	}
 	if change := body.GetProtocolMessage(); change != nil {
 		switch change.GetType() {
 		case waE2E.ProtocolMessage_REVOKE:
@@ -121,7 +168,40 @@ func (n *names) fromHistory(chat string, m *waWeb.WebMessageInfo) *events.Messag
 	return evt
 }
 
+// reactions are the ones an earlier message had when the phone sent it.
+func (n *names) reactions(chat string, m *waWeb.WebMessageInfo) []*events.Message {
+	var found []*events.Message
+	for _, r := range m.GetReactions() {
+		// Who reacted is told as for a message of its own, whose key this is.
+		evt := n.fromHistory(chat, &waWeb.WebMessageInfo{
+			Key: r.GetKey(),
+			Message: &waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{
+				Key: m.GetKey(), Text: r.Text, SenderTimestampMS: r.SenderTimestampMS,
+			}},
+			MessageTimestamp: m.MessageTimestamp,
+		})
+		if evt != nil {
+			found = append(found, evt)
+		}
+	}
+	return found
+}
+
 func (n *names) message(ctx context.Context, evt *events.Message) (message, bool) {
+	if evt.Message.GetEncReactionMessage() != nil {
+		// In some groups reactions are encrypted once more.
+		opened, err := n.client.DecryptReaction(ctx, evt)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Couldn't read a reaction")
+			return message{}, false
+		}
+		if opened.Key == nil {
+			opened.Key = evt.Message.GetEncReactionMessage().GetTargetMessageKey()
+		}
+		plain := *evt
+		plain.Message = &waE2E.Message{ReactionMessage: opened}
+		evt = &plain
+	}
 	m, ok := convert(evt)
 	if !ok {
 		return m, false
@@ -143,11 +223,12 @@ func (n *names) named(ctx context.Context, m message) message {
 	called := m.Called
 	if m.SenderID != "" {
 		if sender, err := types.ParseJID(m.SenderID); err == nil {
-			name := n.name(ctx, n.person(ctx, sender), called)
-			m.Sender = &name
+			sender = n.person(ctx, sender)
+			name := n.name(ctx, sender, called)
+			m.SenderID, m.Sender = sender.String(), &name
 		}
 	}
-	m.SenderID, m.Called = "", ""
+	m.Called = ""
 	chat, err := types.ParseJID(m.ChatID)
 	if err == nil {
 		chat = n.person(ctx, chat)

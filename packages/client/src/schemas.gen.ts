@@ -8595,10 +8595,93 @@ export const IncomingMessagesSchema = {
       title: "Messages",
       description: "May be empty: that only says the reader is running.",
     },
+    reactions: {
+      items: {
+        $ref: "#/components/schemas/IncomingReaction",
+      },
+      type: "array",
+      maxItems: 500,
+      title: "Reactions",
+      default: [],
+    },
   },
   type: "object",
   required: ["messages"],
   title: "IncomingMessages",
+} as const;
+
+export const IncomingReactionSchema = {
+  properties: {
+    chat_id: {
+      type: "string",
+      maxLength: 100,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Chat Id",
+    },
+    message_id: {
+      type: "string",
+      maxLength: 100,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Message Id",
+      description: "The message it is about.",
+    },
+    sender_id: {
+      type: "string",
+      maxLength: 100,
+      minLength: 1,
+      pattern: "^[^\\x00]+$",
+      title: "Sender Id",
+      description:
+        "Who reacted, the same each time: one has one reaction to a message.",
+    },
+    sender: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+          minLength: 1,
+          pattern: "^[^\\x00]+$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Sender",
+      description: "None when the user reacted.",
+    },
+    reacted_at: {
+      type: "string",
+      format: "date-time",
+      title: "Reacted At",
+    },
+    emoji: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 50,
+          minLength: 1,
+          pattern: "^[^\\x00]+$",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Emoji",
+      description: "None when it was taken back.",
+    },
+  },
+  type: "object",
+  required: [
+    "chat_id",
+    "message_id",
+    "sender_id",
+    "sender",
+    "reacted_at",
+    "emoji",
+  ],
+  title: "IncomingReaction",
 } as const;
 
 export const IngestTokenCreateSchema = {

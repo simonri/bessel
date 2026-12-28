@@ -23,3 +23,20 @@ class WhatsAppMessage(RecordModel):
   encrypted_text: Mapped[str] = mapped_column(Text, nullable=False)
 
   __table_args__ = (UniqueConstraint("user_id", "chat_id", "message_id", name="whatsapp_messages_user_id_chat_id_message_id_key"),)
+
+
+class WhatsAppReaction(RecordModel):
+  """An emoji someone put on a message. It can arrive without the message, so it only goes by its id."""
+
+  __tablename__ = "whatsapp_reactions"
+
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+  chat_id: Mapped[str] = mapped_column(String(100), nullable=False)
+  message_id: Mapped[str] = mapped_column(String(100), nullable=False)
+  sender_id: Mapped[str] = mapped_column(String(100), nullable=False)
+  sender: Mapped[str | None] = mapped_column(String(200), nullable=True)
+  """None when the user reacted."""
+  reacted_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+  encrypted_emoji: Mapped[str] = mapped_column(Text, nullable=False)
+
+  __table_args__ = (UniqueConstraint("user_id", "chat_id", "message_id", "sender_id", name="whatsapp_reactions_one_each_key"),)

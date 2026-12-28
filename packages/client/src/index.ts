@@ -1394,6 +1394,7 @@ export {
   type ImportTransactionsResponses,
   type IncomingMessage,
   type IncomingMessages,
+  type IncomingReaction,
   type IngestActivityBatchData,
   type IngestActivityBatchError,
   type IngestActivityBatchErrors,

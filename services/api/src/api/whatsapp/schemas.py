@@ -19,8 +19,18 @@ class IncomingMessage(Schema):
   text: str | None = Field(max_length=70_000, description="None when it was deleted in WhatsApp, which deletes it here too.")
 
 
+class IncomingReaction(Schema):
+  chat_id: Id
+  message_id: Id = Field(description="The message it is about.")
+  sender_id: Id = Field(description="Who reacted, the same each time: one has one reaction to a message.")
+  sender: Name | None = Field(description="None when the user reacted.")
+  reacted_at: AwareDatetime
+  emoji: Annotated[str, StringConstraints(min_length=1, max_length=50, pattern=r"^[^\x00]+$")] | None = Field(description="None when it was taken back.")
+
+
 class IncomingMessages(Schema):
   messages: list[IncomingMessage] = Field(max_length=500, description="May be empty: that only says the reader is running.")
+  reactions: list[IncomingReaction] = Field(default=[], max_length=500)
 
 
 class WhatsAppStatus(Schema):
@@ -37,15 +47,23 @@ class WhatsAppChat(Schema):
   last_at: datetime
 
 
+class WhatsAppReaction(Schema):
+  sender: str | None = Field(description="None when the user reacted.")
+  emoji: str
+  at: datetime
+
+
 class WhatsAppHit(Schema):
   chat_id: str
   chat: str
   at: datetime
   sender: str | None = Field(description="None when the user wrote it.")
   text: str
+  reactions: list[WhatsAppReaction] = Field(description="Oldest first.")
 
 
 class WhatsAppText(Schema):
   at: datetime
   sender: str | None = Field(description="None when the user wrote it.")
   text: str
+  reactions: list[WhatsAppReaction] = Field(description="Oldest first.")

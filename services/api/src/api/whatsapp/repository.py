@@ -3,11 +3,22 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, delete, func, select, tuple_
+from sqlalchemy import ColumnElement, Row, delete, exists, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 
 from api.common.repository.base import RepositoryBase
-from api.models.whatsapp_message import WhatsAppMessage
+from api.models.whatsapp_message import WhatsAppMessage, WhatsAppReaction
+
+
+def _arrived(since: datetime) -> ColumnElement[bool]:
+  """A message that came in, or got a reaction, since then."""
+  reacted = exists().where(
+    WhatsAppReaction.user_id == WhatsAppMessage.user_id,
+    WhatsAppReaction.chat_id == WhatsAppMessage.chat_id,
+    WhatsAppReaction.message_id == WhatsAppMessage.message_id,
+    WhatsAppReaction.created_at >= since,
+  )
+  return or_(WhatsAppMessage.created_at >= since, reacted)
 
 
 class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
@@ -20,11 +31,41 @@ class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
     await self.session.execute(statement.on_conflict_do_update(constraint="whatsapp_messages_user_id_chat_id_message_id_key", set_=changed))
 
   async def remove(self, user_id: UUID, keys: list[tuple[str, str]]) -> None:
-    where = tuple_(WhatsAppMessage.chat_id, WhatsAppMessage.message_id).in_(keys)
-    await self.session.execute(delete(WhatsAppMessage).where(WhatsAppMessage.user_id == user_id, where))
+    for model in (WhatsAppMessage, WhatsAppReaction):
+      await self.session.execute(delete(model).where(model.user_id == user_id, tuple_(model.chat_id, model.message_id).in_(keys)))
 
   async def remove_all(self, user_id: UUID) -> None:
-    await self.session.execute(delete(WhatsAppMessage).where(WhatsAppMessage.user_id == user_id))
+    for model in (WhatsAppMessage, WhatsAppReaction):
+      await self.session.execute(delete(model).where(model.user_id == user_id))
+
+  async def react(self, rows: list[dict[str, Any]]) -> None:
+    """One each: another emoji replaces the one before. An earlier one that arrives late changes nothing."""
+    statement = insert(WhatsAppReaction).values(rows)
+    changed = {name: statement.excluded[name] for name in ("created_at", "sender", "reacted_at", "encrypted_emoji")}
+    await self.session.execute(
+      statement.on_conflict_do_update(
+        constraint="whatsapp_reactions_one_each_key", set_=changed, where=WhatsAppReaction.reacted_at < statement.excluded.reacted_at
+      )
+    )
+
+  async def take_back(self, user_id: UUID, chat_id: str, message_id: str, sender_id: str, at: datetime) -> None:
+    await self.session.execute(
+      delete(WhatsAppReaction).where(
+        WhatsAppReaction.user_id == user_id,
+        WhatsAppReaction.chat_id == chat_id,
+        WhatsAppReaction.message_id == message_id,
+        WhatsAppReaction.sender_id == sender_id,
+        WhatsAppReaction.reacted_at <= at,
+      )
+    )
+
+  async def reactions(self, user_id: UUID, messages: Sequence[WhatsAppMessage]) -> Sequence[WhatsAppReaction]:
+    """Those to `messages`, oldest first."""
+    if not messages:
+      return []
+    about = tuple_(WhatsAppReaction.chat_id, WhatsAppReaction.message_id).in_([(m.chat_id, m.message_id) for m in messages])
+    statement = select(WhatsAppReaction).where(WhatsAppReaction.user_id == user_id, about)
+    return (await self.session.execute(statement.order_by(WhatsAppReaction.reacted_at, WhatsAppReaction.id))).scalars().all()
 
   async def count(self, user_id: UUID) -> int:
     return (await self.session.execute(select(func.count()).select_from(WhatsAppMessage).where(WhatsAppMessage.user_id == user_id))).scalar_one()
@@ -40,7 +81,7 @@ class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
       .order_by(last.desc(), WhatsAppMessage.chat_id)
     )
     if arrived_since is not None:
-      statement = statement.where(WhatsAppMessage.created_at >= arrived_since)
+      statement = statement.where(_arrived(arrived_since))
     if name:
       statement = statement.having(current_name.icontains(name, autoescape=True))
     return (await self.session.execute(statement)).all()
@@ -65,5 +106,5 @@ class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
     if sent_before is not None:
       statement = statement.where(WhatsAppMessage.sent_at < sent_before)
     if arrived_since is not None:
-      statement = statement.where(WhatsAppMessage.created_at >= arrived_since)
+      statement = statement.where(_arrived(arrived_since))
     return await self.get_all(statement.order_by(WhatsAppMessage.sent_at.desc(), WhatsAppMessage.id).offset(offset).limit(limit))

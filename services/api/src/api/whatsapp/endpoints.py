@@ -17,7 +17,7 @@ async def get_whatsapp_status(session: DBSession, current_user: CurrentDBUser) -
 
 @router.post("/messages", summary="Receive WhatsApp Messages", status_code=204)
 async def receive_whatsapp_messages(body: IncomingMessages, session: DBSession, user_id: IngestUserId) -> None:
-  await whatsapp_service.receive(session, user_id, body.messages)
+  await whatsapp_service.receive(session, user_id, body.messages, body.reactions)
 
 
 @router.delete("/messages", summary="Delete WhatsApp Messages", status_code=204)

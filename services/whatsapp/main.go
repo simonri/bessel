@@ -151,6 +151,11 @@ func listen(ctx context.Context, client *whatsmeow.Client, box *outbox, earlier 
 							return false
 						}
 					}
+					for _, reaction := range names.reactions(conversation.GetID(), m.GetMessage()) {
+						if !keep(reaction) {
+							return false
+						}
+					}
 				}
 			}
 			for _, record := range evt.Data.GetCallLogRecords() {

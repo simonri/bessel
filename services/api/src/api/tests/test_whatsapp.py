@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from api.common.utils import utc_now
 from api.models.user import User
-from api.models.whatsapp_message import WhatsAppMessage
+from api.models.whatsapp_message import WhatsAppMessage, WhatsAppReaction
 from api.postgres import AsyncSession
 from api.tests.fixtures.mcp import ConnectFixture, mcp_call
 from httpx import AsyncClient
@@ -26,6 +26,22 @@ def message(message_id: str, text: str | None, **changes: Any) -> dict[str, Any]
 
 async def send(client: AsyncClient, headers: dict[str, str], *messages: dict[str, Any]) -> None:
   response = await client.post("/v1/whatsapp/messages", json={"messages": list(messages)}, headers=headers)
+  assert response.status_code == 204, response.text
+
+
+def reaction(message_id: str, emoji: str | None, *, minute: int = 1, **changes: Any) -> dict[str, Any]:
+  return {
+    "chat_id": "anna",
+    "message_id": message_id,
+    "sender_id": "anna",
+    "sender": "Anna",
+    "reacted_at": f"2026-12-01T11:{minute:02}:00Z",
+    "emoji": emoji,
+  } | changes
+
+
+async def react(client: AsyncClient, headers: dict[str, str], *reactions: dict[str, Any]) -> None:
+  response = await client.post("/v1/whatsapp/messages", json={"messages": [], "reactions": list(reactions)}, headers=headers)
   assert response.status_code == 204, response.text
 
 
@@ -63,6 +79,74 @@ class TestWhatsApp:
     await send(client, ingest_headers, message("call-a", "[voice call, 9 min]", sent_at="2026-12-01T10:40:00Z"))
     assert await texts(connect) == ["Call me", "[voice call, 9 min]", "Nice to hear you"]
     assert [m["text"] for m in (await mcp_call(connect, "search_whatsapp", {"query": "voice call"}))["messages"]] == ["[voice call, 9 min]"]
+
+  @pytest.mark.asyncio
+  async def test_a_reaction_is_on_its_message(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    await send(client, ingest_headers, message("1", "Dinner?"), message("2", "Bring wine"), message("1", "Hi", chat_id="club", chat_name="Club"))
+    await react(
+      client,
+      ingest_headers,
+      reaction("1", "\N{THUMBS UP SIGN}"),
+      reaction("1", "\N{PARTY POPPER}", minute=2, sender_id="me", sender=None),
+      reaction("gone", "\N{THUMBS UP SIGN}"),
+    )
+    read = (await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"}))["messages"]
+    shown = {m["text"]: [(r["sender"], r["emoji"]) for r in m["reactions"]] for m in read}
+    assert shown == {"Dinner?": [("Anna", "\N{THUMBS UP SIGN}"), (None, "\N{PARTY POPPER}")], "Bring wine": []}
+    hits = (await mcp_call(connect, "search_whatsapp", {"query": "dinner"}))["messages"]
+    assert [r["emoji"] for r in hits[0]["reactions"]] == ["\N{THUMBS UP SIGN}", "\N{PARTY POPPER}"]
+
+  @pytest.mark.asyncio
+  async def test_the_latest_reaction_counts_and_can_be_taken_back(self, connect: ConnectFixture, client: AsyncClient, ingest_headers: dict[str, str]) -> None:
+    async def emojis() -> list[str]:
+      read = (await mcp_call(connect, "read_whatsapp_chat", {"chat_id": "anna"}))["messages"]
+      return [r["emoji"] for r in read[0]["reactions"]]
+
+    await send(client, ingest_headers, message("1", "Dinner?"))
+    await react(client, ingest_headers, reaction("1", "second", minute=2), reaction("1", "first", minute=1))
+    assert await emojis() == ["second"]
+    await react(client, ingest_headers, reaction("1", "third", minute=3))
+    await react(client, ingest_headers, reaction("1", "late", minute=1))
+    await react(client, ingest_headers, reaction("1", None, minute=2))
+    assert await emojis() == ["third"]
+    await react(client, ingest_headers, reaction("1", None, minute=4, sender_id="someone else"))
+    assert await emojis() == ["third"]
+    await react(client, ingest_headers, reaction("1", None, minute=4))
+    assert await emojis() == []
+
+  @pytest.mark.asyncio
+  async def test_a_new_reaction_brings_up_an_old_message(
+    self, connect: ConnectFixture, client: AsyncClient, session: AsyncSession, ingest_headers: dict[str, str]
+  ) -> None:
+    await send(client, ingest_headers, message("1", "Old"), message("2", "Older"))
+    await session.execute(update(WhatsAppMessage).values(created_at=utc_now() - timedelta(days=9)))
+    assert await texts(connect, arrived_days=1) == []
+    await react(client, ingest_headers, reaction("1", "x"))
+    assert await texts(connect, arrived_days=1) == ["Old"]
+    assert [c["name"] for c in (await mcp_call(connect, "list_whatsapp_chats", {"arrived_days": 1}))["chats"]] == ["Anna"]
+
+  @pytest.mark.asyncio
+  async def test_reactions_are_ones_own_encrypted_and_go_with_the_message(
+    self,
+    client: AsyncClient,
+    other_client: AsyncClient,
+    session: AsyncSession,
+    ingest_headers: dict[str, str],
+    other_ingest_headers: dict[str, str],
+  ) -> None:
+    async def kept() -> list[str]:
+      return list((await session.execute(select(WhatsAppReaction.message_id).order_by(WhatsAppReaction.message_id))).scalars())
+
+    await react(client, ingest_headers, reaction("1", "secret"), reaction("2", "secret"))
+    assert "secret" not in "".join((await session.execute(select(WhatsAppReaction.encrypted_emoji))).scalars())
+    await react(other_client, other_ingest_headers, reaction("1", None, minute=9))
+    await send(other_client, other_ingest_headers, message("1", None))
+    await other_client.delete("/v1/whatsapp/messages")
+    assert await kept() == ["1", "2"]
+    await send(client, ingest_headers, message("1", None))
+    assert await kept() == ["2"]
+    await client.delete("/v1/whatsapp/messages")
+    assert await kept() == []
 
   @pytest.mark.asyncio
   async def test_the_text_is_encrypted_at_rest(self, client: AsyncClient, session: AsyncSession, ingest_headers: dict[str, str]) -> None:

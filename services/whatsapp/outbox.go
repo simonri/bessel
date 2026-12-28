@@ -113,7 +113,8 @@ func (o *outbox) send(ctx context.Context, api, token string) (int, error) {
 	for i := range messages {
 		messages[i] = o.named(ctx, messages[i])
 	}
-	body, err := json.Marshal(map[string]any{"messages": messages})
+	said, reactions := split(messages)
+	body, err := json.Marshal(map[string]any{"messages": said, "reactions": reactions})
 	if err != nil {
 		return 0, err
 	}

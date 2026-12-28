@@ -16,7 +16,12 @@ PAGE = 200
 
 ArrivedParam = Annotated[
   int | None,
-  Field(ge=1, le=365, description="Only what reached Bessel in the last this many days, for a routine catching up. Old messages can arrive late."),
+  Field(
+    ge=1,
+    le=365,
+    description="""Only what reached Bessel in the last this many days, for a routine catching up: new messages, and older ones
+that got a reaction. Old messages can arrive late.""",
+  ),
 ]
 ChatParam = Annotated[str, Field(description="From list_whatsapp_chats.")]
 
@@ -68,7 +73,8 @@ async def read_whatsapp_chat(
   """What was said in one WhatsApp chat, and the calls in it: the latest 200 messages, or those of the days asked for.
   A call is a message in brackets from whoever called, such as "[voice call, 9 min]" or "[video call, not answered]"; what
   was said in it isn't known. Calls to the user from before 26 December 2026 are missing, and later ones can be, so never
-  conclude that nobody called. Can't be answered from here. Remember what it means for the user, never the messages
+  conclude that nobody called. Reactions are on the message they are about, and often are the answer to it; those from
+  before 29 December 2026 are missing. Can't be answered from here. Remember what it means for the user, never the messages
   themselves."""
   async with user_session(ctx) as (session, user):
     sent_from, sent_before = _window(user, start, end)

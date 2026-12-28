@@ -21,6 +21,7 @@ import (
 	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waHistorySync"
+	"go.mau.fi/whatsmeow/proto/waWeb"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -29,7 +30,7 @@ import (
 )
 
 // Everything the reader may ask of WhatsApp. Nothing that sends or changes belongs here.
-var reads = []string{"AddEventHandlerWithSuccessStatus", "Connect", "Disconnect", "FetchAppState", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
+var reads = []string{"AddEventHandlerWithSuccessStatus", "Connect", "DecryptReaction", "Disconnect", "FetchAppState", "GetGroupInfo", "GetQRChannel", "IsLoggedIn", "Logout", "ParseWebMessage", "WaitForConnection"}
 
 func TestOnlyReads(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
@@ -85,7 +86,6 @@ func TestConvert(t *testing.T) {
 		"edit":            {event(anna, change(waE2E.ProtocolMessage_MESSAGE_EDIT, text("Hello"))), "first", proto.String("Hello"), true},
 		"deletion":        {event(anna, change(waE2E.ProtocolMessage_REVOKE, nil)), "first", nil, true},
 		"other changes":   {event(anna, change(waE2E.ProtocolMessage_EPHEMERAL_SETTING, nil)), "", &none, false},
-		"reaction":        {event(anna, &waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{Text: proto.String("x")}}), "", &none, false},
 		"view once":       {viewOnce, "", &none, false},
 		"status update":   {event(types.StatusBroadcastJID, text("Look")), "", &none, false},
 		"channel":         {event(types.NewJID("1", types.NewsletterServer), text("News")), "", &none, false},
@@ -125,12 +125,15 @@ func TestOutboxKeepsMessagesUntilBesselHasThem(t *testing.T) {
 	status := http.StatusInternalServerError
 	var received int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ Messages []message }
+		var body struct {
+			Messages  []message
+			Reactions []reaction
+		}
 		raw, _ := io.ReadAll(r.Body)
 		if err := json.Unmarshal(raw, &body); err != nil || r.Header.Get("X-Api-Key") != "token" || r.URL.Path != "/v1/whatsapp/messages" {
 			t.Errorf("bad request: %v %s", err, r.URL.Path)
 		}
-		received = len(body.Messages)
+		received = len(body.Messages) + len(body.Reactions)
 		if received > 0 && body.Messages[0].ChatName != "Anna, by now" {
 			t.Errorf("left with an old name: %s", body.Messages[0].ChatName)
 		}
@@ -213,6 +216,68 @@ func TestProgressAsJSONIsALineEach(t *testing.T) {
 	}
 	if _, err := png.Decode(bytes.NewReader(code.PNG)); err != nil {
 		t.Errorf("the code isn't a picture: %v", err)
+	}
+}
+
+func reacts(emoji string) *waE2E.Message {
+	return &waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{Key: &waCommon.MessageKey{ID: proto.String("first")}, Text: &emoji, SenderTimestampMS: proto.Int64(1_700_000_005_000)}}
+}
+
+func TestAReactionGoesByTheMessageItIsAbout(t *testing.T) {
+	ctx, n := context.Background(), newNames(t)
+	mine := event(anna, reacts("x"))
+	mine.Info.IsFromMe = true
+	var all []message
+	for _, evt := range []*events.Message{event(anna, text("Hi")), event(anna, reacts("x")), event(anna, reacts("")), mine} {
+		m, ok := n.message(ctx, evt)
+		if !ok {
+			t.Fatal("not kept")
+		}
+		all = append(all, n.named(ctx, m))
+	}
+	messages, reactions := split(all)
+	if len(messages) != 1 || *messages[0].Text != "Hi" || messages[0].SenderID != "" {
+		t.Errorf("messages: %+v", messages)
+	}
+	if len(reactions) != 3 {
+		t.Fatalf("reactions: %+v", reactions)
+	}
+	given, taken, own := reactions[0], reactions[1], reactions[2]
+	if given.MessageID != "first" || given.ChatID != anna.String() || given.SenderID != anna.String() || given.Sender == nil || *given.Emoji != "x" || given.ReactedAt.Unix() != 1_700_000_005 {
+		t.Errorf("given: %+v", given)
+	}
+	if taken.Emoji != nil {
+		t.Errorf("taken back, but still %q", *taken.Emoji)
+	}
+	if own.SenderID != ownID || own.Sender != nil {
+		t.Errorf("own: %+v", own)
+	}
+}
+
+func TestTheHistoryTellsWhoReacted(t *testing.T) {
+	ctx, n := context.Background(), newNames(t)
+	group, bo := types.NewJID("123", types.GroupServer), types.NewJID("46722222222", types.DefaultUserServer)
+	key := func(id string, fromMe bool, from string) *waCommon.MessageKey {
+		return &waCommon.MessageKey{ID: &id, FromMe: &fromMe, RemoteJID: proto.String(group.String()), Participant: &from}
+	}
+	earlier := &waWeb.WebMessageInfo{
+		Key: key("first", false, anna.String()), Message: text("Hi"), MessageTimestamp: proto.Uint64(1_700_000_000),
+		Reactions: []*waWeb.Reaction{
+			{Key: key("a", false, bo.String()), Text: proto.String("x"), SenderTimestampMS: proto.Int64(1_700_000_005_000)},
+			{Key: key("b", true, ""), Text: proto.String("y")},
+		},
+	}
+	var senders []string
+	for _, evt := range n.reactions(group.String(), earlier) {
+		m, ok := n.message(ctx, evt)
+		if !ok || m.MessageID != "first" || m.ChatID != group.String() {
+			t.Errorf("got %+v", m)
+		}
+		_, reactions := split([]message{m})
+		senders = append(senders, reactions[0].SenderID)
+	}
+	if !slices.Equal(senders, []string{bo.String(), ownID}) {
+		t.Errorf("reacted: %v", senders)
 	}
 }
 
