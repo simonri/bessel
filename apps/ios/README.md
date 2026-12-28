@@ -10,9 +10,8 @@ together and what Claude knows about them.
 The Golf cart screen is off the tab bar for now.
 Money (More tab) shows accounts with net worth per currency and sync problems,
 transactions by month with search and an account filter (a transaction's
-category can be changed), the month summary and investment holdings; the eye
-in its toolbar hides amounts on this device. Everything else about money,
-like connecting a bank, happens on the web or desktop.
+category can be changed), the month summary and investment holdings. Everything
+else about money, like connecting a bank, happens on the web or desktop.
 
 Which pages get opened is counted (`App/PageVisits.swift`), under names like
 `ios-today`, so what nobody uses can go.

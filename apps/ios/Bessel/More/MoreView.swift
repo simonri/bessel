@@ -75,11 +75,6 @@ struct MoreView: View {
                             .accessibilityLabel("Add place")
                     }
                 }
-                if section == .money {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        HideAmountsButton()
-                    }
-                }
                 ProfileToolbarItem(auth: auth)
             }
             .navigationDestination(for: MoreRoute.self) { route in

@@ -74,11 +74,6 @@ final class MoneyFormatTests: XCTestCase {
         XCTAssertEqual(MoneyFormat.kr(99_999_900, compact: true), "999 999 kr")
     }
 
-    func testMaskKeepsTheShapeButNotTheDigits() {
-        XCTAssertEqual(MoneyFormat.mask("-1 234,50 kr"), "-8 888,88 kr")
-        XCTAssertEqual(MoneyFormat.mask("12 EUR"), "88 EUR")
-    }
-
     func testQuantitiesAreMillionths() {
         XCTAssertEqual(MoneyFormat.quantity(12_500_000), "12,5")
         XCTAssertEqual(MoneyFormat.quantity(1_000_000), "1")
@@ -166,6 +161,25 @@ final class MoneyAccountTests: XCTestCase {
         ], totals: [])
 
         XCTAssertEqual(response.accounts.map(\.kind), [.company, .investments, .credit, .savings, .everyday])
+    }
+
+    func testAnAccountFilledFromAFileHasItsBanksLogo() throws {
+        var account = try XCTUnwrap(overview(accounts: [accountJSON(name: "Buffer", balance: 0)], totals: []).accounts.first)
+        XCTAssertEqual(account.sourceName, "Exempelbanken")
+
+        account.source.kind = "manual"
+        XCTAssertEqual(account.sourceName, "Buffer")
+        account.source.importBank = "skandiabanken"
+        XCTAssertEqual(account.sourceName, "Skandia")
+    }
+
+    func testKnownBrandsHaveAnIconInTheApp() {
+        for (name, brand) in ["Avanza": "avanza", "Klarna pay later": "klarna", "Marginalen Bank": "marginalen", "MONTROSE": "montrose", "Skandia": "skandia"] {
+            XCTAssertEqual(BankLogo.brand(of: name), brand)
+            XCTAssertNotNil(UIImage(named: "Brands/\(brand)"), brand)
+        }
+        XCTAssertNil(BankLogo.brand(of: "Exempelbanken"))
+        XCTAssertNil(BankLogo.brand(of: ""))
     }
 
     func testProblemsSayWhatsWrongInWords() throws {

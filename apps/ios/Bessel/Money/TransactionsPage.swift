@@ -425,13 +425,12 @@ struct TransactionDetailView: View {
     }
 }
 
-/// A receipt's first page, small. Blurred with the amounts, since it shows them too.
+/// A receipt's first page, small.
 private struct DocumentThumbnail: View {
     let store: TransactionsStore
     let document: MoneyDocument
 
     @State private var image: UIImage?
-    @AppStorage(Preferences.hideAmountsKey) private var amountsHidden = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -440,7 +439,6 @@ private struct DocumentThumbnail: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
-                        .blur(radius: amountsHidden ? 8 : 0)
                 } else {
                     Image(systemName: document.contentType == "application/pdf" ? "doc.text" : "photo")
                         .font(.system(size: 26))

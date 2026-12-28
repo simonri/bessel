@@ -39,11 +39,6 @@ enum MoneyFormat {
         return "\(prefix)\(grouped(units)) \(suffix)"
     }
 
-    /// Stands in for an amount while hidden: same width, digits not the real ones.
-    static func mask(_ text: String) -> String {
-        String(text.map { $0.isASCII && $0.isNumber ? "8" : $0 })
-    }
-
     /// A holding's quantity, which the API keeps in millionths.
     static func quantity(_ micro: Int) -> String {
         let magnitude = micro.magnitude
@@ -117,6 +112,16 @@ extension MoneyAccount: Identifiable {
     /// What the account is worth: an investment account's holdings count too.
     var value: Int {
         currentBalance + (holdingsValue ?? 0)
+    }
+
+    /// Whose logo it gets; one filled from a file has the bank the file is from.
+    var sourceName: String {
+        guard source.kind == "manual" else { return source.label }
+        return switch source.importBank {
+        case "marginalen": "Marginalen Bank"
+        case "skandiabanken": "Skandia"
+        default: name
+        }
     }
 
     var typeLabel: String {

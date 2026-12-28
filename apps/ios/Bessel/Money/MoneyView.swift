@@ -119,16 +119,6 @@ struct MonthPager: View {
     }
 }
 
-/// The logo of the bank or app an account comes from, or its initials.
-struct AccountLogo: View {
-    let account: MoneyAccount
-    var size: CGFloat = 40
-
-    var body: some View {
-        ContactAvatar(name: account.source.kind == "manual" ? account.name : account.source.label, photoURL: account.source.logo, size: size)
-    }
-}
-
 /// Up or down against what went in: "+1 234 kr +5,2%".
 struct GrowthText: View {
     let value: Int

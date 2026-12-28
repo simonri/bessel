@@ -223,6 +223,13 @@ struct ComponentGallery: View {
                     CheckCircle(isChecked: true, tint: Theme.positive)
                 }
             }
+            group("Banks") {
+                HStack {
+                    ForEach(["Avanza", "Klarna pay later", "Marginalen Bank", "Montrose", "Skandia", "Example Bank"], id: \.self) {
+                        BankLogo(name: $0, logo: nil)
+                    }
+                }
+            }
             group("Headings and cards") {
                 SectionHeading(title: "Coming up", count: 3)
                 Text("Something in a card.")

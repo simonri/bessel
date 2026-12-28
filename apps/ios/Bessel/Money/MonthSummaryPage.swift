@@ -71,8 +71,6 @@ private struct MonthFiguresCard: View {
     let ongoing: Bool
     let month: MonthKey
 
-    @AppStorage(Preferences.hideAmountsKey) private var amountsHidden = false
-
     private var usual: Int { summary.averageIncome - summary.averageSpending }
 
     var body: some View {
@@ -116,8 +114,6 @@ private struct MonthFiguresCard: View {
                     .foregroundStyle(Theme.mutedForeground)
                     bars
                         .frame(height: 120)
-                        // The bars' heights would give the amounts away.
-                        .blur(radius: amountsHidden ? 6 : 0)
                 }
             }
         }
