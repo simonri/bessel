@@ -1,11 +1,14 @@
+import structlog
 from api.bank_accounts.repository import BankAccountRepository
 from api.common.utils import utc_now
-from api.exceptions import ValidationError
+from api.exceptions import ServiceUnavailableError, ValidationError
 from api.klarna.schemas import KlarnaImportRequest, KlarnaImportResponse
-from api.klarna.service import fetch_klarna_items, fetch_klarna_payments, import_pay_later
+from api.klarna.service import add_merchant_logos, fetch_klarna_items, fetch_klarna_payments, import_pay_later
 from api.postgres import DBSession
 from api.users.dependencies import CurrentDBUser
 from fastapi import APIRouter
+
+log = structlog.get_logger()
 
 router = APIRouter(prefix="/klarna", tags=["klarna"])
 
@@ -34,6 +37,10 @@ async def import_klarna_transactions(
   items = await fetch_klarna_items(body.authorization, body.cookie)
   payments = await fetch_klarna_payments(body.authorization, body.cookie)
   result = await import_pay_later(session, user_id=current_user.id, bank_account_id=bank_account.id, items=items, payments=payments, now=utc_now())
+  try:
+    await add_merchant_logos(session, user_id=current_user.id, authorization=body.authorization, cookie=body.cookie)
+  except ServiceUnavailableError:
+    log.warning("klarna_logos_unavailable", exc_info=True)
   return KlarnaImportResponse(
     created=result.created,
     updated=result.updated,

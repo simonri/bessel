@@ -29,6 +29,8 @@ _CLOCK = re.compile(r"^\d{1,2}:\d{2}$")
 KLARNA_TIMEZONE = ZoneInfo("Europe/Stockholm")
 
 KLARNA_URL = "https://app.klarna.com/se/api/post_purchase_bff/post-purchase/feature/graphql"
+# The list Klarna's app shows now: the only one with the merchant's logo on card purchases.
+PURCHASES_URL = "https://app.klarna.com/se/api/post_purchase_bff/post-purchase/feature/transactions-list/v2"
 PAYMENTS_URL = "https://app.klarna.com/se/api/post_purchase_bff/post-purchase/feature/manage-payments/v1"
 # Completed payments of what was bought to pay later: "pay-later" invoices, and "account" statements.
 PAID_LATER_KINDS = frozenset({"pay-later", "account"})
@@ -230,13 +232,71 @@ def is_pay_later(item: dict[str, Any]) -> bool:
 
 
 def merchant_logo(item: dict[str, Any]) -> str | None:
-  """The merchant's logo on Klarna's image CDN; a Klarna card purchase shows Klarna's own card icon instead, which isn't one."""
-  avatar_logo = ((item.get("avatar") or {}).get("logoUrl") or {}).get("x2") or {}
+  """The merchant's logo on Klarna's image CDN; Klarna's own icons, such as the card's, aren't one."""
+  sizes = (item.get("avatar") or {}).get("logoUrl") or {}
+  avatar_logo = sizes.get("x3") or sizes.get("x2") or {}
   icon = (((item.get("icon") or {}).get("value") or {}).get("icon") or {}).get("value") or {}
   for url in (avatar_logo.get("url"), icon.get("url") if isinstance(icon, dict) else None):
     if isinstance(url, str) and url.startswith(MERCHANT_LOGOS) and "/image/" in url:
       return url
   return None
+
+
+async def fetch_klarna_purchases(authorization: str, cookie: str | None, *, since: date, max_pages: int = 25) -> list[dict[str, Any]]:
+  """Every purchase in Klarna's app back to `since`, newest first, however it was paid."""
+  headers = _build_klarna_headers(authorization, cookie)
+  purchases: list[dict[str, Any]] = []
+  page: dict[str, Any] = {"limit": 20}
+  async with httpx.AsyncClient(timeout=15.0) as http:
+    for _ in range(max_pages):
+      body = {"context": "DEFAULT", "filter": {"filterName": "internalCaptured"}, "page": page}
+      try:
+        response = await http.post(PURCHASES_URL, json=body, headers=headers)
+      except httpx.RequestError as e:
+        raise ServiceUnavailableError("Klarna is unavailable right now.", status_code=502) from e
+      if response.status_code != 200:
+        raise ServiceUnavailableError(f"Klarna returned {response.status_code}", status_code=response.status_code)
+      data = response.json()
+      items = data.get("items") or []
+      purchases.extend(items)
+      cursor = data.get("cursor")
+      if not items or not cursor or (_day(items[-1]) or since) < since:
+        break
+      page = {"limit": 20, "cursor": cursor}
+  return purchases
+
+
+def _day(purchase: dict[str, Any]) -> date | None:
+  """The day Klarna's app lists the purchase under, which is the day its bank books it."""
+  try:
+    return date.fromisoformat((purchase.get("groupHeader") or {}).get("headerKey") or "")
+  except ValueError:
+    return None
+
+
+async def add_merchant_logos(session: AsyncSession, *, user_id: UUID, authorization: str, cookie: str | None) -> int:
+  """Gives what was paid from the Klarna balance, imported through the bank without logos, the ones Klarna's app shows."""
+  repository = TransactionRepository.from_session(session)
+  missing = await repository.payments_without_logo(user_id, bank_name="Klarna")
+  if not missing:
+    return 0
+  purchases = await fetch_klarna_purchases(authorization, cookie, since=min(t.transaction_date for t in missing))
+  logos: dict[tuple[date | None, int | None, str | None], set[str | None]] = {}
+  for purchase in purchases:
+    amount = purchase.get("amount") or {}
+    if declined(purchase) or cancelled(purchase) or amount.get("hasPlus"):
+      continue
+    paid = amount.get("rawAmount") or {}
+    logos.setdefault((_day(purchase), paid.get("amount"), paid.get("currency")), set()).add(merchant_logo(purchase))
+  added = 0
+  for transaction in missing:
+    match list(logos.get((transaction.transaction_date, transaction.amount, transaction.currency), ())):
+      # Two merchants with the same sum on the same day can't be told apart.
+      case [str(logo)]:
+        transaction.logo_url = logo
+        added += 1
+  await session.flush()
+  return added
 
 
 def map_to_parsed(item: dict[str, Any]) -> ParsedTransaction | None:

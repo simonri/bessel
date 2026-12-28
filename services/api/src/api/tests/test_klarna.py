@@ -1,13 +1,17 @@
+import json
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
+from functools import partial
 from typing import Any
 
+import httpx
 import pytest
 import pytest_asyncio
 from api.common.utils import utc_now
 from api.klarna import endpoints
-from api.klarna.service import KlarnaPayments
+from api.klarna.service import PURCHASES_URL, KlarnaPayments
 from api.models.bank_account import BankAccount
+from api.models.bank_connection import BankConnection, BankConnectionAccount
 from api.models.klarna import KlarnaPayLater
 from api.models.notification import Notification
 from api.models.transaction import Transaction, TransactionDirection
@@ -345,3 +349,126 @@ class TestMerchantLogos:
     }
     listed = (await client.get("/v1/transactions", params={"bank_account_id": str(account.id), "limit": 10})).json()["items"]
     assert {t["description"]: t["logo_url"] for t in listed}["Hallon"] == MERCHANT_LOGO
+
+
+def logo(name: str) -> str:
+  return f"https://assets.klarnacdn.net/rs:fit:200:200:1:1/bg:255:255:255/image/{name}"
+
+
+def purchase(title: str, amount: int, day: str, *, image: str | None = None, avatar: str | None = None, struck: bool = False) -> dict[str, Any]:
+  """A purchase as the list in Klarna's app has it now (fake amounts, real field names)."""
+  return {
+    "title": title,
+    "groupHeader": {"headerKey": day},
+    "amount": {"rawAmount": {"amount": amount, "currency": "SEK"}, "isAmountLineThrough": struck, "hasPlus": False},
+    "avatar": {"avatarType": avatar, "logoUrl": {"x3": {"url": image}} if image else None},
+  }
+
+
+class TestLogosOfWhatTheKlarnaBalancePaid:
+  @pytest_asyncio.fixture
+  async def balance(self, save_fixture: SaveFixture, user: User) -> BankAccount:
+    """The user's Klarna account, imported through the bank."""
+    bank_account = BankAccount(name="Klarna", currency="SEK", base_balance=0, subtype="checking", user_id=user.id)
+    await save_fixture(bank_account)
+    connection = BankConnection(user_id=user.id, bank_name="Klarna", bank_country="SE", encrypted_session_id="x", valid_until=utc_now() + timedelta(days=90))
+    await save_fixture(connection)
+    await save_fixture(
+      BankConnectionAccount(connection_id=connection.id, identification_hash="hash", uid="uid", currency="SEK", bank_account_id=bank_account.id)
+    )
+    return bank_account
+
+  @pytest.fixture
+  def pages(self, monkeypatch: pytest.MonkeyPatch) -> list[list[dict[str, Any]]]:
+    pages: list[list[dict[str, Any]]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+      assert str(request.url) == PURCHASES_URL
+      if not pages:
+        return httpx.Response(500)
+      number = int(json.loads(request.content)["page"].get("cursor", 0))
+      return httpx.Response(200, json={"items": pages[number], "cursor": str(number + 1) if number + 1 < len(pages) else None})
+
+    monkeypatch.setattr(httpx, "AsyncClient", partial(httpx.AsyncClient, transport=httpx.MockTransport(answer)))
+    return pages
+
+  async def _paid(
+    self, save_fixture: SaveFixture, account: BankAccount, text: str, amount: int, day: str, direction: TransactionDirection = TransactionDirection.debit
+  ) -> None:
+    await save_fixture(
+      Transaction(
+        amount=amount,
+        currency="SEK",
+        transaction_date=date.fromisoformat(day),
+        direction=direction,
+        dedup_hash=f"{account.id}{text}"[-70:],
+        description=text,
+        bank_account_id=account.id,
+        user_id=account.user_id,
+      )
+    )
+
+  async def _logos(self, session: AsyncSession) -> dict[str | None, str | None]:
+    return dict((await session.execute(select(Transaction.description, Transaction.logo_url))).tuples().all())
+
+  @pytest.mark.asyncio
+  async def test_a_payment_gets_the_logo_of_the_purchase_with_its_day_and_sum(
+    self,
+    client: AsyncClient,
+    session: AsyncSession,
+    save_fixture: SaveFixture,
+    account: BankAccount,
+    balance: BankAccount,
+    fake: FakeKlarna,
+    pages: list[list[dict[str, Any]]],
+  ) -> None:
+    other_bank = BankAccount(name="Other", currency="SEK", base_balance=0, subtype="checking", user_id=balance.user_id)
+    await save_fixture(other_bank)
+    await self._paid(save_fixture, balance, "SOFTWARE* SUB", 20000, "2026-12-10")
+    await self._paid(save_fixture, balance, "FRUIT.COM/BILL", 1200, "2026-12-08")
+    await self._paid(save_fixture, balance, "Refund", 20000, "2026-12-10", TransactionDirection.credit)
+    await self._paid(save_fixture, balance, "Day after", 20000, "2026-12-11")
+    await self._paid(save_fixture, balance, "Refused", 5000, "2026-12-09")
+    await self._paid(save_fixture, balance, "Either shop", 3000, "2026-12-09")
+    await self._paid(save_fixture, balance, "Klarna's own icon", 4000, "2026-12-09")
+    await self._paid(save_fixture, other_bank, "Another bank", 20000, "2026-12-10")
+    pages.append(
+      [
+        purchase("Software", 20000, "2026-12-10", image=logo("software")),
+        purchase("Nope", 5000, "2026-12-09", image=logo("nope"), avatar="REJECTED_CARD", struck=True),
+        purchase("Shop A", 3000, "2026-12-09", image=logo("a")),
+        purchase("Shop B", 3000, "2026-12-09", image=logo("b")),
+        purchase("Card", 4000, "2026-12-09", image="https://x.klarnacdn.net/klapp/assets/you-card/icon.png"),
+      ]
+    )
+    pages.append([purchase("Fruit", 1200, "2026-12-08", image=logo("fruit"))])
+
+    await _import(client, account)
+
+    assert await self._logos(session) == {
+      "SOFTWARE* SUB": logo("software"),
+      "FRUIT.COM/BILL": logo("fruit"),
+      "Refund": None,
+      "Day after": None,
+      "Refused": None,
+      "Either shop": None,
+      "Klarna's own icon": None,
+      "Another bank": None,
+    }
+
+  @pytest.mark.asyncio
+  async def test_purchases_are_imported_even_when_the_logos_cannot_be_read(
+    self,
+    client: AsyncClient,
+    session: AsyncSession,
+    save_fixture: SaveFixture,
+    account: BankAccount,
+    balance: BankAccount,
+    fake: FakeKlarna,
+    pages: list[list[dict[str, Any]]],
+  ) -> None:
+    await self._paid(save_fixture, balance, "SOFTWARE* SUB", 20000, "2026-12-10")
+    fake.items.append(item("1", "Hallon", "Pay in 30 days", 10900))
+
+    assert (await _import(client, account))["created"] == 1
+    assert await self._logos(session) == {"SOFTWARE* SUB": None, "Hallon": None}

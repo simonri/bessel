@@ -6,6 +6,7 @@ from uuid import UUID
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin
 from api.models.bank_account import INVESTMENT_SUBTYPES, BankAccount
+from api.models.bank_connection import BankConnection, BankConnectionAccount
 from api.models.bank_profile import BankProfile
 from api.models.category import Category
 from api.models.document import Document, TransactionDocument
@@ -567,6 +568,24 @@ class TransactionRepository(RepositoryBase[Transaction], RepositoryIDMixin[Trans
       )
       changed += await self.execute_for_rowcount(statement)
     return changed
+
+  async def payments_without_logo(self, user_id: UUID, *, bank_name: str) -> Sequence[Transaction]:
+    """What was paid from the user's accounts at a connected bank and has no merchant's logo yet."""
+    accounts = (
+      select(BankConnectionAccount.bank_account_id)
+      .join(BankConnection, BankConnection.id == BankConnectionAccount.connection_id)
+      .where(BankConnection.user_id == user_id, BankConnection.bank_name == bank_name, BankConnectionAccount.bank_account_id.is_not(None))
+    )
+    return await self.get_all(
+      select(Transaction).where(
+        Transaction.user_id == user_id,
+        Transaction.deleted_at.is_(None),
+        Transaction.bank_account_id.in_(accounts),
+        Transaction.direction == TransactionDirection.debit,
+        Transaction.transfer_id.is_(None),
+        Transaction.logo_url.is_(None),
+      )
+    )
 
   async def count_to_rename(self, user_id: UUID, *, description: str, name: str, adopt: Sequence[str]) -> int:
     """The user's transactions with this bank text that naming it would change."""
