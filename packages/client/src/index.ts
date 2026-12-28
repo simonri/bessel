@@ -1645,6 +1645,7 @@ export {
   type LookupsResponse,
   LookupState,
   type LookupTask,
+  type LookupTaskLink,
   type LookupUpdate,
   type MakeLookupATaskData,
   type MakeLookupATaskError,

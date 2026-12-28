@@ -38,7 +38,7 @@ import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { parseDueDate } from "@/lib/task-format";
 
-/** What a question's last answer says, to show under it in a list. */
+/** What Claude last said about it, to show under it in a list. */
 export const latestAnswer = (lookup: LookupSchema) =>
   lookup.entries.filter((entry) => entry.kind !== "asked").at(-1);
 
@@ -55,6 +55,37 @@ export function useRefreshLookups() {
     ]);
 }
 
+/** Only the user closes one, and can take it back. */
+export function useCloseLookup() {
+  const refresh = useRefreshLookups();
+  const update = useMutation({
+    ...updateLookupMutation({ client }),
+    onSuccess: refresh,
+    onError: (error) => {
+      toast.error(errorDetail(error, "Couldn't save it"));
+      void refresh();
+    },
+  });
+  const close = (lookup: LookupSchema, onClosed?: () => void) => {
+    const path = { lookup_id: lookup.id };
+    update.mutate(
+      { path, body: { closed: true } },
+      {
+        onSuccess: () => {
+          onClosed?.();
+          toast.success("Moved to earlier", {
+            action: {
+              label: "Undo",
+              onClick: () => update.mutate({ path, body: { closed: false } }),
+            },
+          });
+        },
+      },
+    );
+  };
+  return { close, isPending: update.isPending };
+}
+
 function Entry({ entry }: { entry: LookupEntry }) {
   if (entry.kind === "asked") {
     return (
@@ -66,11 +97,18 @@ function Entry({ entry }: { entry: LookupEntry }) {
   return (
     <div className="flex min-w-0 flex-col gap-2 text-13 text-normal wrap-anywhere">
       <p className="type-caption text-muted">
-        {entry.kind === "found" ? "Found" : "Couldn't find it"}{" "}
+        {entry.kind === "missing"
+          ? "Couldn't find it"
+          : entry.done
+            ? "Dealt with"
+            : "Found"}{" "}
         {format(entry.at, "d MMM, HH:mm")}
       </p>
       <p className="text-14 text-strong">{entry.text}</p>
       {entry.details && <Prose text={entry.details} />}
+      {(entry.tasks ?? []).map((task) => (
+        <p key={task.task_id}>In your tasks: {task.title}</p>
+      ))}
       {entry.reminder && (
         <p>
           In your tasks for {format(parseDueDate(entry.reminder.due), "d MMM")}:{" "}
@@ -107,7 +145,7 @@ function Entry({ entry }: { entry: LookupEntry }) {
   );
 }
 
-/** One question with everything found so far. It only goes away when it's closed here. */
+/** One thing left for Claude with everything said about it. It only goes away when the user closes it. */
 export function LookupDialog({
   lookup,
   onClose,
@@ -133,7 +171,7 @@ export function LookupDialog({
     onSuccess: () => {
       setMore("");
       onClose();
-      toast.success("Claude looks it up tonight");
+      toast.success("Claude takes it tonight");
       return refresh();
     },
     onError: failed,
@@ -148,27 +186,17 @@ export function LookupDialog({
     },
     onError: failed,
   });
-  const close = () =>
-    update.mutate(
-      { path, body: { closed: true } },
-      {
-        onSuccess: () => {
-          onClose();
-          toast.success("Moved to earlier questions", {
-            action: {
-              label: "Undo",
-              onClick: () => update.mutate({ path, body: { closed: false } }),
-            },
-          });
-        },
-      },
-    );
+  const closing = useCloseLookup();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const text = more.trim();
     if (text && !ask.isPending) ask.mutate({ path, body: { text } });
   };
-  const pending = update.isPending || ask.isPending || makeTask.isPending;
+  const pending =
+    closing.isPending ||
+    update.isPending ||
+    ask.isPending ||
+    makeTask.isPending;
   const { state } = lookup;
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -177,10 +205,10 @@ export function LookupDialog({
           <DialogTitle className="wrap-anywhere">{lookup.question}</DialogTitle>
           <DialogDescription>
             {state === "waiting"
-              ? "Claude looks it up tonight."
+              ? "Claude takes it tonight."
               : state === "stuck"
                 ? "Looked for three nights in a row. Say where it might be, or let it go."
-                : `Asked ${format(lookup.created_at, "d MMMM yyyy")}`}
+                : `Left ${format(lookup.created_at, "d MMMM yyyy")}`}
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-1">
@@ -192,9 +220,11 @@ export function LookupDialog({
         </div>
         <form onSubmit={submit} className="flex gap-2">
           <TextInput
-            aria-label="Ask more"
+            aria-label="Say more"
             placeholder={
-              state === "stuck" ? "It might be in…" : "Ask more about this"
+              state === "stuck"
+                ? "It might be in…"
+                : "Not quite? Say so, or ask more"
             }
             value={more}
             maxLength={1000}
@@ -205,7 +235,7 @@ export function LookupDialog({
             size="default"
             disabled={pending || !more.trim()}
           >
-            Look it up
+            Hand over
           </SoftButton>
         </form>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -222,7 +252,10 @@ export function LookupDialog({
             </SoftButton>
           ) : (
             <>
-              <PrimaryButton disabled={pending} onClick={close}>
+              <PrimaryButton
+                disabled={pending}
+                onClick={() => closing.close(lookup, onClose)}
+              >
                 {state === "answered" ? "Done with this" : "Let it go"}
               </PrimaryButton>
               <SoftButton
@@ -253,7 +286,7 @@ export function LookupDialog({
   );
 }
 
-/** Every question that was closed, with its answer, found by any word in it. */
+/** Everything that was closed, with its answer, found by any word in it. */
 export function EarlierLookupsDialog({
   onOpen,
   onClose,
@@ -279,11 +312,11 @@ export function EarlierLookupsDialog({
         className="flex max-h-[85dvh] max-w-2xl flex-col"
       >
         <DialogHeader>
-          <DialogTitle>Earlier questions</DialogTitle>
+          <DialogTitle>Earlier</DialogTitle>
         </DialogHeader>
         <SearchInput
-          aria-label="Search earlier questions"
-          placeholder="Search questions and answers"
+          aria-label="Search earlier"
+          placeholder="Search what you left and the answers"
           value={text}
           maxLength={200}
           onChange={(e) => setText(e.target.value)}

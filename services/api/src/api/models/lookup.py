@@ -18,13 +18,13 @@ class EntryKind(StrEnum):
 
 
 class Lookup(RecordModel):
-  """Something the user wonders, for an assistant to find out. Only the user closes it."""
+  """Something the user left for an assistant: to find out, to do, or to make better. Only the user closes it."""
 
   __tablename__ = "lookups"
 
   user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
   question: Mapped[str] = mapped_column(String(1000), nullable=False)
-  # The whole conversation, oldest first: the question, what was found or not, and what the user asked next.
+  # The whole conversation, oldest first: what was left, what came of it, and what the user said next.
   entries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
   # Times it was looked for in vain since the user last asked.
   tries: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

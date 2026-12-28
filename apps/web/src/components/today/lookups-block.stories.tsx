@@ -16,6 +16,8 @@ const nothingMore = {
   unsure: null,
   next_step: null,
   reminder: null,
+  done: false,
+  tasks: [],
 };
 const base: LookupSchema = {
   id: "3f1c0f7e-0000-4000-8000-000000000001",
@@ -77,6 +79,28 @@ const stuck: LookupSchema = {
     },
   ],
 };
+const complaint: LookupSchema = {
+  ...base,
+  question: "The morning report is too long, I never get to the end",
+  state: "answered",
+  new: true,
+  entries: [
+    ...base.entries,
+    {
+      ...nothingMore,
+      kind: "found",
+      done: true,
+      text: "It is at most 80 words from tomorrow, and the weather is gone.",
+      tasks: [
+        {
+          task_id: "3f1c0f7e-0000-4000-8000-000000000010",
+          title: "Let the report be folded on Today",
+        },
+      ],
+      at,
+    },
+  ],
+};
 const long: LookupSchema = {
   ...answered,
   question: "Unbroken".repeat(12),
@@ -107,13 +131,20 @@ export const WithAnswers = meta.story({
   beforeEach: ({ msw }) =>
     msw.use(
       lookups(
-        [answered, stuck, { ...base, tries: 1 }, base, { ...base, tries: 2 }],
+        [
+          answered,
+          complaint,
+          stuck,
+          { ...base, tries: 1 },
+          base,
+          { ...base, tries: 2 },
+        ],
         4,
       ),
     ),
   play: async ({ canvas }) => {
     await canvas.findByText("New answer");
-    await canvas.findByText("Show all 5");
+    await canvas.findByText("Show all 6");
   },
 });
 
@@ -129,6 +160,11 @@ export const LongWords = meta.story({
 
 export const Answer = meta.story({
   render: () => <LookupDialog lookup={answered} onClose={nothing} />,
+  play: async () => void (await screen.findByRole("dialog")),
+});
+
+export const Complaint = meta.story({
+  render: () => <LookupDialog lookup={complaint} onClose={nothing} />,
   play: async () => void (await screen.findByRole("dialog")),
 });
 

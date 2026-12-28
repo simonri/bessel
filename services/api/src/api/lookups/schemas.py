@@ -34,6 +34,11 @@ class LookupReminder(NewReminder):
   task_id: UUID
 
 
+class LookupTaskLink(Schema):
+  task_id: UUID
+  title: str
+
+
 class LookupEntry(Schema):
   kind: EntryKind
   text: str
@@ -42,6 +47,8 @@ class LookupEntry(Schema):
   unsure: str | None = None
   next_step: str | None = None
   reminder: LookupReminder | None = None
+  done: bool = Field(default=False, description="Not a question: `text` says what was done about it.")
+  tasks: list[LookupTaskLink] = Field(default=[], description="Tasks it became.")
   at: datetime
 
 
@@ -91,6 +98,11 @@ class LookupAnswer(Schema):
   lookup_id: UUID
   turn: int = Field(description="From get_lookups, so an answer never lands on something the user asked since.")
   found: bool = Field(description="False when you couldn't find it. It is then tried again another night, three times at most.")
+  done: bool = Field(
+    default=False,
+    description="With found, for a thing to do, to remember or a complaint. `answer` then says what you did and what is different from now on.",
+  )
+  task_ids: list[UUID] = Field(default=[], max_length=10, description="The user's tasks it became: add them with add_tasks first.")
   answer: str = Field(
     min_length=1, max_length=600, description="The answer first, in one or two sentences. Not found: where you looked and what is missing, never a guess."
   )
@@ -102,7 +114,9 @@ class LookupAnswer(Schema):
 
   @model_validator(mode="after")
   def _says_where_it_is_from(self) -> Self:
-    if self.found and not self.sources:
+    if self.done and not self.found:
+      raise ValueError("`done` needs `found`: it is either dealt with or not")
+    if self.found and not self.done and not self.sources:
       raise ValueError("Say where the answer is from in `sources`")
     if not self.found and self.reminder:
       raise ValueError("A reminder needs an answer")

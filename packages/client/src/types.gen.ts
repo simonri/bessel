@@ -6035,6 +6035,18 @@ export type LookupEntry = {
   next_step: string | null;
   reminder: LookupReminder | null;
   /**
+   * Done
+   *
+   * Not a question: `text` says what was done about it.
+   */
+  done: boolean;
+  /**
+   * Tasks
+   *
+   * Tasks it became.
+   */
+  tasks: Array<LookupTaskLink>;
+  /**
    * At
    */
   at: Date;
@@ -6154,6 +6166,20 @@ export type LookupTask = {
    * Task Title
    */
   task_title: string;
+};
+
+/**
+ * LookupTaskLink
+ */
+export type LookupTaskLink = {
+  /**
+   * Task Id
+   */
+  task_id: string;
+  /**
+   * Title
+   */
+  title: string;
 };
 
 /**
@@ -9932,10 +9958,6 @@ export type TaskCreate = {
    */
   project?: string | null;
   /**
-   * Tags
-   */
-  tags?: Array<string> | null;
-  /**
    * Position
    */
   position?: number | null;
@@ -10062,12 +10084,6 @@ export type TaskSchema = {
    */
   project: string | null;
   /**
-   * Tags
-   *
-   * User-defined tags.
-   */
-  tags: Array<string> | null;
-  /**
    * Position
    *
    * Position for ordering within a status column.
@@ -10180,10 +10196,6 @@ export type TaskUpdate = {
    * Project
    */
   project?: string | null;
-  /**
-   * Tags
-   */
-  tags?: Array<string> | null;
   /**
    * Position
    */

@@ -1788,6 +1788,8 @@ enum API {
         var unsure: String?
         var nextStep: String?
         var reminder: LookupReminder?
+        var done: Bool = false
+        @Lossy var tasks: [LookupTaskLink] = []
         var at: Date
     }
 
@@ -1827,6 +1829,11 @@ enum API {
     struct LookupTask: Codable, Hashable {
         var taskId: UUID
         var taskTitle: String
+    }
+
+    struct LookupTaskLink: Codable, Hashable {
+        var taskId: UUID
+        var title: String
     }
 
     struct LookupUpdate: Encodable, Hashable {
@@ -2996,7 +3003,6 @@ enum API {
         var priority: Int = 0
         var dueDate: Date?
         var project: String?
-        var tags: [String]?
         var position: Double?
         var isRecurring: Bool = false
         var rruleFrequency: RruleFrequency?
@@ -3033,7 +3039,6 @@ enum API {
         var dueDate: Date?
         var completedAt: Date?
         var project: String?
-        var tags: [String]?
         var position: Double = 0
         var isRecurring: Bool = false
         var rruleFrequency: RruleFrequency?
@@ -3080,7 +3085,6 @@ enum API {
         var priority: Int??
         var dueDate: Date??
         var project: String??
-        var tags: [String]??
         var position: Double??
         var isRecurring: Bool??
         var rruleFrequency: RruleFrequency??
@@ -10005,6 +10009,8 @@ extension API.LookupEntry {
         case unsure
         case nextStep
         case reminder
+        case done
+        case tasks
         case at
     }
 
@@ -10017,6 +10023,8 @@ extension API.LookupEntry {
         self.unsure = try container.decodeIfPresent(String.self, forKey: .unsure)
         self.nextStep = try container.decodeIfPresent(String.self, forKey: .nextStep)
         self.reminder = try container.decodeIfPresent(API.LookupReminder.self, forKey: .reminder)
+        self.done = try container.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        self._tasks = try container.decode(Lossy<API.LookupTaskLink>.self, forKey: .tasks)
         self.at = try container.decode(Date.self, forKey: .at)
     }
 
@@ -10028,6 +10036,8 @@ extension API.LookupEntry {
         case unsure
         case nextStep = "next_step"
         case reminder
+        case done
+        case tasks
         case at
     }
 
@@ -10040,6 +10050,8 @@ extension API.LookupEntry {
         try container.encodeIfPresent(self.unsure, forKey: .unsure)
         try container.encodeIfPresent(self.nextStep, forKey: .nextStep)
         try container.encodeIfPresent(self.reminder, forKey: .reminder)
+        try container.encode(self.done, forKey: .done)
+        try container.encode(self.tasks, forKey: .tasks)
         try container.encode(API.Instant(self.at), forKey: .at)
     }
 }
@@ -10169,6 +10181,30 @@ extension API.LookupTask {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.taskId, forKey: .taskId)
         try container.encode(self.taskTitle, forKey: .taskTitle)
+    }
+}
+
+extension API.LookupTaskLink {
+    private enum DecodingKeys: String, CodingKey {
+        case taskId
+        case title
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.taskId = try container.decode(UUID.self, forKey: .taskId)
+        self.title = try container.decode(String.self, forKey: .title)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case taskId = "task_id"
+        case title
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.taskId, forKey: .taskId)
+        try container.encode(self.title, forKey: .title)
     }
 }
 
@@ -14309,7 +14345,6 @@ extension API.TaskCreate {
         case priority
         case dueDate
         case project
-        case tags
         case position
         case isRecurring
         case rruleFrequency
@@ -14326,7 +14361,6 @@ extension API.TaskCreate {
         self.priority = try container.decodeIfPresent(Int.self, forKey: .priority) ?? 0
         self.dueDate = try container.decodeIfPresent(Date.self, forKey: .dueDate)
         self.project = try container.decodeIfPresent(String.self, forKey: .project)
-        self.tags = try container.decodeIfPresent([String].self, forKey: .tags)
         self.position = try container.decodeIfPresent(Double.self, forKey: .position)
         self.isRecurring = try container.decodeIfPresent(Bool.self, forKey: .isRecurring) ?? false
         self.rruleFrequency = try container.decodeIfPresent(API.RruleFrequency.self, forKey: .rruleFrequency)
@@ -14342,7 +14376,6 @@ extension API.TaskCreate {
         case priority
         case dueDate = "due_date"
         case project
-        case tags
         case position
         case isRecurring = "is_recurring"
         case rruleFrequency = "rrule_frequency"
@@ -14359,7 +14392,6 @@ extension API.TaskCreate {
         try container.encode(self.priority, forKey: .priority)
         try container.encodeIfPresent(self.dueDate.map(API.Day.init), forKey: .dueDate)
         try container.encodeIfPresent(self.project, forKey: .project)
-        try container.encodeIfPresent(self.tags, forKey: .tags)
         try container.encodeIfPresent(self.position, forKey: .position)
         try container.encode(self.isRecurring, forKey: .isRecurring)
         try container.encodeIfPresent(self.rruleFrequency, forKey: .rruleFrequency)
@@ -14461,7 +14493,6 @@ extension API.TaskSchema {
         case dueDate
         case completedAt
         case project
-        case tags
         case position
         case isRecurring
         case rruleFrequency
@@ -14484,7 +14515,6 @@ extension API.TaskSchema {
         self.dueDate = try container.decodeIfPresent(Date.self, forKey: .dueDate)
         self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
         self.project = try container.decodeIfPresent(String.self, forKey: .project)
-        self.tags = try container.decodeIfPresent([String].self, forKey: .tags)
         self.position = try container.decodeIfPresent(Double.self, forKey: .position) ?? 0
         self.isRecurring = try container.decodeIfPresent(Bool.self, forKey: .isRecurring) ?? false
         self.rruleFrequency = try container.decodeIfPresent(API.RruleFrequency.self, forKey: .rruleFrequency)
@@ -14506,7 +14536,6 @@ extension API.TaskSchema {
         case dueDate = "due_date"
         case completedAt = "completed_at"
         case project
-        case tags
         case position
         case isRecurring = "is_recurring"
         case rruleFrequency = "rrule_frequency"
@@ -14529,7 +14558,6 @@ extension API.TaskSchema {
         try container.encodeIfPresent(self.dueDate.map(API.Day.init), forKey: .dueDate)
         try container.encodeIfPresent(self.completedAt.map(API.Instant.init), forKey: .completedAt)
         try container.encodeIfPresent(self.project, forKey: .project)
-        try container.encodeIfPresent(self.tags, forKey: .tags)
         try container.encode(self.position, forKey: .position)
         try container.encode(self.isRecurring, forKey: .isRecurring)
         try container.encodeIfPresent(self.rruleFrequency, forKey: .rruleFrequency)
@@ -14549,7 +14577,6 @@ extension API.TaskUpdate {
         case priority
         case dueDate = "due_date"
         case project
-        case tags
         case position
         case isRecurring = "is_recurring"
         case rruleFrequency = "rrule_frequency"
@@ -14566,7 +14593,6 @@ extension API.TaskUpdate {
         if let value = self.priority { try container.encode(value, forKey: .priority) }
         if let value = self.dueDate { try container.encode(value.map(API.Day.init), forKey: .dueDate) }
         if let value = self.project { try container.encode(value, forKey: .project) }
-        if let value = self.tags { try container.encode(value, forKey: .tags) }
         if let value = self.position { try container.encode(value, forKey: .position) }
         if let value = self.isRecurring { try container.encode(value, forKey: .isRecurring) }
         if let value = self.rruleFrequency { try container.encode(value, forKey: .rruleFrequency) }

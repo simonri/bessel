@@ -9717,6 +9717,21 @@ export const LookupEntrySchema = {
         },
       ],
     },
+    done: {
+      type: "boolean",
+      title: "Done",
+      description: "Not a question: `text` says what was done about it.",
+      default: false,
+    },
+    tasks: {
+      items: {
+        $ref: "#/components/schemas/LookupTaskLink",
+      },
+      type: "array",
+      title: "Tasks",
+      description: "Tasks it became.",
+      default: [],
+    },
     at: {
       type: "string",
       format: "date-time",
@@ -9732,6 +9747,8 @@ export const LookupEntrySchema = {
     "unsure",
     "next_step",
     "reminder",
+    "done",
+    "tasks",
     "at",
   ],
   title: "LookupEntry",
@@ -9884,6 +9901,23 @@ export const LookupTaskSchema = {
   type: "object",
   required: ["task_id", "task_title"],
   title: "LookupTask",
+} as const;
+
+export const LookupTaskLinkSchema = {
+  properties: {
+    task_id: {
+      type: "string",
+      format: "uuid",
+      title: "Task Id",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+  },
+  type: "object",
+  required: ["task_id", "title"],
+  title: "LookupTaskLink",
 } as const;
 
 export const LookupUpdateSchema = {
@@ -16161,23 +16195,6 @@ export const TaskCreateSchema = {
       ],
       title: "Project",
     },
-    tags: {
-      anyOf: [
-        {
-          items: {
-            type: "string",
-            maxLength: 50,
-            minLength: 1,
-          },
-          type: "array",
-          maxItems: 20,
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Tags",
-    },
     position: {
       anyOf: [
         {
@@ -16407,21 +16424,6 @@ export const TaskSchemaSchema = {
       title: "Project",
       description: "Project name.",
     },
-    tags: {
-      anyOf: [
-        {
-          items: {
-            type: "string",
-          },
-          type: "array",
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Tags",
-      description: "User-defined tags.",
-    },
     position: {
       type: "number",
       title: "Position",
@@ -16515,7 +16517,6 @@ export const TaskSchemaSchema = {
     "due_date",
     "completed_at",
     "project",
-    "tags",
     "position",
     "is_recurring",
     "rrule_frequency",
@@ -16625,23 +16626,6 @@ export const TaskUpdateSchema = {
         },
       ],
       title: "Project",
-    },
-    tags: {
-      anyOf: [
-        {
-          items: {
-            type: "string",
-            maxLength: 50,
-            minLength: 1,
-          },
-          type: "array",
-          maxItems: 20,
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Tags",
     },
     position: {
       anyOf: [

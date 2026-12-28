@@ -76,7 +76,7 @@ class LookupService:
     """Asks more in the same conversation, which opens it again if it was closed."""
     lookup = await self._find(session, user, lookup_id)
     if _turn(lookup) >= MAX_TURNS:
-      raise ValidationError("This conversation is long enough: ask it as a new question")
+      raise ValidationError("This conversation is long enough: ask it as something new")
     lookup.entries = [*lookup.entries, _asked(text)]
     lookup.tries, lookup.seen_at, lookup.closed_at = 0, None, None
     await session.flush()
@@ -101,11 +101,12 @@ class LookupService:
     if state == LookupState.closed:
       raise ConflictError("The user has closed this")
     if answer.turn != _turn(lookup):
-      raise ConflictError("The user has asked more since: read it again with get_lookups")
+      raise ConflictError("The user has written more since: read it again with get_lookups")
     if state == LookupState.stuck and not answer.found:
       raise ConflictError("Looked for often enough: the user decides whether to go on")
-    entry = answer.model_dump(mode="json", exclude={"lookup_id", "turn", "found", "answer", "reminder"})
+    entry = answer.model_dump(mode="json", exclude={"lookup_id", "turn", "found", "task_ids", "answer", "reminder"})
     entry |= {"kind": EntryKind.found if answer.found else EntryKind.missing, "text": answer.answer, "at": utc_now().isoformat()}
+    entry["tasks"] = await self._linked(session, user, answer.task_ids)
     if answer.reminder:
       entry["reminder"] = await self._remind(session, user, lookup, answer.reminder)
     lookup.entries = [*lookup.entries, entry]
@@ -113,6 +114,12 @@ class LookupService:
     lookup.seen_at = None
     await session.flush()
     return _shown(lookup)
+
+  async def _linked(self, session: AsyncSession, user: User, task_ids: list[UUID]) -> list[dict[str, Any]]:
+    tasks = {task.id: task for task in await TaskRepository.from_session(session).list_by_ids_for_user(task_ids, user.id)}
+    if unknown := [str(task_id) for task_id in task_ids if task_id not in tasks]:
+      raise ValidationError(f"No such task: {', '.join(unknown)}")
+    return [{"task_id": str(task_id), "title": tasks[task_id].title} for task_id in dict.fromkeys(task_ids)]
 
   async def _remind(self, session: AsyncSession, user: User, lookup: Lookup, reminder: NewReminder) -> dict[str, Any]:
     """A task for the day it matters; the one from an earlier answer is moved rather than doubled."""
@@ -146,7 +153,7 @@ class LookupService:
   async def _find(self, session: AsyncSession, user: User, lookup_id: UUID) -> Lookup:
     lookup = await LookupRepository.from_session(session).locked(lookup_id, user.id)
     if lookup is None:
-      raise ResourceNotFound("This question is gone")
+      raise ResourceNotFound("This is gone")
     return lookup
 
 

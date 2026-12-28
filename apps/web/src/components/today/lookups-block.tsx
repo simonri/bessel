@@ -2,16 +2,14 @@ import {
   askLookupMutation,
   type LookupSchema,
   listLookupsOptions,
-  listMemoryEventsQueryKey,
-  saveMemoryEventMutation,
   updateLookupMutation,
 } from "@bessel/client";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { ChevronRight, Moon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
-import { useOpenPage } from "@/components/open-page-context";
+import { CompleteCheck } from "@/components/tasks/complete-check";
 import {
   Badge,
   Card,
@@ -22,48 +20,76 @@ import {
 } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
-import { apiDate, useLocalDay } from "@/lib/local-day";
+import { cn } from "@/lib/utils";
 import {
   EarlierLookupsDialog,
   LookupDialog,
   latestAnswer,
+  useCloseLookup,
   useRefreshLookups,
 } from "./lookup-dialogs";
 
 const SHOWN = 3;
 
-function Row({ lookup, onOpen }: { lookup: LookupSchema; onOpen: () => void }) {
+const badge = (lookup: LookupSchema) => {
+  if (lookup.state === "stuck") return <Badge>Needs you</Badge>;
+  if (!lookup.new) return null;
+  return (
+    <Badge tone="success">
+      {latestAnswer(lookup)?.done ? "Dealt with" : "New answer"}
+    </Badge>
+  );
+};
+
+function Row({
+  lookup,
+  onOpen,
+  onClose,
+}: {
+  lookup: LookupSchema;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
   const waiting = lookup.state === "waiting";
   return (
-    <button type="button" onClick={onOpen} className={ROW_STYLE}>
-      <span className="min-w-0 flex-1 wrap-anywhere">
-        <span className="block text-14 text-strong">{lookup.question}</span>
-        <span className="mt-0.5 line-clamp-2 text-13 text-muted">
-          {!waiting
-            ? latestAnswer(lookup)?.text
-            : lookup.tries > 0
-              ? "Not found yet - Claude tries again tonight"
-              : "Claude looks it up tonight"}
-        </span>
-      </span>
-      {lookup.state === "stuck" ? (
-        <Badge>Not found</Badge>
+    <div className="flex items-center gap-3 pl-2">
+      {waiting ? (
+        <Moon aria-hidden className="size-[18px] shrink-0 p-px text-faint" />
       ) : (
-        lookup.new && <Badge tone="success">New answer</Badge>
+        <CompleteCheck
+          checked={false}
+          onToggle={onClose}
+          label={`Done with "${lookup.question}"`}
+        />
       )}
-      <ChevronRight className="size-4 shrink-0 text-faint" />
-    </button>
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn(ROW_STYLE, "min-w-0 flex-1")}
+      >
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <span className="block text-14 text-strong">{lookup.question}</span>
+          <span className="mt-0.5 line-clamp-2 text-13 text-muted">
+            {!waiting
+              ? latestAnswer(lookup)?.text
+              : lookup.tries > 0
+                ? "Not found yet - Claude tries again tonight"
+                : "Claude takes it tonight"}
+          </span>
+        </span>
+        {badge(lookup)}
+        <ChevronRight className="size-4 shrink-0 text-faint" />
+      </button>
+    </div>
   );
 }
 
 /**
- * One line for whatever is on your mind: something Claude finds out overnight,
- * or something that happened today. Answers stay here until they're closed.
+ * Claude's own to-do list: whatever the user leaves here is taken in the night, a question, something to do or a
+ * complaint alike. Each one says what came of it, and stays until the user ticks it off.
  */
 export function LookupsBlock() {
-  const queryClient = useQueryClient();
-  const openPage = useOpenPage();
-  const today = useLocalDay();
+  const { close } = useCloseLookup();
   const refresh = useRefreshLookups();
   const [text, setText] = useState("");
   const [all, setAll] = useState(false);
@@ -82,28 +108,14 @@ export function LookupsBlock() {
       setEarlier(asked.earlier);
       return refresh();
     },
-    onError: (error) =>
-      toast.error(errorDetail(error, "Couldn't save your question")),
-  });
-  const save = useMutation({
-    ...saveMemoryEventMutation({ client }),
-    onSuccess: () => {
-      setText("");
-      void queryClient.invalidateQueries({
-        queryKey: listMemoryEventsQueryKey({ client }),
-      });
-      toast("Added to your timeline as private", {
-        action: { label: "Open Life", onClick: () => openPage("life") },
-      });
-    },
-    onError: () => toast.error("Couldn't save it"),
+    onError: (error) => toast.error(errorDetail(error, "Couldn't save it")),
   });
   const { mutate: update } = useMutation({
     ...updateLookupMutation({ client }),
     onSuccess: refresh,
   });
   const line = text.trim();
-  const busy = ask.isPending || save.isPending;
+  const busy = ask.isPending;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (line && !busy) ask.mutate({ body: { text: line } });
@@ -123,42 +135,27 @@ export function LookupsBlock() {
       );
   return (
     <Card
-      title="On your mind"
+      title="For Claude"
       action={
         (data?.closed ?? 0) > 0 && (
           <QuietButton className="-mr-2.5" onClick={() => setSearching(true)}>
-            Earlier questions
+            Earlier
           </QuietButton>
         )
       }
     >
       <form onSubmit={submit} className="flex flex-wrap gap-2">
         <TextInput
-          aria-label="On your mind"
-          placeholder="What do you wonder, or what happened today?"
+          aria-label="Leave something for Claude"
+          placeholder="A question, something to do, or what annoys you"
           className="min-w-0 basis-64 grow"
           value={text}
           maxLength={1000}
           onChange={(e) => setText(e.target.value)}
         />
         <SoftButton type="submit" size="default" disabled={!line || busy}>
-          Look it up
+          Hand over
         </SoftButton>
-        <QuietButton
-          size="default"
-          disabled={!line || line.length > 300 || busy}
-          onClick={() =>
-            save.mutate({
-              body: {
-                title: line,
-                happened_on: apiDate(today),
-                sensitivity: "private",
-              },
-            })
-          }
-        >
-          Add to Life
-        </QuietButton>
       </form>
       {earlier && (
         <div
@@ -166,7 +163,7 @@ export function LookupsBlock() {
           className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-white/[0.06] py-2 pr-1 pl-3 text-13 text-normal"
         >
           <span className="min-w-0 wrap-anywhere">
-            You asked something like this before: {earlier.question}
+            You left something like this before: {earlier.question}
           </span>
           <QuietButton
             onClick={() => {
@@ -179,7 +176,13 @@ export function LookupsBlock() {
         </div>
       )}
       {isError && !data && (
-        <p className="mt-3 text-13 text-muted">Couldn't load your questions.</p>
+        <p className="mt-3 text-13 text-muted">Couldn't load what you left.</p>
+      )}
+      {data && lookups.length === 0 && (
+        <p className="mt-3 text-13 text-muted">
+          Claude takes it tonight and answers here. Like "When does my phone
+          plan's low price end?" or "The morning report is too long."
+        </p>
       )}
       {shown.length > 0 && (
         <div className="mt-4">
@@ -189,6 +192,7 @@ export function LookupsBlock() {
                 key={lookup.id}
                 lookup={lookup}
                 onOpen={() => open(lookup)}
+                onClose={() => close(lookup)}
               />
             ))}
             {shown.length < lookups.length && (

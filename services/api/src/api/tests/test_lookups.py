@@ -79,7 +79,7 @@ class TestLookups:
 
     assert (again["state"], again["new"], again["turn"]) == ("waiting", False, 2)
     assert [entry["text"] for entry in again["entries"]] == [ASKED, "On 14 March.", "What does it cost after?"]
-    assert "asked more since" in await refused(connect, lookup)
+    assert "written more since" in await refused(connect, lookup)
     await answer(connect, lookup, turn=2, answer="199 kr.")
     [seen] = await open_ones(client)
     assert (seen["new"], [entry["kind"] for entry in seen["entries"]]) == (True, ["asked", "found", "asked", "found"])
@@ -109,6 +109,27 @@ class TestLookups:
     assert "where the answer is from" in await refused(connect, lookup, sources=[])
     assert "url" in await refused(connect, lookup, sources=[{"label": "Mail", "url": "javascript:alert(1)"}])
     assert "needs an answer" in await refused(connect, lookup, **MISSING, reminder={"title": "Switch plan", "due": "2027-02-20"})
+
+  @pytest.mark.asyncio
+  async def test_what_isnt_a_question_says_what_was_done_and_links_its_tasks(self, connect: ConnectFixture, client: AsyncClient) -> None:
+    lookup = (await ask(client, "The morning report is too long"))["lookup"]
+    task = (await client.post("/v1/tasks", json={"title": "Shorten the report"})).json()
+    dealt_with = {"done": True, "answer": "At most 80 words from tomorrow.", "sources": []}
+    assert "`done` needs `found`" in await refused(connect, lookup, **dealt_with, found=False)
+    assert "No such task" in await refused(connect, lookup, **dealt_with, task_ids=[lookup["id"]])
+
+    await answer(connect, lookup, **dealt_with, task_ids=[task["id"], task["id"]])
+
+    [seen] = await open_ones(client)
+    assert (seen["state"], seen["new"], seen["entries"][-1]["done"]) == ("answered", True, True)
+    assert seen["entries"][-1]["tasks"] == [{"task_id": task["id"], "title": "Shorten the report"}]
+    assert (await ask(client, "The morning report is too long again"))["earlier"]["id"] == lookup["id"]
+
+  @pytest.mark.asyncio
+  async def test_a_task_of_someone_else_is_never_linked(self, connect: ConnectFixture, client: AsyncClient, other_client: AsyncClient) -> None:
+    lookup = (await ask(client))["lookup"]
+    theirs = (await other_client.post("/v1/tasks", json={"title": "Theirs"})).json()
+    assert "No such task" in await refused(connect, lookup, task_ids=[theirs["id"]])
 
   @pytest.mark.asyncio
   async def test_new_answers_come_first_then_what_needs_the_user(self, connect: ConnectFixture, client: AsyncClient) -> None:

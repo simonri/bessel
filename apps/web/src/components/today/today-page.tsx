@@ -289,8 +289,8 @@ export function TodayPage() {
         <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-3">
             <TasksPart now={now} tasks={tasks} />
-            <PreparedBlock />
             <LookupsBlock />
+            <PreparedBlock />
             <AgendaBlock now={now} tasks={tasks ?? []} />
           </div>
           <div className="flex min-w-0 flex-col gap-3">

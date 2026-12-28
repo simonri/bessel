@@ -10,7 +10,6 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiDate, localIsoDay, wakingDay } from "@/lib/local-day";
 
 type Call = { path: { lookup_id: string }; body?: Record<string, unknown> };
 const api = vi.hoisted(() => ({
@@ -21,16 +20,12 @@ const api = vi.hoisted(() => ({
   followed: vi.fn(),
   updated: vi.fn(),
   tasked: vi.fn(),
-  life: vi.fn(),
   searches: [] as unknown[],
   toast: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
 
-vi.mock("@/components/open-page-context", () => ({
-  useOpenPage: () => vi.fn(),
-}));
 vi.mock("@/hooks/use-task-cache", () => ({
   useTaskCacheHelpers: () => ({ invalidateAll: vi.fn() }),
 }));
@@ -74,9 +69,6 @@ vi.mock("@bessel/client", async (importOriginal) => ({
       return { task_id: "t", task_title: "Switch plan" };
     },
   }),
-  saveMemoryEventMutation: () => ({
-    mutationFn: async (call: Call) => api.life(call.body),
-  }),
 }));
 
 const { LookupsBlock } = await import("./lookups-block");
@@ -88,6 +80,8 @@ const blank = {
   unsure: null,
   next_step: null,
   reminder: null,
+  done: false,
+  tasks: [],
 };
 const lookup = (id: string, extra: Partial<LookupSchema> = {}) =>
   ({
@@ -150,50 +144,41 @@ describe("LookupsBlock", () => {
     api.asked.mockImplementation(() => {
       api.open = [lookup("a")];
     });
-    write("On your mind", "  When does it end? ");
+    write("Leave something for Claude", "  When does it end? ");
     fireEvent.submit(
-      screen.getByLabelText("On your mind", { selector: "input" }),
+      screen.getByLabelText("Leave something for Claude", {
+        selector: "input",
+      }),
     );
 
-    await screen.findByText("Claude looks it up tonight");
+    await screen.findByText("Claude takes it tonight");
     expect(api.asked).toHaveBeenCalledWith({ text: "When does it end?" });
-    const input = screen.getByLabelText("On your mind", { selector: "input" });
+    const input = screen.getByLabelText("Leave something for Claude", {
+      selector: "input",
+    });
     expect((input as HTMLInputElement).value).toBe("");
-    expect(api.life).not.toHaveBeenCalled();
   });
 
   it("keeps what was written when it couldn't be saved", async () => {
     await mount();
     api.asked.mockRejectedValue(new Error("offline"));
-    write("On your mind", "When?");
-    click("Look it up");
+    write("Leave something for Claude", "When?");
+    click("Hand over");
 
     await waitFor(() => expect(api.error).toHaveBeenCalled());
-    const input = screen.getByLabelText("On your mind", { selector: "input" });
-    expect((input as HTMLInputElement).value).toBe("When?");
-  });
-
-  it("adds what happened to Life instead, as private", async () => {
-    await mount();
-    write("On your mind", " Met an old friend ");
-    click("Add to Life");
-
-    await waitFor(() => expect(api.life).toHaveBeenCalledTimes(1));
-    expect(api.life.mock.calls[0][0]).toMatchObject({
-      title: "Met an old friend",
-      happened_on: apiDate(localIsoDay(wakingDay(new Date()))),
-      sensitivity: "private",
+    const input = screen.getByLabelText("Leave something for Claude", {
+      selector: "input",
     });
-    expect(api.asked).not.toHaveBeenCalled();
+    expect((input as HTMLInputElement).value).toBe("When?");
   });
 
   it("offers the old answer when something alike was asked before", async () => {
     api.earlier = answered("old", { state: "closed" });
     await mount();
-    write("On your mind", "Again?");
-    click("Look it up");
+    write("Leave something for Claude", "Again?");
+    click("Hand over");
 
-    await screen.findByText(/asked something like this before: Question old/);
+    await screen.findByText(/left something like this before: Question old/);
     click("Show the answer");
 
     expect(await screen.findByText("Answer old")).toBeTruthy();
@@ -216,7 +201,7 @@ describe("LookupsBlock", () => {
 
   it("marks an answer as seen when it's opened, and leaves it on Today", async () => {
     await mount(answered("a", { new: true }));
-    click(/Question a/);
+    click(/^Question a/);
 
     const shown = within(await dialog());
     expect(shown.getByText("The fee")).toBeTruthy();
@@ -231,7 +216,7 @@ describe("LookupsBlock", () => {
 
   it("closes a question only on request, and takes it back", async () => {
     await mount(answered("a"));
-    click(/Question a/);
+    click(/^Question a/);
     await dialog();
     expect(api.updated).not.toHaveBeenCalled();
     click("Done with this");
@@ -244,12 +229,58 @@ describe("LookupsBlock", () => {
     );
   });
 
+  it("ticks off what has an answer straight from the list, but not what still waits", async () => {
+    await mount(answered("a"), lookup("b"));
+    expect(
+      screen.queryByRole("button", { name: 'Done with "Question b"' }),
+    ).toBeNull();
+
+    click('Done with "Question a"');
+
+    await waitFor(() => expect(screen.queryByText("Question a")).toBeNull());
+    expect(api.updated.mock.calls).toEqual([["a", { closed: true }]]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    api.success.mock.calls[0][1].action.onClick();
+    await waitFor(() =>
+      expect(api.updated).toHaveBeenLastCalledWith("a", { closed: false }),
+    );
+  });
+
+  it("says what was done about a complaint, and which tasks it became", async () => {
+    const complaint = answered("a", { new: true });
+    Object.assign(complaint.entries[1], {
+      done: true,
+      text: "At most 80 words from tomorrow",
+      sources: [],
+      tasks: [{ task_id: "t", title: "Shorten the report" }],
+    });
+    await mount(complaint);
+    expect(screen.getByText("Dealt with")).toBeTruthy();
+    expect(screen.queryByText("New answer")).toBeNull();
+
+    click(/^Question a/);
+
+    const shown = within(await dialog());
+    expect(shown.getByText(/^Dealt with/)).toBeTruthy();
+    expect(shown.getByText("In your tasks: Shorten the report")).toBeTruthy();
+  });
+
+  it("explains itself only while there's nothing in it", async () => {
+    await mount();
+    expect(
+      await screen.findByText(/^Claude takes it tonight and/),
+    ).toBeTruthy();
+    cleanup();
+    await mount(lookup("a"));
+    expect(screen.queryByText(/^Claude takes it tonight and/)).toBeNull();
+  });
+
   it("asks more in the same conversation", async () => {
     await mount(answered("a"));
-    click(/Question a/);
+    click(/^Question a/);
     await dialog();
-    write("Ask more", " What does it cost? ");
-    fireEvent.submit(screen.getByLabelText("Ask more"));
+    write("Say more", " What does it cost? ");
+    fireEvent.submit(screen.getByLabelText("Say more"));
 
     await waitFor(() =>
       expect(api.followed).toHaveBeenCalledWith(
@@ -262,7 +293,7 @@ describe("LookupsBlock", () => {
 
   it("makes the answer a task", async () => {
     await mount(answered("a"));
-    click(/Question a/);
+    click(/^Question a/);
     await dialog();
     click("Make it a task");
     await waitFor(() =>
@@ -275,13 +306,13 @@ describe("LookupsBlock", () => {
 
   it("lets you keep looking only for what wasn't found", async () => {
     await mount(lookup("a", { state: "stuck", tries: 3 }), answered("b"));
-    click(/Question b/);
+    click(/^Question b/);
     await dialog();
     expect(screen.queryByRole("button", { name: "Keep looking" })).toBeNull();
     fireEvent.keyDown(await dialog(), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    click(/Question a/);
+    click(/^Question a/);
     await dialog();
     click("Keep looking");
     await waitFor(() =>
@@ -292,14 +323,14 @@ describe("LookupsBlock", () => {
   it("finds earlier questions and puts one back", async () => {
     api.closed = [answered("old", { state: "closed" })];
     await mount(lookup("a"));
-    click("Earlier questions");
+    click("Earlier");
     await screen.findByText("Answer old");
-    write("Search earlier questions", "plan");
+    write("Search earlier", "plan");
     await waitFor(() =>
       expect(api.searches).toContainEqual({ search: "plan" }),
     );
 
-    click(/Question old/);
+    click(/^Question old/);
     await screen.findByText("The fee");
     click("Put back on Today");
     await waitFor(() =>

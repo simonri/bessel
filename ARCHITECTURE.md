@@ -153,8 +153,8 @@ state in a note of its own. None of them may send, pay or book.
 
 | When | What | Leaves |
 |---|---|---|
-| 05:30 Nattskiftet | Looks up what was asked under "On your mind", then does the first half of one or two tasks | Answers and prepared work on Today |
-| 06:30 Drömmen | Writes the diary, tidies memory and saves lasting facts that were found, picks the day's one thing, asks up to three questions. Sundays: searches for what has been missed | Life, and the focus and questions on Today |
+| 05:30 Nattskiftet | Answers the questions left under "For Claude", then does the first half of one or two tasks | Answers and prepared work on Today |
+| 06:30 Drömmen | Takes what else was left under "For Claude" (things to do, complaints), writes the diary, tidies memory and saves lasting facts that were found, picks the day's one thing, asks up to three questions. Sundays: searches for what has been missed | Life, and answers, the focus and questions on Today |
 | 08:30 Morgonen | Says what to do today, what lies ready and what costs to miss | A short report, "Costs to miss" on Today and a notification |
 | 22:02 Kvällen | Ticks off what is clearly done. Speaks only when something can't wait until morning | Usually nothing |
 
