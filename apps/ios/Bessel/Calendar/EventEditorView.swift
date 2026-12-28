@@ -426,7 +426,7 @@ struct CalendarsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .halfSheet()
         .presentationCornerRadius(28)
         .presentationDragIndicator(.hidden)
     }

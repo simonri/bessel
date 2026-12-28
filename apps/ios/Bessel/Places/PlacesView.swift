@@ -303,7 +303,7 @@ struct PlaceDetailView: View {
                 .onAppear { review = place.review ?? "" }
             }
         }
-        .presentationDetents([.medium, .large])
+        .halfSheet()
         .presentationCornerRadius(28)
         .presentationDragIndicator(.hidden)
     }

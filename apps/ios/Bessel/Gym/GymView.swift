@@ -357,7 +357,7 @@ struct LogTopSetSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .halfSheet()
         .presentationBackground(Theme.background)
         .presentationCornerRadius(28)
         .presentationDragIndicator(.hidden)

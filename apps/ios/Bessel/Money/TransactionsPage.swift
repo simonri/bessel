@@ -296,7 +296,7 @@ struct TransactionDetailView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .halfSheet()
         .presentationCornerRadius(28)
         .alert("Something went wrong", isPresented: errorBinding) {
             Button("OK", role: .cancel) {}

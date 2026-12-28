@@ -29,7 +29,7 @@ struct EventDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
-        .presentationDetents([.medium, .large])
+        .halfSheet()
         .presentationBackground(Theme.background)
         .presentationCornerRadius(28)
         .presentationDragIndicator(.hidden)

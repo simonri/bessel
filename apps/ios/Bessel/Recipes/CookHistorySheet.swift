@@ -66,7 +66,7 @@ struct CookHistorySheet: View {
             }
             .task { await reload() }
         }
-        .presentationDetents([.medium, .large])
+        .halfSheet()
     }
 
     private func reload() async {
