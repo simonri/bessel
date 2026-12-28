@@ -174,7 +174,7 @@ if $FULL; then
   fi
   finish
   if has '^apps/desktop/' && need_node "desktop tests"; then
-    run "desktop tests" bash -c 'cd apps/desktop && node_modules/.bin/vitest run --testTimeout=60000'
+    run "desktop tests" bash -c 'cd apps/desktop && ../../node_modules/.bin/vp test run --testTimeout=60000'
   fi
   if has '^apps/ios/.*\.(swift|png|yml|xcconfig)$|^apps/ios/scripts/test\.sh$'; then
     # CI has another iOS version, so the snapshots are only compared here.
