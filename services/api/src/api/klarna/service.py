@@ -3,6 +3,8 @@ import json
 import re
 import time
 import uuid
+from collections import Counter
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
@@ -10,6 +12,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import httpx
+import structlog
 from api.bank_accounts.repository import BankAccountRepository
 from api.common.db.postgres import AsyncSession
 from api.exceptions import ServiceUnavailableError, ValidationError
@@ -19,6 +22,8 @@ from api.models.transaction import TransactionDirection
 from api.transactions.parsers.base import ParsedTransaction
 from api.transactions.repository import TransactionRepository
 from api.transactions.service import transaction_service
+
+log = structlog.get_logger()
 
 # Plans paid at purchase: the money already shows in a bank account, on a card or in the
 # Klarna balance (synced through Enable Banking), so importing them would count it twice.
@@ -230,8 +235,12 @@ def dedup_hash(unique_id: str) -> str:
   return hashlib.sha256(f"klarna:{unique_id}".encode()).hexdigest()
 
 
-def is_pay_later(item: dict[str, Any]) -> bool:
-  """Anything not paid at purchase, including plans Klarna adds later: a missed purchase is worse than an odd one."""
+def is_pay_later(item: dict[str, Any], billed: Collection[str] = ()) -> bool:
+  """Anything not paid at purchase, including plans Klarna adds later: a missed purchase is worse than an odd one.
+
+  `billed` are the purchases Klarna's payments page has a bill for: Klarna sometimes leaves the plan's name out."""
+  if item.get("transactionKrn") in billed:
+    return True
   item_plan = plan(item)
   return item_plan is not None and item_plan.lower() not in PAID_AT_PURCHASE
 
@@ -352,13 +361,27 @@ class KlarnaPayments:
 
   owed: int
   completed: list[dict[str, Any]]
+  # The transactionKrn of every purchase with a bill, paid or not.
+  billed: frozenset[str] = frozenset()
+
+
+def _purchases_billed(payment_items: Iterable[dict[str, Any]]) -> set[str]:
+  values = [action.get("value") or {} for item in payment_items for action in item.get("actions") or []]
+  return {value["transaction_krn"] for value in values if value.get("transaction_krn")}
+
+
+def _paid_later(payment_item: dict[str, Any]) -> bool:
+  parts = ((payment_item.get("metadata") or {}).get("unique_id") or "").split(":")
+  return len(parts) > 1 and parts[1] in PAID_LATER_KINDS
 
 
 def payments_from(active: dict[str, Any], completed: dict[str, Any]) -> KlarnaPayments:
   """What Klarna's two payment responses say."""
   try:
     owed = int(active["data"]["metadata"]["amounts"]["total_you_owe"]["amount"])
-    return KlarnaPayments(owed=owed, completed=list(completed["data"].get("payment_items") or []))
+    paid = list(completed["data"].get("payment_items") or [])
+    billed = _purchases_billed(active["data"].get("payment_items") or []) | _purchases_billed(filter(_paid_later, paid))
+    return KlarnaPayments(owed=owed, completed=paid, billed=frozenset(billed))
   except (AttributeError, KeyError, TypeError, ValueError) as e:
     raise ValidationError("Klarna's payments weren't in the expected shape.", status_code=422) from e
 
@@ -381,9 +404,8 @@ def payment_to_parsed(item: dict[str, Any]) -> ParsedTransaction | None:
   """A completed payment of a pay later purchase, as money into the pay later account."""
   metadata = item.get("metadata") or {}
   unique_id: str = metadata.get("unique_id") or ""
-  parts = unique_id.split(":")
   amount = metadata.get("amount") or {}
-  if len(parts) < 2 or parts[1] not in PAID_LATER_KINDS or metadata.get("section_id") == "completed-subsection-in-progress":
+  if not _paid_later(item) or metadata.get("section_id") == "completed-subsection-in-progress":
     return None
   if not amount.get("amount") or not amount.get("currency") or not metadata.get("calendar_date"):
     return None
@@ -438,7 +460,9 @@ async def import_pay_later(
 ) -> PayLaterImport:
   """Imports the purchases Klarna lets the user pay later and their payments, and checks the result against what Klarna says is owed."""
   refused = [item for item in items if declined(item)]
-  pay_later = [item for item in items if not declined(item) and is_pay_later(item)]
+  billed = payments.billed if payments else frozenset()
+  pay_later = [item for item in items if not declined(item) and is_pay_later(item, billed)]
+  log.info("klarna_purchases_read", purchases=len(items), pay_later=len(pay_later), plans=dict(Counter(plan(item) or "none" for item in items)))
   parsed = [p for item in pay_later if (p := map_to_parsed(item)) is not None]
   paid = [p for item in (payments.completed if payments else []) if (p := payment_to_parsed(item)) is not None]
   # Cancelled after an earlier import: the row stays, owing nothing.

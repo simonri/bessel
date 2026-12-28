@@ -543,6 +543,34 @@ class TestWhatTheAppRead:
     ]
 
   @pytest.mark.asyncio
+  async def test_a_purchase_without_a_plans_name_is_paid_later_when_klarna_has_a_bill_for_it(
+    self, client: AsyncClient, session: AsyncSession, account: BankAccount
+  ) -> None:
+    def bill(krn: str, unique_id: str) -> dict[str, Any]:
+      return {
+        **payment(unique_id, "Bill", 10900, "2026-12-02"),
+        "actions": [{"type": "navigate", "value": {"origin": "payments"}}, {"type": "navigate", "value": {"transaction_krn": krn}}],
+      }
+
+    def nameless(unique_id: str, title: str) -> dict[str, Any]:
+      return {**item(unique_id, title, "", 10900), "transactionKrn": f"krn:{unique_id}", "subtitle": [{"text": "12:00"}, {"text": None}]}
+
+    response = await _import_responses(
+      client,
+      account,
+      purchases=[page(nameless("1", "Paid bill"), nameless("2", "Unpaid bill"), nameless("3", "Card"), nameless("4", "No bill"))],
+      active={"data": {"metadata": {"amounts": {"total_you_owe": {"amount": 10900}}}, "payment_items": [bill("krn:2", "scheduled:pay-later:2")]}},
+      completed={"data": {"payment_items": [bill("krn:1", "completed:pay-later:1"), bill("krn:3", "completed:pay-now:3")]}},
+    )
+
+    assert (response.json()["created"], response.json()["paid_at_purchase"], response.json()["drift"]) == (2, 2, 0)
+    assert await _stored(session, account) == [
+      ("Paid bill", 10900, TransactionDirection.debit),
+      ("Payment for Bill", 10900, TransactionDirection.credit),
+      ("Unpaid bill", 10900, TransactionDirection.debit),
+    ]
+
+  @pytest.mark.asyncio
   @pytest.mark.parametrize(
     ("changed", "status"),
     [
