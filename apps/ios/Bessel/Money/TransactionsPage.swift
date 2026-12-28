@@ -7,6 +7,7 @@ struct TransactionsPage<Header: View>: View {
     @Bindable var store: TransactionsStore
     let isActive: Bool
     @Binding var accountID: UUID?
+    let onImport: (MoneyAccount) -> Void
     @ViewBuilder let header: Header
 
     @State private var search = ""
@@ -83,10 +84,17 @@ struct TransactionsPage<Header: View>: View {
                     accountMenu
                 }
                 if let accountID {
-                    Chip(text: money.account(accountID)?.name ?? "One account", hue: PastelHue.forName("account"), systemImage: "xmark")
-                        .onTapGesture { withAnimation(.snappy) { self.accountID = nil } }
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityLabel("Show all accounts")
+                    let account = money.account(accountID)
+                    HStack {
+                        Chip(text: account?.name ?? "One account", hue: PastelHue.forName("account"), systemImage: "xmark")
+                            .onTapGesture { withAnimation(.snappy) { self.accountID = nil } }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel("Show all accounts")
+                        if let account, account.isImportedFromKlarna {
+                            Spacer(minLength: 0)
+                            KlarnaImportButton { onImport(account) }
+                        }
+                    }
                 }
             }
         }

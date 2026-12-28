@@ -31,17 +31,18 @@ struct MoneyView<Header: View>: View {
     /// Remembered, so the page used last is the one that opens.
     @AppStorage("money.page") private var page: MoneyPage = .accounts
     @State private var accountID: UUID?
+    @State private var importing: MoneyAccount?
 
     var body: some View {
         Group {
             switch page {
             case .accounts:
-                AccountsPage(store: money, isActive: isActive && page == .accounts, header: { pageHeader }) { account in
+                AccountsPage(store: money, isActive: isActive && page == .accounts, header: { pageHeader }, onImport: { importing = $0 }) { account in
                     accountID = account.id
                     withAnimation(.snappy) { page = .transactions }
                 }
             case .transactions:
-                TransactionsPage(money: money, store: transactions, isActive: isActive && page == .transactions, accountID: $accountID) { pageHeader }
+                TransactionsPage(money: money, store: transactions, isActive: isActive && page == .transactions, accountID: $accountID, onImport: { importing = $0 }) { pageHeader }
             case .month:
                 MonthSummaryPage(store: money, isActive: isActive && page == .month) { pageHeader }
             case .investments:
@@ -52,6 +53,21 @@ struct MoneyView<Header: View>: View {
         .refreshWhileVisible(isActive) { await money.loadCategoriesIfStale() }
         .loadErrorToast(errorBinding, isActive: isActive && page != .transactions) { await retry() }
         .haptic(.selection, trigger: page)
+        .sheet(item: $importing) { account in
+            KlarnaImportSheet {
+                await money.klarnaLogosMissingSince()
+            } send: {
+                try await money.importFromKlarna($0, into: account.id)
+            } onImported: {
+                Task { await reloadAfterImport() }
+            }
+        }
+    }
+
+    private func reloadAfterImport() async {
+        money.transactionsChanged()
+        await money.loadOverview()
+        await transactions.retry()
     }
 
     private var pageHeader: some View {

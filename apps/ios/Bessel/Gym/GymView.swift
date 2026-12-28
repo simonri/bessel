@@ -360,7 +360,6 @@ struct LogTopSetSheet: View {
         .halfSheet()
         .presentationBackground(Theme.background)
         .presentationCornerRadius(28)
-        .presentationDragIndicator(.hidden)
         .sensoryFeedback(.success, trigger: savedTrigger)
         .onAppear(perform: prefill)
         .task { await loadHistory() }

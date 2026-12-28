@@ -131,6 +131,13 @@ final class APIClient {
         return try await send(request)
     }
 
+    /// For a body that's JSON already, sent again under the same key.
+    func post<T: Decodable>(_ path: String, json: Data, idempotencyKey: String, timeout: TimeInterval = requestTimeout) async throws -> T {
+        var request = Request(method: "POST", path: path, body: json, timeout: timeout)
+        request.id = idempotencyKey
+        return try await send(request)
+    }
+
     /// Sends a file as the multipart form field `field`, streamed from disk so
     /// a large one never has to fit in memory.
     func upload<T: Decodable>(

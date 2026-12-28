@@ -125,7 +125,7 @@ extension MoneyAccount: Identifiable {
     }
 
     var typeLabel: String {
-        if source.kind == "klarna" { return "Pay later" }
+        if isImportedFromKlarna { return "Pay later" }
         switch subtype {
         case "checking": return "Everyday account"
         case "savings": return "Savings account"
@@ -138,6 +138,9 @@ extension MoneyAccount: Identifiable {
         default: return "Account"
         }
     }
+
+    /// Filled by signing in to Klarna, which the phone can do; the banks need the web or desktop.
+    var isImportedFromKlarna: Bool { source.kind == "klarna" }
 
     /// What's wrong with the account, in one short line, or nil when it's fine.
     var problemTitle: String? {

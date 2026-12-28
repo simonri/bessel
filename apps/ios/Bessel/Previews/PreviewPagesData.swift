@@ -5,6 +5,7 @@ import Foundation
 extension PreviewData {
     private static let salary = id(810)
     private static let card = id(811)
+    private static let payLater = id(819)
     private static let savings = id(812)
     private static let funds = id(813)
 
@@ -85,21 +86,22 @@ extension PreviewData {
             account(savings, "Rainy days", "savings", 12_500_000),
             account(funds, "Funds", "isk", 210_000, holdings: 28_740_000),
             account(card, "Card", "credit_card", -312_450, issue: ["kind": "sync_failed", "day": null, "source_balance": null, "detail": null]),
+            account(payLater, "Pay later", "credit_card", -84_900, source: "klarna", issue: ["kind": "import_due", "day": "2026-01-02", "source_balance": null, "detail": null]),
         ]
     }
 
-    private static func account(_ accountID: String, _ name: String, _ subtype: String, _ balance: Int, holdings: Int? = nil, issue: JSON? = nil) -> JSON {
+    private static func account(_ accountID: String, _ name: String, _ subtype: String, _ balance: Int, holdings: Int? = nil, source: String = "bank", issue: JSON? = nil) -> JSON {
         [
             "created_at": iso(date(1)), "modified_at": null, "id": accountID, "name": name, "currency": "SEK", "base_balance": 0, "subtype": subtype,
             "is_business": false, "include_in_net_worth": true, "current_balance": balance, "group": "bank",
-            "source": ["kind": "bank", "label": "Example Bank", "logo": null, "synced_at": null, "access_until": null, "import_bank": null, "issue": orNull(issue), "problem": null] as JSON,
+            "source": ["kind": source, "label": source == "klarna" ? "Klarna pay later" : "Example Bank", "logo": null, "synced_at": null, "access_until": null, "import_bank": null, "issue": orNull(issue), "problem": null] as JSON,
             "bank_balance": null, "balance_drift": null, "holdings_value": orNull(holdings), "first_transaction": null, "last_transaction": null,
             "transaction_count": 12, "history": [] as [JSON],
         ]
     }
 
     private static let totals: [JSON] = [
-        ["owner": "personal", "currency": "SEK", "cash": 14_555_300, "investments": 28_740_000, "debt": 312_450, "net": 42_982_850],
+        ["owner": "personal", "currency": "SEK", "cash": 14_555_300, "investments": 28_740_000, "debt": 397_350, "net": 42_897_950],
     ]
 
     private static let categories: [JSON] = [

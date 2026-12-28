@@ -18,12 +18,16 @@ final class SheetTests: XCTestCase {
         Clock.stoppedAt = nil
     }
 
-    private func height(of sheet: some View) async throws -> UISheetPresentationController.Detent.Identifier? {
+    private func open(_ sheet: some View) async throws -> UISheetPresentationController {
         window.rootViewController = UIHostingController(rootView: Color.clear.sheet(isPresented: .constant(true)) { sheet })
         window.makeKeyAndVisible()
         try await Task.sleep(for: .seconds(1))
         let presented = try XCTUnwrap(window.rootViewController?.presentedViewController)
-        return try XCTUnwrap(presented.sheetPresentationController).selectedDetentIdentifier
+        return try XCTUnwrap(presented.sheetPresentationController)
+    }
+
+    private func heights(_ sheet: UISheetPresentationController) -> [UISheetPresentationController.Detent.Identifier] {
+        sheet.detents.map(\.identifier)
     }
 
     private func rows(_ count: Int) -> some View {
@@ -34,16 +38,36 @@ final class SheetTests: XCTestCase {
     }
 
     func testItOpensAllTheWayOnlyWhenItWouldHaveToBeScrolled() async throws {
-        let short = try await height(of: rows(2))
-        XCTAssertNotEqual(short, .large)
-        let long = try await height(of: rows(30))
-        XCTAssertEqual(long, .large)
+        let short = try await open(rows(2))
+        XCTAssertNotEqual(short.selectedDetentIdentifier, .large)
+        XCTAssertEqual(heights(short).count, 2)
+        let long = try await open(rows(30))
+        XCTAssertEqual(long.selectedDetentIdentifier, .large)
+    }
+
+    func testAllTheWayUpItCanOnlyBeClosed() async throws {
+        let long = try await open(rows(30))
+        XCTAssertEqual(heights(long), [.large])
+
+        let pulledUp = try await open(rows(2))
+        pulledUp.selectedDetentIdentifier = .large
+        pulledUp.delegate?.sheetPresentationControllerDidChangeSelectedDetentIdentifier?(pulledUp)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(heights(pulledUp), [.large])
+        XCTAssertEqual(pulledUp.selectedDetentIdentifier, .large)
+    }
+
+    func testNoSheetHasAGrabBar() async throws {
+        for count in [2, 30] {
+            let sheet = try await open(rows(count))
+            XCTAssertFalse(sheet.prefersGrabberVisible, "\(count) rows")
+        }
     }
 
     func testATransactionIsSeenWhole() async throws {
         let transaction = await PreviewPages(.long).transaction()
-        let opened = try await height(of: transaction)
-        XCTAssertEqual(opened, .large)
+        let opened = try await open(transaction)
+        XCTAssertEqual(opened.selectedDetentIdentifier, .large)
     }
 
     func testEverySheetThatCanBeHalfwayOpensLikeThis() throws {

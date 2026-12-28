@@ -32,7 +32,6 @@ struct EventDetailSheet: View {
         .halfSheet()
         .presentationBackground(Theme.background)
         .presentationCornerRadius(28)
-        .presentationDragIndicator(.hidden)
     }
 
     // MARK: - Content
