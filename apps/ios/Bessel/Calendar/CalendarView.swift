@@ -413,7 +413,6 @@ private struct DayEventsSheet: View {
         .halfSheet()
         .presentationBackground(Theme.background)
         .presentationCornerRadius(28)
-        .presentationDragIndicator(.hidden)
     }
 }
 

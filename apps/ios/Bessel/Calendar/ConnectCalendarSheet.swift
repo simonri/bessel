@@ -53,7 +53,6 @@ struct ConnectCalendarSheet: View {
         }
         .halfSheet()
         .presentationCornerRadius(28)
-        .presentationDragIndicator(.hidden)
     }
 
     private func connectGoogle() {
