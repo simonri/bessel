@@ -6,6 +6,7 @@ struct AccountsPage<Header: View>: View {
     let store: MoneyStore
     let isActive: Bool
     @ViewBuilder let header: Header
+    let onImport: (MoneyAccount) -> Void
     let onOpen: (MoneyAccount) -> Void
 
     var body: some View {
@@ -23,7 +24,7 @@ struct AccountsPage<Header: View>: View {
                     ForEach(store.netWorth) { worth in
                         NetWorthCard(worth: worth)
                     }
-                    NeedsAttentionCard(accounts: store.accountsNeedingYou)
+                    NeedsAttentionCard(accounts: store.accountsNeedingYou, onImport: onImport)
                     ForEach(AccountKind.allCases) { kind in
                         let accounts = store.accounts.filter { $0.kind == kind }
                         if !accounts.isEmpty {
@@ -101,9 +102,10 @@ private struct NetWorthCard: View {
 }
 
 /// Accounts with a sync problem, and nothing when there are none. Fixing one
-/// means signing in to the bank, which happens on the web or desktop.
+/// means signing in to the bank, which happens on the web or desktop for all but Klarna.
 private struct NeedsAttentionCard: View {
     let accounts: [MoneyAccount]
+    let onImport: (MoneyAccount) -> Void
 
     var body: some View {
         if !accounts.isEmpty {
@@ -129,11 +131,17 @@ private struct NeedsAttentionCard: View {
                                 .foregroundStyle(Theme.mutedForeground)
                             }
                         }
+                        if account.isImportedFromKlarna {
+                            Spacer(minLength: 0)
+                            KlarnaImportButton { onImport(account) }
+                        }
                     }
                 }
-                Text("Open Bessel on the web or desktop to fix these.")
-                    .font(.note)
-                    .foregroundStyle(Theme.mutedForeground)
+                if !accounts.allSatisfy(\.isImportedFromKlarna) {
+                    Text(accounts.contains(where: \.isImportedFromKlarna) ? "Open Bessel on the web or desktop to fix the others." : "Open Bessel on the web or desktop to fix these.")
+                        .font(.note)
+                        .foregroundStyle(Theme.mutedForeground)
+                }
             }
             .card()
         }

@@ -159,6 +159,19 @@ final class MoneyStore {
         summaryLoads.invalidate()
     }
 
+    /// Nil when no logo is missing, or it can't be told: the purchases matter more.
+    func klarnaLogosMissingSince() async -> Date? {
+        let needs: API.KlarnaNeeds? = try? await client.get("/v1/klarna/needs")
+        return needs?.newestPurchasesSince
+    }
+
+    func importFromKlarna(_ answers: KlarnaAnswers, into accountID: UUID) async throws -> API.KlarnaImportResponse {
+        try await client.post(
+            "/v1/klarna/import-responses", json: answers.body(bankAccountID: accountID),
+            idempotencyKey: answers.id, timeout: APIClient.slowRequestTimeout
+        )
+    }
+
     func step(_ months: Int) {
         let next = month.adding(months)
         guard next <= .current else { return }

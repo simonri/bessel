@@ -164,6 +164,16 @@ final class SnapshotTests: XCTestCase {
         await compare()
     }
 
+    func testKlarnaImport() async {
+        var differs = KlarnaImportTests.result
+        differs.created = 0
+        differs.drift = -4_900
+        for (phase, name) in [(KlarnaImport.Phase.done(KlarnaImportTests.result), "done"), (.done(differs), "differs"), (.unsent, "unsent")] {
+            show(KlarnaImportProgress(phase: phase) {}.frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.background), name)
+        }
+        await compare()
+    }
+
     /// The page ends where its content does, and the + isn't over the last row.
     func testScrolledToTheEnd() async {
         await show(PreviewPages(.normal).today(), "today", [.small])
