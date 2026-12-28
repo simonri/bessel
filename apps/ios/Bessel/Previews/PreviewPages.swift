@@ -121,6 +121,15 @@ struct PreviewPages {
         return shell(TaskFormView(store: store, task: store.open[0]))
     }
 
+    /// A task with everything its notes can have.
+    func taskNotes() async -> some View {
+        let store = TasksStore(services: services)
+        await store.load()
+        var task = store.open[0]
+        task.description = PreviewData.taskNotes
+        return shell(TaskFormView(store: store, task: task))
+    }
+
     /// The whole app, as someone signed in sees it.
     func tabs() async -> some View {
         await TodayStore(services: services).load()

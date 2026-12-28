@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import UIKit
 
 /// Made-up people, tasks and events. The repo is public: nothing real goes here.
 enum PreviewData {
@@ -39,6 +39,7 @@ enum PreviewData {
         let empty = [.empty, .firstDay].contains(state)
         let isQuiet = [.done, .eveningClear, .nightQuiet].contains(state)
         switch path {
+        case _ where path.hasSuffix("/file"): return path.contains(id(951)) ? .failure : .file(picture)
         case "/v1/tasks":
             let asksForOpen = url.query()?.contains("status=todo") ?? false
             return .json(page(empty ? [] : asksForOpen ? tasks(state) : doneTasks(state)))
@@ -93,6 +94,25 @@ enum PreviewData {
         ]
         if !isFocusDone(state) { tasks.insert(task(0, long ? longTitle : "Call grandma about Christmas dinner", due: 22, project: "Family", id: focusTask), at: 0) }
         return tasks
+    }
+
+    static let taskNotes = """
+    # Before Friday
+    - Ask about the **red** one, and what it costs with everything that comes along with it
+      - [x] Measure the wall
+      - [ ] Call the shop
+    > They close at four
+    ![wall.png](attachment:\(id(950)))
+    ![shelf.png|160|crop=0,0,50,100](attachment:\(id(950)))
+    ![gone.png](attachment:\(id(951)))
+    See [the drawing](https://example.com/drawing) and *not* the `old` one
+    """
+
+    static let picture = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 300), format: { let format = UIGraphicsImageRendererFormat(); format.scale = 1; return format }()).pngData { context in
+        UIColor.systemTeal.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 600, height: 300))
+        UIColor.systemPink.setFill()
+        context.fill(CGRect(x: 60, y: 60, width: 180, height: 180))
     }
 
     private static func task(_ number: Int, _ title: String, due: Int, project: String? = nil, priority: Int = 0, repeats: Bool = false, id taskID: String? = nil, doneAt: Date? = nil) -> JSON {
