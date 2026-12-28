@@ -112,7 +112,6 @@ class TaskService:
       priority=task.priority,
       due_date=next_due,
       project_id=task.project_id,
-      tags=task.tags,
       position=(max_pos or 0) + 1000,
       is_recurring=True,
       rrule_frequency=task.rrule_frequency,

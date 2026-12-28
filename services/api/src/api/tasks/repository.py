@@ -22,7 +22,6 @@ class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
     priority: int | None = None,
     project: str | None = None,
     project_id: UUID | None = None,
-    tag: str | None = None,
     min_priority: int | None = None,
     due_from: date | None = None,
     due_to: date | None = None,
@@ -42,8 +41,6 @@ class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
       statement = statement.where(Task.project_id.in_(project_ids))
     if project_id is not None:
       statement = statement.where(Task.project_id == project_id)
-    if tag is not None:
-      statement = statement.where(Task.tags.any_() == tag)
     if min_priority is not None:
       statement = statement.where(Task.priority >= min_priority)
     if due_from is not None:
@@ -89,13 +86,6 @@ class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
       select(Task.project_id, func.count()).where(Task.user_id == user_id, Task.status.in_(OPEN_TASK_STATUSES)).group_by(Task.project_id)
     )
     return dict(result.all())
-
-  async def list_tags(self, user_id: UUID) -> list[str]:
-    """Tags used on the user's tasks, most used first."""
-    tag = func.unnest(Task.tags).label("tag")
-    subquery = select(tag).where(Task.user_id == user_id, Task.tags.is_not(None)).subquery()
-    result = await self.session.execute(select(subquery.c.tag).group_by(subquery.c.tag).order_by(func.count().desc()))
-    return [row[0] for row in result.all()]
 
   async def find_recent_open_by_title(self, user_id: UUID, title: str, project_id: UUID | None, since: datetime) -> Task | None:
     """An open task with this title (any case) in this project, created since `since`."""

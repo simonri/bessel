@@ -50,7 +50,6 @@ class TaskSchema(IDSchema, TimestampedSchema):
   completed_at: datetime | None = Field(default=None, description="Completion timestamp.")
 
   project: str | None = Field(default=None, description="Project name.")
-  tags: list[str] | None = Field(default=None, description="User-defined tags.")
   position: float = Field(default=0, description="Position for ordering within a status column.")
 
   is_recurring: bool = Field(default=False, description="Whether this task recurs.")
@@ -64,10 +63,8 @@ class TaskSchema(IDSchema, TimestampedSchema):
   attachments: list[TaskAttachmentSchema] = Field(default_factory=list, description="Image attachments.")
 
 
-# Bounded to what fits: a tag is String(50) (longer was a 500), an interval past a few years overflowed the date
+# Bounded to what fits: an interval past a few years overflowed the date
 # arithmetic of the next occurrence (a 500 on completing it), and notes had no end.
-Tag = Annotated[str, Field(min_length=1, max_length=50)]
-Tags = Annotated[list[Tag], Field(max_length=20)]
 MAX_DESCRIPTION = 20_000
 Description = Annotated[str, Field(max_length=MAX_DESCRIPTION)]
 Interval = Annotated[int, Field(ge=1, le=365)]
@@ -83,7 +80,6 @@ class TaskCreate(Schema):
   due_date: date | None = Field(default=None)
 
   project: str | None = Field(default=None, max_length=100)
-  tags: Tags | None = Field(default=None)
   position: float | None = Field(default=None)
 
   is_recurring: bool = Field(default=False)
@@ -102,7 +98,6 @@ class TaskUpdate(Schema):
   due_date: date | None = Field(default=None)
 
   project: str | None = Field(default=None, max_length=100)
-  tags: Tags | None = Field(default=None)
   position: float | None = Field(default=None)
 
   is_recurring: bool | None = Field(default=None)

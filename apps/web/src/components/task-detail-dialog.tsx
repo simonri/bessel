@@ -32,7 +32,6 @@ import {
   PropertyRow,
   RepeatPicker,
   StatusPicker,
-  TagsEditor,
   type TaskStatusValue,
 } from "@/components/tasks/task-properties";
 import {
@@ -268,12 +267,6 @@ export function TaskDetailDialog({
                 project={task.project}
                 projects={projects}
                 onChange={(project) => onUpdate({ project })}
-              />
-            </PropertyRow>
-            <PropertyRow label="Tags">
-              <TagsEditor
-                tags={task.tags ?? []}
-                onChange={(tags) => onUpdate({ tags })}
               />
             </PropertyRow>
             <Timestamps task={task} />

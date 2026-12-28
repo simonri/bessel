@@ -64,7 +64,6 @@ function makeTask(overrides: Partial<TaskSchema> = {}): TaskSchema {
     priority: 0,
     due_date: null,
     project: null,
-    tags: [],
     attachments: [],
     is_recurring: false,
     created_at: new Date(2026, 9, 1),
@@ -443,36 +442,12 @@ describe("TaskDetailDialogController", () => {
 
     expect(await screen.findByText(/^Add a description/)).toBeTruthy();
     expect(screen.getByText("No project")).toBeTruthy();
-    expect(screen.getByText("Add tag")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Add due date" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Tomorrow/ }));
 
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
     expect(bodies()[0].due_date.toISOString()).toBe("2026-10-22T00:00:00.000Z");
-  });
-
-  it("adds a tag on Enter and drops a half-typed one on Escape without closing the task", async () => {
-    const { onOpenChange } = await mount(makeTask({ tags: ["finance"] }));
-
-    fireEvent.click(screen.getByRole("button", { name: "Tag" }));
-    fireEvent.change(screen.getByLabelText("New tag"), {
-      target: { value: "backend" },
-    });
-    fireEvent.keyDown(screen.getByLabelText("New tag"), { key: "Enter" });
-    await waitFor(() =>
-      expect(bodies()).toEqual([{ tags: ["finance", "backend"] }]),
-    );
-
-    const field = screen.getByLabelText("New tag");
-    fireEvent.change(field, { target: { value: "typo" } });
-    fireEvent.keyDown(field, { key: "Escape" });
-    fireEvent.blur(field);
-
-    expect(screen.queryByLabelText("New tag")).toBeNull();
-    await flush();
-    expect(api.update).toHaveBeenCalledTimes(1);
-    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("completes an open task and reopens a done one", async () => {

@@ -12,9 +12,9 @@ import {
 } from "@bessel/ui/components/popover";
 import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { addDays, format, nextMonday } from "date-fns";
-import { Calendar, Check, Flag, Folder, Plus, Repeat, Tag } from "lucide-react";
+import { Calendar, Check, Flag, Folder, Plus, Repeat } from "lucide-react";
 import { forwardRef, useState } from "react";
-import { RemovableChip, TextInput } from "@/components/ui-kit";
+import { TextInput } from "@/components/ui-kit";
 import { wakingDay } from "@/lib/local-day";
 import {
   describeDue,
@@ -554,82 +554,5 @@ export function ProjectPicker({
         </div>
       </PopoverContent>
     </Popover>
-  );
-}
-
-export function TagsEditor({
-  tags,
-  onChange,
-}: {
-  tags: string[];
-  onChange: (tags: string[]) => void;
-}) {
-  const [adding, setAdding] = useState(false);
-  const [value, setValue] = useState("");
-  const add = () => {
-    const fresh = value
-      .split(",")
-      .map((t) => t.trim())
-      .filter(
-        (t) =>
-          t &&
-          !tags.some((existing) => existing.toLowerCase() === t.toLowerCase()),
-      );
-    if (fresh.length > 0) onChange([...tags, ...fresh]);
-    setValue("");
-  };
-
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
-      {tags.map((tag) => (
-        <RemovableChip
-          key={tag}
-          removeLabel={`Remove tag ${tag}`}
-          onRemove={() => onChange(tags.filter((t) => t !== tag))}
-        >
-          {tag}
-        </RemovableChip>
-      ))}
-      {adding ? (
-        <input
-          // biome-ignore lint/a11y/noAutofocus: opened by the user's click on "Add tag"
-          autoFocus
-          aria-label="New tag"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
-              e.preventDefault();
-              add();
-            } else if (e.key === "Escape") {
-              setValue("");
-              setAdding(false);
-            }
-          }}
-          onBlur={() => {
-            add();
-            setAdding(false);
-          }}
-          placeholder="Tag name"
-          className={cn(FIELD_STYLE, "h-6 w-28 rounded-full px-2 text-12")}
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className={cn(
-            "inline-flex h-6 items-center gap-1 rounded-full px-2 text-12 text-muted transition-colors hover:bg-white/[0.06] hover:text-normal",
-            tags.length === 0 && "-mx-2",
-          )}
-        >
-          {tags.length === 0 ? (
-            <Tag className="size-3.5" />
-          ) : (
-            <Plus className="size-3" />
-          )}
-          {tags.length === 0 ? "Add tag" : "Tag"}
-        </button>
-      )}
-    </div>
   );
 }

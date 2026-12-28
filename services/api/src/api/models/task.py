@@ -2,7 +2,6 @@ from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import TIMESTAMP, Boolean, Date, Float, ForeignKey, Integer, String, Text, Uuid
-from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.models.base import RecordModel
@@ -24,7 +23,6 @@ class Task(RecordModel):
   project_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("projects.id"), nullable=True, index=True)
   project_obj: Mapped[Project | None] = relationship("Project", lazy="selectin")
   area: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
-  tags: Mapped[list[str] | None] = mapped_column(ARRAY(String(50)), nullable=True)
   position: Mapped[float] = mapped_column(Float, nullable=False, default=0)
 
   # Recurrence
