@@ -115,6 +115,11 @@ final class SnapshotTests: XCTestCase {
         await compare()
     }
 
+    func testCategories() async {
+        await show(PreviewPages(.normal).categories(), "categories")
+        await compare()
+    }
+
     /// These go by the real date, so they are only for looking at.
     func testPagesThatFollowTheDate() async throws {
         try XCTSkipUnless(Self.takesPictures, "Set TEST_RUNNER_PICTURES=1 to take them.")
@@ -132,6 +137,7 @@ final class SnapshotTests: XCTestCase {
                 await compare()
             }
             await show(PreviewPages(state).taskForm(), "task-\(state)")
+            await show(PreviewPages(state).transaction(), "transaction-\(state)")
         }
         await show(PreviewPages(.normal).calendar(), "calendar", [.wide])
         show(PreviewPages(.normal).settings(), "settings")

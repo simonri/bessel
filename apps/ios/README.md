@@ -9,8 +9,9 @@ the birthdays and other dates coming up, and each person's life, what you did
 together and what Claude knows about them.
 The Golf cart screen is off the tab bar for now.
 Money (More tab) shows accounts with net worth per currency and sync problems,
-transactions by month with search and an account filter (a transaction's
-category can be changed), the month summary and investment holdings. Everything
+transactions by month with search, an account filter and what each day came to
+(a transaction's category can be changed, for everything like it too, and it says
+what the shop has cost), the month summary and investment holdings. Everything
 else about money, like connecting a bank, happens on the web or desktop.
 
 Which pages get opened is counted (`App/PageVisits.swift`), under names like

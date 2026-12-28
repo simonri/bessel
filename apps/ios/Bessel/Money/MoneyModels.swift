@@ -246,6 +246,26 @@ extension MoneyTransaction: Identifiable {
     }
 }
 
+/// What a shop has cost over time, or someone has paid you.
+struct ShopHistory: Equatable {
+    let count: Int
+    let total: Int
+    let since: Date
+
+    /// The ones with the same name as `transaction`, going the same way in the same
+    /// currency. Nil when it's the only one.
+    init?(of transaction: MoneyTransaction, in found: [MoneyTransaction]) {
+        let same = found.filter {
+            $0.displayName.caseInsensitiveCompare(transaction.displayName) == .orderedSame
+                && $0.direction == transaction.direction && $0.currency == transaction.currency && $0.takesCategory
+        }
+        guard same.count > 1, let first = same.map(\.transactionDate).min() else { return nil }
+        count = same.count
+        total = same.reduce(0) { $0 + $1.amount }
+        since = first
+    }
+}
+
 extension API.InvestmentKind {
     var label: String {
         switch self {
@@ -283,6 +303,22 @@ struct CategoryGroup: Identifiable {
         return sorted.filter { $0.parentId == nil }.map { parent in
             CategoryGroup(parent: parent, children: sorted.filter { $0.parentId == parent.id })
         }
+    }
+
+    struct Section: Identifiable {
+        /// Nil for those in no group, which come first.
+        let title: String?
+        let categories: [MoneyCategory]
+
+        var id: String { title ?? "" }
+    }
+
+    /// What a transaction can be filed under. A group only holds others.
+    static func pickable(_ categories: [MoneyCategory]) -> [Section] {
+        let groups = tree(categories)
+        let alone = groups.filter(\.children.isEmpty).map(\.parent)
+        return (alone.isEmpty ? [] : [Section(title: nil, categories: alone)])
+            + groups.filter { !$0.children.isEmpty }.map { Section(title: $0.parent.name, categories: $0.children) }
     }
 }
 

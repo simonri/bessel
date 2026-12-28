@@ -102,12 +102,16 @@ extension PreviewData {
         ["owner": "personal", "currency": "SEK", "cash": 14_555_300, "investments": 28_740_000, "debt": 312_450, "net": 42_982_850],
     ]
 
-    private static let categories: [JSON] = [category(1, "Groceries", "green"), category(2, "Eating out", "orange"), category(3, "Salary", "blue", income: true)]
+    private static let categories: [JSON] = [
+        category(1, "Groceries", "#7CB98B", in: 4), category(2, "Eating out", "#F2A25C", in: 4), category(3, "Salary", "#6FA8E8", income: true),
+        category(4, "Food", "#7CB98B"), category(5, "Home", "#B79A84"), category(6, "Rent", "#B79A84", in: 5), category(7, "Electricity", "#F0CF65", in: 5),
+        category(8, "Home insurance", "#E8B4C8", in: 5), category(9, "Zorbing and other things nobody has an icon for", "#C3A6E8"),
+    ]
 
-    private static func category(_ number: Int, _ name: String, _ color: String, income: Bool = false) -> JSON {
+    private static func category(_ number: Int, _ name: String, _ color: String, in group: Int? = nil, income: Bool = false) -> JSON {
         [
             "created_at": iso(date(1)), "modified_at": null, "id": id(840 + number), "name": name, "slug": name.lowercased(), "color": color,
-            "excluded": false, "income": income, "parent_id": null, "transaction_count": 4, "rule_count": 0,
+            "excluded": false, "income": income, "parent_id": orNull(group.map { id(840 + $0) }), "transaction_count": 4, "rule_count": 0,
         ]
     }
 
@@ -117,6 +121,7 @@ extension PreviewData {
             transaction(2, "Corner Café", -6_400, category: 2, daysAgo: 0),
             transaction(3, "Salary", 3_250_000, category: 3, daysAgo: 1),
             transaction(4, "Unknown shop", -129_900, category: nil, daysAgo: 1),
+            transaction(5, long ? "EXAMPLE SUPERMARKET CENTRAL STATION LOWER LEVEL 0042" : "Example Market", -31_900, category: 1, daysAgo: 6),
         ]
     }
 
@@ -140,8 +145,8 @@ extension PreviewData {
             "currency": "SEK", "income": 3_250_000, "spending": 2_184_550, "net": 1_065_450, "previous": months[10],
             "average_income": 3_300_000, "average_spending": 2_400_000, "months": months,
             "categories": [
-                ["category_id": id(841), "name": long ? "Groceries and everything else for the home" : "Groceries", "color": "green", "total": 640_000, "count": 14],
-                ["category_id": id(842), "name": "Eating out", "color": "orange", "total": 312_000, "count": 9],
+                ["category_id": id(841), "name": long ? "Groceries and everything else for the home" : "Groceries", "color": "#7CB98B", "total": 640_000, "count": 14],
+                ["category_id": id(842), "name": "Eating out", "color": "#F2A25C", "total": 312_000, "count": 9],
             ] as [JSON],
             "merchants": [
                 ["description": long ? "EXAMPLE SUPERMARKET CENTRAL STATION LOWER LEVEL" : "Example Market", "total": 410_000, "count": 8],

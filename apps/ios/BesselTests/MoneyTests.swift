@@ -280,7 +280,7 @@ final class TransactionsStoreTests: XCTestCase {
 
         let saved = await store.setCategory(transaction, to: UUID(uuidString: categoryID))
 
-        XCTAssertTrue(saved)
+        XCTAssertEqual(saved, 0)
         let request = try XCTUnwrap(MockURLProtocol.requests.last)
         XCTAssertEqual(request.httpMethod, "PATCH")
         XCTAssertEqual(request.url?.path, "/v1/transactions/\(transactionID)")
@@ -313,9 +313,67 @@ final class TransactionsStoreTests: XCTestCase {
 
         let saved = await store.setCategory(transaction, to: UUID(uuidString: categoryID))
 
-        XCTAssertFalse(saved)
+        XCTAssertNil(saved)
         XCTAssertNil(store.transactions.first?.categoryId)
         XCTAssertEqual(store.errorMessage, "No such category.")
+    }
+
+    private func transaction(_ description: String = "KORTKOP CAFE EXEMPEL", _ change: (inout MoneyTransaction) -> Void = { _ in }) throws -> MoneyTransaction {
+        var transaction = try JSONDecoder.api.decode(MoneyTransaction.self, from: Data(transactionJSON(id: UUID().uuidString).utf8))
+        transaction.description = description
+        change(&transaction)
+        return transaction
+    }
+
+    func testFilingAlikeSendsTheBanksTextAndFilesThoseInTheList() async throws {
+        let store = makeStore()
+        let other = UUID().uuidString
+        MockURLProtocol.respond(with: [(200, [:], #"{"items":[\#(transactionJSON()),\#(transactionJSON(id: other))],"pagination":{"total_count":2,"max_page":1}}"#)])
+        await store.load(TransactionFilter(month: MonthKey(year: 2026, month: 10)))
+        MockURLProtocol.respond(with: [(200, [:], #"{"updated":2}"#)])
+        let category = try XCTUnwrap(UUID(uuidString: categoryID))
+
+        let filed = await store.fileAll(like: try XCTUnwrap(store.transactions.first), under: category)
+
+        XCTAssertTrue(filed)
+        let request = try XCTUnwrap(MockURLProtocol.requests.last)
+        XCTAssertEqual(request.url?.path, "/v1/transactions/categorize-by-description")
+        XCTAssertEqual(try XCTUnwrap(sentJSON(request))["description"] as? String, "KORTKOP CAFE EXEMPEL")
+        XCTAssertEqual(store.transactions.map(\.categoryId), [category, category])
+    }
+
+    func testADaysTotalLeavesOutMovesAndWhatsKeptOutOfReports() throws {
+        let excluded = UUID()
+        let day = TransactionDay(day: .now, transactions: [
+            try transaction { $0.amount = 10_000 },
+            try transaction { $0.amount = 4_000; $0.direction = .credit },
+            try transaction { $0.amount = 500_000; $0.transferId = UUID() },
+            try transaction { $0.amount = 70_000; $0.categoryId = excluded },
+        ])
+
+        XCTAssertEqual(day.totals(leavingOut: [excluded]).map(\.total), [-6_000])
+    }
+
+    func testADayWithOneAmountHasNoTotalAndCurrenciesArentAdded() throws {
+        XCTAssertTrue(TransactionDay(day: .now, transactions: [try transaction()]).totals().isEmpty)
+
+        let mixed = TransactionDay(day: .now, transactions: [try transaction(), try transaction { $0.currency = "EUR" }])
+        XCTAssertEqual(mixed.totals().map(\.currency), ["EUR", "SEK"])
+    }
+
+    func testAShopsHistoryCountsOnlyThatShop() throws {
+        let bought = try transaction("Example Market") { $0.amount = 10_000 }
+        let found = [
+            bought,
+            try transaction("EXAMPLE MARKET") { $0.amount = 5_000 },
+            try transaction("Example Market Online") { $0.amount = 900 },
+            try transaction("Example Market") { $0.direction = .credit },
+        ]
+
+        let history = try XCTUnwrap(ShopHistory(of: bought, in: found))
+        XCTAssertEqual(history.count, 2)
+        XCTAssertEqual(history.total, 15_000)
+        XCTAssertNil(ShopHistory(of: bought, in: [bought]), "The page already says what this one cost")
     }
 
     func testDaysKeepTheListsNewestFirstOrder() throws {
@@ -328,5 +386,40 @@ final class TransactionsStoreTests: XCTestCase {
         let days = TransactionDay.group([later, sameDay, earlier])
 
         XCTAssertEqual(days.map { $0.transactions.map(\.id) }, [[later.id, sameDay.id], [earlier.id]])
+    }
+}
+
+final class CategoryIconTests: XCTestCase {
+    func testReadFromTheNameInBothLanguages() {
+        XCTAssertEqual(CategoryIcon.symbol(for: "Groceries"), "basket.fill")
+        XCTAssertEqual(CategoryIcon.symbol(for: "Mat"), "fork.knife")
+        XCTAssertEqual(CategoryIcon.symbol(for: "Kläder & skor"), "tshirt.fill")
+        XCTAssertEqual(CategoryIcon.symbol(for: "Bilförsäkring"), "umbrella.fill")
+        XCTAssertEqual(CategoryIcon.symbol(for: "El"), "bolt.fill")
+    }
+
+    func testAShortWordInsideAnotherDoesntCount() {
+        XCTAssertNil(CategoryIcon.symbol(for: "Elefanter"))
+        XCTAssertNil(CategoryIcon.symbol(for: "Matematik"))
+    }
+
+    func testEveryIconExists() {
+        for icon in CategoryIcon.known {
+            XCTAssertNotNil(UIImage(systemName: icon.symbol), icon.symbol)
+        }
+    }
+
+    func testAGroupIsAHeadingAndNotAChoice() throws {
+        func category(_ name: String, in parent: UUID? = nil) throws -> MoneyCategory {
+            let parent = parent.map { "\"\($0)\"" } ?? "null"
+            return try JSONDecoder.api.decode(MoneyCategory.self, from: Data("""
+            {"created_at":"2026-01-01T08:00:00Z","modified_at":null,"id":"\(UUID())","name":"\(name)","slug":"x","color":"#6B7280","excluded":false,"income":false,"parent_id":\(parent)}
+            """.utf8))
+        }
+        let food = try category("Food")
+        let sections = CategoryGroup.pickable([food, try category("Groceries", in: food.id), try category("Gifts")])
+
+        XCTAssertEqual(sections.map(\.title), [nil, "Food"])
+        XCTAssertEqual(sections.map { $0.categories.map(\.name) }, [["Gifts"], ["Groceries"]])
     }
 }

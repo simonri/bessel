@@ -35,6 +35,19 @@ struct TransactionDay: Identifiable {
 
     var id: Date { day }
 
+    /// What the day came to, one figure per currency, without moves between your own
+    /// accounts and categories kept out of reports. Empty for a day with one amount,
+    /// which its row already says.
+    func totals(leavingOut excluded: Set<UUID> = []) -> [(currency: String, total: Int)] {
+        let counted = transactions.filter { transaction in
+            transaction.takesCategory && !(transaction.categoryId.map(excluded.contains) ?? false)
+        }
+        guard counted.count > 1 else { return [] }
+        return Dictionary(grouping: counted, by: \.currency)
+            .map { (currency: $0.key, total: $0.value.reduce(0) { $0 + $1.signedAmount }) }
+            .sorted { $0.currency < $1.currency }
+    }
+
     /// The list arrives newest first already, so days stay in that order.
     static func group(_ transactions: [MoneyTransaction], calendar: Calendar = .current) -> [TransactionDay] {
         var days: [TransactionDay] = []
@@ -131,8 +144,9 @@ final class TransactionsStore {
         await load(requestedFilter)
     }
 
-    /// Files a transaction under `categoryID`, or under none when nil.
-    func setCategory(_ transaction: MoneyTransaction, to categoryID: UUID?) async -> Bool {
+    /// Files a transaction under `categoryID`, or under none when nil. Says how many
+    /// others with the same text are filed differently, or nil when it didn't go through.
+    func setCategory(_ transaction: MoneyTransaction, to categoryID: UUID?) async -> Int? {
         let previous = transaction.categoryId
         apply(categoryID, to: transaction.id)
         do {
@@ -141,12 +155,36 @@ final class TransactionsStore {
                 try await client.patch("/v1/transactions/\(transaction.id)", body: update)
             }
             apply(saved.categoryId, to: saved.id)
-            return true
+            return saved.sameDescriptionCount
         } catch {
             apply(previous, to: transaction.id)
             if !error.isCancellation { errorMessage = error.userMessage }
+            return nil
+        }
+    }
+
+    /// Files everything with the same text from the bank under `categoryID` too.
+    func fileAll(like transaction: MoneyTransaction, under categoryID: UUID) async -> Bool {
+        guard let description = transaction.description else { return false }
+        do {
+            let _: API.BulkCategorizeResponse = try await client.post(
+                "/v1/transactions/categorize-by-description",
+                body: API.BulkCategorizeRequest(description: description, categoryId: categoryID)
+            )
+            for other in transactions where other.description == description { apply(categoryID, to: other.id) }
+            return true
+        } catch {
+            if !error.isCancellation { errorMessage = error.userMessage }
             return false
         }
+    }
+
+    /// Everything from the same shop, over every month.
+    func history(of transaction: MoneyTransaction) async -> ShopHistory? {
+        guard transaction.takesCategory, transaction.name ?? transaction.description != nil else { return nil }
+        let filter = TransactionFilter(month: .current, search: transaction.displayName)
+        let found: [MoneyTransaction]? = try? await client.getAllPages("/v1/transactions", query: filter.query, maxPages: 20)
+        return found.flatMap { ShopHistory(of: transaction, in: $0) }
     }
 
     // MARK: - Receipts

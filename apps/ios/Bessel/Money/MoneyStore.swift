@@ -61,6 +61,9 @@ final class MoneyStore {
         accounts.first { $0.id == id }
     }
 
+    /// Kept out of reports, like moves to someone you share costs with.
+    var excludedCategories: Set<UUID> { Set(categories.filter(\.excluded).map(\.id)) }
+
     func category(_ id: UUID?) -> MoneyCategory? {
         guard let id else { return nil }
         return categories.first { $0.id == id }

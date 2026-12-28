@@ -54,7 +54,7 @@ struct TransactionsPage<Header: View>: View {
                             .listRowSeparatorTint(Theme.border)
                         }
                     } header: {
-                        SectionHeading(title: MoneyText.dayTitle(day.day))
+                        dayHeading(day)
                     }
                 }
                 if store.transactions.count >= 300, isSearching {
@@ -95,7 +95,10 @@ struct TransactionsPage<Header: View>: View {
             if !store.hasLoaded(filter), store.failedFilter != filter { ProgressView() }
         }
         .sheet(item: $selected) { selection in
-            TransactionDetailView(store: store, money: money, transactionID: selection.id)
+            TransactionDetailView(store: store, money: money, transactionID: selection.id) { shop in
+                accountID = nil
+                search = shop
+            }
         }
         .task(id: search) {
             try? await Task.sleep(for: .milliseconds(350))
@@ -110,6 +113,19 @@ struct TransactionsPage<Header: View>: View {
             await store.loadIfStale(filter)
         }
         .loadErrorToast($store.loadError, isActive: isActive) { await store.retry() }
+    }
+
+    private func dayHeading(_ day: TransactionDay) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            SectionHeading(title: MoneyText.dayTitle(day.day))
+            Spacer()
+            ForEach(day.totals(leavingOut: money.excludedCategories), id: \.currency) { total in
+                AmountText(minor: total.total, currency: total.currency, sign: true)
+                    .font(.support)
+                    .foregroundStyle(Theme.mutedForeground)
+            }
+        }
+        .textCase(nil)
     }
 
     /// In the page rather than `.searchable`, like Contacts.
@@ -190,9 +206,7 @@ private struct TransactionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Circle()
-                .fill(category?.tint ?? Theme.faintForeground)
-                .frame(width: 10, height: 10)
+            TransactionIcon(transaction: transaction, category: category)
             VStack(alignment: .leading, spacing: 3) {
                 Text(transaction.displayName)
                     .font(.reading)
@@ -237,9 +251,16 @@ struct TransactionDetailView: View {
     @Bindable var store: TransactionsStore
     let money: MoneyStore
     let transactionID: UUID
+    /// Shows everything from the shop in the list behind.
+    let onSeeAll: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var documents: [MoneyDocument] = []
+    @State private var history: ShopHistory?
+    @State private var picksCategory = false
+    /// How many others with the same text are filed differently, right after filing this one.
+    @State private var others = 0
+    @State private var isFilingOthers = false
 
     var body: some View {
         NavigationStack {
@@ -247,22 +268,34 @@ struct TransactionDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         header(transaction)
+                            .padding(.bottom, 8)
                         details(transaction)
+                        if let history {
+                            shop(history, transaction)
+                        }
                         if !documents.isEmpty {
                             receipts
                         }
                     }
-                    .padding(16)
+                    .padding(.horizontal, 16)
                 }
-                .background(Theme.background)
+                .endsAtItsContent()
+                .background { wash(transaction) }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                            .fontWeight(.semibold)
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: { Image(systemName: "xmark") }
+                            .accessibilityLabel("Close")
                     }
                 }
                 .task { documents = await store.documents(for: transaction) }
+                .task {
+                    let found = await store.history(of: transaction)
+                    withAnimation(.snappy) { history = found }
+                }
+                .sheet(isPresented: $picksCategory) {
+                    CategoryPicker(categories: money.categories, selected: transaction.categoryId) { file(transaction, under: $0) }
+                }
             }
         }
         .presentationDetents([.medium, .large])
@@ -274,26 +307,83 @@ struct TransactionDetailView: View {
         }
     }
 
+    /// The category's colour, faint, from the top.
+    private func wash(_ transaction: MoneyTransaction) -> some View {
+        Theme.background
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [transaction.tint(category(transaction)).opacity(0.2), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 340)
+            }
+            .ignoresSafeArea()
+    }
+
+    private func category(_ transaction: MoneyTransaction) -> MoneyCategory? {
+        money.category(transaction.categoryId)
+    }
+
+    private func file(_ transaction: MoneyTransaction, under categoryID: UUID?) {
+        others = 0
+        Task {
+            guard let count = await store.setCategory(transaction, to: categoryID) else { return }
+            money.transactionsChanged()
+            // Taking the category off one says nothing about the rest.
+            withAnimation(.snappy) { others = categoryID == nil ? 0 : count }
+        }
+    }
+
+    private func fileOthers(_ transaction: MoneyTransaction) {
+        guard let categoryID = transaction.categoryId else { return }
+        isFilingOthers = true
+        Task {
+            defer { isFilingOthers = false }
+            guard await store.fileAll(like: transaction, under: categoryID) else { return }
+            money.transactionsChanged()
+            withAnimation(.snappy) { others = 0 }
+        }
+    }
+
     private func header(_ transaction: MoneyTransaction) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            AmountText(minor: transaction.signedAmount, currency: transaction.currency, sign: true, exact: true)
-                .font(.display)
-                .foregroundStyle(transaction.direction == .credit ? Theme.positive : Theme.foreground)
+        VStack(spacing: 6) {
+            TransactionIcon(transaction: transaction, category: category(transaction), size: 72)
+                .padding(.bottom, 8)
             Text(transaction.displayName)
                 .font(.heading)
                 .foregroundStyle(Theme.foreground)
+                .multilineTextAlignment(.center)
+            AmountText(minor: transaction.signedAmount, currency: transaction.currency, sign: true, exact: true)
+                .font(.display)
+                .foregroundStyle(transaction.direction == .credit ? Theme.positive : Theme.foreground)
             Text(transaction.transactionDate.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
                 .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func details(_ transaction: MoneyTransaction) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            row("Category") {
-                if transaction.takesCategory {
-                    categoryMenu(transaction)
-                } else {
+        rows {
+            if transaction.takesCategory {
+                Button { picksCategory = true } label: {
+                    row("Category") {
+                        HStack(spacing: 6) {
+                            Text(transaction.filedAs(category(transaction)))
+                                .foregroundStyle(category(transaction)?.tint ?? Theme.primary)
+                                .lineLimit(1)
+                            arrow
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                if others > 0 {
+                    Button { fileOthers(transaction) } label: {
+                        Text(others == 1 ? "File 1 more like this the same way" : "File \(others) more like this the same way")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .disabled(isFilingOthers)
+                    .padding(.bottom, 14)
+                }
+            } else {
+                row("Kind") {
                     Text(transaction.filedAs(nil))
                         .foregroundStyle(Theme.foreground)
                 }
@@ -333,9 +423,45 @@ struct TransactionDetailView: View {
                 .padding(.vertical, 12)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private func shop(_ history: ShopHistory, _ transaction: MoneyTransaction) -> some View {
+        rows {
+            row("\(transaction.direction == .debit ? "Paid" : "Received") since \(MonthKey.containing(history.since).title)") {
+                AmountText(minor: history.total, currency: transaction.currency)
+                    .foregroundStyle(Theme.foreground)
+            }
+            divider
+            Button {
+                onSeeAll(transaction.displayName)
+                dismiss()
+            } label: {
+                HStack {
+                    Text("See all \(history.count)")
+                        .font(.reading)
+                        .foregroundStyle(Theme.foreground)
+                    Spacer()
+                    arrow
+                }
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var arrow: some View {
+        Image(systemName: "chevron.right")
+            .font(.chevron)
+            .foregroundStyle(Theme.faintForeground)
+            .accessibilityHidden(true)
+    }
+
+    private func rows(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func row<Value: View>(_ label: String, @ViewBuilder value: () -> Value) -> some View {
@@ -347,59 +473,11 @@ struct TransactionDetailView: View {
         }
         .font(.reading)
         .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     private var divider: some View {
         Divider().overlay(Theme.border)
-    }
-
-    private func categoryMenu(_ transaction: MoneyTransaction) -> some View {
-        Menu {
-            categoryButton("No category", id: nil, transaction: transaction)
-            ForEach(CategoryGroup.tree(money.categories)) { group in
-                if group.children.isEmpty {
-                    categoryButton(group.parent.name, id: group.parent.id, transaction: transaction)
-                } else {
-                    Menu(group.parent.name) {
-                        categoryButton(group.parent.name, id: group.parent.id, transaction: transaction)
-                        ForEach(group.children) { child in
-                            categoryButton(child.name, id: child.id, transaction: transaction)
-                        }
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                if let category = money.category(transaction.categoryId) {
-                    Circle()
-                        .fill(category.tint)
-                        .frame(width: 8, height: 8)
-                }
-                Text(transaction.filedAs(money.category(transaction.categoryId)))
-                    .foregroundStyle(Theme.foreground)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.chevron)
-                    .foregroundStyle(Theme.faintForeground)
-            }
-        }
-        .accessibilityLabel("Change category")
-    }
-
-    private func categoryButton(_ title: String, id: UUID?, transaction: MoneyTransaction) -> some View {
-        Button {
-            guard id != transaction.categoryId else { return }
-            Task {
-                if await store.setCategory(transaction, to: id) {
-                    money.transactionsChanged()
-                }
-            }
-        } label: {
-            if id == transaction.categoryId {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
-        }
     }
 
     private var receipts: some View {

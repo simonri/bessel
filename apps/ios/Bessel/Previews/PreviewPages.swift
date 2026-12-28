@@ -143,6 +143,26 @@ struct PreviewPages {
         return shell(MoreView(auth: auth, services: services, isActive: false))
     }
 
+    /// The first transaction the preview data has.
+    func transaction() async -> some View {
+        let money = await moneyWithCategories()
+        let store = TransactionsStore(services: services)
+        await store.load(TransactionFilter(month: .current))
+        return shell(TransactionDetailView(store: store, money: money, transactionID: store.transactions[0].id) { _ in })
+    }
+
+    func categories() async -> some View {
+        let money = await moneyWithCategories()
+        return shell(CategoryPicker(categories: money.categories, selected: money.categories[0].id) { _ in })
+    }
+
+    private func moneyWithCategories() async -> MoneyStore {
+        let money = MoneyStore(services: services)
+        await money.loadOverview()
+        await money.loadCategoriesIfStale()
+        return money
+    }
+
     /// The Health tab on one of its halves, one at a time like `more`.
     func health(_ section: HealthSection) async -> some View {
         UserDefaults.standard.set(section.rawValue, forKey: "health.section")
