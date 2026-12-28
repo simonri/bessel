@@ -43,10 +43,9 @@ struct InvestmentsPage<Header: View>: View {
             }
             .padding(.top, Theme.pageTop)
             .padding(.horizontal, 16)
-            .padding(.bottom, 24)
             .animation(.snappy, value: scope)
         }
-        .contentMargins(.bottom, 80, for: .scrollContent)
+        .endsAtItsContent()
         .refreshable { await store.loadInvestments() }
         .refreshWhileVisible(isActive) { await store.loadInvestmentsIfStale() }
     }

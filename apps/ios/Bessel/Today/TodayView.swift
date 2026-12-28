@@ -48,13 +48,12 @@ struct TodayView: View {
                             content(now: Clock.at(context.date))
                                 .padding(.horizontal, 16)
                                 .padding(.top, Theme.pageTop)
-                                .padding(.bottom, 24)
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .refreshable { await refresh() }
-                .contentMargins(.bottom, 80, for: .scrollContent)
+                .endsAtItsContent(underAddButton: true)
                 .scrollDismissesKeyboard(.interactively)
                 .navigationTitle(DayPart(Clock.at(context.date)) == .night ? "Good night" : "Today")
             }

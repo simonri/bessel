@@ -22,7 +22,7 @@ struct TasksView: View {
                     }
                 }
             }
-            .pageList()
+            .pageList(underAddButton: true)
             .refreshable { await store.load() }
             .contentMargins(.top, 0, for: .scrollContent)
             .scrollDismissesKeyboard(.immediately)

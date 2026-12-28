@@ -339,13 +339,13 @@ extension View {
 
     /// A page that is a list of cards. The system's own side margin grows with
     /// the screen, which would leave the cards narrower than what's pinned above.
-    func pageList(trailing: CGFloat = 16) -> some View {
+    func pageList(trailing: CGFloat = 16, underAddButton: Bool = false) -> some View {
         listStyle(.insetGrouped)
             .listSectionSpacing(18)
             .scrollContentBackground(.hidden)
             .contentMargins(.leading, 16, for: .scrollContent)
             .contentMargins(.trailing, trailing, for: .scrollContent)
-            .contentMargins(.bottom, 80, for: .scrollContent)
+            .endsAtItsContent(underAddButton: underAddButton)
     }
 
     /// The system's Liquid Glass on iOS 26 (the same material as native

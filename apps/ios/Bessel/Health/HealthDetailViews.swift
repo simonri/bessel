@@ -275,9 +275,8 @@ private struct DetailPage<Content: View>: View {
             }
             .padding(.top, 8)
             .padding(.horizontal, 16)
-            .padding(.bottom, 32)
         }
-        .contentMargins(.bottom, 80, for: .scrollContent)
+        .endsAtItsContent()
         .solidTopEdge()
         .background(Theme.background)
         .navigationTitle(title)

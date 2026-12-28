@@ -64,11 +64,10 @@ struct RecipesView<Header: View>: View {
             }
             .padding(.top, 4)
             .padding(.horizontal, 16)
-            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await store.load() }
-        .contentMargins(.bottom, 80, for: .scrollContent)
+        .endsAtItsContent(underAddButton: true)
         .stickyHeader {
             VStack(alignment: .leading, spacing: 12) {
                 header
@@ -91,17 +90,10 @@ struct RecipesView<Header: View>: View {
                     }
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if !composing {
-                FloatingAddButton(label: "New recipe") {
-                    withAnimation(.snappy) { composing = true }
-                }
-                .padding(.trailing, 16)
-                .padding(.bottom, 12)
-                .transition(.scale.combined(with: .opacity))
-            }
+        .addButton("New recipe", isShown: !composing) {
+            withAnimation(.snappy) { composing = true }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if composing {
                 recipeComposer
                     .padding(.horizontal, 10)

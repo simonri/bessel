@@ -53,10 +53,9 @@ struct MonthSummaryPage<Header: View>: View {
             }
             .padding(.top, Theme.pageTop)
             .padding(.horizontal, 16)
-            .padding(.bottom, 24)
             .animation(.snappy, value: store.summary)
         }
-        .contentMargins(.bottom, 80, for: .scrollContent)
+        .endsAtItsContent()
         .refreshable { await store.loadSummary() }
         .refreshWhileVisible(isActive) { await store.loadSummaryIfStale() }
         .onChange(of: store.month) {

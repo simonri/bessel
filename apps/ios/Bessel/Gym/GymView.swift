@@ -60,7 +60,7 @@ struct GymPage<Header: View>: View {
                 }
             }
         }
-        .pageList()
+        .pageList(underAddButton: true)
         .contentMargins(.top, 0, for: .scrollContent)
         .scrollDismissesKeyboard(.immediately)
         .stickyHeader {
@@ -87,17 +87,10 @@ struct GymPage<Header: View>: View {
                     }
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            if !composing {
-                FloatingAddButton(label: "New exercise") {
-                    withAnimation(.snappy) { composing = true }
-                }
-                .padding(.trailing, 16)
-                .padding(.bottom, 12)
-                .transition(.scale.combined(with: .opacity))
-            }
+        .addButton("New exercise", isShown: !composing) {
+            withAnimation(.snappy) { composing = true }
         }
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if composing {
                 Composer(placeholder: "Exercise name", text: $draft, isFocused: $composerFocused, onSubmit: addExercise) {
                     ForEach(GymMuscle.allCases) { muscle in

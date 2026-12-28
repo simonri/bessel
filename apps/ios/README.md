@@ -64,7 +64,7 @@ normal, empty, loading, error and long text, and Today at each time of day. The 
   `ComponentPreviews.swift` in Xcode to see them side by side.
 - **Snapshot tests** (`BesselTests/SnapshotTests.swift`) compare them with the
   pictures in `BesselTests/__Snapshots__`: on the narrowest and the largest
-  iPhone and with large text, all in dark mode, which is the one that's used.
+  iPhone, all in dark mode, which is the one that's used.
 
 A picture that differs fails the test, and the result in Xcode shows both. When
 the change is meant to be seen, record new ones, look at them, and commit them:

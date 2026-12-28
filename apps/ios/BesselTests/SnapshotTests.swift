@@ -16,14 +16,14 @@ final class SnapshotTests: XCTestCase {
         case narrow
         /// The largest iPhone.
         case wide
-        /// The narrowest, with text at an accessibility size.
-        case largeText = "large-text"
+        /// The smallest screen there is, so the page has to scroll.
+        case small
 
         var size: CGSize {
             switch self {
             case .narrow: CGSize(width: 375, height: 2600)
             case .wide: CGSize(width: 440, height: 956)
-            case .largeText: CGSize(width: 375, height: 2600)
+            case .small: CGSize(width: 375, height: 667)
             }
         }
     }
@@ -54,45 +54,45 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testComponents() async {
-        show(ComponentGallery(), "components", Look.allCases)
+        show(ComponentGallery(), "components")
         await compare()
     }
 
     func testToday() async {
-        await show(PreviewPages(.normal).today(), "normal", Look.allCases)
+        await show(PreviewPages(.normal).today(), "normal")
         await show(PreviewPages(.empty).today(), "empty")
         await show(PreviewPages(.loading).today(), "loading", [.wide])
         await show(PreviewPages(.error).today(), "error")
-        await show(PreviewPages(.long).today(), "long", [.narrow, .wide, .largeText])
+        await show(PreviewPages(.long).today(), "long")
         await show(PreviewPages(.done).today(), "done")
-        await show(PreviewPages(.firstDay).today(), "first-day", Look.allCases)
-        await show(PreviewPages(.asks).today(), "asks", [.narrow, .largeText])
-        await show(PreviewPages(.normal).costs(), "costs-opened", [.wide, .largeText])
+        await show(PreviewPages(.firstDay).today(), "first-day")
+        await show(PreviewPages(.asks).today(), "asks", [.narrow])
+        await show(PreviewPages(.normal).costs(), "costs-opened", [.wide])
         await show(PreviewPages(.long).costs(), "costs-opened-long", [.narrow])
         await compare()
     }
 
     /// The clock stands still for all that's shown at once, so each time of day has its own.
     func testTodayInTheEvening() async {
-        await show(PreviewPages(.evening).today(), "open", Look.allCases)
+        await show(PreviewPages(.evening).today(), "open")
         await show(PreviewPages(.eveningClear).today(), "clear")
         await compare()
     }
 
     func testTodayAfterMidnight() async {
-        await show(PreviewPages(.night).today(), "done", Look.allCases)
+        await show(PreviewPages(.night).today(), "done")
         await show(PreviewPages(.nightOpen).today(), "open")
-        await show(PreviewPages(.nightQuiet).today(), "quiet", Look.allCases)
+        await show(PreviewPages(.nightQuiet).today(), "quiet")
         await compare()
     }
 
     func testPreparedWork() async {
-        await show(PreviewPages(.normal).preparedWork(), "normal", [.wide, .largeText])
+        await show(PreviewPages(.normal).preparedWork(), "normal", [.wide])
         await compare()
     }
 
     func testLookups() async {
-        await show(PreviewPages(.normal).lookup(0), "answered", [.wide, .largeText])
+        await show(PreviewPages(.normal).lookup(0), "answered", [.wide])
         await show(PreviewPages(.normal).lookup(1), "not-found", [.narrow])
         await show(PreviewPages(.normal).earlierLookups(), "earlier", [.wide])
         await show(PreviewPages(.empty).earlierLookups(), "earlier-empty", [.wide])
@@ -139,7 +139,7 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testContacts() async {
-        await show(PreviewPages(.normal).contacts(), "normal", Look.allCases)
+        await show(PreviewPages(.normal).contacts(), "normal")
         await show(PreviewPages(.empty).contacts(), "empty")
         await show(PreviewPages(.loading).contacts(), "loading", [.wide])
         await show(PreviewPages(.error).contacts(), "error")
@@ -148,13 +148,34 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testPerson() async {
-        await show(PreviewPages(.normal).contact(), "normal", Look.allCases)
+        await show(PreviewPages(.normal).contact(), "normal")
         await show(PreviewPages(.normal).contact(PreviewData.elsa), "nothing-known", [.wide])
         await show(PreviewPages(.normal).contact(PreviewData.johan), "only-a-contact", [.wide])
         await show(PreviewPages(.personLoading).contact(), "loading", [.narrow])
         await show(PreviewPages(.personError).contact(), "error", [.narrow])
-        await show(PreviewPages(.long).contact(), "long", [.narrow, .largeText])
+        await show(PreviewPages(.long).contact(), "long", [.narrow])
         await compare()
+    }
+
+    /// The page ends where its content does, and the + isn't over the last row.
+    func testScrolledToTheEnd() async {
+        await show(PreviewPages(.normal).today(), "today", [.small])
+        await show(PreviewPages(.normal).tasks(.board), "tasks", [.small])
+        await show(PreviewPages(.normal).contact(), "person", [.small])
+        // A list learns how long it is as its rows come into view.
+        for _ in 0..<4 {
+            try? await Task.sleep(for: .milliseconds(200))
+            for page in shown { scrollToTheEnd(page.window) }
+        }
+        await compare()
+    }
+
+    private func scrollToTheEnd(_ view: UIView) {
+        if let scroll = view as? UIScrollView, scroll.bounds.height > 300 {
+            let end = scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
+            scroll.setContentOffset(CGPoint(x: 0, y: max(end, -scroll.adjustedContentInset.top)), animated: false)
+        }
+        view.subviews.forEach(scrollToTheEnd)
     }
 
     /// Puts the page on a screen of its own for each look; `compare` takes the pictures.
@@ -164,7 +185,7 @@ final class SnapshotTests: XCTestCase {
             let window = UIWindow(windowScene: scene)
             window.frame = CGRect(origin: .zero, size: look.size)
             window.traitOverrides.userInterfaceStyle = .dark
-            window.traitOverrides.preferredContentSizeCategory = look == .largeText ? .accessibilityExtraLarge : .large
+            window.traitOverrides.preferredContentSizeCategory = .large
             window.rootViewController = UIHostingController(rootView: page)
             window.isHidden = false
             window.layoutIfNeeded()

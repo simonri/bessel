@@ -30,17 +30,10 @@ private struct QuickAddTask: ViewModifier {
                         }
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if !composing {
-                    FloatingAddButton(label: "New task") {
-                        withAnimation(.snappy) { composing = true }
-                    }
-                    .padding(.trailing, 16)
-                    .padding(.bottom, 12)
-                    .transition(.scale.combined(with: .opacity))
-                }
+            .addButton("New task", isShown: !composing) {
+                withAnimation(.snappy) { composing = true }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if composing {
                     TaskComposer(store: store, confirms: confirms, text: $draft, isFocused: $isFocused)
                         .padding(.horizontal, 10)

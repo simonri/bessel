@@ -34,10 +34,9 @@ struct AccountsPage<Header: View>: View {
             }
             .padding(.top, Theme.pageTop)
             .padding(.horizontal, 16)
-            .padding(.bottom, 24)
             .animation(.snappy, value: store.overview)
         }
-        .contentMargins(.bottom, 80, for: .scrollContent)
+        .endsAtItsContent()
         .refreshable { await store.loadOverview() }
         .refreshWhileVisible(isActive) { await store.loadOverviewIfStale() }
     }

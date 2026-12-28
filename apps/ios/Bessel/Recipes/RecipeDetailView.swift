@@ -64,9 +64,8 @@ struct RecipeDetailView: View {
                 cookedCard(recipe)
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 32)
         }
-        .contentMargins(.bottom, 80, for: .scrollContent)
+        .endsAtItsContent()
         .solidTopEdge()
     }
 
