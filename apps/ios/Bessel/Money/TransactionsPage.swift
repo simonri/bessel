@@ -343,6 +343,7 @@ struct TransactionDetailView: View {
     private func header(_ transaction: MoneyTransaction) -> some View {
         VStack(spacing: 8) {
             TransactionIcon(transaction: transaction, category: category(transaction), size: 72)
+                .padding(.top, Theme.pageTop)
                 .padding(.bottom, 8)
             Text(transaction.displayName)
                 .font(.reading)

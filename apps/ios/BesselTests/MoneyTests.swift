@@ -398,6 +398,23 @@ final class CategoryIconTests: XCTestCase {
         XCTAssertEqual(CategoryIcon.symbol(for: "El"), "bolt.fill")
     }
 
+    func testTheFirstThatFitsIsTheRightOne() {
+        let expected = [
+            "Mat & dagligvaror": "basket.fill", "Restaurang & café": "fork.knife", "Hälsa & skönhet": "heart.fill",
+            "Boende & räkningar": "house.fill", "Transport": "tram.fill", "Training": "dumbbell.fill", "Upplevelser": "ticket.fill",
+            "Prenumerationer": "repeat", "Utlägg för företaget": "briefcase.fill", "Mellan egna konton": "arrow.left.arrow.right",
+            "Kort- och fakturabetalningar": "creditcard.fill",
+        ]
+        for (name, symbol) in expected { XCTAssertEqual(CategoryIcon.symbol(for: name), symbol, name) }
+    }
+
+    func testAShopsNameCanSayWhatItIs() {
+        XCTAssertEqual(CategoryIcon.symbol(for: "PAY*EXAMPLE PHARMACY"), "pills.fill")
+        XCTAssertEqual(CategoryIcon.symbol(for: "EXAMPLE MINIMART"), "basket.fill")
+        XCTAssertEqual(CategoryIcon.symbol(for: "Incoming transaction"), "arrow.down.left")
+        XCTAssertNil(CategoryIcon.symbol(for: "EXAMPLE 1234"))
+    }
+
     func testAShortWordInsideAnotherDoesntCount() {
         XCTAssertNil(CategoryIcon.symbol(for: "Elefanter"))
         XCTAssertNil(CategoryIcon.symbol(for: "Matematik"))
