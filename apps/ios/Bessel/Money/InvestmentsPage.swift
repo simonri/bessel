@@ -70,7 +70,7 @@ struct InvestmentsPage<Header: View>: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Text(account.name)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.reading)
                                     .foregroundStyle(Theme.foreground)
                                     .lineLimit(1)
                                 if account.isBusiness {
@@ -81,16 +81,16 @@ struct InvestmentsPage<Header: View>: View {
                                 Text(account.netDeposits >= 0 ? "Put in" : "Taken out")
                                 AmountText(minor: abs(account.netDeposits), currency: account.currency)
                             }
-                            .font(.caption)
+                            .font(.note)
                             .foregroundStyle(Theme.mutedForeground)
                         }
                         Spacer(minLength: 8)
                         VStack(alignment: .trailing, spacing: 3) {
                             AmountText(minor: account.total, currency: account.currency)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.reading)
                                 .foregroundStyle(Theme.foreground)
                             GrowthText(value: account.growth, of: account.netDeposits, currency: account.currency)
-                                .font(.caption)
+                                .font(.note)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -157,18 +157,18 @@ private struct InvestmentTotalCard: View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(title: total.currency == "SEK" ? "Invested" : "Invested in \(total.currency)")
             AmountText(minor: total.total, currency: total.currency)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.display)
                 .foregroundStyle(Theme.foreground)
             GrowthText(value: total.growth, of: total.netDeposits, currency: total.currency)
-                .font(.subheadline.weight(.medium))
+                .font(.label)
             HStack(spacing: 4) {
                 AmountText(minor: total.holdings, currency: total.currency, compact: true)
                 Text("in holdings -")
                 AmountText(minor: total.cash, currency: total.currency, compact: true)
                 Text("cash")
             }
-            .font(.caption)
-            .foregroundStyle(Theme.faintForeground)
+            .font(.note)
+            .foregroundStyle(Theme.mutedForeground)
         }
         .card(padding: 18)
     }
@@ -182,11 +182,11 @@ private struct HoldingRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(holding.securityName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(detail)
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                     .lineLimit(1)
             }
@@ -194,16 +194,16 @@ private struct HoldingRow: View {
             VStack(alignment: .trailing, spacing: 3) {
                 if let value = holding.currentValue {
                     AmountText(minor: value, currency: holding.currency)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.reading)
                         .foregroundStyle(Theme.foreground)
                 } else {
                     Text("No price")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.reading)
+                        .foregroundStyle(Theme.mutedForeground)
                 }
                 if let gainLoss = holding.gainLoss {
                     GrowthText(value: gainLoss, of: holding.costBasis, currency: holding.currency)
-                        .font(.caption)
+                        .font(.note)
                 }
             }
         }

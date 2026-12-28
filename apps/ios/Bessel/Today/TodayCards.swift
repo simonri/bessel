@@ -54,14 +54,14 @@ struct FocusCard: View {
             Button { onOpen?() } label: {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(label)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.label)
                         .foregroundStyle(Theme.primary)
                     Text(focus.title)
-                        .font(.title2.weight(.bold))
+                        .font(.lead)
                         .foregroundStyle(Theme.foreground)
                     if !asksHowItWent, let why = focus.why, !why.isEmpty {
                         Text(why)
-                            .font(.subheadline)
+                            .font(.support)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                 }
@@ -77,7 +77,7 @@ struct FocusCard: View {
             if let asks {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(asks)
-                        .font(.subheadline.weight(.medium))
+                        .font(.label)
                         .foregroundStyle(Theme.foreground)
                     TextField("In your own words", text: $text, axis: .vertical)
                         .lineLimit(1...6)
@@ -156,16 +156,16 @@ struct FocusCard: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ready for you")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                     Text(work.title)
-                        .font(.subheadline.weight(.medium))
+                        .font(.reading)
                         .foregroundStyle(Theme.foreground)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(.chevron)
                     .foregroundStyle(Theme.faintForeground)
             }
             .padding(.horizontal, 14)
@@ -209,10 +209,10 @@ struct FinishedCard: View {
             CheckCircle(isChecked: true, tint: Theme.positive)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.body.weight(.semibold))
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Text(Self.cheers[Calendar.current.component(.day, from: day) % Self.cheers.count])
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -240,18 +240,18 @@ struct DoneToday: View {
                 ForEach(Array(titles.prefix(Self.named).enumerated()), id: \.offset) { _, title in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Image(systemName: "checkmark")
-                            .font(.footnote.weight(.bold))
+                            .font(.chevron)
                             .foregroundStyle(Theme.positive)
                             .accessibilityHidden(true)
                         Text(Self.short(title))
-                            .font(.body)
+                            .font(.reading)
                             .foregroundStyle(Theme.foreground)
                             .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                     }
                 }
                 if titles.count > Self.named {
                     Text("And \(titles.count - Self.named) more")
-                        .font(.subheadline)
+                        .font(.support)
                         .foregroundStyle(Theme.mutedForeground)
                 }
             }
@@ -268,11 +268,11 @@ struct NightLead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(lines[0])
-                .font(.title2.weight(.semibold))
+                .font(.lead)
                 .foregroundStyle(Theme.foreground)
             ForEach(lines.dropFirst(), id: \.self) { line in
                 Text(line)
-                    .font(.body)
+                    .font(.reading)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -317,7 +317,7 @@ struct CostsCard: View {
             .haptic(.success, trigger: settled)
             if let closing = briefing.closing, !closing.isEmpty {
                 Text(closing)
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                     .padding(.horizontal, 4)
             }
@@ -332,18 +332,18 @@ struct CostsCard: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(item.title)
-                        .font(.body)
+                        .font(.reading)
                         .foregroundStyle(Theme.foreground)
                         .lineLimit(isOpen || textSize.isAccessibilitySize ? nil : 1)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     Text("Today")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.label)
                         .foregroundStyle(Theme.dueOverdue)
                         .lineLimit(1)
                         .fixedSize()
                     Image(systemName: "chevron.down")
-                        .font(.footnote.weight(.semibold))
+                        .font(.chevron)
                         .foregroundStyle(Theme.faintForeground)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
@@ -361,7 +361,7 @@ struct CostsCard: View {
         return VStack(alignment: .leading, spacing: 12) {
             Button { open?() } label: {
                 Text(item.why)
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -426,7 +426,7 @@ struct DayRow<Leading: View, Trailing: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             leading.frame(minWidth: column, alignment: .leading)
             Text(title)
-                .font(.body)
+                .font(.reading)
                 .foregroundStyle(Theme.foreground)
                 .lineLimit(3)
                 .multilineTextAlignment(.leading)
@@ -445,7 +445,7 @@ struct EventRow: View {
     var body: some View {
         DayRow(title: event.displayTitle) {
             Text(time)
-                .font(.subheadline)
+                .font(.support)
                 .monospacedDigit()
                 .foregroundStyle(Theme.mutedForeground)
         } trailing: {}
@@ -482,12 +482,12 @@ struct DueRow: View {
         } trailing: {
             if onComplete == nil {
                 Image(systemName: "icloud.slash")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                     .accessibilityLabel("Waiting to sync")
             } else if let due = task.dueDate, TaskItem.daysUntil(due, now: now) < 0 {
                 Text(QuickTask.dueLabel(due, now: now))
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.dueOverdue)
                     .lineLimit(1)
                     .fixedSize()
@@ -522,11 +522,11 @@ struct QuestionCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(question.text)
-                        .font(.body.weight(.semibold))
+                        .font(.heading)
                         .foregroundStyle(Theme.foreground)
                     if let why = question.why, !why.isEmpty {
                         Text(why)
-                            .font(.subheadline)
+                            .font(.support)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                 }
@@ -583,14 +583,14 @@ struct QuestionCard: View {
                     Text(option)
                     if !isWriting, let step = question.step(for: option) {
                         Text(step.promise)
-                            .font(.footnote)
+                            .font(.note)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 if isChosen { Image(systemName: "checkmark") }
             }
-            .font(.subheadline.weight(.medium))
+            .font(.label)
             .foregroundStyle(isChosen ? Theme.primary : Theme.foreground)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
@@ -641,14 +641,14 @@ struct MoodCard: View {
                 if let current {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 10) {
-                            Text(current.mood.emoji).font(.title2)
+                            Text(current.mood.emoji).font(.lead)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(current.mood.label)
-                                    .font(.body.weight(.semibold))
+                                    .font(.heading)
                                     .foregroundStyle(Theme.foreground)
                                 if let why = current.why {
                                     Text(why)
-                                        .font(.subheadline)
+                                        .font(.support)
                                         .foregroundStyle(Theme.mutedForeground)
                                 }
                             }
@@ -671,7 +671,7 @@ struct MoodCard: View {
                         ForEach(Mood.allCases, id: \.self) { mood in
                             Button { send { await onMark(mood) } } label: {
                                 Text(mood.label)
-                                    .font(.footnote.weight(.medium))
+                                    .font(.note)
                                     .foregroundStyle(Theme.foreground)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)

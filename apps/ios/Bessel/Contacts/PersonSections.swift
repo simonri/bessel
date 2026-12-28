@@ -76,24 +76,24 @@ struct PersonSections: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(event.isComing() ? "Coming up - \(event.when)" : event.when)
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 Text(event.title)
                     .foregroundStyle(Theme.foreground)
-                    .fontWeight(event.importance >= 4 ? .semibold : .regular)
+                    .font(.reading)
                 if let detail = event.detail, !detail.isEmpty {
                     Text(detail)
-                        .font(.subheadline)
+                        .font(.support)
                         .foregroundStyle(Theme.mutedForeground)
                 }
                 if let lookingBack = event.lookingBack {
                     Text(lookingBack)
-                        .font(.subheadline)
+                        .font(.support)
                         .foregroundStyle(Theme.mutedForeground)
                 }
                 if let footnote = event.footnote {
                     Text(footnote)
-                        .font(.caption)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                 }
             }
@@ -116,7 +116,7 @@ struct PersonSections: View {
     private func lineText(_ line: PersonLine, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(line.isGuess ? "\(line.label) - a guess" : line.label)
-                .font(.caption)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             Text(line.text)
                 .foregroundStyle(color)

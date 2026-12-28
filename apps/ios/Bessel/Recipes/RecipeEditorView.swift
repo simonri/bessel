@@ -76,7 +76,7 @@ struct RecipeEditorView: View {
             Form {
                 Section {
                     TextField("Recipe name", text: $title, axis: .vertical)
-                        .font(.title3.weight(.semibold))
+                        .font(.lead)
                     HStack(spacing: 8) {
                         ForEach(RecipeType.allCases) { option in
                             FilterPill(title: "\(option.emoji) \(option.label)", isSelected: type == option) {
@@ -113,7 +113,7 @@ struct RecipeEditorView: View {
                     Section {
                         if groups.count > 1 || !group.title.isEmpty {
                             TextField("Group name, like Dough", text: $group.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.heading)
                         }
                         TextField("2 dl milk\n1 tsk salt", text: $group.lines, axis: .vertical)
                             .lineLimit(4...)
@@ -129,9 +129,9 @@ struct RecipeEditorView: View {
                                 Button("Add group") {
                                     groups.append(GroupDraft(title: "", lines: ""))
                                 }
-                                .font(.footnote.weight(.semibold))
+                                .font(.label)
                             }
-                            .font(.footnote)
+                            .font(.note)
                         }
                     }
                     .listRowBackground(Theme.card)
@@ -141,7 +141,7 @@ struct RecipeEditorView: View {
                     ForEach(Array($steps.enumerated()), id: \.element.id) { index, $step in
                         HStack(alignment: .top, spacing: 12) {
                             Text("\(index + 1)")
-                                .font(.subheadline.weight(.bold))
+                                .font(.label)
                                 .foregroundStyle(Theme.primary)
                                 .frame(width: 24, height: 24)
                                 .background(Theme.primarySoft, in: Circle())
@@ -164,7 +164,7 @@ struct RecipeEditorView: View {
                 if let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.circle")
-                            .font(.footnote)
+                            .font(.note)
                             .foregroundStyle(Theme.destructive)
                     }
                     .listRowBackground(Theme.card)
@@ -263,7 +263,7 @@ struct RecipePasteView: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Paste a recipe from a website, a note or a message. We'll tidy it into ingredients and steps for you to check.")
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
 
                 ZStack(alignment: .topLeading) {
@@ -284,10 +284,10 @@ struct RecipePasteView: View {
                 if let errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(errorMessage, systemImage: "exclamationmark.circle")
-                            .font(.footnote)
+                            .font(.note)
                             .foregroundStyle(Theme.destructive)
                         Button("Write it myself") { draft = Self.untidied(text) }
-                            .font(.footnote.weight(.semibold))
+                            .font(.label)
                             .foregroundStyle(Theme.primary)
                     }
                 }
@@ -306,7 +306,7 @@ struct RecipePasteView: View {
                             Text("Tidy it up ✨").opacity(isWorking ? 0 : 1)
                             if isWorking { ProgressView().tint(.white) }
                         }
-                        .font(.body.weight(.semibold))
+                        .font(.heading)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)

@@ -20,15 +20,15 @@ struct SocGaugeView: View {
             VStack(spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(socPercent, format: .number.precision(.fractionLength(1)))
-                        .font(.system(size: 34, weight: .semibold))
+                        .font(.display)
                         .monospacedDigit()
                         .foregroundStyle(Theme.foreground)
                     Text("%")
-                        .font(.headline)
+                        .font(.heading)
                         .foregroundStyle(Theme.mutedForeground)
                 }
                 Text("State of charge")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -45,7 +45,7 @@ struct ModeIndicator: View {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .medium))
             Text(label)
-                .font(.footnote.weight(.medium))
+                .font(.note)
         }
         .foregroundStyle(tone)
     }
@@ -90,15 +90,15 @@ struct PackStatGrid: View {
     private func stat(_ label: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.footnote)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value)
-                    .font(.title3.weight(.medium))
+                    .font(.heading)
                     .monospacedDigit()
                     .foregroundStyle(Theme.foreground)
                 Text(unit)
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }

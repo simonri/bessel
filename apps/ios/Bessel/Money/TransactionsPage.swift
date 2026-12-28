@@ -61,8 +61,8 @@ struct TransactionsPage<Header: View>: View {
                     Section {
                     } footer: {
                         Text("Showing the newest matches. Narrow the search to find older ones.")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.faintForeground)
+                            .font(.note)
+                            .foregroundStyle(Theme.mutedForeground)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -195,7 +195,7 @@ private struct TransactionRow: View {
                 .frame(width: 10, height: 10)
             VStack(alignment: .leading, spacing: 3) {
                 Text(transaction.displayName)
-                    .font(.body.weight(.medium))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
                     .lineLimit(1)
                 HStack(spacing: 5) {
@@ -211,18 +211,18 @@ private struct TransactionRow: View {
                             .accessibilityLabel("Has a receipt")
                     }
                 }
-                .font(.caption)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 AmountText(minor: transaction.signedAmount, currency: transaction.currency, sign: true, exact: true)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(transaction.direction == .credit ? Theme.positive : Theme.foreground)
                 if transaction.isCompanyMoney {
                     Text("Company")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.note)
+                        .foregroundStyle(Theme.mutedForeground)
                 }
             }
         }
@@ -277,13 +277,13 @@ struct TransactionDetailView: View {
     private func header(_ transaction: MoneyTransaction) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             AmountText(minor: transaction.signedAmount, currency: transaction.currency, sign: true, exact: true)
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.display)
                 .foregroundStyle(transaction.direction == .credit ? Theme.positive : Theme.foreground)
             Text(transaction.displayName)
-                .font(.title3.weight(.semibold))
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
             Text(transaction.transactionDate.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
-                .font(.subheadline)
+                .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
         }
     }
@@ -329,7 +329,7 @@ struct TransactionDetailView: View {
                     Text(note)
                         .foregroundStyle(Theme.foreground)
                 }
-                .font(.subheadline)
+                .font(.reading)
                 .padding(.vertical, 12)
             }
         }
@@ -345,7 +345,7 @@ struct TransactionDetailView: View {
             Spacer(minLength: 8)
             value()
         }
-        .font(.subheadline)
+        .font(.reading)
         .padding(.vertical, 12)
     }
 
@@ -378,7 +378,7 @@ struct TransactionDetailView: View {
                 Text(transaction.filedAs(money.category(transaction.categoryId)))
                     .foregroundStyle(Theme.foreground)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2.weight(.semibold))
+                    .font(.chevron)
                     .foregroundStyle(Theme.faintForeground)
             }
         }
@@ -449,7 +449,7 @@ private struct DocumentThumbnail: View {
             .background(Theme.fill)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             Text(document.filename)
-                .font(.caption2)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
                 .lineLimit(1)
                 .frame(width: 96, alignment: .leading)

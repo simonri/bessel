@@ -39,7 +39,7 @@ struct GolfCartView: View {
                 ProgressView()
                     .tint(Theme.mutedForeground)
                 Text("Reading battery over Bluetooth…")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
         case .live(let reading):
@@ -79,7 +79,7 @@ struct GolfCartView: View {
                 Text("Updated \(lastUpdated.formatted(.relative(presentation: .named)))")
             }
         }
-        .font(.footnote)
+        .font(.note)
         .foregroundStyle(Theme.mutedForeground)
     }
 
@@ -89,14 +89,14 @@ struct GolfCartView: View {
                 .font(.system(size: 15, weight: .medium))
             VStack(alignment: .leading, spacing: 4) {
                 Text(reading.alarmMessages.isEmpty ? "Unrecognized alarm" : "Active alarm")
-                    .font(.footnote.weight(.semibold))
+                    .font(.label)
                 ForEach(reading.alarmMessages, id: \.self) { message in
                     Text(message)
-                        .font(.footnote)
+                        .font(.note)
                 }
                 if reading.alarmMessages.isEmpty {
                     Text("The BMS reported an alarm that couldn't be decoded.")
-                        .font(.footnote)
+                        .font(.note)
                 }
             }
             Spacer(minLength: 0)
@@ -109,7 +109,7 @@ struct GolfCartView: View {
     private func detailRows(_ reading: BmsReading) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Details")
-                .font(.footnote.weight(.medium))
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
                 .padding(.bottom, 4)
             row("Alarms",
@@ -137,11 +137,11 @@ struct GolfCartView: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(label)
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
                 Spacer()
                 Text(value)
-                    .font(.subheadline.weight(.medium))
+                    .font(.reading)
                     .monospacedDigit()
                     .foregroundStyle(tone ?? Theme.foreground)
                     .multilineTextAlignment(.trailing)
@@ -169,10 +169,10 @@ struct GolfCartView: View {
                 .foregroundStyle(Theme.mutedForeground.opacity(0.4))
             VStack(spacing: 4) {
                 Text(failedTitle(error))
-                    .font(.body.weight(.medium))
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Text(failedHint(error))
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)
             }
@@ -182,14 +182,14 @@ struct GolfCartView: View {
                         UIApplication.shared.open(url)
                     }
                 }
-                .font(.footnote.weight(.medium))
+                .font(.label)
                 .tint(Theme.primary)
                 .padding(.top, 4)
             } else {
                 Button("Try again") {
                     store.retry()
                 }
-                .font(.footnote.weight(.medium))
+                .font(.label)
                 .tint(Theme.primary)
                 .padding(.top, 4)
             }

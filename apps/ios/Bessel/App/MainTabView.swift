@@ -161,7 +161,7 @@ struct ProfileButton: View {
             showingProfile = true
         } label: {
             Text(initial)
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.pastel(PastelHue.forName(auth.userEmail ?? "")))
                 .frame(width: 32, height: 32)
                 .background(Theme.pastelWash(PastelHue.forName(auth.userEmail ?? ""), strength: 1.4), in: Circle())

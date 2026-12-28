@@ -44,7 +44,7 @@ struct StartGuideCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("How a day goes here")
-                .font(.title2.weight(.bold))
+                .font(.lead)
                 .foregroundStyle(Theme.foreground)
             VStack(alignment: .leading, spacing: 14) {
                 part("sun.max", "In the day", "One thing to start with, then what else is due.")
@@ -68,16 +68,16 @@ struct StartGuideCard: View {
     private func part(_ icon: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: icon)
-                .font(.body)
+                .font(.reading)
                 .foregroundStyle(Theme.primary)
                 .frame(width: iconWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -89,13 +89,13 @@ struct StartGuideCard: View {
             HStack(spacing: 12) {
                 CheckCircle(isChecked: isDone, tint: Theme.positive)
                 Text(title)
-                    .font(.body)
+                    .font(.reading)
                     .foregroundStyle(isDone ? Theme.mutedForeground : Theme.foreground)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 if !isDone {
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.chevron)
                         .foregroundStyle(Theme.faintForeground)
                 }
             }

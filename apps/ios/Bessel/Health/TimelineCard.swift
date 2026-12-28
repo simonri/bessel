@@ -21,10 +21,10 @@ struct TimelineCard: View {
                 if timeline.isEmpty {
                     VStack(spacing: 4) {
                         Text("A quiet day 🌙")
-                            .font(.subheadline.weight(.medium))
+                            .font(.heading)
                             .foregroundStyle(Theme.foreground)
                         Text("Sleep comes from Apple Health, screen time from the activity monitor and places from your Google Timeline.")
-                            .font(.caption)
+                            .font(.note)
                             .foregroundStyle(Theme.mutedForeground)
                             .multilineTextAlignment(.center)
                     }
@@ -51,10 +51,10 @@ struct TimelineCard: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(timeline.isToday ? "Your day so far" : "How \(timeline.day.formatted(.dateTime.weekday(.wide))) went")
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
             Text(timeline.hasLoaded ? (timeline.sentence ?? "Nothing recorded for this day yet.") : " ")
-                .font(.subheadline)
+                .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -78,12 +78,12 @@ struct TimelineCard: View {
                             .frame(width: 20, height: 20)
                             .background(Theme.pastelWash(lane.hue, strength: 1.3), in: Circle())
                         Text(lane.title)
-                            .font(.caption.weight(.medium))
+                            .font(.note)
                             .foregroundStyle(Theme.foreground)
                         Text(lane.summary)
-                            .font(.caption)
+                            .font(.note)
                             .monospacedDigit()
-                            .foregroundStyle(Theme.faintForeground)
+                            .foregroundStyle(Theme.mutedForeground)
                     }
                     track(lane, start: start, end: end, nowFraction: nowFraction)
                 }
@@ -98,9 +98,9 @@ struct TimelineCard: View {
                     let x = fraction(hourDate(hour), start, end)
                     if nowFraction.map({ abs($0 - x) < 0.07 }) != true {
                         Text(hourDate(hour).formatted(.dateTime.hour()))
-                            .font(.caption2)
+                            .font(.fine)
                             .monospacedDigit()
-                            .foregroundStyle(Theme.faintForeground)
+                            .foregroundStyle(Theme.mutedForeground)
                             .fixedSize()
                             .alignmentGuide(.leading) { dimensions in
                                 let anchor = hour == 0 ? 0 : hour == 24 ? dimensions.width : dimensions.width / 2
@@ -110,7 +110,7 @@ struct TimelineCard: View {
                 }
                 if let nowFraction {
                     Text("now")
-                        .font(.caption2.weight(.semibold))
+                        .font(.fine)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
@@ -168,10 +168,10 @@ struct TimelineCard: View {
                 .fill(Theme.pastelSolid(block.hue))
                 .frame(width: 8, height: 8)
             Text(block.name)
-                .font(.subheadline.weight(.medium))
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
             Text("\(clock(block.start)) to \(clock(block.end)) - \(DayTimeline.duration(block.duration))")
-                .font(.subheadline)
+                .font(.support)
                 .monospacedDigit()
                 .foregroundStyle(Theme.mutedForeground)
         }

@@ -114,7 +114,7 @@ struct TasksView: View {
                     .lineLimit(1)
             }
             .dynamicTypeSize(...Chip.largestText)
-            .font(.subheadline.weight(.medium))
+            .font(.label)
             .foregroundStyle(filter.isEmpty ? Theme.foreground : Theme.background)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
@@ -197,8 +197,8 @@ struct TasksView: View {
             } footer: {
                 if status == .todo, tasks.count > 1 {
                     Text("Touch and hold a task to reorder.")
-                        .font(.caption)
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.note)
+                        .foregroundStyle(Theme.mutedForeground)
                 }
             }
         }
@@ -247,7 +247,7 @@ struct TasksView: View {
         } else {
             Section {
                 Text("Finished tasks land here.")
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
                     .listRowBackground(Theme.card)
             }
@@ -378,13 +378,13 @@ private struct RoutineChip: View {
             Button(action: onSelect) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(task.title)
-                        .font(.subheadline.weight(.medium))
+                        .font(.reading)
                         .foregroundStyle(isTicked ? Theme.mutedForeground : Theme.foreground)
                         .strikethrough(isTicked, color: Theme.faintForeground)
                     if let recurrence = task.recurrenceLabel {
                         Text(recurrence)
-                            .font(.caption)
-                            .foregroundStyle(Theme.faintForeground)
+                            .font(.note)
+                            .foregroundStyle(Theme.mutedForeground)
                     }
                 }
                 .lineLimit(1)

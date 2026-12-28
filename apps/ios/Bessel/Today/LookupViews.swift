@@ -106,21 +106,21 @@ struct ReadyRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 if let badge {
                     Text(badge)
-                        .font(.footnote.weight(.semibold))
+                        .font(.label)
                         .foregroundStyle(Theme.primary)
                 }
                 Text(title)
-                    .font(.body.weight(.medium))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                     .lineLimit(2)
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
+                .font(.chevron)
                 .foregroundStyle(Theme.faintForeground)
         }
         .padding(.vertical, 12)
@@ -163,10 +163,10 @@ struct LookupSheet: View {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(lookup.question)
-                            .font(.title2.weight(.bold))
+                            .font(.lead)
                             .foregroundStyle(Theme.foreground)
                         Text(subtitle)
-                            .font(.subheadline)
+                            .font(.support)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                     ForEach(Array(lookup.entries.dropFirst().enumerated()), id: \.offset) { _, entry in
@@ -220,10 +220,10 @@ struct LookupSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(entry.kind == .found ? "Found" : "Couldn't find it") \(Self.day.string(from: entry.at))")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 Text(entry.text)
-                    .font(.body.weight(.medium))
+                    .font(.reading)
                     .textSelection(.enabled)
             }
             if let details = entry.details, !details.isEmpty {
@@ -231,12 +231,12 @@ struct LookupSheet: View {
             }
             if let reminder = entry.reminder {
                 Label("In your tasks for \(Self.day.string(from: reminder.due)): \(reminder.title)", systemImage: "bell")
-                    .font(.subheadline)
+                    .font(.support)
             }
             if let unsure = entry.unsure, !unsure.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Not certain").font(.subheadline.weight(.semibold))
-                    Text(unsure).font(.subheadline)
+                    Text("Not certain").font(.label)
+                    Text(unsure).font(.support)
                 }
                 .foregroundStyle(Theme.pastel(75))
                 .padding(14)
@@ -253,7 +253,7 @@ struct LookupSheet: View {
                         }
                     }
                 }
-                .font(.footnote)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -401,7 +401,7 @@ struct EarlierLookupsSheet: View {
 
     private func note(_ text: String) -> some View {
         Text(text)
-            .font(.footnote)
+            .font(.note)
             .foregroundStyle(Theme.mutedForeground)
             .padding(.horizontal, 4)
     }

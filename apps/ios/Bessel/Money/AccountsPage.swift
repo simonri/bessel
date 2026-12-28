@@ -52,7 +52,7 @@ private struct NetWorthCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 CardTitle(title: worth.currency == "SEK" ? "Net worth" : "Net worth in \(worth.currency)")
                 AmountText(minor: worth.net, currency: worth.currency)
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(.display)
                     .foregroundStyle(Theme.foreground)
             }
             VStack(spacing: 10) {
@@ -70,7 +70,7 @@ private struct NetWorthCard: View {
                         AmountText(minor: -worth.owed, currency: worth.currency, compact: true)
                             .foregroundStyle(Theme.destructive)
                     }
-                    .font(.subheadline)
+                    .font(.reading)
                 }
             }
         }
@@ -84,10 +84,9 @@ private struct NetWorthCard: View {
                     .foregroundStyle(Theme.mutedForeground)
                 Spacer()
                 AmountText(minor: total.cash + total.investments, currency: total.currency, compact: true)
-                    .fontWeight(.medium)
                     .foregroundStyle(Theme.foreground)
             }
-            .font(.subheadline)
+            .font(.reading)
             if total.investments != 0 {
                 HStack(spacing: 4) {
                     AmountText(minor: total.cash, currency: total.currency, compact: true)
@@ -95,8 +94,8 @@ private struct NetWorthCard: View {
                     AmountText(minor: total.investments, currency: total.currency, compact: true)
                     Text("invested")
                 }
-                .font(.caption)
-                .foregroundStyle(Theme.faintForeground)
+                .font(.note)
+                .foregroundStyle(Theme.mutedForeground)
             }
         }
     }
@@ -116,26 +115,26 @@ private struct NeedsAttentionCard: View {
                         AccountLogo(account: account, size: 32)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(account.name)
-                                .font(.subheadline.weight(.medium))
+                                .font(.reading)
                                 .foregroundStyle(Theme.foreground)
                                 .lineLimit(1)
                             Text(account.problemTitle ?? "")
-                                .font(.caption)
+                                .font(.note)
                                 .foregroundStyle(Theme.warning)
                             if let issue = account.source.issue, issue.kind == "balance_mismatch", let sourceBalance = issue.sourceBalance {
                                 HStack(spacing: 4) {
                                     Text("\(account.source.label) says")
                                     AmountText(minor: sourceBalance, currency: account.currency)
                                 }
-                                .font(.caption)
+                                .font(.note)
                                 .foregroundStyle(Theme.mutedForeground)
                             }
                         }
                     }
                 }
                 Text("Open Bessel on the web or desktop to fix these.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.faintForeground)
+                    .font(.note)
+                    .foregroundStyle(Theme.mutedForeground)
             }
             .card()
         }
@@ -161,7 +160,7 @@ private struct AccountGroup: View {
                             AmountText(minor: total.total, currency: total.currency)
                         }
                     }
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 }
             }
@@ -196,30 +195,30 @@ private struct AccountRow: View {
             AccountLogo(account: account)
             VStack(alignment: .leading, spacing: 3) {
                 Text(account.name)
-                    .font(.body.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 if needsYou {
                     Text("Needs you").foregroundStyle(Theme.warning)
                 } else if let type {
                     Text(type).lineLimit(1)
                 }
             }
-            .font(.caption)
+            .font(.note)
             .foregroundStyle(Theme.mutedForeground)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 AmountText(minor: account.value, currency: account.currency)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(account.includeInNetWorth ? Theme.foreground : Theme.mutedForeground)
                 if !account.includeInNetWorth {
                     Text("Not in net worth")
-                        .font(.caption2)
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.note)
+                        .foregroundStyle(Theme.mutedForeground)
                 }
             }
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.chevron)
                 .foregroundStyle(Theme.faintForeground)
         }
         .padding(.horizontal, 16)

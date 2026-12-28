@@ -35,7 +35,7 @@ struct ConnectCalendarSheet: View {
                 if let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.circle")
-                            .font(.footnote)
+                            .font(.note)
                             .foregroundStyle(Theme.destructive)
                     }
                     .listRowBackground(Theme.card)
@@ -116,7 +116,7 @@ private struct ICloudConnectForm: View {
             if let errorMessage {
                 Section {
                     Label(errorMessage, systemImage: "exclamationmark.circle")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.destructive)
                 }
                 .listRowBackground(Theme.card)

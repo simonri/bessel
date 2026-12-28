@@ -52,7 +52,7 @@ struct RecipeDetailView: View {
                 ForEach(Array(body.sections.enumerated()), id: \.offset) { _, section in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(section.title)
-                            .font(.title3.weight(.semibold))
+                            .font(.lead)
                             .foregroundStyle(Theme.foreground)
                         MarkdownText(section.text)
                     }
@@ -80,7 +80,7 @@ struct RecipeDetailView: View {
                 .frame(width: 64, height: 64)
                 .background(Theme.pastelWash(type.hue, strength: 1.5), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             Text(recipe.title.isEmpty ? "Untitled" : recipe.title)
-                .font(.title.weight(.bold))
+                .font(.display)
                 .foregroundStyle(Theme.foreground)
             HStack(spacing: 6) {
                 Chip(text: type.label, hue: type.hue)
@@ -119,7 +119,7 @@ struct RecipeDetailView: View {
                 Task { await store.logCooked(recipe, toasts: toasts) }
             } label: {
                 Label(done ? "Cooked today" : "I cooked this", systemImage: done ? "checkmark" : "frying.pan")
-                    .font(.body.weight(.semibold))
+                    .font(.heading)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -127,7 +127,7 @@ struct RecipeDetailView: View {
             .controlSize(.large)
             .disabled(done)
             Text(done ? "Logged - it shows as cooked in your recipes" : "Keeps track of what you haven't made in a while")
-                .font(.caption)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
         }
         .card()
@@ -140,14 +140,14 @@ struct RecipeDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Ingredients")
-                    .font(.title3.weight(.semibold))
+                    .font(.lead)
                     .foregroundStyle(Theme.foreground)
                 Spacer()
                 if !ticked.isEmpty {
                     Button("Reset") {
                         withAnimation(.snappy) { ticked.removeAll() }
                     }
-                    .font(.subheadline.weight(.medium))
+                    .font(.label)
                 }
             }
             VStack(alignment: .leading, spacing: 16) {
@@ -155,7 +155,7 @@ struct RecipeDetailView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if let title = group.title, !title.isEmpty {
                             Text(title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.label)
                                 .foregroundStyle(Theme.mutedForeground)
                                 .padding(.bottom, 4)
                         }
@@ -174,19 +174,19 @@ struct RecipeDetailView: View {
     private func steps(_ steps: [RecipeBody.Step]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Steps")
-                .font(.title3.weight(.semibold))
+                .font(.lead)
                 .foregroundStyle(Theme.foreground)
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .top, spacing: 14) {
                     Text("\(index + 1)")
-                        .font(.subheadline.weight(.bold))
+                        .font(.label)
                         .foregroundStyle(Theme.primary)
                         .frame(width: 30, height: 30)
                         .background(Theme.primarySoft, in: Circle())
                     VStack(alignment: .leading, spacing: 8) {
                         if let title = step.title, !title.isEmpty {
                             Text(title)
-                                .font(.headline)
+                                .font(.heading)
                                 .foregroundStyle(Theme.foreground)
                         }
                         if !step.text.isEmpty {
@@ -268,10 +268,10 @@ struct CalloutCard: View {
             Text(isWarning ? "⚠️" : "💡")
             VStack(alignment: .leading, spacing: 2) {
                 Text(callout.label ?? (isWarning ? "Watch out" : "Tip"))
-                    .font(.caption.weight(.semibold))
+                    .font(.note)
                     .foregroundStyle(Theme.pastel(hue))
                 MarkdownText(callout.text)
-                    .font(.subheadline)
+                    .font(.support)
             }
         }
         .padding(12)
@@ -304,13 +304,13 @@ struct IngredientRow: View {
                         .strikethrough(isTicked, color: Theme.faintForeground)
                     if let note = item.note {
                         Text(note)
-                            .font(.caption)
-                            .foregroundStyle(Theme.faintForeground)
+                            .font(.note)
+                            .foregroundStyle(Theme.mutedForeground)
                     }
                 }
                 Spacer(minLength: 0)
             }
-            .font(.body)
+            .font(.reading)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
         }
@@ -337,7 +337,7 @@ struct MarkdownText: View {
             ForEach(MarkdownBlock.parse(markdown)) { block in
                 switch block.kind {
                 case .heading:
-                    Text(block.text).font(.headline)
+                    Text(block.text).font(.heading)
                 case .listItem(let ordinal, let indentationLevel):
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(ordinal.map { "\($0)." } ?? "•")

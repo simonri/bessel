@@ -220,7 +220,7 @@ struct RecipesView<Header: View>: View {
             VStack(spacing: 16) {
                 EmptyState(emoji: "🍳", title: "What are we cooking?", detail: "Paste a recipe from anywhere and Bessel tidies it into ingredients and steps.")
                 Button("Paste a recipe") { sheet = .paste }
-                    .font(.body.weight(.semibold))
+                    .font(.heading)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 22)
                     .frame(height: 46)
@@ -263,14 +263,14 @@ private struct RecipeCard: View {
             tile
             VStack(alignment: .leading, spacing: 3) {
                 Text(recipe.title.isEmpty ? "Untitled" : recipe.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.label)
                     .foregroundStyle(Theme.foreground)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if recipe.lastCookedOn != nil {
                     Text(recipe.cookedLabel())
-                        .font(.caption)
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.note)
+                        .foregroundStyle(Theme.mutedForeground)
                         .lineLimit(1)
                 }
             }
@@ -299,7 +299,7 @@ private struct RecipeCard: View {
             if let minutes = recipe.body.totalMinutes {
                 Label(RecipeDetailView.minutesLabel(minutes), systemImage: "clock")
                     .labelStyle(CompactLabelStyle())
-                    .font(.caption2.weight(.semibold))
+                    .font(.note)
                     .foregroundStyle(Theme.foreground)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)

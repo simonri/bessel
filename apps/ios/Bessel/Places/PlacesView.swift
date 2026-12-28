@@ -92,7 +92,7 @@ struct PlacesView<Header: View>: View {
                 )
                 if store.status == .wantToGo {
                     Button("Add a place") { adding = true }
-                        .font(.body.weight(.semibold))
+                        .font(.heading)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 22)
                         .frame(height: 46)
@@ -189,7 +189,7 @@ private struct PlaceRow: View {
                 .background(Theme.pastelWash(PlaceCategory.hue(place.category), strength: 1.4), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(place.name)
-                    .font(.body.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
                     .lineLimit(1)
                 HStack(spacing: 6) {
@@ -201,7 +201,7 @@ private struct PlaceRow: View {
                         Text(city).lineLimit(1)
                     }
                 }
-                .font(.subheadline)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             }
             Spacer(minLength: 0)
@@ -211,7 +211,7 @@ private struct PlaceRow: View {
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.warning)
                     Text("\(rating)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.note)
                         .foregroundStyle(Theme.foreground)
                 }
             }
@@ -247,7 +247,7 @@ struct PlaceDetailView: View {
                                 Task { await store.update(place, with: PlaceUpdate.visit(status: .visited, rating: nil, visitedAt: .now, review: place.review)) }
                             } label: {
                                 Label("I've been here", systemImage: "checkmark.circle.fill")
-                                    .font(.body.weight(.semibold))
+                                    .font(.heading)
                                     .foregroundStyle(.white)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 52)
@@ -316,11 +316,11 @@ struct PlaceDetailView: View {
                 .background(Theme.pastelWash(PlaceCategory.hue(place.category), strength: 1.4), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(place.name)
-                    .font(.title2.weight(.bold))
+                    .font(.lead)
                     .foregroundStyle(Theme.foreground)
                 if let address = place.address {
                     Text(address)
-                        .font(.subheadline)
+                        .font(.support)
                         .foregroundStyle(Theme.mutedForeground)
                 }
                 if let category = PlaceCategory.label(place.category) {
@@ -354,7 +354,7 @@ struct PlaceDetailView: View {
                     .font(.system(size: 17))
                     .foregroundStyle(Theme.primary)
                 Text(title)
-                    .font(.caption.weight(.medium))
+                    .font(.note)
                     .foregroundStyle(Theme.foreground)
             }
             .frame(maxWidth: .infinity)
@@ -368,12 +368,12 @@ struct PlaceDetailView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Your rating")
-                    .font(.headline)
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Spacer()
                 if let visitedAt = place.visitedAt {
                     Text("Visited \(visitedAt.formatted(.dateTime.day().month(.abbreviated).year()))")
-                        .font(.caption)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                 }
             }

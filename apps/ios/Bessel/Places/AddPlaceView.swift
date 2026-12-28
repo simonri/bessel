@@ -50,7 +50,7 @@ struct AddPlaceView: View {
 
                 if let errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.circle")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.destructive)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -94,11 +94,11 @@ struct AddPlaceView: View {
                                     .foregroundStyle(Theme.primary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(completion.title)
-                                        .font(.body.weight(.medium))
+                                        .font(.reading)
                                         .foregroundStyle(Theme.foreground)
                                     if !completion.subtitle.isEmpty {
                                         Text(completion.subtitle)
-                                            .font(.subheadline)
+                                            .font(.note)
                                             .foregroundStyle(Theme.mutedForeground)
                                             .lineLimit(1)
                                     }

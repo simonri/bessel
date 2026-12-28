@@ -121,7 +121,7 @@ struct ContactDetailView: View {
             ContactAvatar(name: contact.displayName, photoURL: contact.photoUrl, size: 96)
                 .padding(.bottom, 6)
             Text(contact.displayName.isEmpty ? "No name" : contact.displayName)
-                .font(.title.weight(.bold))
+                .font(.display)
                 .foregroundStyle(Theme.foreground)
             if let nickname = contact.nickname, !nickname.isEmpty {
                 Text("“\(nickname)”")
@@ -129,7 +129,7 @@ struct ContactDetailView: View {
             }
             if let role = contact.role {
                 Text(role)
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -156,7 +156,7 @@ struct ContactDetailView: View {
                 Image(systemName: systemImage)
                     .font(.system(size: 18, weight: .semibold))
                 Text(title)
-                    .font(.caption.weight(.medium))
+                    .font(.note)
             }
             .foregroundStyle(url == nil ? Theme.faintForeground : Theme.primary)
             .dynamicTypeSize(...Chip.largestText)
@@ -238,7 +238,7 @@ struct ContactDetailView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         if let label = ContactText.methodLabel(method.label) {
                             Text(label)
-                                .font(.caption)
+                                .font(.note)
                                 .foregroundStyle(Theme.mutedForeground)
                         }
                         Text(method.display)
@@ -270,7 +270,7 @@ struct ContactDetailView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let label {
                     Text(label)
-                        .font(.caption)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                 }
                 Text(text)

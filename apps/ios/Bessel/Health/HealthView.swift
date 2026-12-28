@@ -160,20 +160,20 @@ struct HealthView: View {
                 ProgressView().controlSize(.mini)
                 Text("Syncing with Apple Health")
             }
-            .font(.caption)
-            .foregroundStyle(Theme.faintForeground)
+            .font(.note)
+            .foregroundStyle(Theme.mutedForeground)
             .frame(maxWidth: .infinity)
         } else if let lastSyncedAt = store.lastSyncedAt {
             VStack(spacing: 6) {
                 // "Checked", not "Synced": iOS doesn't say whether reading was allowed.
                 Text("Checked Apple Health \(lastSyncedAt.formatted(.relative(presentation: .named)))")
-                    .foregroundStyle(Theme.faintForeground)
+                    .foregroundStyle(Theme.mutedForeground)
                 Button("Doesn't match Apple Health? Sync everything again") {
                     Task { await store.syncEverythingAgain() }
                 }
                 .foregroundStyle(Theme.mutedForeground)
             }
-            .font(.caption)
+            .font(.note)
             .frame(maxWidth: .infinity)
         }
     }
@@ -194,15 +194,15 @@ private struct NothingFromHealthCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Nothing from Apple Health yet", systemImage: "heart.text.square")
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.foreground)
             Text("If you didn't allow access, turn it on in Settings › Health › Data Access & Devices › Bessel. Sleep and workouts show up here after that.")
-                .font(.subheadline)
+                .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.label)
             .foregroundStyle(Theme.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -220,7 +220,7 @@ private struct DayPager: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(HealthFormat.dayTitle(day))
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
                 .contentTransition(.numericText())
             Spacer()
@@ -269,7 +269,7 @@ private struct RingsCard: View {
                 }
             }
             Text(summary?.insight ?? " ")
-                .font(.body.weight(.medium))
+                .font(.reading)
                 .foregroundStyle(Theme.foreground)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -309,10 +309,10 @@ private struct RingTile: View {
             ScoreRing(ring: ring, score: score, size: 82, lineWidth: 10)
             VStack(spacing: 1) {
                 Text(ring.title)
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 Text(label)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.label)
                     .foregroundStyle(score == nil ? Theme.mutedForeground : Theme.foreground)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -360,20 +360,20 @@ private struct LastNightCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title)
-                    .font(.headline)
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(.chevron)
                     .foregroundStyle(Theme.faintForeground)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(HealthFormat.duration(TimeInterval(sleep.asleepSecs)))
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.display)
                     .monospacedDigit()
                     .foregroundStyle(Theme.foreground)
                 Text(subtitle)
-                    .font(.subheadline)
+                    .font(.support)
                     .monospacedDigit()
                     .foregroundStyle(Theme.mutedForeground)
             }
@@ -441,7 +441,7 @@ struct StageBar: View {
                             .monospacedDigit()
                             .foregroundStyle(Theme.foreground)
                     }
-                    .font(.footnote)
+                    .font(.note)
                     .lineLimit(1)
                 }
             }
@@ -462,11 +462,11 @@ private struct WeekCard: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Last 7 days")
-                    .font(.headline)
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Spacer()
                 Text(weekLine)
-                    .font(.subheadline)
+                    .font(.support)
                     .monospacedDigit()
                     .foregroundStyle(Theme.mutedForeground)
             }
@@ -478,7 +478,7 @@ private struct WeekCard: View {
                     HStack(spacing: 0) {
                         WorkoutRow(workout: latestWorkout, caption: "Latest")
                         Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
+                            .font(.chevron)
                             .foregroundStyle(Theme.faintForeground)
                     }
                     .padding(.trailing, 12)
@@ -526,8 +526,8 @@ struct MoveWeekBars: View {
                         .fill(day.workoutMinutes > 0 ? Theme.pastelSolid(HealthRing.move.hue) : .clear)
                         .frame(width: 5, height: 5)
                     Text(day.date.formatted(.dateTime.weekday(.narrow)))
-                        .font(.caption2.weight(isLast ? .bold : .regular))
-                        .foregroundStyle(isLast ? Theme.foreground : Theme.faintForeground)
+                        .font(.fine)
+                        .foregroundStyle(isLast ? Theme.foreground : Theme.mutedForeground)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
@@ -559,10 +559,10 @@ private struct ConnectHealthCard: View {
             }
             VStack(spacing: 6) {
                 Text("See how you're really doing")
-                    .font(.title3.weight(.semibold))
+                    .font(.lead)
                     .foregroundStyle(Theme.foreground)
                 Text("Connect Apple Health for a daily look at your sleep, movement and energy, compared with your own usual.")
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)
             }
@@ -571,7 +571,7 @@ private struct ConnectHealthCard: View {
                     Text("Connect Apple Health").opacity(isSyncing ? 0 : 1)
                     if isSyncing { ProgressView().tint(.white) }
                 }
-                .font(.body.weight(.semibold))
+                .font(.heading)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)

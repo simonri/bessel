@@ -38,7 +38,7 @@ struct MonthSummaryPage<Header: View>: View {
                             summary.uncategorized == 1 ? "1 transaction needs a category" : "\(summary.uncategorized) transactions need a category",
                             systemImage: "tag"
                         )
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                         .frame(maxWidth: .infinity)
                     }
@@ -88,17 +88,17 @@ private struct MonthFiguresCard: View {
                 )
                 VStack(alignment: .leading, spacing: 4) {
                     Text(summary.net >= 0 ? "Saved" : "Overspent")
-                        .font(.caption.weight(.medium))
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                     AmountText(minor: abs(summary.net), currency: summary.currency, compact: true)
-                        .font(.headline)
+                        .font(.heading)
                         .foregroundStyle(summary.net >= 0 ? Theme.positive : Theme.destructive)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(usual >= 0 ? "Usually saves" : "Usually over by")
                         AmountText(minor: abs(usual), currency: summary.currency, compact: true)
                     }
-                    .font(.caption2)
-                    .foregroundStyle(Theme.faintForeground)
+                    .font(.note)
+                    .foregroundStyle(Theme.mutedForeground)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -110,7 +110,7 @@ private struct MonthFiguresCard: View {
                         legend("In", color: Theme.positive)
                         legend("Out", color: Theme.primary)
                     }
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                     bars
                         .frame(height: 120)
@@ -123,14 +123,14 @@ private struct MonthFiguresCard: View {
     private func figure(_ label: String, value: Int, hint: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.caption.weight(.medium))
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             AmountText(minor: value, currency: summary.currency, compact: true)
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
             Text(hint)
-                .font(.caption2)
-                .foregroundStyle(Theme.faintForeground)
+                .font(.note)
+                .foregroundStyle(Theme.mutedForeground)
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -155,8 +155,8 @@ private struct MonthFiguresCard: View {
                     .annotation(position: .bottom, spacing: 4) {
                         if point == summary.months.first || key == month || point.month == 1 {
                             Text(label)
-                                .font(.caption2)
-                                .foregroundStyle(Theme.faintForeground)
+                                .font(.fine)
+                                .foregroundStyle(Theme.mutedForeground)
                         }
                     }
                 BarMark(x: .value("Month", "\(point.year)-\(point.month)"), y: .value("Amount", point.spending))
@@ -198,13 +198,12 @@ private struct CategoriesCard: View {
                             .lineLimit(1)
                         Text("\(category.count)")
                             .monospacedDigit()
-                            .foregroundStyle(Theme.faintForeground)
+                            .foregroundStyle(Theme.mutedForeground)
                         Spacer()
                         AmountText(minor: category.total, currency: summary.currency)
-                            .fontWeight(.medium)
                             .foregroundStyle(Theme.foreground)
                     }
-                    .font(.subheadline)
+                    .font(.reading)
                     GeometryReader { proxy in
                         Capsule()
                             .fill(Color(hexString: category.color) ?? Theme.primary)
@@ -222,7 +221,7 @@ private struct CategoriesCard: View {
                     AmountText(minor: rows.rest, currency: summary.currency)
                         .foregroundStyle(Theme.mutedForeground)
                 }
-                .font(.subheadline)
+                .font(.reading)
             }
         }
         .card(padding: 18)
@@ -242,13 +241,12 @@ private struct MerchantsCard: View {
                         .foregroundStyle(Theme.foreground)
                         .lineLimit(1)
                     Text(merchant.count == 1 ? "1 time" : "\(merchant.count) times")
-                        .foregroundStyle(Theme.faintForeground)
+                        .foregroundStyle(Theme.mutedForeground)
                     Spacer()
                     AmountText(minor: merchant.total, currency: summary.currency)
-                        .fontWeight(.medium)
                         .foregroundStyle(Theme.foreground)
                 }
-                .font(.subheadline)
+                .font(.reading)
             }
         }
         .card(padding: 18)

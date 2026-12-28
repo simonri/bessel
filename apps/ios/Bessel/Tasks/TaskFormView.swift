@@ -26,7 +26,7 @@ struct TaskFormView: View {
             Form {
                 Section {
                     TextField("Title", text: $title, axis: .vertical)
-                        .font(.title3.weight(.semibold))
+                        .font(.lead)
                         .lineLimit(1...4)
                     TextField("Notes", text: $taskDescription, axis: .vertical)
                         .lineLimit(2...8)
@@ -91,7 +91,7 @@ struct TaskFormView: View {
                 if let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.circle")
-                            .font(.footnote)
+                            .font(.note)
                             .foregroundStyle(Theme.destructive)
                     }
                     .listRowBackground(Theme.card)
@@ -195,7 +195,7 @@ struct TaskFormView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(value == 0 ? Theme.faintForeground : Theme.priorityColor(value))
                 Text(label)
-                    .font(.caption.weight(.medium))
+                    .font(.note)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .foregroundStyle(priority == value ? Theme.foreground : Theme.mutedForeground)
@@ -280,7 +280,7 @@ struct TaskFormView: View {
                     }
                 } label: {
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption)
+                        .font(.chevron)
                         .foregroundStyle(Theme.mutedForeground)
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())

@@ -19,18 +19,18 @@ struct CellVoltagesView: View {
         HStack {
             if let selectedCell, selectedCell <= reading.cellVoltages.count {
                 Text("Cell \(selectedCell)")
-                    .font(.footnote.weight(.medium))
+                    .font(.note)
                     .foregroundStyle(Theme.foreground)
                 Text(reading.cellVoltages[selectedCell - 1], format: .number.precision(.fractionLength(3)))
-                    .font(.footnote)
+                    .font(.note)
                     .monospacedDigit()
                     .foregroundStyle(Theme.mutedForeground)
                 + Text(" V")
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             } else {
                 Text("Cell voltages")
-                    .font(.footnote.weight(.medium))
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
             Spacer()
@@ -40,7 +40,7 @@ struct CellVoltagesView: View {
                         .fill(Theme.positive)
                         .frame(width: 6, height: 6)
                     Text("Balancing")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                 }
             }
@@ -76,7 +76,7 @@ struct CellVoltagesView: View {
                     let cell = index + 1
                     VStack(spacing: 3) {
                         Text(cellLabel(cell) ?? " ")
-                            .font(.system(size: 9))
+                            .font(.grid)
                             .monospacedDigit()
                             .foregroundStyle(cell == selectedCell ? Theme.foreground : Theme.mutedForeground.opacity(0.7))
                         Circle()
@@ -102,15 +102,15 @@ struct CellVoltagesView: View {
     private func summaryStat(_ label: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.caption)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(value)
-                    .font(.subheadline.weight(.medium))
+                    .font(.reading)
                     .monospacedDigit()
                     .foregroundStyle(Theme.foreground)
                 Text(unit)
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }

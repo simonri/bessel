@@ -58,7 +58,7 @@ struct ProfileView: View {
                             Text("Log out")
                             Spacer()
                         }
-                        .font(.body)
+                        .font(.reading)
                         .foregroundStyle(Theme.destructive)
                         .padding(.horizontal, 18)
                         .frame(height: 60)
@@ -102,7 +102,7 @@ struct ProfileView: View {
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.subheadline)
+                .font(.label)
                 .foregroundStyle(Theme.mutedForeground)
                 .padding(.leading, 20)
             VStack(spacing: 0, content: content)
@@ -121,7 +121,7 @@ struct ProfileView: View {
             Spacer(minLength: 8)
             trailing()
         }
-        .font(.body)
+        .font(.reading)
         .padding(.horizontal, 18)
         .frame(minHeight: 60)
     }
@@ -136,7 +136,7 @@ struct ProfileView: View {
         let hue = PastelHue.forName(auth.userEmail ?? "")
         return HStack(spacing: 14) {
             Text(auth.userEmail?.first.map { String($0).uppercased() } ?? "B")
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.pastel(hue))
                 .frame(width: 44, height: 44)
                 .background(Theme.pastelWash(hue, strength: 1.4), in: Circle())
@@ -144,7 +144,7 @@ struct ProfileView: View {
                 Text(auth.userEmail ?? "Signed in")
                     .foregroundStyle(Theme.foreground)
                 Text("Signed in with Google")
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
             }
             Spacer(minLength: 0)
@@ -188,7 +188,7 @@ private struct AppearanceOption: View {
                             .strokeBorder(isSelected ? Theme.primary : Theme.border, lineWidth: isSelected ? 2.5 : 1)
                     )
                 Text(option.label)
-                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                    .font(.label)
                     .foregroundStyle(isSelected ? Theme.primary : Theme.mutedForeground)
             }
             .frame(maxWidth: .infinity)

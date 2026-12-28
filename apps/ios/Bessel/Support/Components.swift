@@ -17,7 +17,7 @@ struct Chip: View {
             Text(text)
                 .lineLimit(1)
         }
-        .font(.caption.weight(.medium))
+        .font(.note)
         .foregroundStyle(isSelected ? Theme.pastel(hue) : Theme.mutedForeground)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
@@ -41,7 +41,7 @@ struct FilterPill: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.label)
                 .lineLimit(1)
                 .fixedSize()
                 .foregroundStyle(textColor)
@@ -130,7 +130,7 @@ struct Composer<Accessories: View>: View {
             // Wraps onto more lines instead of scrolling sideways; Return still
             // sends (a vertical field types a newline, so catch it).
             TextField(placeholder, text: $text, axis: .vertical)
-                .font(.title3)
+                .font(.reading)
                 .lineLimit(1...5)
                 .focused(isFocused)
                 .submitLabel(.done)
@@ -236,7 +236,7 @@ struct PillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(.label)
             .foregroundStyle(isProminent ? .white : Theme.foreground)
             .padding(.horizontal, 18)
             .padding(.vertical, 11)
@@ -253,7 +253,7 @@ struct QuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.medium))
+            .font(.label)
             .foregroundStyle(Theme.mutedForeground)
             .padding(.horizontal, 10)
             .padding(.vertical, 11)
@@ -274,11 +274,11 @@ struct EmptyState: View {
             Text(emoji)
                 .font(.system(size: 40))
             Text(title)
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
             if let detail {
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -297,13 +297,13 @@ struct SectionHeading: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(tint)
             if let count {
                 Text("\(count)")
-                    .font(.subheadline)
+                    .font(.support)
                     .monospacedDigit()
-                    .foregroundStyle(Theme.faintForeground)
+                    .foregroundStyle(Theme.mutedForeground)
             }
         }
         .textCase(nil)
@@ -419,7 +419,7 @@ struct ToastOverlay: View {
         if let toast = center.current {
             HStack(spacing: 12) {
                 Text(toast.message)
-                    .font(.subheadline.weight(.medium))
+                    .font(.label)
                     .foregroundStyle(Theme.background)
                     .lineLimit(2)
                 Spacer(minLength: 0)
@@ -428,7 +428,7 @@ struct ToastOverlay: View {
                         action()
                         center.dismiss(toast.id)
                     }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.label)
                     .foregroundStyle(Theme.primary)
                 }
             }

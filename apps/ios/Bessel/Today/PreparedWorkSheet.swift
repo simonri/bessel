@@ -21,10 +21,10 @@ struct PreparedWorkSheet: View {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(work.title)
-                            .font(.title2.weight(.bold))
+                            .font(.lead)
                             .foregroundStyle(Theme.foreground)
                         Text(work.why)
-                            .font(.subheadline)
+                            .font(.support)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                     MarkdownText(work.result)
@@ -33,8 +33,8 @@ struct PreparedWorkSheet: View {
                         .card()
                     if let unsure = work.unsure, !unsure.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Not certain").font(.subheadline.weight(.semibold))
-                            Text(unsure).font(.subheadline)
+                            Text("Not certain").font(.label)
+                            Text(unsure).font(.support)
                         }
                         .foregroundStyle(Theme.pastel(75))
                         .padding(16)
@@ -83,7 +83,7 @@ struct PreparedWorkSheet: View {
                 }
             } else {
                 Text(work.approveDetail)
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 Button {
                     send {

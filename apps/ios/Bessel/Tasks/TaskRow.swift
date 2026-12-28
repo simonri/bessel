@@ -20,7 +20,7 @@ struct TaskRow: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(task.title)
-                    .font(.body)
+                    .font(.reading)
                     .foregroundStyle(isDone ? Theme.mutedForeground : Theme.foreground)
                     .strikethrough(isDone, color: Theme.faintForeground)
                     .lineLimit(3)
@@ -53,27 +53,27 @@ struct TaskRow: View {
             if isWaiting {
                 Label("Waiting to sync", systemImage: "icloud.slash")
                     .labelStyle(CompactLabelStyle())
-                    .font(.caption.weight(.medium))
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
             if task.status == .done, let completedAt = task.completedAt {
                 Text(completedAt.formatted(.relative(presentation: .named)))
-                    .font(.caption)
-                    .foregroundStyle(Theme.faintForeground)
+                    .font(.note)
+                    .foregroundStyle(Theme.mutedForeground)
             } else if showsDue, let due = task.dueDate {
                 Text(QuickTask.dueLabel(due))
-                    .font(.caption.weight(.medium))
+                    .font(.note)
                     .foregroundStyle(dueColor(due))
             }
             if let recurrence = task.recurrenceLabel {
                 Label(recurrence, systemImage: "repeat")
                     .labelStyle(CompactLabelStyle())
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
             if let project = task.project {
                 Text(project)
-                    .font(.caption.weight(.medium))
+                    .font(.note)
                     .foregroundStyle(Theme.pastel(PastelHue.forName(project)))
             }
         }

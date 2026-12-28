@@ -104,7 +104,7 @@ struct TodayView: View {
         let mood = store.mood(now: now)
         return VStack(alignment: .leading, spacing: 24) {
             Text((DayPart(now) == .night ? "Still " : "") + Self.day.string(from: Clock.wakingDay(now)))
-                .font(.subheadline)
+                .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
                 .padding(.horizontal, 4)
                 // Close to the card it belongs with, but not to a heading.
@@ -182,7 +182,7 @@ struct TodayView: View {
 
     private func quietLine(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
+            .font(.support)
             .foregroundStyle(Theme.mutedForeground)
             .padding(.horizontal, 4)
     }
@@ -269,7 +269,7 @@ struct TodayView: View {
                 }
                 if store.beingRedone > 0 {
                     Text("\(store.beingRedone) waiting for a new version")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                         .padding(.horizontal, 4)
                 }
@@ -389,9 +389,9 @@ struct TodayView: View {
             Button { onOpen(.tasks) } label: {
                 HStack(spacing: 6) {
                     Text(count == 1 ? "1 task left today" : "\(count) tasks left today")
-                        .font(.subheadline)
+                        .font(.support)
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
+                        .font(.chevron)
                 }
                 .foregroundStyle(Theme.mutedForeground)
                 .padding(.horizontal, 4)

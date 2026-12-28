@@ -52,7 +52,7 @@ struct CookingModeView: View {
     private var progress: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Step \(stepIndex + 1) of \(steps.count)")
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.mutedForeground)
             ProgressView(value: Double(stepIndex + 1), total: Double(max(steps.count, 1)))
                 .tint(Theme.primary)
@@ -66,12 +66,12 @@ struct CookingModeView: View {
         VStack(alignment: .leading, spacing: 14) {
             if let title = step.title, !title.isEmpty {
                 Text(title)
-                    .font(.title2.weight(.bold))
+                    .font(.lead)
                     .foregroundStyle(Theme.foreground)
             }
             if !step.text.isEmpty {
                 MarkdownText(step.text)
-                    .font(.title3)
+                    .font(.fromAfar)
                     .foregroundStyle(Theme.foreground)
             }
             if let time = step.timeLabel {
@@ -124,11 +124,11 @@ struct CookingModeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("Ingredients")
-                        .font(.headline)
+                        .font(.heading)
                         .foregroundStyle(Theme.foreground)
                     Spacer()
                     Text("\(ticked.count) of \(recipe.ingredientCount) used")
-                        .font(.caption)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                 }
                 ScrollView {
@@ -137,7 +137,7 @@ struct CookingModeView: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 if let title = group.title, !title.isEmpty {
                                     Text(title)
-                                        .font(.subheadline.weight(.semibold))
+                                        .font(.label)
                                         .foregroundStyle(Theme.mutedForeground)
                                         .padding(.bottom, 2)
                                 }

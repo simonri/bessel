@@ -20,7 +20,6 @@ struct BesselApp: App {
         WindowGroup {
             RootView(auth: auth, timelineImporter: timelineImporter)
                 .tint(Theme.primary)
-                .fontDesign(.rounded)
                 .background(Theme.background)
                 .onAppear(perform: applyAppearance)
                 .onChange(of: appearance) { applyAppearance() }

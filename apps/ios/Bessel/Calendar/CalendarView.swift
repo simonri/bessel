@@ -107,7 +107,7 @@ struct CalendarView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Text(weekTitle)
-                .font(.headline)
+                .font(.heading)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(Theme.foreground)
@@ -217,13 +217,13 @@ struct CalendarView: View {
     private var connectCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("See your events here", systemImage: "calendar.badge.plus")
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.foreground)
             Text("Connect Google Calendar or iCloud to see your week and add to it.")
-                .font(.subheadline)
+                .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
             Button("Connect a calendar") { showingConnect = true }
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,11 +289,11 @@ private struct DayCell: View {
         VStack(alignment: .leading, spacing: spacing) {
             HStack(alignment: .center) {
                 Text(day.formatted(.dateTime.weekday(.abbreviated)))
-                    .font(.footnote.weight(.semibold))
+                    .font(.note)
                     .foregroundStyle(isToday ? Theme.primary : (isPast ? Theme.faintForeground : Theme.foreground))
                 Spacer(minLength: 2)
                 Text(day.formatted(.dateTime.day()))
-                    .font(.footnote.weight(.semibold))
+                    .font(.note)
                     .monospacedDigit()
                     .foregroundStyle(isToday ? .white : (isPast ? Theme.faintForeground : Theme.mutedForeground))
                     .frame(minWidth: 22, minHeight: 22)
@@ -311,7 +311,7 @@ private struct DayCell: View {
             if shown.count < events.count {
                 Button(action: onShowAll) {
                     Text("+\(events.count - shown.count) more")
-                        .font(.caption2.weight(.semibold))
+                        .font(.fine)
                         .foregroundStyle(Theme.mutedForeground)
                         .frame(maxWidth: .infinity, minHeight: EventLine.height, alignment: .leading)
                         .padding(.leading, 4)
@@ -347,12 +347,12 @@ private struct EventLine: View {
                 .frame(width: 2.5, height: 12)
             if let time = timeLabel {
                 Text(time)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.grid)
                     .monospacedDigit()
                     .foregroundStyle(Theme.mutedForeground)
             }
             Text(event.displayTitle)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.grid)
                 .foregroundStyle(Theme.foreground)
             Spacer(minLength: 0)
         }
@@ -451,14 +451,14 @@ private struct MonthCell: View {
 
         VStack(alignment: .leading, spacing: 0) {
             Text(month.formatted(.dateTime.month(.wide)))
-                .font(.footnote.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.foreground)
                 .frame(height: 20)
             HStack(spacing: 0) {
                 ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { _, letter in
                     Text(letter)
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.grid)
+                        .foregroundStyle(Theme.mutedForeground)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -470,7 +470,7 @@ private struct MonthCell: View {
                         let inMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
                         let isToday = calendar.isDateInToday(day)
                         Text(day.formatted(.dateTime.day()))
-                            .font(.system(size: 10, weight: isToday ? .bold : .medium))
+                            .font(.grid)
                             .monospacedDigit()
                             .foregroundStyle(isToday ? .white : (inMonth ? Theme.foreground : Theme.faintForeground))
                             .frame(width: min(rowHeight, 18), height: min(rowHeight, 18))

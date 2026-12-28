@@ -60,7 +60,7 @@ struct BankLogo: View {
     private var initials: some View {
         let hue = PastelHue.forName(name)
         return Text(ContactText.initials(name))
-            .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
+            .font(.system(size: size * 0.38, weight: .semibold))
             .foregroundStyle(Theme.pastel(hue))
             .frame(width: size, height: size)
             .background(Theme.pastelWash(hue, strength: 1.4))

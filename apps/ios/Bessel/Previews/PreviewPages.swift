@@ -192,6 +192,22 @@ struct PreviewPage<Page: View>: View {
 struct ComponentGallery: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
+            group("Text") {
+                HStack(alignment: .top, spacing: 40) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Display").font(.display)
+                        Text("Lead").font(.lead)
+                        Text("Heading").font(.heading)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Reading").font(.reading)
+                        Text("Label").font(.label)
+                        Text("Support").font(.support).foregroundStyle(Theme.mutedForeground)
+                        Text("Note").font(.note).foregroundStyle(Theme.mutedForeground)
+                    }
+                }
+                .foregroundStyle(Theme.foreground)
+            }
             group("Chips") {
                 ChipRow(spacing: 6) {
                     Chip(text: "Family", hue: PastelHue.forName("Family"))
@@ -245,7 +261,7 @@ struct ComponentGallery: View {
 
     private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline).foregroundStyle(Theme.foreground)
+            Text(title).font(.heading).foregroundStyle(Theme.foreground)
             content()
         }
     }

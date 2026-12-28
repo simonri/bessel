@@ -32,7 +32,7 @@ struct SleepDetailView: View {
 
                 if let streak = store.summary?.bedtimeStreak, streak >= 2 {
                     Label("\(streak) nights in a row near your usual bedtime", systemImage: "sparkles")
-                        .font(.subheadline.weight(.medium))
+                        .font(.label)
                         .foregroundStyle(Theme.pastel(HealthRing.sleep.hue))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .card(padding: 16)
@@ -67,12 +67,12 @@ private struct NightsCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Last two weeks")
-                    .font(.headline)
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                 Spacer()
                 if let usual {
                     Text("Usually \(HealthFormat.duration(usual))")
-                        .font(.subheadline)
+                        .font(.support)
                         .monospacedDigit()
                         .foregroundStyle(Theme.mutedForeground)
                 }
@@ -90,8 +90,8 @@ private struct NightsCard: View {
                         }
                         .frame(width: 8, height: height)
                         Text(night.wakeDate.formatted(.dateTime.weekday(.narrow)))
-                            .font(.caption2.weight(isLast ? .bold : .regular))
-                            .foregroundStyle(isLast ? Theme.foreground : Theme.faintForeground)
+                            .font(.fine)
+                            .foregroundStyle(isLast ? Theme.foreground : Theme.mutedForeground)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
@@ -130,7 +130,7 @@ struct MoveDetailView: View {
                 if let week = store.summary?.week, !week.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Last 7 days")
-                            .font(.headline)
+                            .font(.heading)
                             .foregroundStyle(Theme.foreground)
                         MoveWeekBars(week: week, height: 96)
                     }
@@ -140,11 +140,11 @@ struct MoveDetailView: View {
                 Button(action: onShowWorkouts) {
                     HStack {
                         Text("All workouts")
-                            .font(.body.weight(.medium))
+                            .font(.reading)
                             .foregroundStyle(Theme.foreground)
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
+                            .font(.chevron)
                             .foregroundStyle(Theme.faintForeground)
                     }
                     .card(padding: 16)
@@ -225,7 +225,7 @@ struct AllWorkoutsView: View {
                     }
                 } header: {
                     Text(title(for: week.start, workouts: week.workouts))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.label)
                         .foregroundStyle(Theme.mutedForeground)
                         .textCase(nil)
                 }
@@ -297,16 +297,16 @@ private struct DetailHeader: View {
             ScoreRing(ring: ring, score: score, size: 96, lineWidth: 12)
             VStack(alignment: .leading, spacing: 4) {
                 Text(label)
-                    .font(.title2.weight(.bold))
+                    .font(.lead)
                     .foregroundStyle(Theme.foreground)
                 if let score {
                     Text("\(ring.title) score \(score)")
-                        .font(.subheadline.weight(.medium))
+                        .font(.label)
                         .monospacedDigit()
                         .foregroundStyle(Theme.pastel(ring.hue))
                 }
                 Text(caption)
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -324,20 +324,20 @@ private struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption)
+                .font(.note)
                 .foregroundStyle(Theme.mutedForeground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
-                .font(.title3.weight(.semibold))
+                .font(.heading)
                 .monospacedDigit()
                 .foregroundStyle(Theme.foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(usual ?? " ")
-                .font(.caption)
+                .font(.note)
                 .monospacedDigit()
-                .foregroundStyle(Theme.faintForeground)
+                .foregroundStyle(Theme.mutedForeground)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -354,8 +354,8 @@ private struct Footnote: View {
 
     var body: some View {
         Text(text)
-            .font(.footnote)
-            .foregroundStyle(Theme.faintForeground)
+            .font(.note)
+            .foregroundStyle(Theme.mutedForeground)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
     }
@@ -376,10 +376,10 @@ private struct TimeStat: View {
                 .background(Theme.pastelWash(hue, strength: 1.3), in: Circle())
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
                 Text(HealthFormat.clock(date))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.heading)
                     .monospacedDigit()
                     .foregroundStyle(Theme.foreground)
             }
@@ -436,9 +436,9 @@ private struct NightChart: View {
                 Spacer()
                 Text(HealthFormat.clock(end))
             }
-            .font(.caption2)
+            .font(.fine)
             .monospacedDigit()
-            .foregroundStyle(Theme.faintForeground)
+            .foregroundStyle(Theme.mutedForeground)
         }
     }
 }
@@ -467,10 +467,10 @@ private struct StageBreakdown: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.mutedForeground)
                         }
-                        .font(.subheadline.weight(.medium))
+                        .font(.label)
                         Text(item.stage.hint)
-                            .font(.caption)
-                            .foregroundStyle(Theme.faintForeground)
+                            .font(.note)
+                            .foregroundStyle(Theme.mutedForeground)
                     }
                 }
             }
@@ -491,16 +491,16 @@ struct WorkoutRow: View {
                 .background(Theme.pastelWash(workout.hue, strength: 1.3), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(workout.activityLabel)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
                 Text(metaItems.joined(separator: " - "))
-                    .font(.caption)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
             Spacer()
             Text(caption)
-                .font(.caption)
-                .foregroundStyle(Theme.faintForeground)
+                .font(.note)
+                .foregroundStyle(Theme.mutedForeground)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

@@ -43,15 +43,15 @@ struct EventDetailSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(event.displayTitle)
-                        .font(.title2.weight(.bold))
+                        .font(.lead)
                         .foregroundStyle(Theme.foreground)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(Self.when(event))
-                        .font(.subheadline)
+                        .font(.support)
                         .foregroundStyle(Theme.mutedForeground)
                     if event.recurring {
                         Label(Self.repeatLabel(event), systemImage: "repeat")
-                            .font(.subheadline)
+                            .font(.support)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                 }
@@ -61,7 +61,7 @@ struct EventDetailSheet: View {
                         openURL(url)
                     } label: {
                         Label("Join video call", systemImage: "video.fill")
-                            .font(.body.weight(.semibold))
+                            .font(.heading)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
@@ -93,7 +93,7 @@ struct EventDetailSheet: View {
                 if let description = event.description, !description.isEmpty {
                     card {
                         Text(description)
-                            .font(.subheadline)
+                            .font(.support)
                             .foregroundStyle(Theme.foreground)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,8 +107,8 @@ struct EventDetailSheet: View {
 
                 if let reason = store.readOnlyReason(event), !store.canReply(event) {
                     Label(reason, systemImage: "lock")
-                        .font(.footnote)
-                        .foregroundStyle(Theme.faintForeground)
+                        .font(.note)
+                        .foregroundStyle(Theme.mutedForeground)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -154,7 +154,7 @@ struct EventDetailSheet: View {
                 .foregroundStyle(iconTint)
                 .frame(width: 22)
             Text(title)
-                .font(.subheadline)
+                .font(.reading)
                 .foregroundStyle(Theme.foreground)
                 .textSelection(.enabled)
             Spacer(minLength: 0)
@@ -166,7 +166,7 @@ struct EventDetailSheet: View {
     private func rsvpBar(_ event: CalendarEvent) -> some View {
         HStack(spacing: 8) {
             Text("Going?")
-                .font(.subheadline.weight(.medium))
+                .font(.label)
                 .foregroundStyle(Theme.mutedForeground)
             Spacer()
             ForEach([("accepted", "Yes"), ("declined", "No"), ("tentative", "Maybe")], id: \.0) { value, label in
@@ -193,7 +193,7 @@ struct EventDetailSheet: View {
         let sorted = event.attendees.sorted { $0.isOrganizer && !$1.isOrganizer }
         return VStack(alignment: .leading, spacing: 8) {
             Text("\(sorted.count) \(sorted.count == 1 ? "guest" : "guests")")
-                .font(.subheadline.weight(.semibold))
+                .font(.label)
                 .foregroundStyle(Theme.mutedForeground)
                 .padding(.leading, 4)
             card {
@@ -201,16 +201,16 @@ struct EventDetailSheet: View {
                 if index > 0 { Self.divider }
                 HStack(spacing: 10) {
                     Text(String((guest.name ?? guest.email).prefix(1)).uppercased())
-                        .font(.caption.weight(.semibold))
+                        .font(.note)
                         .foregroundStyle(Theme.pastel(PastelHue.forName(guest.email)))
                         .frame(width: 28, height: 28)
                         .background(Theme.pastelWash(PastelHue.forName(guest.email), strength: 1.4), in: Circle())
                     VStack(alignment: .leading, spacing: 1) {
                         Text(guest.name ?? guest.email)
-                            .font(.subheadline)
+                            .font(.reading)
                             .foregroundStyle(Theme.foreground)
                         Text(guest.isOrganizer ? "Organizer" : Self.responseLabel(guest.response))
-                            .font(.caption)
+                            .font(.note)
                             .foregroundStyle(Theme.mutedForeground)
                     }
                     .lineLimit(1)

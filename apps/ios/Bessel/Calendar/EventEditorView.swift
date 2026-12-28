@@ -50,7 +50,7 @@ struct EventEditorView: View {
             Form {
                 Section {
                     TextField(existing == nil ? "New event" : "Untitled", text: $title, axis: .vertical)
-                        .font(.title3.weight(.semibold))
+                        .font(.lead)
                         .focused($titleFocused)
                 }
                 .listRowBackground(Theme.card)
@@ -100,7 +100,7 @@ struct EventEditorView: View {
                 if let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.circle")
-                            .font(.footnote)
+                            .font(.note)
                             .foregroundStyle(Theme.destructive)
                     }
                     .listRowBackground(Theme.card)
@@ -151,7 +151,7 @@ struct EventEditorView: View {
                 DatePicker("Starts", selection: startKeepingLength, displayedComponents: [.date, .hourAndMinute])
                 DatePicker("Ends", selection: $end, in: start.addingTimeInterval(15 * 60)..., displayedComponents: [.date, .hourAndMinute])
                 Text(TimeZone.current.localizedName(for: .shortGeneric, locale: .current) ?? TimeZone.current.identifier)
-                    .font(.footnote)
+                    .font(.note)
                     .foregroundStyle(Theme.mutedForeground)
             }
         }
@@ -162,7 +162,7 @@ struct EventEditorView: View {
         Section {
             ForEach(guests, id: \.self) { email in
                 Text(email)
-                    .font(.subheadline)
+                    .font(.reading)
             }
             .onDelete { guests.remove(atOffsets: $0) }
             HStack {
@@ -391,7 +391,7 @@ struct CalendarsSheet: View {
                                     Text(calendar.name)
                                     if !calendar.writable {
                                         Image(systemName: "lock")
-                                            .font(.caption)
+                                            .font(.note)
                                             .foregroundStyle(Theme.faintForeground)
                                     }
                                 }

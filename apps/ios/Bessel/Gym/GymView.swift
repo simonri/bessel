@@ -36,7 +36,7 @@ struct GymPage<Header: View>: View {
             }
             if store.hasLoaded && !store.exercises.isEmpty && filtered.isEmpty {
                 Text("No exercises match.")
-                    .font(.subheadline)
+                    .font(.support)
                     .foregroundStyle(Theme.mutedForeground)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)
@@ -215,10 +215,10 @@ private struct GymExerciseRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(exercise.name)
-                    .font(.body.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
                 Text(subtitle)
-                    .font(.subheadline)
+                    .font(.note)
                     .monospacedDigit()
                     .foregroundStyle(Theme.mutedForeground)
             }
@@ -231,10 +231,10 @@ private struct GymExerciseRow: View {
             if let today {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
+                        .font(.chevron)
                     Text(GymFormat.weight(today.weightKg))
                 }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.label)
                     .monospacedDigit()
                     .foregroundStyle(Theme.pastel(GymTheme.hue))
                     .padding(.horizontal, 10)
@@ -291,11 +291,11 @@ private struct MuscleChip: View {
             HStack(spacing: 4) {
                 if isOn {
                     Image(systemName: "checkmark")
-                        .font(.caption2.weight(.bold))
+                        .font(.chevron)
                 }
                 Text(muscle.label)
             }
-            .font(.subheadline.weight(.medium))
+            .font(.label)
             .foregroundStyle(isOn ? Theme.pastel(GymTheme.hue) : Theme.mutedForeground)
             .padding(.horizontal, 12)
             .frame(height: 34)
@@ -375,7 +375,7 @@ struct LogTopSetSheet: View {
 
     private func context(_ exercise: GymExercise) -> some View {
         Text(contextLine(exercise))
-            .font(.subheadline)
+            .font(.support)
             .monospacedDigit()
             .foregroundStyle(Theme.mutedForeground)
             .frame(maxWidth: .infinity)
@@ -396,7 +396,7 @@ struct LogTopSetSheet: View {
     private func muscles(_ exercise: GymExercise) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Muscles")
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
                 .padding(.leading, 4)
             ChipRow(spacing: 6, bleed: 20) {
@@ -420,7 +420,7 @@ struct LogTopSetSheet: View {
                         .keyboardType(.decimalPad)
                         .focused($editingWeight)
                         .multilineTextAlignment(.center)
-                        .font(.system(size: 56, weight: .bold, design: .rounded))
+                        .font(.system(size: 56, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(Theme.foreground)
                         .minimumScaleFactor(0.5)
@@ -436,7 +436,7 @@ struct LogTopSetSheet: View {
                         }
                         .accessibilityLabel("Weight in kilograms")
                     Text(isTooHeavy ? "Up to \(GymFormat.number(GymFormat.maxWeightKg)) kg" : "kg")
-                        .font(.headline)
+                        .font(.heading)
                         .foregroundStyle(isTooHeavy ? Theme.destructive : Theme.mutedForeground)
                 }
                 .frame(maxWidth: .infinity)
@@ -480,7 +480,7 @@ struct LogTopSetSheet: View {
             save(exercise)
         } label: {
             Text(alreadyToday ? "Update today's top set" : "Save top set")
-                .font(.body.weight(.semibold))
+                .font(.heading)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
@@ -536,10 +536,10 @@ private struct NewBestBanner: View {
             Text("🎉")
                 .font(.system(size: 54))
             Text("New best!")
-                .font(.title2.weight(.bold))
+                .font(.lead)
                 .foregroundStyle(Theme.foreground)
             Text("Heaviest top set yet")
-                .font(.subheadline)
+                .font(.support)
                 .foregroundStyle(Theme.mutedForeground)
         }
         .padding(28)
@@ -562,12 +562,12 @@ private struct ProgressCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Progress")
-                        .font(.headline)
+                        .font(.heading)
                         .foregroundStyle(Theme.foreground)
                     Spacer()
                     if let change {
                         Text(change)
-                            .font(.subheadline)
+                            .font(.support)
                             .monospacedDigit()
                             .foregroundStyle(Theme.mutedForeground)
                     }
@@ -588,8 +588,8 @@ private struct ProgressCard: View {
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                             .annotation(position: .top, alignment: .leading) {
                                 Text("Best \(GymFormat.weight(best.weightKg))")
-                                    .font(.caption2)
-                                    .foregroundStyle(Theme.faintForeground)
+                                    .font(.fine)
+                                    .foregroundStyle(Theme.mutedForeground)
                             }
                     }
                 }
@@ -625,7 +625,7 @@ private struct HistoryCard: View {
         if !sets.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("History")
-                    .font(.headline)
+                    .font(.heading)
                     .foregroundStyle(Theme.foreground)
                     .padding(.leading, 4)
                 VStack(spacing: 0) {
@@ -641,7 +641,7 @@ private struct HistoryCard: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.foreground)
                         }
-                        .font(.subheadline)
+                        .font(.support)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 46)
                         .contentShape(Rectangle())
@@ -652,8 +652,8 @@ private struct HistoryCard: View {
                 }
                 .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 Text("Touch and hold a day to remove it.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.faintForeground)
+                    .font(.note)
+                    .foregroundStyle(Theme.mutedForeground)
                     .padding(.leading, 4)
             }
         }

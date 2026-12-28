@@ -94,7 +94,7 @@ struct MonthPager: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(month.title)
-                .font(.headline)
+                .font(.heading)
                 .foregroundStyle(Theme.foreground)
                 .contentTransition(.numericText())
             Spacer()
@@ -145,7 +145,7 @@ struct CardTitle: View {
 
     var body: some View {
         Text(title)
-            .font(.subheadline.weight(.semibold))
+            .font(.label)
             .foregroundStyle(Theme.mutedForeground)
     }
 }

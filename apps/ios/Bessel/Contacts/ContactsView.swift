@@ -165,8 +165,8 @@ struct ContactsView<Header: View>: View {
                     Text("Synced \(syncedAt.formatted(.relative(presentation: .named)))")
                 }
             }
-            .font(.footnote)
-            .foregroundStyle(Theme.faintForeground)
+            .font(.note)
+            .foregroundStyle(Theme.mutedForeground)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
         }
@@ -207,12 +207,12 @@ private struct ContactRow: View {
             ContactAvatar(name: name, photoURL: photoURL, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name.isEmpty ? "No name" : name)
-                    .font(.body.weight(.semibold))
+                    .font(.reading)
                     .foregroundStyle(Theme.foreground)
                     .lineLimit(lines)
                 if let detail, !detail.isEmpty {
                     Text(detail)
-                        .font(.subheadline)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                         .lineLimit(lines)
                 }
@@ -256,7 +256,7 @@ struct ContactAvatar: View {
 
     private var initials: some View {
         Text(ContactText.initials(name))
-            .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
+            .font(.system(size: size * 0.38, weight: .semibold))
             .foregroundStyle(Theme.pastel(hue))
             .frame(width: size, height: size)
             .background(Theme.pastelWash(hue, strength: 1.4), in: Circle())

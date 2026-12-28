@@ -15,11 +15,11 @@ struct LoginView: View {
 
                 BesselMark(size: 72)
                 Text("Bessel")
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.display)
                     .foregroundStyle(Theme.foreground)
                     .padding(.top, 18)
                 Text("One thing to start with each day,\nand the rest kept safe for you.")
-                    .font(.body)
+                    .font(.reading)
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)
                     .padding(.top, 8)
@@ -28,7 +28,7 @@ struct LoginView: View {
 
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.destructive)
                         .multilineTextAlignment(.center)
                         .padding(.bottom, 12)
@@ -36,7 +36,7 @@ struct LoginView: View {
 
                 if !AppConfig.isAuthConfigured {
                     Text("Fill in AUTH0_CLIENT_ID and AUTH0_AUDIENCE in apps/ios/Config, then rebuild.")
-                        .font(.footnote)
+                        .font(.note)
                         .foregroundStyle(Theme.mutedForeground)
                         .multilineTextAlignment(.center)
                         .padding(.bottom, 12)
@@ -45,7 +45,7 @@ struct LoginView: View {
                 Button(action: signIn) {
                     ZStack {
                         Text("Continue with Google")
-                            .font(.body.weight(.semibold))
+                            .font(.heading)
                             .opacity(isSigningIn ? 0 : 1)
                         if isSigningIn {
                             ProgressView()
@@ -61,8 +61,8 @@ struct LoginView: View {
                 .disabled(isSigningIn || !AppConfig.isAuthConfigured)
 
                 Text("We only use your Google account to sign you in.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.faintForeground)
+                    .font(.note)
+                    .foregroundStyle(Theme.mutedForeground)
                     .padding(.top, 14)
             }
             .padding(24)
