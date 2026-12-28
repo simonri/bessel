@@ -103,6 +103,7 @@ import {
   getInvestmentAccounts,
   getInvestmentAllocation,
   getInvestmentPerformance,
+  getKlarnaNeeds,
   getLocationHistoryDay,
   getLocationHistorySummary,
   getMcpConnector,
@@ -127,6 +128,7 @@ import {
   goalScoreboard,
   healthz,
   importAvanza,
+  importKlarnaResponses,
   importKlarnaTransactions,
   importLocationHistory,
   importTransactions,
@@ -523,6 +525,8 @@ import type {
   GetInvestmentAllocationResponse,
   GetInvestmentPerformanceData,
   GetInvestmentPerformanceResponse,
+  GetKlarnaNeedsData,
+  GetKlarnaNeedsResponse,
   GetLocationHistoryDayData,
   GetLocationHistoryDayError,
   GetLocationHistoryDayResponse,
@@ -585,6 +589,9 @@ import type {
   ImportAvanzaData,
   ImportAvanzaError,
   ImportAvanzaResponse,
+  ImportKlarnaResponsesData,
+  ImportKlarnaResponsesError,
+  ImportKlarnaResponsesResponse,
   ImportKlarnaTransactionsData,
   ImportKlarnaTransactionsError,
   ImportKlarnaTransactionsResponse,
@@ -8576,11 +8583,67 @@ export const getWeatherForecastOptions = (
     queryKey: getWeatherForecastQueryKey(options),
   });
 
+export const getKlarnaNeedsQueryKey = (options?: Options<GetKlarnaNeedsData>) =>
+  createQueryKey("getKlarnaNeeds", options);
+
+/**
+ * Get What To Read From Klarna
+ */
+export const getKlarnaNeedsOptions = (options?: Options<GetKlarnaNeedsData>) =>
+  queryOptions<
+    GetKlarnaNeedsResponse,
+    DefaultError,
+    GetKlarnaNeedsResponse,
+    ReturnType<typeof getKlarnaNeedsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getKlarnaNeeds({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getKlarnaNeedsQueryKey(options),
+  });
+
+/**
+ * Import Klarna's Responses
+ *
+ * Imports what the app read from Klarna on the user's own device; the sign-in never comes here.
+ */
+export const importKlarnaResponsesMutation = (
+  options?: Partial<Options<ImportKlarnaResponsesData>>,
+): UseMutationOptions<
+  ImportKlarnaResponsesResponse,
+  ImportKlarnaResponsesError,
+  Options<ImportKlarnaResponsesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ImportKlarnaResponsesResponse,
+    ImportKlarnaResponsesError,
+    Options<ImportKlarnaResponsesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await importKlarnaResponses({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 /**
  * Import Klarna Transactions
  *
- * Fetch Klarna purchases and import the pay later ones into Bessel.
- * Skips rejected (isAmountLineThrough) and pending purchases, and ones paid at purchase.
+ * Reads Klarna with the user's sign-in and imports the pay later purchases.
+ * Only for desktop apps up to 0.1.72; later ones read on the device and use import-responses.
+ *
+ * @deprecated
  */
 export const importKlarnaTransactionsMutation = (
   options?: Partial<Options<ImportKlarnaTransactionsData>>,

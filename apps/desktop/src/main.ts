@@ -45,7 +45,7 @@ import {
   setMainWindow,
   TRUSTED_ORIGINS,
 } from "./ipc.js";
-import { KLARNA_PARTITION, signInToKlarna } from "./klarna.js";
+import { KLARNA_PARTITION, readFromKlarna } from "./klarna.js";
 import { registerPortsHandlers } from "./ports.js";
 import { registerRemoteControlHandlers } from "./remote-control.js";
 import { discardFiles, insideRepo } from "./repo-paths.js";
@@ -1634,10 +1634,11 @@ app.whenReady().then(() => {
   }, appendLog);
   void removeLegacyCollector(appendLog);
 
-  ipcHandle("klarna:signIn", () =>
-    signInToKlarna(
+  ipcHandle("klarna:read", (_event, newestSince: unknown) =>
+    readFromKlarna(
       getMainWindow(),
       chromeUserAgent(session.fromPartition(KLARNA_PARTITION)),
+      typeof newestSince === "string" ? newestSince : null,
     ),
   );
 

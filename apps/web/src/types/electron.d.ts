@@ -339,10 +339,15 @@ declare global {
         read: () => Promise<string>;
         reveal: () => Promise<void>;
       };
-      /** Absent in desktop builds before 0.1.53. */
       klarna?: {
-        /** Opens Klarna's sign-in; resolves with the token its page uses, or null if closed. */
-        signIn: () => Promise<{ authorization: string; cookie: string } | null>;
+        /** Opens Klarna's sign-in and resolves with Klarna's answers, or null if closed. The login never
+         *  leaves this computer. Absent in desktop builds before 0.1.73. */
+        read?: (newestSince: string | null) => Promise<{
+          purchases: Record<string, unknown>[];
+          active: Record<string, unknown>;
+          completed: Record<string, unknown>;
+          newest_purchases: Record<string, unknown>[];
+        } | null>;
       };
       /** Absent in desktop builds before 0.1.58. The login never leaves this computer. */
       avanza?: {

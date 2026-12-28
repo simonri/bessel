@@ -5651,6 +5651,60 @@ export type KlarnaImportResponse = {
 };
 
 /**
+ * KlarnaNeeds
+ */
+export type KlarnaNeeds = {
+  /**
+   * Newest Purchases Since
+   *
+   * How far back to read Klarna's transactions-list/v2, which has the merchants' logos; null when it isn't needed.
+   */
+  newest_purchases_since: Date | null;
+};
+
+/**
+ * KlarnaResponses
+ */
+export type KlarnaResponses = {
+  /**
+   * Bank Account Id
+   */
+  bank_account_id: string;
+  /**
+   * Purchases
+   *
+   * Klarna's raw transactionList_allList responses, every page.
+   */
+  purchases: Array<{
+    [key: string]: unknown;
+  }>;
+  /**
+   * Active
+   *
+   * Klarna's raw manage-payments/v1/active response.
+   */
+  active: {
+    [key: string]: unknown;
+  };
+  /**
+   * Completed
+   *
+   * Klarna's raw manage-payments/v1/completed response.
+   */
+  completed: {
+    [key: string]: unknown;
+  };
+  /**
+   * Newest Purchases
+   *
+   * Klarna's raw transactions-list/v2 responses, back to newest_purchases_since.
+   */
+  newest_purchases?: Array<{
+    [key: string]: unknown;
+  }>;
+};
+
+/**
  * LeftOutAccount
  */
 export type LeftOutAccount = {
@@ -19670,6 +19724,50 @@ export type GetWeatherForecastResponses = {
 
 export type GetWeatherForecastResponse =
   GetWeatherForecastResponses[keyof GetWeatherForecastResponses];
+
+export type GetKlarnaNeedsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/klarna/needs";
+};
+
+export type GetKlarnaNeedsResponses = {
+  /**
+   * Successful Response
+   */
+  200: KlarnaNeeds;
+};
+
+export type GetKlarnaNeedsResponse =
+  GetKlarnaNeedsResponses[keyof GetKlarnaNeedsResponses];
+
+export type ImportKlarnaResponsesData = {
+  body: KlarnaResponses;
+  path?: never;
+  query?: never;
+  url: "/v1/klarna/import-responses";
+};
+
+export type ImportKlarnaResponsesErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ImportKlarnaResponsesError =
+  ImportKlarnaResponsesErrors[keyof ImportKlarnaResponsesErrors];
+
+export type ImportKlarnaResponsesResponses = {
+  /**
+   * Successful Response
+   */
+  200: KlarnaImportResponse;
+};
+
+export type ImportKlarnaResponsesResponse =
+  ImportKlarnaResponsesResponses[keyof ImportKlarnaResponsesResponses];
 
 export type ImportKlarnaTransactionsData = {
   body: KlarnaImportRequest;

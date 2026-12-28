@@ -48,6 +48,7 @@ import {
   getHealthSummaryResponseTransformer,
   getInvestmentAccountsResponseTransformer,
   getInvestmentPerformanceResponseTransformer,
+  getKlarnaNeedsResponseTransformer,
   getLocationHistoryDayResponseTransformer,
   getLocationHistorySummaryResponseTransformer,
   getMeetingBriefResponseTransformer,
@@ -418,6 +419,8 @@ import type {
   GetInvestmentAllocationResponses,
   GetInvestmentPerformanceData,
   GetInvestmentPerformanceResponses,
+  GetKlarnaNeedsData,
+  GetKlarnaNeedsResponses,
   GetLocationHistoryDayData,
   GetLocationHistoryDayErrors,
   GetLocationHistoryDayResponses,
@@ -482,6 +485,9 @@ import type {
   ImportAvanzaData,
   ImportAvanzaErrors,
   ImportAvanzaResponses,
+  ImportKlarnaResponsesData,
+  ImportKlarnaResponsesErrors,
+  ImportKlarnaResponsesResponses,
   ImportKlarnaTransactionsData,
   ImportKlarnaTransactionsErrors,
   ImportKlarnaTransactionsResponses,
@@ -5990,10 +5996,55 @@ export const getWeatherForecast = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Get What To Read From Klarna
+ */
+export const getKlarnaNeeds = <ThrowOnError extends boolean = false>(
+  options?: Options<GetKlarnaNeedsData, ThrowOnError>,
+): RequestResult<GetKlarnaNeedsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetKlarnaNeedsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    responseTransformer: getKlarnaNeedsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/klarna/needs",
+    ...options,
+  });
+
+/**
+ * Import Klarna's Responses
+ *
+ * Imports what the app read from Klarna on the user's own device; the sign-in never comes here.
+ */
+export const importKlarnaResponses = <ThrowOnError extends boolean = false>(
+  options: Options<ImportKlarnaResponsesData, ThrowOnError>,
+): RequestResult<
+  ImportKlarnaResponsesResponses,
+  ImportKlarnaResponsesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ImportKlarnaResponsesResponses,
+    ImportKlarnaResponsesErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/klarna/import-responses",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
  * Import Klarna Transactions
  *
- * Fetch Klarna purchases and import the pay later ones into Bessel.
- * Skips rejected (isAmountLineThrough) and pending purchases, and ones paid at purchase.
+ * Reads Klarna with the user's sign-in and imports the pay later purchases.
+ * Only for desktop apps up to 0.1.72; later ones read on the device and use import-responses.
+ *
+ * @deprecated
  */
 export const importKlarnaTransactions = <ThrowOnError extends boolean = false>(
   options: Options<ImportKlarnaTransactionsData, ThrowOnError>,

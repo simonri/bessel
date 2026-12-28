@@ -39,6 +39,7 @@ import type {
   GetHealthSummaryResponse,
   GetInvestmentAccountsResponse,
   GetInvestmentPerformanceResponse,
+  GetKlarnaNeedsResponse,
   GetLocationHistoryDayResponse,
   GetLocationHistorySummaryResponse,
   GetMeetingBriefResponse,
@@ -2359,5 +2360,19 @@ export const getWeatherForecastResponseTransformer = async (
   data: any,
 ): Promise<GetWeatherForecastResponse> => {
   data = weatherForecastSchemaResponseTransformer(data);
+  return data;
+};
+
+const klarnaNeedsSchemaResponseTransformer = (data: any) => {
+  if (data.newest_purchases_since) {
+    data.newest_purchases_since = new Date(data.newest_purchases_since);
+  }
+  return data;
+};
+
+export const getKlarnaNeedsResponseTransformer = async (
+  data: any,
+): Promise<GetKlarnaNeedsResponse> => {
+  data = klarnaNeedsSchemaResponseTransformer(data);
   return data;
 };

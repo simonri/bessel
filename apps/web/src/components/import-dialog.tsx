@@ -1,7 +1,8 @@
 import {
   getAccountsOverviewQueryKey,
+  getKlarnaNeeds,
   getNetWorthHistoryQueryKey,
-  importKlarnaTransactionsMutation,
+  importKlarnaResponsesMutation,
   importTransactionsMutation,
   listBankAccountsOptions,
   listBankAccountsQueryKey,
@@ -25,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bessel/ui/components/select";
-import { Textarea } from "@bessel/ui/components/textarea";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
@@ -104,7 +104,7 @@ export function ImportDialog({
   });
 
   const klarnaMutation = useMutation({
-    ...importKlarnaTransactionsMutation({ client }),
+    ...importKlarnaResponsesMutation({ client }),
     onSuccess: (data) => {
       setResult([
         `${data.created} pay later purchases imported`,
@@ -131,24 +131,27 @@ export function ImportDialog({
     onError: () => toast.error("Klarna import failed"),
   });
 
-  // The desktop app signs in to Klarna itself, so there's no token to copy.
-  const klarnaSignIn = window.electron?.klarna?.signIn;
+  // Only the desktop app can sign in to Klarna; it reads there, and the login stays with it.
+  const readKlarna = window.electron?.klarna?.read;
   const [signingIn, setSigningIn] = useState(false);
   const isPending =
     fileMutation.isPending || klarnaMutation.isPending || signingIn;
 
-  const importFromKlarnaApp = async (bankAccountId: string) => {
-    if (!klarnaSignIn) return;
+  const importFromKlarna = async (bankAccountId: string) => {
+    if (!readKlarna) return;
     setSigningIn(true);
     try {
-      const credentials = await klarnaSignIn();
-      if (!credentials) return;
+      const { data: needs } = await getKlarnaNeeds({ client });
+      const responses = await readKlarna(
+        needs?.newest_purchases_since?.toISOString().slice(0, 10) ?? null,
+      );
+      if (!responses) return;
       klarnaMutation.mutate({
         client,
-        body: { bank_account_id: bankAccountId, ...credentials },
+        body: { bank_account_id: bankAccountId, ...responses },
       });
     } catch {
-      toast.error("Couldn't sign in to Klarna");
+      toast.error("Couldn't read from Klarna");
     } finally {
       setSigningIn(false);
     }
@@ -159,27 +162,13 @@ export function ImportDialog({
       source: preset?.source ?? "",
       bankAccountId: preset?.bankAccountId ?? "",
       file: null as File | null,
-      klarnaToken: "",
-      klarnaCookie: "",
     },
     onSubmit: ({ value }) => {
       if (!value.bankAccountId || !value.source) return;
       setResult(null);
 
-      if (value.source === "klarna" && klarnaSignIn) {
-        void importFromKlarnaApp(value.bankAccountId);
-      } else if (value.source === "klarna") {
-        const bearer = value.klarnaToken.trim().startsWith("Bearer ")
-          ? value.klarnaToken.trim()
-          : `Bearer ${value.klarnaToken.trim()}`;
-        klarnaMutation.mutate({
-          client,
-          body: {
-            bank_account_id: value.bankAccountId,
-            authorization: bearer,
-            cookie: value.klarnaCookie.trim() || null,
-          },
-        });
+      if (value.source === "klarna") {
+        void importFromKlarna(value.bankAccountId);
       } else {
         if (!value.file) return;
         fileMutation.mutate({
@@ -252,8 +241,6 @@ export function ImportDialog({
                     onValueChange={(v) => {
                       field.handleChange(v);
                       form.setFieldValue("file", null);
-                      form.setFieldValue("klarnaToken", "");
-                      form.setFieldValue("klarnaCookie", "");
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
                   >
@@ -339,59 +326,14 @@ export function ImportDialog({
             }
           </form.Subscribe>
 
-          {/* Klarna credentials — shown only when Klarna is selected */}
           <form.Subscribe selector={(s) => s.values.source}>
             {(source) =>
-              source === "klarna" && klarnaSignIn ? (
+              source === "klarna" ? (
                 <p className="text-12 text-muted">
-                  Klarna opens in a window. Sign in with BankID and Bessel
-                  imports your pay later purchases and payments.
+                  {readKlarna
+                    ? "Klarna opens in a window. Sign in with BankID and Bessel imports your pay later purchases and payments, then forgets the login."
+                    : "Signing in to Klarna needs the Bessel app on your computer, in its latest version."}
                 </p>
-              ) : source === "klarna" ? (
-                <div className="space-y-3">
-                  <form.Field name="klarnaToken">
-                    {(field) => (
-                      <Field
-                        label={
-                          <>
-                            Authorization header{" "}
-                            <span className="text-danger">*</span>
-                          </>
-                        }
-                      >
-                        {(id) => (
-                          <Textarea
-                            id={id}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            placeholder="eyJhbGciOi…"
-                            rows={2}
-                            className="resize-none font-mono text-12"
-                          />
-                        )}
-                      </Field>
-                    )}
-                  </form.Field>
-                  <form.Field name="klarnaCookie">
-                    {(field) => (
-                      <Field label="Cookie header">
-                        {(id) => (
-                          <Textarea
-                            id={id}
-                            value={field.state.value}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            placeholder="sessionId=…; kdid=…"
-                            rows={2}
-                            className="resize-none font-mono text-12"
-                          />
-                        )}
-                      </Field>
-                    )}
-                  </form.Field>
-                  <p className="text-12 text-muted">
-                    Devtools → Network → any Klarna request → Headers tab
-                  </p>
-                </div>
               ) : null
             }
           </form.Subscribe>
@@ -413,10 +355,7 @@ export function ImportDialog({
                 {(values) => {
                   const isKlarna = values.source === "klarna";
                   const ready = isKlarna
-                    ? !!(
-                        values.bankAccountId &&
-                        (klarnaSignIn || values.klarnaToken.trim())
-                      )
+                    ? !!(values.bankAccountId && readKlarna)
                     : !!(values.file && values.bankAccountId && values.source);
                   return (
                     <Button type="submit" disabled={isPending || !ready}>
@@ -424,7 +363,7 @@ export function ImportDialog({
                         ? "Waiting for Klarna…"
                         : isPending
                           ? "Importing…"
-                          : isKlarna && klarnaSignIn
+                          : isKlarna
                             ? "Sign in to Klarna"
                             : "Import"}
                     </Button>

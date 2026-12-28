@@ -13066,13 +13066,86 @@
         }
       }
     },
+    "/v1/klarna/needs": {
+      "get": {
+        "tags": [
+          "klarna"
+        ],
+        "summary": "Get What To Read From Klarna",
+        "operationId": "get_klarna_needs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KlarnaNeeds"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/klarna/import-responses": {
+      "post": {
+        "tags": [
+          "klarna"
+        ],
+        "summary": "Import Klarna's Responses",
+        "description": "Imports what the app read from Klarna on the user's own device; the sign-in never comes here.",
+        "operationId": "import_klarna_responses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KlarnaResponses"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KlarnaImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/klarna/import": {
       "post": {
         "tags": [
           "klarna"
         ],
         "summary": "Import Klarna Transactions",
-        "description": "Fetch Klarna purchases and import the pay later ones into Bessel.\nSkips rejected (isAmountLineThrough) and pending purchases, and ones paid at purchase.",
+        "description": "Reads Klarna with the user's sign-in and imports the pay later purchases.\nOnly for desktop apps up to 0.1.72; later ones read on the device and use import-responses.",
         "operationId": "import_klarna_transactions",
         "requestBody": {
           "content": {
@@ -13106,6 +13179,7 @@
             }
           }
         },
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -22357,6 +22431,78 @@
           "unrecognized_plans"
         ],
         "title": "KlarnaImportResponse"
+      },
+      "KlarnaNeeds": {
+        "properties": {
+          "newest_purchases_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Purchases Since",
+            "description": "How far back to read Klarna's transactions-list/v2, which has the merchants' logos; null when it isn't needed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "newest_purchases_since"
+        ],
+        "title": "KlarnaNeeds"
+      },
+      "KlarnaResponses": {
+        "properties": {
+          "bank_account_id": {
+            "type": "string",
+            "format": "uuid4",
+            "title": "Bank Account Id"
+          },
+          "purchases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Purchases",
+            "description": "Klarna's raw transactionList_allList responses, every page."
+          },
+          "active": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Active",
+            "description": "Klarna's raw manage-payments/v1/active response."
+          },
+          "completed": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Completed",
+            "description": "Klarna's raw manage-payments/v1/completed response."
+          },
+          "newest_purchases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Newest Purchases",
+            "description": "Klarna's raw transactions-list/v2 responses, back to newest_purchases_since."
+          }
+        },
+        "type": "object",
+        "required": [
+          "bank_account_id",
+          "purchases",
+          "active",
+          "completed"
+        ],
+        "title": "KlarnaResponses"
       },
       "LeftOutAccount": {
         "properties": {

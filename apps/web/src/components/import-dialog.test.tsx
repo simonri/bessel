@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   file: vi.fn(),
   klarna: vi.fn(),
-  signIn: vi.fn(),
+  read: vi.fn(),
+  needs: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -29,7 +30,8 @@ vi.mock("@bessel/client", async (importOriginal) => ({
     }),
   }),
   importTransactionsMutation: () => ({ mutationFn: api.file }),
-  importKlarnaTransactionsMutation: () => ({ mutationFn: api.klarna }),
+  getKlarnaNeeds: api.needs,
+  importKlarnaResponsesMutation: () => ({ mutationFn: api.klarna }),
 }));
 
 const { ImportDialog } = await import("./import-dialog");
@@ -65,7 +67,10 @@ const imported = {
 beforeEach(() => {
   api.file.mockReset().mockResolvedValue({ created: 4, skipped: 1 });
   api.klarna.mockReset().mockResolvedValue(imported);
-  api.signIn.mockReset();
+  api.read.mockReset();
+  api.needs.mockReset().mockResolvedValue({
+    data: { newest_purchases_since: new Date("2026-12-08") },
+  });
   api.toastError.mockReset();
 });
 afterEach(() => {
@@ -109,7 +114,7 @@ describe("importing a bank's file", () => {
 describe("importing from Klarna in the desktop app", () => {
   const signIn = async () => {
     window.electron = {
-      klarna: { signIn: api.signIn },
+      klarna: { read: api.read },
     } as unknown as typeof window.electron;
     mount("klarna");
     await waitFor(() =>
@@ -118,30 +123,37 @@ describe("importing from Klarna in the desktop app", () => {
     fireEvent.click(button("Sign in to Klarna"));
   };
 
-  it("imports with the login the window gave", async () => {
-    api.signIn.mockResolvedValue({ authorization: "Bearer t", cookie: "c=1" });
+  const responses = {
+    purchases: [{ data: {} }],
+    active: {},
+    completed: {},
+    newest_purchases: [],
+  };
+
+  it("imports what the app read, back to the day the logos are missing from", async () => {
+    api.read.mockResolvedValue(responses);
     await signIn();
     await screen.findByText("2 pay later purchases imported");
+    expect(api.read).toHaveBeenCalledWith("2026-12-08");
     expect(api.klarna.mock.calls[0][0].body).toEqual({
       bank_account_id: "a1",
-      authorization: "Bearer t",
-      cookie: "c=1",
+      ...responses,
     });
     expect(plain()).toContain("Matches Klarna: 100");
   });
 
   it("warns when Bessel and Klarna don't agree on what is owed", async () => {
     api.klarna.mockResolvedValue({ ...imported, drift: -25_00 });
-    api.signIn.mockResolvedValue({ authorization: "Bearer t", cookie: "" });
+    api.read.mockResolvedValue(responses);
     await signIn();
     await screen.findByText(/a purchase or payment is missing/);
     expect(plain()).toMatch(/you owe 100\D.*Bessel 75\D/);
   });
 
   it("imports nothing when the window is closed", async () => {
-    api.signIn.mockResolvedValue(null);
+    api.read.mockResolvedValue(null);
     await signIn();
-    await waitFor(() => expect(api.signIn).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.read).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(button("Sign in to Klarna").disabled).toBe(false),
     );
@@ -150,9 +162,15 @@ describe("importing from Klarna in the desktop app", () => {
   });
 
   it("says so when the window couldn't open", async () => {
-    api.signIn.mockRejectedValue(new Error("no"));
+    api.read.mockRejectedValue(new Error("no"));
     await signIn();
     await waitFor(() => expect(api.toastError).toHaveBeenCalledTimes(1));
     expect(api.klarna).not.toHaveBeenCalled();
+  });
+
+  it("says where to do it when this isn't the desktop app", async () => {
+    mount("klarna");
+    await screen.findByText(/needs the Bessel app on your computer/);
+    expect(button("Sign in to Klarna").disabled).toBe(true);
   });
 });

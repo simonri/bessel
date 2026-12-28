@@ -13,6 +13,7 @@ import type {
   ClaudeSessionView,
   CreateClaudeSessionInput,
 } from "./claude-sessions-types.js";
+import type { KlarnaResponses } from "./klarna-core.js";
 import type { PortEntry } from "./ports.js";
 import type {
   VaultChangedEvent,
@@ -254,8 +255,8 @@ const bridge = {
     reveal: (): Promise<void> => ipcRenderer.invoke("logs:reveal"),
   },
   klarna: {
-    signIn: (): Promise<{ authorization: string; cookie: string } | null> =>
-      ipcRenderer.invoke("klarna:signIn"),
+    read: (newestSince: string | null): Promise<KlarnaResponses | null> =>
+      ipcRenderer.invoke("klarna:read", newestSince),
   },
   avanza: {
     status: (): Promise<{ username: string | null }> =>

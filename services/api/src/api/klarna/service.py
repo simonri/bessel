@@ -153,6 +153,16 @@ def _build_klarna_headers(authorization: str, cookie: str | None) -> dict[str, s
   return headers
 
 
+def items_from(response: dict[str, Any]) -> list[dict[str, Any]]:
+  """The purchases in one of Klarna's transactionList_allList responses."""
+  if "errors" in response:
+    raise ValidationError(f"Klarna GraphQL errors: {response['errors']}")
+  try:
+    return list(response["data"]["transactionsList"]["items"])
+  except (KeyError, TypeError) as e:
+    raise ValidationError("Klarna's purchases weren't in the expected shape.", status_code=422) from e
+
+
 async def fetch_klarna_items(
   authorization: str,
   cookie: str | None,
@@ -190,13 +200,8 @@ async def fetch_klarna_items(
         )
 
       data = response.json()
-      if "errors" in data:
-        raise ValidationError(f"Klarna GraphQL errors: {data['errors']}")
-
-      result = data.get("data", {}).get("transactionsList", {})
-      items = result.get("items", [])
-      all_items.extend(items)
-      pagination_token = result.get("paginationToken")
+      all_items.extend(items_from(data))
+      pagination_token = data["data"]["transactionsList"].get("paginationToken")
 
   return all_items
 
@@ -274,13 +279,15 @@ def _day(purchase: dict[str, Any]) -> date | None:
     return None
 
 
-async def add_merchant_logos(session: AsyncSession, *, user_id: UUID, authorization: str, cookie: str | None) -> int:
+async def logos_missing_since(session: AsyncSession, user_id: UUID) -> date | None:
+  """The day of the oldest payment from the Klarna balance without a merchant's logo; None when every one has it."""
+  missing = await TransactionRepository.from_session(session).payments_without_logo(user_id, bank_name="Klarna")
+  return min((t.transaction_date for t in missing), default=None)
+
+
+async def add_merchant_logos(session: AsyncSession, *, user_id: UUID, purchases: list[dict[str, Any]]) -> int:
   """Gives what was paid from the Klarna balance, imported through the bank without logos, the ones Klarna's app shows."""
-  repository = TransactionRepository.from_session(session)
-  missing = await repository.payments_without_logo(user_id, bank_name="Klarna")
-  if not missing:
-    return 0
-  purchases = await fetch_klarna_purchases(authorization, cookie, since=min(t.transaction_date for t in missing))
+  missing = await TransactionRepository.from_session(session).payments_without_logo(user_id, bank_name="Klarna")
   logos: dict[tuple[date | None, int | None, str | None], set[str | None]] = {}
   for purchase in purchases:
     amount = purchase.get("amount") or {}
@@ -347,6 +354,15 @@ class KlarnaPayments:
   completed: list[dict[str, Any]]
 
 
+def payments_from(active: dict[str, Any], completed: dict[str, Any]) -> KlarnaPayments:
+  """What Klarna's two payment responses say."""
+  try:
+    owed = int(active["data"]["metadata"]["amounts"]["total_you_owe"]["amount"])
+    return KlarnaPayments(owed=owed, completed=list(completed["data"].get("payment_items") or []))
+  except (AttributeError, KeyError, TypeError, ValueError) as e:
+    raise ValidationError("Klarna's payments weren't in the expected shape.", status_code=422) from e
+
+
 async def fetch_klarna_payments(authorization: str, cookie: str | None) -> KlarnaPayments:
   headers = _build_klarna_headers(authorization, cookie)
   async with httpx.AsyncClient(timeout=15.0) as http:
@@ -358,8 +374,7 @@ async def fetch_klarna_payments(authorization: str, cookie: str | None) -> Klarn
   for response in (active, completed):
     if response.status_code != 200:
       raise ServiceUnavailableError(f"Klarna returned {response.status_code}: {response.text[:500]}", status_code=response.status_code)
-  owed = int(active.json()["data"]["metadata"]["amounts"]["total_you_owe"]["amount"])
-  return KlarnaPayments(owed=owed, completed=completed.json()["data"].get("payment_items") or [])
+  return payments_from(active.json(), completed.json())
 
 
 def payment_to_parsed(item: dict[str, Any]) -> ParsedTransaction | None:

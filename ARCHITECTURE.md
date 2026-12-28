@@ -86,7 +86,8 @@ and parsers; `memory` into facts, events, people and search. `mail` exists only 
 run is the retry. A calendar is also synced when Google says it changed, and any sync can be asked for.
 [What runs on its own](#what-runs-on-its-own) has the times.
 
-Avanza and Klarna aren't synced by the server: the desktop app signs in, and uploads or passes on what it gets.
+Avanza and Klarna aren't synced by the server: an app on the user's own device signs in and uploads what it read. The
+login never leaves the device. (`POST /v1/klarna/import`, which takes one, is for desktop apps up to 0.1.72.)
 
 ### MCP
 

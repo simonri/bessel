@@ -472,3 +472,92 @@ class TestLogosOfWhatTheKlarnaBalancePaid:
 
     assert (await _import(client, account))["created"] == 1
     assert await self._logos(session) == {"SOFTWARE* SUB": None, "Hallon": None}
+
+  @pytest.mark.asyncio
+  async def test_what_the_app_read_gives_the_logos_back_to_the_day_it_was_asked_for(
+    self, client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, account: BankAccount, balance: BankAccount
+  ) -> None:
+    assert (await client.get("/v1/klarna/needs")).json() == {"newest_purchases_since": None}
+    await self._paid(save_fixture, balance, "SOFTWARE* SUB", 20000, "2026-12-10")
+    await self._paid(save_fixture, balance, "FRUIT.COM/BILL", 1200, "2026-12-08")
+    assert (await client.get("/v1/klarna/needs")).json() == {"newest_purchases_since": "2026-12-08"}
+
+    response = await _import_responses(
+      client,
+      account,
+      newest_purchases=[
+        {"items": [purchase("Software", 20000, "2026-12-10", image=logo("software"))], "cursor": "1"},
+        {"items": [purchase("Fruit", 1200, "2026-12-08", image=logo("fruit"))], "cursor": None},
+      ],
+    )
+
+    assert response.status_code == 200
+    assert await self._logos(session) == {"SOFTWARE* SUB": logo("software"), "FRUIT.COM/BILL": logo("fruit")}
+
+
+def page(*items: dict[str, Any]) -> dict[str, Any]:
+  return {"data": {"transactionsList": {"items": list(items), "paginationToken": None}}}
+
+
+async def _import_responses(client: AsyncClient, account: BankAccount, *, owed: Any = 0, **responses: Any) -> httpx.Response:
+  return await client.post(
+    "/v1/klarna/import-responses",
+    json={
+      "bank_account_id": str(account.id),
+      "purchases": [page()],
+      "active": {"data": {"metadata": {"amounts": {"total_you_owe": {"amount": owed}}}}},
+      "completed": {"data": {}},
+      **responses,
+    },
+  )
+
+
+class TestWhatTheAppRead:
+  @pytest.mark.asyncio
+  async def test_every_page_and_the_payments_are_imported(self, client: AsyncClient, session: AsyncSession, account: BankAccount) -> None:
+    response = await _import_responses(
+      client,
+      account,
+      owed=51400,
+      purchases=[
+        page(item("1", "Hallon", "Pay in 30 days", 10900), item("2", "Grab", "Pay in full", 4879)),
+        page(item("3", "Webhallen", "Pay over 6 months", 51400)),
+      ],
+      completed={"data": {"payment_items": [payment("completed:pay-later:krn:1", "Hallon", 10900, "2026-10-19")]}},
+    )
+
+    assert response.json() == {
+      "created": 2,
+      "updated": 0,
+      "paid_at_purchase": 1,
+      "payments": 1,
+      "owed": 51400,
+      "drift": 0,
+      "declined": 0,
+      "unrecognized_plans": [],
+    }
+    assert await _stored(session, account) == [
+      ("Hallon", 10900, TransactionDirection.debit),
+      ("Payment for Hallon", 10900, TransactionDirection.credit),
+      ("Webhallen", 51400, TransactionDirection.debit),
+    ]
+
+  @pytest.mark.asyncio
+  @pytest.mark.parametrize(
+    ("changed", "status"),
+    [
+      ({"purchases": [{"errors": [{"message": "no"}]}]}, 400),
+      ({"purchases": [{"data": {"transactionsList": None}}]}, 422),
+      ({"purchases": []}, 422),
+      ({"active": {"data": {}}}, 422),
+      ({"completed": {"error": "no"}}, 422),
+      ({"owed": "unknown"}, 422),
+    ],
+  )
+  async def test_answers_in_another_shape_import_nothing(
+    self, client: AsyncClient, session: AsyncSession, account: BankAccount, changed: dict[str, Any], status: int
+  ) -> None:
+    responses = {"purchases": [page(item("1", "Hallon", "Pay in 30 days", 10900))], **changed}
+
+    assert (await _import_responses(client, account, **responses)).status_code == status
+    assert await _stored(session, account) == []

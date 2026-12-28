@@ -9065,6 +9065,76 @@ export const KlarnaImportResponseSchema = {
   title: "KlarnaImportResponse",
 } as const;
 
+export const KlarnaNeedsSchema = {
+  properties: {
+    newest_purchases_since: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Newest Purchases Since",
+      description:
+        "How far back to read Klarna's transactions-list/v2, which has the merchants' logos; null when it isn't needed.",
+    },
+  },
+  type: "object",
+  required: ["newest_purchases_since"],
+  title: "KlarnaNeeds",
+} as const;
+
+export const KlarnaResponsesSchema = {
+  properties: {
+    bank_account_id: {
+      type: "string",
+      format: "uuid4",
+      title: "Bank Account Id",
+    },
+    purchases: {
+      items: {
+        additionalProperties: true,
+        type: "object",
+      },
+      type: "array",
+      maxItems: 50,
+      minItems: 1,
+      title: "Purchases",
+      description:
+        "Klarna's raw transactionList_allList responses, every page.",
+    },
+    active: {
+      additionalProperties: true,
+      type: "object",
+      title: "Active",
+      description: "Klarna's raw manage-payments/v1/active response.",
+    },
+    completed: {
+      additionalProperties: true,
+      type: "object",
+      title: "Completed",
+      description: "Klarna's raw manage-payments/v1/completed response.",
+    },
+    newest_purchases: {
+      items: {
+        additionalProperties: true,
+        type: "object",
+      },
+      type: "array",
+      maxItems: 50,
+      title: "Newest Purchases",
+      description:
+        "Klarna's raw transactions-list/v2 responses, back to newest_purchases_since.",
+    },
+  },
+  type: "object",
+  required: ["bank_account_id", "purchases", "active", "completed"],
+  title: "KlarnaResponses",
+} as const;
+
 export const LeftOutAccountSchema = {
   properties: {
     bank_account_id: {

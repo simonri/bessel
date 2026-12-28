@@ -186,6 +186,8 @@ AUDITED: set[str] = {
   "GET /v1/investments/holdings",
   "GET /v1/investments/trades",
   "POST /v1/klarna/import",
+  "POST /v1/klarna/import-responses",
+  "GET /v1/klarna/needs",
   "GET /v1/location-history/day",
   "POST /v1/location-history/import",
   "GET /v1/location-history/summary",
@@ -942,6 +944,13 @@ class TestBankingAndTransactions:
 
     monkeypatch.setattr("api.klarna.endpoints.fetch_klarna_items", _no_network)
     resp = await other_client.post("/v1/klarna/import", json={"bank_account_id": account["id"], "authorization": "Bearer x"})
+    assert resp.status_code == 404
+    responses = {
+      "purchases": [{"data": {"transactionsList": {"items": []}}}],
+      "active": {"data": {"metadata": {"amounts": {"total_you_owe": {"amount": 0}}}}},
+      "completed": {"data": {}},
+    }
+    resp = await other_client.post("/v1/klarna/import-responses", json={"bank_account_id": account["id"], **responses})
     assert resp.status_code == 404
 
 

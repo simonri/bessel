@@ -1687,6 +1687,18 @@ enum API {
         var unrecognizedPlans: [String]
     }
 
+    struct KlarnaNeeds: Codable, Hashable {
+        var newestPurchasesSince: Date?
+    }
+
+    struct KlarnaResponses: Codable, Hashable {
+        var bankAccountId: UUID
+        var purchases: [[String: JSONValue]]
+        var active: [String: JSONValue]
+        var completed: [String: JSONValue]
+        var newestPurchases: [[String: JSONValue]] = []
+    }
+
     struct LeftOutAccount: Codable, Hashable {
         var bankAccountId: UUID
         var name: String
@@ -9565,6 +9577,62 @@ extension API.KlarnaImportResponse {
         try container.encodeIfPresent(self.drift, forKey: .drift)
         try container.encode(self.declined, forKey: .declined)
         try container.encode(self.unrecognizedPlans, forKey: .unrecognizedPlans)
+    }
+}
+
+extension API.KlarnaNeeds {
+    private enum DecodingKeys: String, CodingKey {
+        case newestPurchasesSince
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.newestPurchasesSince = try container.decodeIfPresent(Date.self, forKey: .newestPurchasesSince)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case newestPurchasesSince = "newest_purchases_since"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.newestPurchasesSince.map(API.Day.init), forKey: .newestPurchasesSince)
+    }
+}
+
+extension API.KlarnaResponses {
+    private enum DecodingKeys: String, CodingKey {
+        case bankAccountId
+        case purchases
+        case active
+        case completed
+        case newestPurchases
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.bankAccountId = try container.decode(UUID.self, forKey: .bankAccountId)
+        self.purchases = try container.decode([[String: API.JSONValue]].self, forKey: .purchases)
+        self.active = try container.decode([String: API.JSONValue].self, forKey: .active)
+        self.completed = try container.decode([String: API.JSONValue].self, forKey: .completed)
+        self.newestPurchases = try container.decodeIfPresent([[String: API.JSONValue]].self, forKey: .newestPurchases) ?? []
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case bankAccountId = "bank_account_id"
+        case purchases
+        case active
+        case completed
+        case newestPurchases = "newest_purchases"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.bankAccountId, forKey: .bankAccountId)
+        try container.encode(self.purchases, forKey: .purchases)
+        try container.encode(self.active, forKey: .active)
+        try container.encode(self.completed, forKey: .completed)
+        try container.encode(self.newestPurchases, forKey: .newestPurchases)
     }
 }
 

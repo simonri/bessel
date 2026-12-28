@@ -1,19 +1,25 @@
 import { BrowserWindow, session, shell } from "electron";
-import { bearerToken, isBankIdLink } from "./klarna-core.js";
+import {
+  bearerToken,
+  isBankIdLink,
+  isKlarnaPage,
+  type KlarnaResponses,
+  pageHeaders,
+  readKlarna,
+} from "./klarna-core.js";
 
-// Kept between sign-ins, so Klarna can remember the login and skip BankID next time.
-export const KLARNA_PARTITION = "persist:klarna";
-const KLARNA_APP = "https://app.klarna.com/se/";
+// In memory only: the login is forgotten when the window closes.
+export const KLARNA_PARTITION = "klarna";
+// Where versions up to 0.1.72 kept the login on disk.
+const OLD_PARTITION = "persist:klarna";
+const KLARNA_APP = "https://app.klarna.com/login";
 // Klarna's purchase and payment API; only a signed-in page calls it, so its token is the user's.
 const API_URLS = ["https://app.klarna.com/*/api/post_purchase_bff/*"];
 const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
 
-export interface KlarnaCredentials {
-  authorization: string;
-  cookie: string;
-}
+type Headers = Record<string, string>;
 
-let pending: Promise<KlarnaCredentials | null> | null = null;
+let pending: Promise<KlarnaResponses | null> | null = null;
 
 async function cookieHeader(ses: Electron.Session): Promise<string> {
   const cookies = await ses.cookies.get({ url: "https://app.klarna.com" });
@@ -21,16 +27,34 @@ async function cookieHeader(ses: Electron.Session): Promise<string> {
 }
 
 /**
- * Opens Klarna's own sign-in and resolves with the token its page uses once
- * signed in, or null if the window is closed first. Klarna's tokens last
- * minutes, so the caller imports with them straight away.
+ * Opens Klarna's own sign-in and resolves with what Klarna answered, or null if
+ * the window is closed first. The login stays in this process and is dropped as
+ * soon as the reading is done.
  */
-export function signInToKlarna(
+export function readFromKlarna(
   parent: BrowserWindow | null,
   userAgent: string,
-): Promise<KlarnaCredentials | null> {
-  if (pending) return pending;
-  pending = new Promise<KlarnaCredentials | null>((resolve) => {
+  newestSince: string | null,
+): Promise<KlarnaResponses | null> {
+  pending ??= signIn(parent, userAgent)
+    .then((headers) => headers && readKlarna(fetch, headers, newestSince))
+    .finally(async () => {
+      pending = null;
+      await Promise.all(
+        [KLARNA_PARTITION, OLD_PARTITION].map((partition) =>
+          session.fromPartition(partition).clearStorageData(),
+        ),
+      );
+    });
+  return pending;
+}
+
+/** The headers Klarna's page signs its requests with once signed in, or null if the window is closed first. */
+function signIn(
+  parent: BrowserWindow | null,
+  userAgent: string,
+): Promise<Headers | null> {
+  return new Promise<Headers | null>((resolve) => {
     const ses = session.fromPartition(KLARNA_PARTITION);
     ses.setUserAgent(userAgent);
     // Klarna's pages need no permission; Electron would grant them all unasked.
@@ -52,13 +76,13 @@ export function signInToKlarna(
       },
     });
     let settled = false;
-    const finish = (credentials: KlarnaCredentials | null): void => {
+    const finish = (headers: Headers | null): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       ses.webRequest.onBeforeSendHeaders(null);
       if (!win.isDestroyed()) win.close();
-      resolve(credentials);
+      resolve(headers);
     };
     const timer = setTimeout(() => finish(null), SIGN_IN_TIMEOUT_MS);
 
@@ -66,10 +90,10 @@ export function signInToKlarna(
       { urls: API_URLS },
       (details, callback) => {
         callback({});
-        const authorization = bearerToken(details.requestHeaders);
-        if (!authorization) return;
+        const { requestHeaders } = details;
+        if (!bearerToken(requestHeaders)) return;
         void cookieHeader(ses).then((cookie) =>
-          finish({ authorization, cookie }),
+          finish(pageHeaders(requestHeaders, cookie)),
         );
       },
     );
@@ -78,16 +102,19 @@ export function signInToKlarna(
       if (isBankIdLink(url)) void shell.openExternal(url);
       return { action: "deny" };
     });
-    win.webContents.on("will-navigate", (event, url) => {
-      if (isBankIdLink(url)) {
-        event.preventDefault();
-        void shell.openExternal(url);
-      }
-    });
+    const keepToKlarna = (
+      event: Electron.Event<
+        | Electron.WebContentsWillNavigateEventParams
+        | Electron.WebContentsWillRedirectEventParams
+      >,
+    ): void => {
+      if (!event.isMainFrame || isKlarnaPage(event.url)) return;
+      event.preventDefault();
+      if (isBankIdLink(event.url)) void shell.openExternal(event.url);
+    };
+    win.webContents.on("will-navigate", keepToKlarna);
+    win.webContents.on("will-redirect", keepToKlarna);
     win.on("closed", () => finish(null));
     void win.loadURL(KLARNA_APP);
-  }).finally(() => {
-    pending = null;
   });
-  return pending;
 }
