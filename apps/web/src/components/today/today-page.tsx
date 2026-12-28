@@ -1,4 +1,6 @@
 import {
+  type Focus,
+  type FocusState,
   getDailyFocusOptions,
   getDailyFocusQueryKey,
   listTasksOptions,
@@ -9,7 +11,7 @@ import {
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { cn } from "@bessel/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useOpenPage } from "@/components/open-page-context";
@@ -19,8 +21,7 @@ import { TaskRow } from "@/components/tasks/task-row";
 import { CardList, LinkButton, PageHeader } from "@/components/ui-kit";
 import { useTaskStatusActions } from "@/hooks/use-task-status-actions";
 import { client } from "@/lib/client";
-import { apiDate, localIsoDay, wakingDay } from "@/lib/local-day";
-import { userStorage } from "@/lib/user-storage";
+import { apiDate, fromApiDate, localIsoDay, wakingDay } from "@/lib/local-day";
 import { AgendaBlock } from "./agenda-block";
 import { Block } from "./block";
 import { BriefingCard, useBriefing } from "./briefing-block";
@@ -49,27 +50,6 @@ const KEEP_FRESH = {
   refetchInterval: 5 * 60_000,
   refetchOnWindowFocus: "always",
 } as const;
-
-const SKIPPED_KEY = "bessel:todaySkipped";
-
-/** Tasks put off with "Something else", forgotten the next day. */
-function useSkipped(day: string) {
-  const [skipped, setSkipped] = useState<{ day: string; ids: string[] }>(() => {
-    try {
-      const saved = JSON.parse(userStorage.getItem(SKIPPED_KEY) ?? "null");
-      if (typeof saved?.day === "string" && Array.isArray(saved.ids))
-        return saved;
-    } catch {}
-    return { day, ids: [] };
-  });
-  const ids = skipped.day === day ? skipped.ids : [];
-  const save = (next: string[]) => {
-    const value = { day, ids: next };
-    setSkipped(value);
-    userStorage.setItem(SKIPPED_KEY, JSON.stringify(value));
-  };
-  return { ids, save };
-}
 
 function useOpenTasks(): TaskSchema[] | undefined {
   const { data } = useQuery({
@@ -111,6 +91,68 @@ function useChosenFocus(day: string) {
         path: { focus_id: id },
         body: { state: "done", answer },
       }),
+    settle: (id: string, state: FocusState) =>
+      update.mutateAsync({ path: { focus_id: id }, body: { state } }),
+  };
+}
+
+/**
+ * Out of the way for today, on every device, and what comes next takes its place.
+ * It is saved, never only hidden here, so it doesn't return by itself.
+ */
+function useNotToday(
+  now: Date,
+  settle: (id: string, state: FocusState) => Promise<Focus>,
+) {
+  const { reschedule } = useTaskStatusActions();
+  const { mutate, isPending } = useMutation({
+    mutationFn: (change: () => Promise<unknown>) => change(),
+  });
+  const tomorrow = localIsoDay(addDays(wakingDay(now), 1));
+
+  const say = (
+    title: string,
+    outcome: string,
+    change: () => Promise<unknown>,
+    undo: () => Promise<unknown>,
+  ) =>
+    mutate(change, {
+      onSuccess: () =>
+        toast(`“${title}” ${outcome}`, {
+          action: { label: "Undo", onClick: () => mutate(undo) },
+        }),
+    });
+
+  return {
+    pending: isPending,
+    toTomorrow: (chosen: Focus | null, task: TaskSchema | null) => {
+      // One due later keeps its day; one that was started is no longer being done.
+      const later =
+        task?.due_date && localIsoDay(fromApiDate(task.due_date)) > tomorrow;
+      const next = task && {
+        status: task.status === "in_progress" ? "todo" : task.status,
+        due_date: later ? task.due_date : apiDate(tomorrow),
+      };
+      say(
+        chosen?.title ?? task?.title ?? "",
+        "moved to tomorrow",
+        async () => {
+          if (chosen) await settle(chosen.id, "moved");
+          if (task && next) await reschedule(task, next);
+        },
+        async () => {
+          if (chosen) await settle(chosen.id, "open");
+          if (task) await reschedule(task, task);
+        },
+      );
+    },
+    letGo: (chosen: Focus) =>
+      say(
+        chosen.title,
+        "let go",
+        () => settle(chosen.id, "dropped"),
+        () => settle(chosen.id, "open"),
+      ),
   };
 }
 
@@ -135,18 +177,16 @@ export function TasksPart({
   const actions = useTaskStatusActions();
   const openPage = useOpenPage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const skipped = useSkipped(day);
   const onboarding = useGetStarted().shown;
   const mood = useMood(now);
   const [showRest, setShowRest] = useState(false);
   // On a heavy day one thing is enough, and the rest is out of sight until asked for.
   const goEasy = mood !== null && mood.mood !== "energetic" && !showRest;
-  const { chosen, done, finish } = useChosenFocus(day);
+  const { chosen: byClaude, done, finish, settle } = useChosenFocus(day);
+  const notToday = useNotToday(now, settle);
   const briefing = useBriefing(day);
   if (!tasks) return null;
-  const today = todayTasks(tasks, now, skipped.ids);
-  const { hasOther } = today;
-  const byClaude = chosen && !skipped.ids.includes(chosen.id) ? chosen : null;
+  const today = todayTasks(tasks, now);
   const focus = byClaude
     ? (tasks.find((task) => task.id === byClaude.task_id) ?? null)
     : today.focus;
@@ -161,13 +201,6 @@ export function TasksPart({
       task.id !== focus?.id && !costly.some((item) => item.task_id === task.id),
   );
   const more = rest.length - REST_SHOWN;
-
-  const skip = (...put: string[]) => {
-    const ids = [...skipped.ids, ...put];
-    // Once round and nothing left: start over from the top.
-    const { focus: next } = todayTasks(tasks, now, ids);
-    skipped.save(next && ids.includes(next.id) ? [] : ids);
-  };
 
   return (
     <>
@@ -198,13 +231,10 @@ export function TasksPart({
             if (focus) actions.complete(focus);
             else if (byClaude) finish(byClaude.id);
           }}
-          onSkip={
-            byClaude
-              ? () =>
-                  skip(byClaude.id, ...(focus && hasOther ? [focus.id] : []))
-              : focus && hasOther
-                ? () => skip(focus.id)
-                : undefined
+          pending={notToday.pending}
+          onTomorrow={() => notToday.toTomorrow(byClaude, focus)}
+          onLetGo={
+            byClaude && !focus ? () => notToday.letGo(byClaude) : undefined
           }
         />
       )}

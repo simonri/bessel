@@ -63,8 +63,38 @@ export function useTaskStatusActions() {
     ...updateTaskMutation({ client }),
     ...statusMutation({ status: "in_progress" }, "Couldn't start the task"),
   });
+  const rescheduleMutation = useMutation({
+    ...updateTaskMutation({ client }),
+    ...taskMutationOptions,
+    onMutate: async ({ path, body }) => {
+      const previous = await cache.cancelAndGet(path.task_id);
+      cache.patchTask(path.task_id, (t) => ({
+        ...t,
+        ...(body as Pick<TaskSchema, "status" | "due_date">),
+      }));
+      return { previous };
+    },
+    onError: (_err, { path }, context) => {
+      cache.restoreFields(path.task_id, context?.previous, [
+        "status",
+        "due_date",
+      ]);
+      toast.error("Couldn't move the task");
+    },
+    onSettled: () => cache.settle(),
+  });
 
   return {
+    /** Another day, and whether it is being done, in one go. */
+    reschedule: (
+      task: TaskSchema,
+      { status, due_date }: Pick<TaskSchema, "status" | "due_date">,
+    ) =>
+      rescheduleMutation.mutateAsync({
+        client,
+        path: { task_id: task.id },
+        body: { status, due_date },
+      }),
     complete: (task: TaskSchema) =>
       completeMutation.mutate(
         { client, path: { task_id: task.id } },

@@ -11,11 +11,17 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { apiDate } from "@/lib/local-day";
 import { resetUserStorageForTests } from "@/lib/user-storage";
 
-const actions = vi.hoisted(() => ({ start: vi.fn(), complete: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  start: vi.fn(),
+  complete: vi.fn(),
+  reschedule: vi.fn(),
+}));
 const moods = vi.hoisted(() => ({
   list: [] as { id: string; mood: string; why: string | null; at: Date }[],
   why: vi.fn(),
@@ -111,6 +117,7 @@ beforeEach(() => {
   resetUserStorageForTests();
   actions.start.mockReset();
   actions.complete.mockReset();
+  actions.reschedule.mockReset().mockResolvedValue({});
   daily.focus = null;
   briefing.items = [];
   briefing.settle.mockReset().mockResolvedValue({});
@@ -131,37 +138,42 @@ describe("the task to start with", () => {
     expect(actions.start).toHaveBeenCalledWith(tasks[0]);
   });
 
-  it("offers something else, remembered for the day and forgotten the next", () => {
-    const first = mount(<TasksPart now={NOW} tasks={tasks} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show another task" }));
-    expect(focus().textContent).toContain("Second");
-    first.unmount();
+  const undo = () => briefing.toast.mock.calls[0][1].action.onClick();
 
-    const again = mount(<TasksPart now={NOW} tasks={tasks} />);
-    expect(focus().textContent).toContain("Second");
-    again.unmount();
-
-    const night = mount(
-      <TasksPart now={new Date(2026, 9, 9, 2)} tasks={tasks} />,
+  it("moves to tomorrow, and can be put back", async () => {
+    mount(<TasksPart now={NOW} tasks={tasks} />);
+    expect(screen.queryByRole("button", { name: "Let it go" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Move to tomorrow" }));
+    await waitFor(() => expect(briefing.toast).toHaveBeenCalled());
+    expect(briefing.toast.mock.calls[0][0]).toBe("“First” moved to tomorrow");
+    expect(actions.reschedule.mock.calls).toEqual([
+      [tasks[0], { status: "todo", due_date: apiDate("2026-10-09") }],
+    ]);
+    undo();
+    await waitFor(() =>
+      expect(actions.reschedule.mock.calls[1]).toEqual([tasks[0], tasks[0]]),
     );
-    expect(focus().textContent).toContain("Second");
-    night.unmount();
-
-    mount(<TasksPart now={new Date(2026, 9, 9, 9)} tasks={tasks} />);
-    expect(focus().textContent).toContain("First");
   });
 
-  it("comes back round after the last one", () => {
+  it("counts from the day one is still in, and stops what was started", async () => {
+    const started = task("Started", { status: "in_progress" });
+    mount(<TasksPart now={new Date(2026, 9, 9, 2)} tasks={[started]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Move to tomorrow" }));
+    await waitFor(() =>
+      expect(actions.reschedule).toHaveBeenCalledWith(started, {
+        status: "todo",
+        due_date: apiDate("2026-10-09"),
+      }),
+    );
+  });
+
+  it("says nothing was moved when it wasn't", async () => {
+    actions.reschedule.mockRejectedValue(new Error("offline"));
     mount(<TasksPart now={NOW} tasks={tasks} />);
-    const other = () =>
-      fireEvent.click(
-        screen.getByRole("button", { name: "Show another task" }),
-      );
-    other();
-    other();
-    expect(focus().textContent).toContain("First");
-    other();
-    expect(focus().textContent).toContain("Second");
+    fireEvent.click(screen.getByRole("button", { name: "Move to tomorrow" }));
+    await waitFor(() => expect(actions.reschedule).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(briefing.toast).not.toHaveBeenCalled();
   });
 
   it("only asks to finish what's started", () => {
@@ -263,13 +275,55 @@ describe("what Claude chose for the day", () => {
     );
   });
 
-  it("steps aside for something else", async () => {
-    daily.focus = chosen();
-    mount(<TasksPart now={NOW} tasks={tasks} />);
+  it.each([
+    ["Move to tomorrow", "moved", "“Pay the invoice” moved to tomorrow"],
+    ["Let it go", "dropped", "“Pay the invoice” let go"],
+  ])(
+    "steps aside for good with %s, until undone",
+    async (name, state, said) => {
+      daily.focus = chosen();
+      daily.update.mockImplementation(async ({ body }) => {
+        daily.focus = chosen({ state: body.state });
+        return daily.focus;
+      });
+      const first = mount(<TasksPart now={NOW} tasks={tasks} />);
+      await screen.findByText("It's due tomorrow");
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(focus().textContent).toContain("First"));
+      expect(daily.update.mock.calls[0][0]).toMatchObject({
+        path: { focus_id: "f1" },
+        body: { state },
+      });
+      expect(actions.reschedule).not.toHaveBeenCalled();
+      await waitFor(() => expect(briefing.toast.mock.calls[0][0]).toBe(said));
+      first.unmount();
+
+      mount(<TasksPart now={NOW} tasks={tasks} />);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(focus().textContent).toContain("First");
+      briefing.toast.mock.calls[0][1].action.onClick();
+      await waitFor(() =>
+        expect(daily.update.mock.calls[1][0]).toMatchObject({
+          body: { state: "open" },
+        }),
+      );
+    },
+  );
+
+  it("takes its task along, but leaves the day of one due later", async () => {
+    const later = task("Later", { due_date: apiDate("2026-10-20") });
+    daily.focus = chosen({ task_id: "Later" });
+    daily.update.mockResolvedValue(chosen({ state: "moved" }));
+    mount(<TasksPart now={NOW} tasks={[...tasks, later]} />);
     await screen.findByText("It's due tomorrow");
-    fireEvent.click(screen.getByRole("button", { name: "Show another task" }));
-    expect(focus().textContent).toContain("First");
-    expect(screen.queryByText("Pay the invoice")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Let it go" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Move to tomorrow" }));
+    await waitFor(() =>
+      expect(actions.reschedule).toHaveBeenCalledWith(later, {
+        status: "todo",
+        due_date: apiDate("2026-10-20"),
+      }),
+    );
   });
 });
 
@@ -287,14 +341,6 @@ describe("Claude's choice while the page stays open", () => {
     asks: null,
     answer: null,
     ...extra,
-  });
-
-  it("gives another task when it was the most pressing one itself", async () => {
-    daily.focus = pick();
-    mount(<TasksPart now={NOW} tasks={tasks} />);
-    await screen.findByText("It's due tomorrow");
-    fireEvent.click(screen.getByRole("button", { name: "Show another task" }));
-    expect(focus().textContent).toContain("Second");
   });
 
   it("is looked up again when coming back to the window", async () => {
@@ -417,8 +463,7 @@ describe("what costs to miss", () => {
     async (name, state, extra, said) => {
       briefing.items = [item("Pay", extra)];
       mount(<TasksPart now={NOW} tasks={tasks} />);
-      await card();
-      fireEvent.click(screen.getByRole("button", { name }));
+      fireEvent.click(within(await card()).getByRole("button", { name }));
       await waitFor(() =>
         expect(briefing.toast).toHaveBeenCalledWith(said, expect.anything()),
       );

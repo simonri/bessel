@@ -15,18 +15,12 @@ export interface TodayTasks {
   focus: TaskSchema | null;
   /** Everything else started, in review or due, most pressing first. */
   rest: TaskSchema[];
-  /** Whether "Something else" has anything to offer. */
-  hasOther: boolean;
 }
 
-/**
- * One task to start with, and the rest. `skipped` are the ones put off today:
- * they step back in the queue, and the first of them returns when all are.
- */
+/** One task to start with, and the rest. */
 export function todayTasks(
   tasks: readonly TaskSchema[],
   now: Date,
-  skipped: readonly string[] = [],
 ): TodayTasks {
   const groups = groupTasksByWhen([...tasks], now);
   const get = (key: string) => groups.find((g) => g.key === key)?.tasks ?? [];
@@ -34,12 +28,10 @@ export function todayTasks(
     (a, b) => (b.priority ?? 0) - (a.priority ?? 0),
   );
   const queue = [...get("doing"), ...due];
-  const focus =
-    queue.find((task) => !skipped.includes(task.id)) ?? queue[0] ?? null;
+  const focus = queue[0] ?? null;
   return {
     focus,
     rest: [...queue, ...get("review")].filter((task) => task !== focus),
-    hasOther: queue.length > 1,
   };
 }
 

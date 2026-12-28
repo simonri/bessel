@@ -22,7 +22,9 @@ export function FocusCard({
   onOpen,
   onStart,
   onComplete,
-  onSkip,
+  onTomorrow,
+  onLetGo,
+  pending = false,
 }: {
   title: string;
   /** Why this one today, when Claude chose it. */
@@ -39,8 +41,10 @@ export function FocusCard({
   onOpen?: () => void;
   onStart?: () => void;
   onComplete: () => void;
-  /** Absent when there's nothing else to do instead. */
-  onSkip?: () => void;
+  onTomorrow: () => void;
+  /** Absent when a task is behind it: that is let go in Tasks. */
+  onLetGo?: () => void;
+  pending?: boolean;
 }) {
   const started = task?.status === "in_progress";
   const [text, setText] = useState(answer ?? "");
@@ -116,9 +120,12 @@ export function FocusCard({
             </SoftButton>
           </>
         )}
-        {onSkip && (
-          <QuietButton size="default" onClick={onSkip}>
-            Show another task
+        <QuietButton size="default" disabled={pending} onClick={onTomorrow}>
+          Move to tomorrow
+        </QuietButton>
+        {onLetGo && (
+          <QuietButton size="default" disabled={pending} onClick={onLetGo}>
+            Let it go
           </QuietButton>
         )}
       </div>

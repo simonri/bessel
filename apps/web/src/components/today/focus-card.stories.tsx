@@ -8,7 +8,8 @@ const meta = preview.meta({
     why: "They close at three, and the next free time is in March.",
     task: null,
     onComplete: () => {},
-    onSkip: () => {},
+    onTomorrow: () => {},
+    onLetGo: () => {},
     onAnswer: () => {},
   },
 });

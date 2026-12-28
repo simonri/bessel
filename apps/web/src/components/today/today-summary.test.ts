@@ -27,10 +27,9 @@ describe("todayTasks", () => {
   ];
 
   it("starts with the most pressing one due, and lists the rest after it", () => {
-    const { focus, rest, hasOther } = todayTasks(tasks, NOW);
+    const { focus, rest } = todayTasks(tasks, NOW);
     expect(focus?.title).toBe("late and urgent");
     expect(titles(rest)).toEqual(["late", "today", "review"]);
-    expect(hasOther).toBe(true);
   });
 
   it("keeps to what's already started", () => {
@@ -38,16 +37,8 @@ describe("todayTasks", () => {
     expect(todayTasks([...tasks, started], NOW).focus?.title).toBe("started");
   });
 
-  it("moves on from one that's put off, and comes back when all are", () => {
-    const skip = (...ids: string[]) => todayTasks(tasks, NOW, ids).focus?.title;
-    expect(skip("late and urgent")).toBe("late");
-    expect(skip("late and urgent", "late", "today")).toBe("late and urgent");
-  });
-
   it("has nothing to start with when nothing is due", () => {
-    const { focus, hasOther } = todayTasks([task("someday")], NOW);
-    expect(focus).toBeNull();
-    expect(hasOther).toBe(false);
+    expect(todayTasks([task("someday")], NOW).focus).toBeNull();
   });
 });
 
