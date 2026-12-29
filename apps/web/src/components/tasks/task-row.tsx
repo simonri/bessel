@@ -1,5 +1,6 @@
 import type { TaskSchema } from "@bessel/client";
 import { RotateCcw } from "lucide-react";
+import { isClaudes } from "@/lib/claude-tasks";
 import {
   buildTaskPrompt,
   formatRecurrence,
@@ -8,6 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CompleteCheck } from "./complete-check";
 import {
+  ClaudeLabel,
   DueLabel,
   PriorityFlag,
   ProjectLabel,
@@ -19,11 +21,16 @@ import { useDelayedComplete } from "./use-delayed-complete";
 export function TaskMeta({ task }: { task: TaskSchema }) {
   const recurrence = formatRecurrence(task);
   const hasMeta =
-    task.due_date || recurrence || task.project || (task.priority ?? 0) >= 3;
+    isClaudes(task) ||
+    task.due_date ||
+    recurrence ||
+    task.project ||
+    (task.priority ?? 0) >= 3;
   if (!hasMeta) return null;
   return (
     <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-0.5">
       <PriorityFlag priority={task.priority ?? 0} />
+      {isClaudes(task) && <ClaudeLabel task={task} />}
       {recurrence && <RecurrenceLabel label={recurrence} />}
       {task.project && <ProjectLabel name={task.project} />}
       <DueLabel due={task.due_date} />

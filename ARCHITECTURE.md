@@ -153,10 +153,14 @@ state in a note of its own. None of them may send, pay or book.
 
 | When | What | Leaves |
 |---|---|---|
-| 05:30 Nattskiftet | Answers the questions left under "For Claude", then does the first half of one or two tasks | Answers and prepared work on Today |
+| 05:30 Nattskiftet | Answers the questions left under "For Claude", then does the tasks handed to Claude. With none of those, the first half of one it picks itself | Answers and finished work on Today, or the task back with what it needs |
 | 06:30 Drömmen | Takes what else was left under "For Claude" (things to do, complaints), writes the diary, tidies memory and saves lasting facts that were found, picks the day's one thing, asks up to three questions. Sundays: searches for what has been missed | Life, and answers, the focus and questions on Today |
 | 08:30 Morgonen | Says what to do today, what lies ready and what costs to miss | A short report, "Costs to miss" on Today and a notification |
 | 22:02 Kvällen | Ticks off what is clearly done. Speaks only when something can't wait until morning | Usually nothing |
+
+A task is handed over by choosing Claude on it, or by writing `@claude` in its title. Only the user can: `add_tasks` and
+`update_tasks` have no such field, since a task's text may come from someone else's mail. The run takes them one at a time
+with `take_assigned_task` and ends each with `prepare_work` or `hand_back_task`; the rules are in `tasks/assignment.py`.
 
 **The worker** (`cron_trigger` in each module's `tasks.py`):
 
@@ -165,6 +169,7 @@ state in a note of its own. None of them may send, pay or book.
 | Every minute | Ask iCloud calendars whether anything changed |
 | Every 15 minutes | Sync all calendars and contacts |
 | 06:00 and 18:00 | Banks (Enable Banking) |
+| 07:00 | Give back tasks Claude didn't manage, while there is time to do them |
 | 07:40 and 18:40 | Montrose |
 | Every 6 hours | Warn about syncs that have stopped |
 | At night | Clear contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |

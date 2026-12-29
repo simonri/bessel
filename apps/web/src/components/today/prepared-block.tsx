@@ -20,6 +20,7 @@ import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { useOpenPage } from "@/components/open-page-context";
 import { Prose } from "@/components/prose";
+import { TaskDetailDialogController } from "@/components/task-detail-dialog";
 import {
   Card,
   CardList,
@@ -31,6 +32,7 @@ import {
 import { useSettings } from "@/hooks/use-settings";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
 import { errorDetail } from "@/lib/api-error";
+import { claudeStarts } from "@/lib/claude-tasks";
 import { client } from "@/lib/client";
 
 type Decision = { status: "changes" | "discarded"; note: string | null };
@@ -44,7 +46,7 @@ function PreparedDialog({
 }: {
   work: PreparedWorkSchema;
   pending: boolean;
-  onApprove: () => void;
+  onApprove: (done?: boolean) => void;
   onDecide: (decision: Decision) => void;
   onClose: () => void;
 }) {
@@ -84,7 +86,7 @@ function PreparedDialog({
                 size="sm"
                 disabled={pending || !note.trim()}
               >
-                Ask for changes
+                {work.assigned ? "Send back" : "Ask for changes"}
               </PrimaryButton>
               <QuietButton onClick={() => setChanging(false)}>
                 Cancel
@@ -94,27 +96,44 @@ function PreparedDialog({
         ) : (
           <div className="flex flex-col gap-2.5">
             <p className="text-13 text-muted">
-              {work.task_id
-                ? "Goes into the notes of the task it's for. Nothing is sent, booked or paid."
-                : `Becomes the task "${work.next_step}". Nothing is sent, booked or paid.`}
+              {work.assigned
+                ? `You gave Claude "${work.task_title}". The result is kept in its notes. Nothing is sent, booked or paid.`
+                : work.task_id
+                  ? "Goes into the notes of the task it's for. Nothing is sent, booked or paid."
+                  : `Becomes the task "${work.next_step}". Nothing is sent, booked or paid.`}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <PrimaryButton disabled={pending} onClick={onApprove}>
-                {work.task_id ? "Add to the task" : "Add to tasks"}
-              </PrimaryButton>
+              {work.assigned ? (
+                <PrimaryButton
+                  disabled={pending}
+                  onClick={() => onApprove(true)}
+                >
+                  Done
+                </PrimaryButton>
+              ) : (
+                <PrimaryButton disabled={pending} onClick={() => onApprove()}>
+                  {work.task_id ? "Add to the task" : "Add to tasks"}
+                </PrimaryButton>
+              )}
               <SoftButton
                 size="default"
                 disabled={pending}
                 onClick={() => setChanging(true)}
               >
-                Ask for changes…
+                {work.assigned ? "Send back…" : "Ask for changes…"}
               </SoftButton>
-              <QuietButton
-                disabled={pending}
-                onClick={() => onDecide({ status: "discarded", note: null })}
-              >
-                Discard this
-              </QuietButton>
+              {work.assigned ? (
+                <QuietButton disabled={pending} onClick={() => onApprove()}>
+                  I'll take it
+                </QuietButton>
+              ) : (
+                <QuietButton
+                  disabled={pending}
+                  onClick={() => onDecide({ status: "discarded", note: null })}
+                >
+                  Discard this
+                </QuietButton>
+              )}
             </div>
           </div>
         )}
@@ -124,7 +143,8 @@ function PreparedDialog({
 }
 
 /**
- * What Claude did the first part of overnight, to take over, send back or drop.
+ * What Claude did overnight, to tick off, take over, send back or drop, and the
+ * tasks it gave back because it needs something.
  * What's private waits in Life, and Today only says how many do.
  */
 export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
@@ -133,6 +153,7 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
   const { settings } = useSettings();
   const { invalidateAll: refreshTasks } = useTaskCacheHelpers();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [taskId, setTaskId] = useState<string | null>(null);
   const { data } = useQuery({
     ...listPreparedWorkOptions({ client }),
     refetchInterval: 5 * 60_000,
@@ -148,12 +169,14 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
   };
   const approve = useMutation({
     ...approvePreparedWorkMutation({ client }),
-    onSuccess: ({ task_title, created }) => {
+    onSuccess: ({ task_title, created }, { body }) => {
       setOpenId(null);
       toast.success(
-        created
-          ? `"${task_title}" is in your tasks`
-          : `Added to "${task_title}"`,
+        body?.done
+          ? `"${task_title}" is done`
+          : created
+            ? `"${task_title}" is in your tasks`
+            : `Added to "${task_title}"`,
       );
       refreshTasks();
       return refresh();
@@ -162,7 +185,10 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
   });
   const restore = useMutation({
     ...decideOnPreparedWorkMutation({ client }),
-    onSuccess: refresh,
+    onSuccess: () => {
+      refreshTasks();
+      return refresh();
+    },
     onError: failed,
   });
   const decide = useMutation({
@@ -181,6 +207,7 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
           },
         },
       );
+      refreshTasks();
       return refresh();
     },
     onError: failed,
@@ -193,10 +220,19 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
       : all.filter((work) => !work.private || settings.showSensitive);
   const inLife = on === "life" ? 0 : all.length - ready.length;
   const redone = on === "life" ? 0 : (data?.being_redone ?? 0);
-  if (ready.length + inLife + redone === 0) return null;
+  const returned = on === "life" ? [] : (data?.returned ?? []);
+  const withClaude = on === "life" ? 0 : (data?.waiting_for_claude ?? 0);
+  if (ready.length + inLife + redone + returned.length + withClaude === 0)
+    return null;
   const open = ready.find((work) => work.id === openId);
   return (
-    <Card title="Ready for you">
+    <Card
+      title={
+        ready.length + inLife + returned.length > 0
+          ? "Ready for you"
+          : "With Claude"
+      }
+    >
       <CardList as="div">
         {ready.map((work) => (
           <button
@@ -209,6 +245,22 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
               <span className="block text-14 text-strong">{work.title}</span>
               <span className="mt-0.5 block text-13 text-muted">
                 {work.why}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-faint" />
+          </button>
+        ))}
+        {returned.map((task) => (
+          <button
+            key={task.task_id}
+            type="button"
+            onClick={() => setTaskId(task.task_id)}
+            className={ROW_STYLE}
+          >
+            <span className="min-w-0 flex-1 wrap-break-word">
+              <span className="block text-14 text-strong">{task.title}</span>
+              <span className="mt-0.5 block text-13 text-muted">
+                Claude gave it back: {task.reason}
               </span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-faint" />
@@ -228,18 +280,37 @@ export function PreparedBlock({ on = "today" }: { on?: "today" | "life" }) {
             <ChevronRight className="size-4 shrink-0 text-faint" />
           </button>
         )}
+        {withClaude > 0 && (
+          <button
+            type="button"
+            onClick={() => openPage("tasks")}
+            className={cn(ROW_STYLE, "text-soft")}
+          >
+            <span className="min-w-0 flex-1">
+              Claude starts on {withClaude}{" "}
+              {withClaude === 1 ? "task" : "tasks"} at {claudeStarts()}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-faint" />
+          </button>
+        )}
       </CardList>
       {redone > 0 && (
         <p className="mt-3 text-13 text-muted">
           {redone} waiting for a new version
         </p>
       )}
+      <TaskDetailDialogController
+        taskId={taskId}
+        onOpenChange={(open) => !open && setTaskId(null)}
+      />
       {open && (
         <PreparedDialog
           key={open.id}
           work={open}
           pending={approve.isPending || decide.isPending}
-          onApprove={() => approve.mutate({ path: { work_id: open.id } })}
+          onApprove={(done = false) =>
+            approve.mutate({ path: { work_id: open.id }, body: { done } })
+          }
           onDecide={(body) =>
             decide.mutate({ path: { work_id: open.id }, body })
           }

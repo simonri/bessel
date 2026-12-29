@@ -166,6 +166,8 @@ class TestTools:
       "complete_tasks",
       "undo_complete_tasks",
       "start_task",
+      "take_assigned_task",
+      "hand_back_task",
       "update_recipe",
       "save_note",
       "remember",
@@ -198,6 +200,8 @@ class TestTools:
       "complete_tasks",
       "undo_complete_tasks",
       "start_task",
+      "take_assigned_task",
+      "hand_back_task",
       "update_recipe",
       "revise_memory",
       "save_events",
@@ -282,8 +286,8 @@ class TestTools:
       tools = (await client.list_tools()).tools
     seen_by_model = sum(len(t.description or "") + len(json.dumps(t.input_schema)) for t in tools)
     whole = sum(len(t.model_dump_json(exclude_none=True, by_alias=True)) for t in tools)
-    assert seen_by_model <= 91_500, seen_by_model
-    assert whole <= 236_000, whole
+    assert seen_by_model <= 92_500, seen_by_model
+    assert whole <= 240_500, whole
 
   @pytest.mark.asyncio
   async def test_money_is_only_ever_read(self, connect: ConnectFixture) -> None:
@@ -325,6 +329,8 @@ ISOLATION_TESTED = {
   "complete_tasks",
   "undo_complete_tasks",
   "start_task",
+  "take_assigned_task",
+  "hand_back_task",
   "get_calendar_events",
   "find_free_time",
   "list_calendars",

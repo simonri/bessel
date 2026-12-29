@@ -1,4 +1,5 @@
 import type { TaskSchema } from "@bessel/client";
+import { isClaudes } from "@/lib/claude-tasks";
 import { daysUntilDue, isRepeatingTask } from "@/lib/task-format";
 
 export type WhenKey =
@@ -8,7 +9,8 @@ export type WhenKey =
   | "today"
   | "week"
   | "later"
-  | "someday";
+  | "someday"
+  | "claude";
 
 export interface WhenGroup {
   key: WhenKey;
@@ -24,6 +26,7 @@ const GROUPS: { key: WhenKey; label: string }[] = [
   { key: "week", label: "This week" },
   { key: "later", label: "Later" },
   { key: "someday", label: "Someday" },
+  { key: "claude", label: "With Claude" },
 ];
 
 function isOpen(task: TaskSchema): boolean {
@@ -34,6 +37,7 @@ function isOpen(task: TaskSchema): boolean {
 }
 
 function whenOf(task: TaskSchema, now: Date): WhenKey {
+  if (isClaudes(task)) return "claude";
   if (task.status === "in_progress") return "doing";
   if (task.status === "in_review") return "review";
   if (!task.due_date) return "someday";

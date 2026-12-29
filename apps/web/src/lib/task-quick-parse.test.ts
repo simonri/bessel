@@ -15,6 +15,7 @@ describe("parseQuickTask", () => {
       dueDate: null,
       project: null,
       priority: 0,
+      claude: false,
       tokens: [],
     });
   });
@@ -173,5 +174,17 @@ describe("dueLabel", () => {
     expect(dueLabel(day(2026, 10, 13), NOW)).toBe("Tue");
     expect(dueLabel(day(2026, 10, 14), NOW)).toBe("Oct 14");
     expect(dueLabel(day(2026, 10, 6), NOW)).toBe("Oct 6");
+  });
+
+  it("hands it to Claude, wherever that is written", () => {
+    expect(parse("@Claude compare hosts sun #uni")).toMatchObject({
+      title: "compare hosts",
+      claude: true,
+      dueDate: day(2026, 10, 11),
+      project: "Uni",
+    });
+    expect(parse("sun @claude").claude).toBe(true);
+    expect(parse("sun @claude").dueDate).toEqual(day(2026, 10, 11));
+    expect(parse("Ask me@claude").claude).toBe(false);
   });
 });

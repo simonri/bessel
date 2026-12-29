@@ -430,6 +430,7 @@ function CommandPaletteContent({
           due_date: parsed.dueDate && dueDay(parsed.dueDate),
           project: parsed.project ?? null,
           priority: parsed.priority,
+          assignee: parsed.claude ? "claude" : "me",
           status: "todo",
         },
       },
@@ -540,10 +541,11 @@ function CommandPaletteContent({
                   ? `, due ${format(parsed.dueDate, "EEE d MMM")}`
                   : ""}
                 {parsed.project ? `, in ${parsed.project}` : ""}
-                {parsed.priority ? ", marked important" : ""}. Press Enter.
+                {parsed.priority ? ", marked important" : ""}
+                {parsed.claude ? ", for Claude" : ""}. Press Enter.
               </>
             ) : (
-              "Type the task. A day like “fri”, #project and ! for priority are picked up."
+              "Type the task. A day like “fri”, #project, @claude and ! for priority are picked up."
             )}
           </div>
         ) : (

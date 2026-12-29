@@ -23,7 +23,7 @@ from api.healthkit.repository import HealthKitDailyMetricRepository, HealthKitSl
 from api.healthkit.scores import minutes_of_day
 from api.healthkit.service import healthkit_sleep_service
 from api.models.healthkit_workout import HealthKitWorkout
-from api.models.task import Task
+from api.models.task import Assignee, Task
 from api.patterns.schemas import ComputerOff, Effect, Patterns, PatternWindow, ProjectOnTime, SleepPatterns, TaskPatterns, WeekdayCompletions, WeekdayOnset
 from api.postgres import AsyncSession
 from api.tasks.repository import TaskRepository
@@ -130,7 +130,7 @@ class PatternsService:
     completed = await task_repo.get_all(task_repo.get_filtered_statement(user_id, statuses=[TaskStatus.done], completed_after=since, completed_before=until))
     due = await task_repo.get_all(task_repo.get_filtered_statement(user_id, due_from=start, due_to=end))
     overdue = await task_repo.get_all(
-      task_repo.get_filtered_statement(user_id, statuses=[TaskStatus.todo], due_to=today - timedelta(days=1), is_recurring=False)
+      task_repo.get_filtered_statement(user_id, statuses=[TaskStatus.todo], due_to=today - timedelta(days=1), is_recurring=False, assignee=Assignee.me)
     )
 
     periods, activity_days = await self._activity(ActivityRepository.from_session(session), user_id, tz, since, until)

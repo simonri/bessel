@@ -1,4 +1,5 @@
 import { AlertCircle, CalendarClock, CalendarDays, Sun } from "lucide-react";
+import { ClaudeIcon } from "@/components/canvas/brand-icons";
 import type { WhenKey } from "./today-groups";
 
 /** A ring partly filled, like a status that's that far along. */
@@ -77,5 +78,9 @@ export const WHEN_STYLE: Record<
   someday: {
     icon: <DashedCircle />,
     color: "text-muted",
+  },
+  claude: {
+    icon: <ClaudeIcon className="size-3.5" />,
+    color: "text-soft",
   },
 };

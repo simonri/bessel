@@ -25,7 +25,9 @@ import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import type { DescriptionEditorHandle } from "@/components/task-description/description-editor";
 import { DescriptionField } from "@/components/task-description/description-field";
+import { ReturnedNote } from "@/components/tasks/returned-note";
 import {
+  AssigneePicker,
   DuePicker,
   PriorityPicker,
   ProjectPicker,
@@ -230,6 +232,7 @@ export function TaskDetailDialog({
               title={task.title}
               onSave={(title) => onUpdate({ title })}
             />
+            <ReturnedNote task={task} onUpdate={onUpdate} />
             <section>
               <DescriptionField
                 ref={description}
@@ -247,6 +250,14 @@ export function TaskDetailDialog({
             <PropertyRow label="Status">
               <StatusPicker status={status} onChange={onStatusChange} />
             </PropertyRow>
+            {!isDone && (
+              <PropertyRow label="Who">
+                <AssigneePicker
+                  task={task}
+                  onChange={(assignee) => onUpdate({ assignee })}
+                />
+              </PropertyRow>
+            )}
             <PropertyRow label="Priority">
               <PriorityPicker
                 priority={task.priority ?? 0}

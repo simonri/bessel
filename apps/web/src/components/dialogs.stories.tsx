@@ -106,6 +106,17 @@ function OneTask({ row, ...changed }: { row: number } & Partial<TaskSchema>) {
 }
 export const Task = meta.story(() => <OneTask row={LONG} />);
 export const TaskWithLongWord = meta.story(() => <OneTask row={ONE_WORD} />);
+export const TaskWithClaude = meta.story(() => (
+  <OneTask row={LONG} assignee="claude" status="todo" returned_reason={null} />
+));
+export const TaskGivenBack = meta.story(() => (
+  <OneTask
+    row={LONG}
+    assignee="me"
+    status="todo"
+    returned_reason={`Which evening, and for how many? ${"x".repeat(90)}`}
+  />
+));
 export const TaskWithLongNotes = meta.story({
   render: () => (
     <OneTask

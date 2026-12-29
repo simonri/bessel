@@ -854,6 +854,16 @@ export const AssetType = {
 export type AssetType = (typeof AssetType)[keyof typeof AssetType];
 
 /**
+ * Assignee
+ */
+export const Assignee = { ME: "me", CLAUDE: "claude" } as const;
+
+/**
+ * Assignee
+ */
+export type Assignee = (typeof Assignee)[keyof typeof Assignee];
+
+/**
  * AssistantNoteResponse
  */
 export type AssistantNoteResponse = {
@@ -8061,9 +8071,21 @@ export type PreparedWorkResponse = {
   /**
    * Being Redone
    *
-   * Sent back and waiting for a new version.
+   * Sent back and waiting for a new version, besides tasks Claude was given.
    */
   being_redone: number;
+  /**
+   * Returned
+   *
+   * Tasks Claude gave back.
+   */
+  returned: Array<ReturnedTask>;
+  /**
+   * Waiting For Claude
+   *
+   * Tasks Claude has and starts on by itself.
+   */
+  waiting_for_claude: number;
 };
 
 /**
@@ -8102,6 +8124,18 @@ export type PreparedWorkSchema = {
    * Task Id
    */
   task_id: string | null;
+  /**
+   * Task Title
+   *
+   * The task it is for.
+   */
+  task_title: string | null;
+  /**
+   * Assigned
+   *
+   * The user gave Claude the whole task: done, sent back or taken over.
+   */
+  assigned: boolean;
   /**
    * Created At
    */
@@ -8981,6 +9015,26 @@ export type ReflectionSchema = {
    * Answered At
    */
   answered_at: Date | null;
+};
+
+/**
+ * ReturnedTask
+ */
+export type ReturnedTask = {
+  /**
+   * Task Id
+   */
+  task_id: string;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Reason
+   *
+   * Why Claude gave it back, or what it needs to know.
+   */
+  reason: string;
 };
 
 /**
@@ -10032,6 +10086,7 @@ export type TaskCreate = {
    * Position
    */
   position?: number | null;
+  assignee?: Assignee;
   /**
    * Is Recurring
    */
@@ -10161,6 +10216,16 @@ export type TaskSchema = {
    */
   position: number;
   /**
+   * Who does it. What Claude has starts on its next scheduled run.
+   */
+  assignee: Assignee;
+  /**
+   * Returned Reason
+   *
+   * Why Claude gave it back, or what it needs to know.
+   */
+  returned_reason: string | null;
+  /**
    * Is Recurring
    *
    * Whether this task recurs.
@@ -10271,6 +10336,10 @@ export type TaskUpdate = {
    * Position
    */
   position?: number | null;
+  /**
+   * Setting it, to either, also clears `returned_reason`.
+   */
+  assignee?: Assignee | null;
   /**
    * Is Recurring
    */
@@ -11575,6 +11644,18 @@ export type WhatsAppStatus = {
    * How many messages are kept.
    */
   messages: number;
+};
+
+/**
+ * WorkApproval
+ */
+export type WorkApproval = {
+  /**
+   * Done
+   *
+   * Ticks off the task Claude was given, with the result kept in its notes.
+   */
+  done?: boolean;
 };
 
 /**
@@ -12905,7 +12986,10 @@ export type ListPreparedWorkResponse =
   ListPreparedWorkResponses[keyof ListPreparedWorkResponses];
 
 export type ApprovePreparedWorkData = {
-  body?: never;
+  /**
+   * Approval
+   */
+  body?: WorkApproval | null;
   path: {
     /**
      * Work Id

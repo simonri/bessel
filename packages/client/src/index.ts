@@ -688,6 +688,7 @@ export {
   type AskLookupResponse,
   type AskLookupResponses,
   AssetType,
+  Assignee,
   type AssistantNoteResponse,
   type AssistantNotesResponse,
   type AssistantNoteVersionResponse,
@@ -1848,6 +1849,7 @@ export {
   type RestoreSubscriptionErrors,
   type RestoreSubscriptionResponse,
   type RestoreSubscriptionResponses,
+  type ReturnedTask,
   type ReviewTransactionsData,
   type ReviewTransactionsError,
   type ReviewTransactionsErrors,
@@ -2191,6 +2193,7 @@ export {
   type WeatherHour,
   type WeatherNow,
   type WhatsAppStatus,
+  type WorkApproval,
   type WorkDecision,
   type YearAmount,
 } from "./types.gen.js";

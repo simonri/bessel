@@ -82,10 +82,12 @@ export function useTaskCacheHelpers() {
   const invalidateAll = () => {
     void queryClient.invalidateQueries({ queryKey: listKey });
     void queryClient.invalidateQueries({ queryKey: detailFamilyKey });
-    // The day's focus can be one of the tasks, and is done when that is.
+    // The day's focus can be one of the tasks, and what Claude has or gave back always is.
     void queryClient.invalidateQueries({
       predicate: ({ queryKey: [first] }) =>
-        (first as { _id?: string } | undefined)?._id === "getDailyFocus",
+        ["getDailyFocus", "listPreparedWork"].includes(
+          (first as { _id?: string } | undefined)?._id ?? "",
+        ),
     });
   };
 

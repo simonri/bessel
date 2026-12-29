@@ -1403,7 +1403,7 @@ export const listPreparedWork = <ThrowOnError extends boolean = false>(
 /**
  * Approve Prepared Work
  *
- * Moves the result into a task. Nothing is sent, booked or paid.
+ * Moves the result into a task, for the user to go on with, or ticks the task off. Nothing is sent, booked or paid.
  */
 export const approvePreparedWork = <ThrowOnError extends boolean = false>(
   options: Options<ApprovePreparedWorkData, ThrowOnError>,
@@ -1420,6 +1420,10 @@ export const approvePreparedWork = <ThrowOnError extends boolean = false>(
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/prepared/{work_id}/approve",
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

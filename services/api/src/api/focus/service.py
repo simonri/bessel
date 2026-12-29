@@ -10,6 +10,7 @@ from api.models.daily_focus import DailyFocus, FocusState
 from api.models.question import StepKind
 from api.models.user import User
 from api.postgres import AsyncSession
+from api.tasks.assignment import has_claude
 from api.tasks.repository import TaskRepository
 from api.tasks.schemas import OPEN_TASK_STATUSES
 from api.tasks.steps import put_back, take_step
@@ -40,7 +41,8 @@ def _shown(focus: DailyFocus) -> Focus:
 class FocusService:
   async def get(self, session: AsyncSession, user: User, day: date) -> Focus | None:
     focus = await DailyFocusRepository.from_session(session).for_day(user.id, day)
-    return _shown(focus) if focus else None
+    # Handed to Claude since, it is no longer the user's to do.
+    return _shown(focus) if focus and not has_claude(focus.task) else None
 
   async def history(self, session: AsyncSession, user: User, start: date, end: date) -> Sequence[Focus]:
     return [_shown(focus) for focus in await DailyFocusRepository.from_session(session).between(user.id, start, end)]

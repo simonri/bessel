@@ -45,4 +45,16 @@ describe("TaskRow", () => {
     fireEvent.click(reopen);
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  it("says when Claude has it", () => {
+    const row = (extra: Partial<TaskSchema>) => (
+      <TaskRow task={task(extra)} onSelect={vi.fn()} onComplete={vi.fn()} />
+    );
+    const { rerender } = render(
+      row({ assignee: "claude", status: "in_progress" }),
+    );
+    expect(screen.getByText("Claude is on it")).toBeTruthy();
+    rerender(row({ assignee: "me", status: "in_progress", priority: 3 }));
+    expect(screen.queryByText(/Claude/)).toBeNull();
+  });
 });

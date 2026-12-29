@@ -7,6 +7,7 @@ import type {
 import { addDays, format, parseISO, subMonths, subYears } from "date-fns";
 import type { CalendarEvent } from "@/components/calendar/calendar-types";
 import { groupTasksByWhen } from "@/components/tasks/today-groups";
+import { isClaudes } from "@/lib/claude-tasks";
 import { fromApiDate, wakingDay } from "@/lib/local-day";
 import { parseDueDate } from "@/lib/task-format";
 
@@ -168,7 +169,9 @@ export function weekAgenda({
     }));
 
   const dueLater = tasks
-    .filter((task) => task.due_date && task.status === "todo")
+    .filter(
+      (task) => task.due_date && task.status === "todo" && !isClaudes(task),
+    )
     .map((task) => ({
       id: `task-${task.id}`,
       day: dayKey(parseDueDate(task.due_date as Date)),

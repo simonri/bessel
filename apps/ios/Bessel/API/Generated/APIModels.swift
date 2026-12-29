@@ -306,6 +306,14 @@ enum API {
         static let allCases: [AssetType] = [.stock, .etf, .mutualFund, .bond, .crypto, .realEstate, .other]
     }
 
+    enum Assignee: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case me
+        case claude
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [Assignee] = [.me, .claude]
+    }
+
     struct AssistantNoteResponse: Codable, Hashable {
         var key: String
         var content: String
@@ -2411,6 +2419,8 @@ enum API {
     struct PreparedWorkResponse: Codable, Hashable {
         @Lossy var ready: [PreparedWorkSchema]
         var beingRedone: Int
+        @Lossy var returned: [ReturnedTask]
+        var waitingForClaude: Int = 0
     }
 
     struct PreparedWorkSchema: Codable, Hashable {
@@ -2422,6 +2432,8 @@ enum API {
         var unsure: String?
         var `private`: Bool
         var taskId: UUID?
+        var taskTitle: String?
+        var assigned: Bool = false
         var createdAt: Date
     }
 
@@ -2720,6 +2732,12 @@ enum API {
         var context: [String: JSONValue]
         var answer: String?
         var answeredAt: Date?
+    }
+
+    struct ReturnedTask: Codable, Hashable {
+        var taskId: UUID
+        var title: String
+        var reason: String
     }
 
     enum RruleFrequency: String, Codable, Hashable, CaseIterable, LenientEnum {
@@ -3022,6 +3040,7 @@ enum API {
         var dueDate: Date?
         var project: String?
         var position: Double?
+        var assignee: Assignee = .me
         var isRecurring: Bool = false
         var rruleFrequency: RruleFrequency?
         var rruleInterval: Int?
@@ -3058,6 +3077,8 @@ enum API {
         var completedAt: Date?
         var project: String?
         var position: Double = 0
+        var assignee: Assignee = .me
+        var returnedReason: String?
         var isRecurring: Bool = false
         var rruleFrequency: RruleFrequency?
         var rruleInterval: Int?
@@ -3104,6 +3125,7 @@ enum API {
         var dueDate: Date??
         var project: String??
         var position: Double??
+        var assignee: Assignee??
         var isRecurring: Bool??
         var rruleFrequency: RruleFrequency??
         var rruleInterval: Int??
@@ -3449,6 +3471,10 @@ enum API {
     struct WhatsAppStatus: Codable, Hashable {
         var lastHeardAt: Date?
         var messages: Int
+    }
+
+    struct WorkApproval: Codable, Hashable {
+        var done: Bool = false
     }
 
     struct WorkDecision: Encodable, Hashable {
@@ -12263,23 +12289,31 @@ extension API.PreparedWorkResponse {
     private enum DecodingKeys: String, CodingKey {
         case ready
         case beingRedone
+        case returned
+        case waitingForClaude
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
         self._ready = try container.decode(Lossy<API.PreparedWorkSchema>.self, forKey: .ready)
         self.beingRedone = try container.decode(Int.self, forKey: .beingRedone)
+        self._returned = try container.decode(Lossy<API.ReturnedTask>.self, forKey: .returned)
+        self.waitingForClaude = try container.decodeIfPresent(Int.self, forKey: .waitingForClaude) ?? 0
     }
 
     private enum EncodingKeys: String, CodingKey {
         case ready
         case beingRedone = "being_redone"
+        case returned
+        case waitingForClaude = "waiting_for_claude"
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.ready, forKey: .ready)
         try container.encode(self.beingRedone, forKey: .beingRedone)
+        try container.encode(self.returned, forKey: .returned)
+        try container.encode(self.waitingForClaude, forKey: .waitingForClaude)
     }
 }
 
@@ -12293,6 +12327,8 @@ extension API.PreparedWorkSchema {
         case unsure
         case `private`
         case taskId
+        case taskTitle
+        case assigned
         case createdAt
     }
 
@@ -12306,6 +12342,8 @@ extension API.PreparedWorkSchema {
         self.unsure = try container.decodeIfPresent(String.self, forKey: .unsure)
         self.private = try container.decode(Bool.self, forKey: .`private`)
         self.taskId = try container.decodeIfPresent(UUID.self, forKey: .taskId)
+        self.taskTitle = try container.decodeIfPresent(String.self, forKey: .taskTitle)
+        self.assigned = try container.decodeIfPresent(Bool.self, forKey: .assigned) ?? false
         self.createdAt = try container.decode(Date.self, forKey: .createdAt)
     }
 
@@ -12318,6 +12356,8 @@ extension API.PreparedWorkSchema {
         case unsure
         case `private`
         case taskId = "task_id"
+        case taskTitle = "task_title"
+        case assigned
         case createdAt = "created_at"
     }
 
@@ -12331,6 +12371,8 @@ extension API.PreparedWorkSchema {
         try container.encodeIfPresent(self.unsure, forKey: .unsure)
         try container.encode(self.private, forKey: .`private`)
         try container.encodeIfPresent(self.taskId, forKey: .taskId)
+        try container.encodeIfPresent(self.taskTitle, forKey: .taskTitle)
+        try container.encode(self.assigned, forKey: .assigned)
         try container.encode(API.Instant(self.createdAt), forKey: .createdAt)
     }
 }
@@ -13351,6 +13393,34 @@ extension API.ReflectionSchema {
         try container.encode(self.context, forKey: .context)
         try container.encodeIfPresent(self.answer, forKey: .answer)
         try container.encodeIfPresent(self.answeredAt.map(API.Instant.init), forKey: .answeredAt)
+    }
+}
+
+extension API.ReturnedTask {
+    private enum DecodingKeys: String, CodingKey {
+        case taskId
+        case title
+        case reason
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.taskId = try container.decode(UUID.self, forKey: .taskId)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.reason = try container.decode(String.self, forKey: .reason)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case taskId = "task_id"
+        case title
+        case reason
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.taskId, forKey: .taskId)
+        try container.encode(self.title, forKey: .title)
+        try container.encode(self.reason, forKey: .reason)
     }
 }
 
@@ -14444,6 +14514,7 @@ extension API.TaskCreate {
         case dueDate
         case project
         case position
+        case assignee
         case isRecurring
         case rruleFrequency
         case rruleInterval
@@ -14460,6 +14531,7 @@ extension API.TaskCreate {
         self.dueDate = try container.decodeIfPresent(Date.self, forKey: .dueDate)
         self.project = try container.decodeIfPresent(String.self, forKey: .project)
         self.position = try container.decodeIfPresent(Double.self, forKey: .position)
+        self.assignee = try container.decodeIfPresent(API.Assignee.self, forKey: .assignee) ?? .me
         self.isRecurring = try container.decodeIfPresent(Bool.self, forKey: .isRecurring) ?? false
         self.rruleFrequency = try container.decodeIfPresent(API.RruleFrequency.self, forKey: .rruleFrequency)
         self.rruleInterval = try container.decodeIfPresent(Int.self, forKey: .rruleInterval)
@@ -14475,6 +14547,7 @@ extension API.TaskCreate {
         case dueDate = "due_date"
         case project
         case position
+        case assignee
         case isRecurring = "is_recurring"
         case rruleFrequency = "rrule_frequency"
         case rruleInterval = "rrule_interval"
@@ -14491,6 +14564,7 @@ extension API.TaskCreate {
         try container.encodeIfPresent(self.dueDate.map(API.Day.init), forKey: .dueDate)
         try container.encodeIfPresent(self.project, forKey: .project)
         try container.encodeIfPresent(self.position, forKey: .position)
+        try container.encode(self.assignee, forKey: .assignee)
         try container.encode(self.isRecurring, forKey: .isRecurring)
         try container.encodeIfPresent(self.rruleFrequency, forKey: .rruleFrequency)
         try container.encodeIfPresent(self.rruleInterval, forKey: .rruleInterval)
@@ -14592,6 +14666,8 @@ extension API.TaskSchema {
         case completedAt
         case project
         case position
+        case assignee
+        case returnedReason
         case isRecurring
         case rruleFrequency
         case rruleInterval
@@ -14614,6 +14690,8 @@ extension API.TaskSchema {
         self.completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
         self.project = try container.decodeIfPresent(String.self, forKey: .project)
         self.position = try container.decodeIfPresent(Double.self, forKey: .position) ?? 0
+        self.assignee = try container.decodeIfPresent(API.Assignee.self, forKey: .assignee) ?? .me
+        self.returnedReason = try container.decodeIfPresent(String.self, forKey: .returnedReason)
         self.isRecurring = try container.decodeIfPresent(Bool.self, forKey: .isRecurring) ?? false
         self.rruleFrequency = try container.decodeIfPresent(API.RruleFrequency.self, forKey: .rruleFrequency)
         self.rruleInterval = try container.decodeIfPresent(Int.self, forKey: .rruleInterval)
@@ -14635,6 +14713,8 @@ extension API.TaskSchema {
         case completedAt = "completed_at"
         case project
         case position
+        case assignee
+        case returnedReason = "returned_reason"
         case isRecurring = "is_recurring"
         case rruleFrequency = "rrule_frequency"
         case rruleInterval = "rrule_interval"
@@ -14657,6 +14737,8 @@ extension API.TaskSchema {
         try container.encodeIfPresent(self.completedAt.map(API.Instant.init), forKey: .completedAt)
         try container.encodeIfPresent(self.project, forKey: .project)
         try container.encode(self.position, forKey: .position)
+        try container.encode(self.assignee, forKey: .assignee)
+        try container.encodeIfPresent(self.returnedReason, forKey: .returnedReason)
         try container.encode(self.isRecurring, forKey: .isRecurring)
         try container.encodeIfPresent(self.rruleFrequency, forKey: .rruleFrequency)
         try container.encodeIfPresent(self.rruleInterval, forKey: .rruleInterval)
@@ -14676,6 +14758,7 @@ extension API.TaskUpdate {
         case dueDate = "due_date"
         case project
         case position
+        case assignee
         case isRecurring = "is_recurring"
         case rruleFrequency = "rrule_frequency"
         case rruleInterval = "rrule_interval"
@@ -14692,6 +14775,7 @@ extension API.TaskUpdate {
         if let value = self.dueDate { try container.encode(value.map(API.Day.init), forKey: .dueDate) }
         if let value = self.project { try container.encode(value, forKey: .project) }
         if let value = self.position { try container.encode(value, forKey: .position) }
+        if let value = self.assignee { try container.encode(value, forKey: .assignee) }
         if let value = self.isRecurring { try container.encode(value, forKey: .isRecurring) }
         if let value = self.rruleFrequency { try container.encode(value, forKey: .rruleFrequency) }
         if let value = self.rruleInterval { try container.encode(value, forKey: .rruleInterval) }
@@ -15966,6 +16050,26 @@ extension API.WhatsAppStatus {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encodeIfPresent(self.lastHeardAt.map(API.Instant.init), forKey: .lastHeardAt)
         try container.encode(self.messages, forKey: .messages)
+    }
+}
+
+extension API.WorkApproval {
+    private enum DecodingKeys: String, CodingKey {
+        case done
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.done = try container.decodeIfPresent(Bool.self, forKey: .done) ?? false
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case done
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.done, forKey: .done)
     }
 }
 

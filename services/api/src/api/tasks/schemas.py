@@ -7,6 +7,7 @@ from pydantic import Field
 
 from api.common.pagination import ListResource
 from api.common.schemas import IDSchema, Schema, TimestampedSchema
+from api.models.task import Assignee
 
 
 class TaskStatus(StrEnum):
@@ -52,6 +53,9 @@ class TaskSchema(IDSchema, TimestampedSchema):
   project: str | None = Field(default=None, description="Project name.")
   position: float = Field(default=0, description="Position for ordering within a status column.")
 
+  assignee: Assignee = Field(default=Assignee.me, description="Who does it. What Claude has starts on its next scheduled run.")
+  returned_reason: str | None = Field(default=None, description="Why Claude gave it back, or what it needs to know.")
+
   is_recurring: bool = Field(default=False, description="Whether this task recurs.")
   rrule_frequency: RruleFrequency | None = Field(default=None, description="Recurrence frequency.")
   rrule_interval: int | None = Field(default=None, description="Recurrence interval.")
@@ -81,6 +85,7 @@ class TaskCreate(Schema):
 
   project: str | None = Field(default=None, max_length=100)
   position: float | None = Field(default=None)
+  assignee: Assignee = Field(default=Assignee.me)
 
   is_recurring: bool = Field(default=False)
   rrule_frequency: RruleFrequency | None = Field(default=None)
@@ -99,6 +104,7 @@ class TaskUpdate(Schema):
 
   project: str | None = Field(default=None, max_length=100)
   position: float | None = Field(default=None)
+  assignee: Assignee | None = Field(default=None, description="Setting it, to either, also clears `returned_reason`.")
 
   is_recurring: bool | None = Field(default=None)
   rrule_frequency: RruleFrequency | None = Field(default=None)

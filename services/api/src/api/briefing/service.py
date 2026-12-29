@@ -13,6 +13,7 @@ from api.models.question import StepKind
 from api.models.task import Task
 from api.models.user import User
 from api.postgres import AsyncSession
+from api.tasks.assignment import has_claude
 from api.tasks.repository import TaskRepository
 from api.tasks.schemas import OPEN_TASK_STATUSES
 from api.tasks.steps import put_back, take_step
@@ -32,7 +33,7 @@ def _still_open(item: Item, tasks: Tasks, today: date) -> bool:
   if item["task_id"] is None:
     return True
   task = _task(item, tasks)
-  if task is None or task.status not in OPEN_TASK_STATUSES:
+  if task is None or task.status not in OPEN_TASK_STATUSES or has_claude(task):
     return False
   known = date.fromisoformat(item["task_day"]) if item["task_day"] else today
   return task.due_date is None or task.due_date <= max(known, today)

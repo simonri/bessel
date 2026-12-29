@@ -104,7 +104,7 @@ describe("CommandPalette", () => {
       vi.unstubAllGlobals();
     });
 
-    it("sends the due day as the exact date the API takes", async () => {
+    it("sends who does it, and the due day as the exact date the API takes", async () => {
       vi.useFakeTimers({
         now: new Date(2026, 2, 26, 12),
         toFake: ["Date"],
@@ -120,12 +120,15 @@ describe("CommandPalette", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: /Add task/ }));
       const input = screen.getByLabelText("New task");
-      fireEvent.change(input, { target: { value: "Call the bank fri" } });
+      fireEvent.change(input, {
+        target: { value: "Call the bank fri @claude" },
+      });
       fireEvent.keyDown(input, { key: "Enter" });
 
       await waitFor(() => expect(fetchMock).toHaveBeenCalled());
       const body = await fetchMock.mock.calls[0][0].json();
       expect(body.due_date).toBe("2026-03-27T00:00:00.000Z");
+      expect([body.title, body.assignee]).toEqual(["Call the bank", "claude"]);
     });
   });
 });

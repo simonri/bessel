@@ -1,4 +1,7 @@
+import type { TaskSchema } from "@bessel/client";
 import { Flag, Repeat } from "lucide-react";
+import { ClaudeIcon } from "@/components/canvas/brand-icons";
+import { claudeProgress } from "@/lib/claude-tasks";
 import { type DueTone, describeDue, PRIORITY_CONFIG } from "@/lib/task-format";
 import { cn } from "@/lib/utils";
 import { projectDotColor } from "./project-colors";
@@ -35,6 +38,15 @@ export function RecurrenceLabel({ label }: { label: string }) {
     <span className={cn(META, "text-muted")}>
       <Repeat className="size-3" />
       {label}
+    </span>
+  );
+}
+
+export function ClaudeLabel({ task }: { task: TaskSchema }) {
+  return (
+    <span className={cn(META, "text-muted")}>
+      <ClaudeIcon className="size-3" />
+      {claudeProgress(task)}
     </span>
   );
 }

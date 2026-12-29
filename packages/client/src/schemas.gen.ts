@@ -1308,6 +1308,12 @@ export const AssetTypeSchema = {
   title: "AssetType",
 } as const;
 
+export const AssigneeSchema = {
+  type: "string",
+  enum: ["me", "claude"],
+  title: "Assignee",
+} as const;
+
 export const AssistantNoteResponseSchema = {
   properties: {
     key: {
@@ -13139,11 +13145,26 @@ export const PreparedWorkResponseSchema = {
     being_redone: {
       type: "integer",
       title: "Being Redone",
-      description: "Sent back and waiting for a new version.",
+      description:
+        "Sent back and waiting for a new version, besides tasks Claude was given.",
+    },
+    returned: {
+      items: {
+        $ref: "#/components/schemas/ReturnedTask",
+      },
+      type: "array",
+      title: "Returned",
+      description: "Tasks Claude gave back.",
+    },
+    waiting_for_claude: {
+      type: "integer",
+      title: "Waiting For Claude",
+      description: "Tasks Claude has and starts on by itself.",
+      default: 0,
     },
   },
   type: "object",
-  required: ["ready", "being_redone"],
+  required: ["ready", "being_redone", "returned", "waiting_for_claude"],
   title: "PreparedWorkResponse",
 } as const;
 
@@ -13197,6 +13218,25 @@ export const PreparedWorkSchemaSchema = {
       ],
       title: "Task Id",
     },
+    task_title: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Task Title",
+      description: "The task it is for.",
+    },
+    assigned: {
+      type: "boolean",
+      title: "Assigned",
+      description:
+        "The user gave Claude the whole task: done, sent back or taken over.",
+      default: false,
+    },
     created_at: {
       type: "string",
       format: "date-time",
@@ -13213,6 +13253,8 @@ export const PreparedWorkSchemaSchema = {
     "unsure",
     "private",
     "task_id",
+    "task_title",
+    "assigned",
     "created_at",
   ],
   title: "PreparedWorkSchema",
@@ -14605,6 +14647,28 @@ export const ReflectionSchemaSchema = {
   type: "object",
   required: ["id", "question", "asked_at", "context", "answer", "answered_at"],
   title: "ReflectionSchema",
+} as const;
+
+export const ReturnedTaskSchema = {
+  properties: {
+    task_id: {
+      type: "string",
+      format: "uuid",
+      title: "Task Id",
+    },
+    title: {
+      type: "string",
+      title: "Title",
+    },
+    reason: {
+      type: "string",
+      title: "Reason",
+      description: "Why Claude gave it back, or what it needs to know.",
+    },
+  },
+  type: "object",
+  required: ["task_id", "title", "reason"],
+  title: "ReturnedTask",
 } as const;
 
 export const RruleFrequencySchema = {
@@ -16352,6 +16416,10 @@ export const TaskCreateSchema = {
       ],
       title: "Position",
     },
+    assignee: {
+      $ref: "#/components/schemas/Assignee",
+      default: "me",
+    },
     is_recurring: {
       type: "boolean",
       title: "Is Recurring",
@@ -16576,6 +16644,24 @@ export const TaskSchemaSchema = {
       description: "Position for ordering within a status column.",
       default: 0,
     },
+    assignee: {
+      $ref: "#/components/schemas/Assignee",
+      description:
+        "Who does it. What Claude has starts on its next scheduled run.",
+      default: "me",
+    },
+    returned_reason: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Returned Reason",
+      description: "Why Claude gave it back, or what it needs to know.",
+    },
     is_recurring: {
       type: "boolean",
       title: "Is Recurring",
@@ -16664,6 +16750,8 @@ export const TaskSchemaSchema = {
     "completed_at",
     "project",
     "position",
+    "assignee",
+    "returned_reason",
     "is_recurring",
     "rrule_frequency",
     "rrule_interval",
@@ -16783,6 +16871,17 @@ export const TaskUpdateSchema = {
         },
       ],
       title: "Position",
+    },
+    assignee: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/Assignee",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description: "Setting it, to either, also clears `returned_reason`.",
     },
     is_recurring: {
       anyOf: [
@@ -18957,6 +19056,20 @@ export const WhatsAppStatusSchema = {
   type: "object",
   required: ["last_heard_at", "messages"],
   title: "WhatsAppStatus",
+} as const;
+
+export const WorkApprovalSchema = {
+  properties: {
+    done: {
+      type: "boolean",
+      title: "Done",
+      description:
+        "Ticks off the task Claude was given, with the result kept in its notes.",
+      default: false,
+    },
+  },
+  type: "object",
+  title: "WorkApproval",
 } as const;
 
 export const WorkDecisionSchema = {

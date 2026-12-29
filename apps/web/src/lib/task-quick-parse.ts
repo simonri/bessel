@@ -5,7 +5,7 @@
 
 import { wakingDay } from "@/lib/local-day";
 
-export type QuickTokenKind = "due" | "project" | "priority";
+export type QuickTokenKind = "due" | "project" | "priority" | "claude";
 
 export interface QuickToken {
   kind: QuickTokenKind;
@@ -20,6 +20,8 @@ export interface ParsedQuickTask {
   dueDate: Date | null;
   project: string | null;
   priority: number;
+  /** "@claude": Claude does it. */
+  claude: boolean;
   tokens: QuickToken[];
 }
 
@@ -70,12 +72,16 @@ function weekdayIndex(word: string): number {
   return WEEKDAYS.findIndex((names) => names.includes(w));
 }
 
+const isClaude = (word: string) => word.toLowerCase() === "@claude";
+
 /** Short day names that are everyday words too ("sun cream", "sat nav"). */
 const EVERYDAY_WORD_DAYS = new Set(["sun", "sat", "wed"]);
 
-/** Nothing but #tags and bangs after words[i]: the end of the line. */
+/** Nothing but #tags, @claude and bangs after words[i]: the end of the line. */
 function endsLine(words: string[], i: number): boolean {
-  return words.slice(i + 1).every((w) => w.startsWith("#") || /^!+$/.test(w));
+  return words
+    .slice(i + 1)
+    .every((w) => w.startsWith("#") || isClaude(w) || /^!+$/.test(w));
 }
 
 /** The next time a calendar date comes around, on or after today; null if it never does. */
@@ -177,10 +183,16 @@ export function parseQuickTask(
   let dueDate: Date | null = null;
   let project: string | null = null;
   let priority = 0;
+  let claude = false;
 
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
 
+    if (isClaude(word)) {
+      claude = true;
+      tokens.push({ kind: "claude", text: word, label: "Claude" });
+      continue;
+    }
     if (/^!{1,3}$/.test(word) && priority === 0) {
       priority = word.length === 3 ? 4 : 3;
       tokens.push({
@@ -236,6 +248,7 @@ export function parseQuickTask(
     dueDate,
     project,
     priority,
+    claude,
     tokens,
   };
 }

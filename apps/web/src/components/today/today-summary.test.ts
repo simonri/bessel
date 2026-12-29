@@ -220,6 +220,19 @@ describe("weekAgenda", () => {
     });
     expect(items).toEqual([]);
   });
+
+  it("leaves out tasks Claude has", () => {
+    const due = (id: string, assignee: TaskSchema["assignee"]) =>
+      ({
+        id,
+        title: id,
+        status: "todo",
+        assignee,
+        due_date: apiDate("2026-10-10"),
+      }) as TaskSchema;
+    const items = agenda({ tasks: [due("mine", "me"), due("its", "claude")] });
+    expect(items.map((item) => item.title)).toEqual(["mine"]);
+  });
 });
 
 describe("memoryOfTheDay", () => {

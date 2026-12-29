@@ -6,10 +6,12 @@ from api.common.utils import utc_now
 from api.exceptions import ValidationError
 from api.mcp.dates import today_for
 from api.models.project import Project
-from api.models.task import Task
+from api.models.task import Assignee, Task
 from api.models.user import User
 from api.postgres import AsyncSession
+from api.prepared.repository import PreparedWorkRepository
 from api.projects.repository import ProjectRepository
+from api.tasks.assignment import assignment_service, has_claude
 from api.tasks.attachment_storage import delete_attachment_file
 from api.tasks.recurrence import compute_next_due_date
 from api.tasks.repository import TaskRepository
@@ -44,6 +46,8 @@ class TaskService:
     if task_data.get("position") is None:
       max_pos = await repo.get_max_position(user_id)
       task_data["position"] = (max_pos or 0) + 1000
+    if task_data["assignee"] == Assignee.claude:
+      task_data["assigned_at"] = utc_now()
     task = Task(**task_data)
     task.project_obj = project
     # A freshly constructed (never queried) object's relationships are
@@ -57,6 +61,7 @@ class TaskService:
     """Applies `changes` (TaskUpdate fields that were set) to `task`."""
     changes = without_required_nulls(Task, changes)
     status = changes.pop("status", None)
+    assignee = changes.pop("assignee", None)
     if changes.get("title") is not None:
       changes["title"] = _title(changes["title"])
     if "project" in changes:
@@ -65,6 +70,8 @@ class TaskService:
       task.project_obj = project
     if changes:
       await TaskRepository.from_session(session).update(task, update_dict=changes, flush=True)
+    if assignee is not None:
+      await assignment_service.assign(session, task, assignee)
     if status is not None:
       await self.set_status(session, task, status)
     return task
@@ -76,10 +83,18 @@ class TaskService:
     if status == "done":
       await self.complete(session, task)
       return
-    update: dict[str, Any] = {"status": status}
+    if status == "cancelled" and has_claude(task):
+      await assignment_service.drop_result(session, task)
     if task.status == "done":
-      update["completed_at"] = None
-    await TaskRepository.from_session(session).update(task, update_dict=update, flush=True)
+      await self.reopen(session, task, status)
+      return
+    await TaskRepository.from_session(session).update(task, update_dict={"status": status}, flush=True)
+
+  async def reopen(self, session: AsyncSession, task: Task, status: str = "todo") -> None:
+    # Claude's part is in the notes already, so what is left is the user's.
+    if task.assignee == Assignee.claude and await PreparedWorkRepository.from_session(session).was_approved_for(task):
+      await assignment_service.assign(session, task, Assignee.me)
+    await TaskRepository.from_session(session).update(task, update_dict={"status": status, "completed_at": None}, flush=True)
 
   async def complete(self, session: AsyncSession, task: Task) -> Task | None:
     """Marks `task` done and returns the next occurrence it spawned, for a recurring task."""
@@ -88,6 +103,10 @@ class TaskService:
     # re-stamp completed_at or spawn another recurring instance.
     if task.status == "done":
       return None
+    # The next occurrence starts from the notes as they were, without this one's result.
+    notes = task.description
+    if has_claude(task):
+      await assignment_service.keep_result(session, task)
     await repo.update(task, update_dict={"status": "done", "completed_at": utc_now()}, flush=True)
     if not (task.is_recurring and task.rrule_frequency):
       return None
@@ -107,7 +126,7 @@ class TaskService:
     max_pos = await repo.get_max_position(task.user_id)
     next_task = Task(
       title=task.title,
-      description=task.description,
+      description=notes,
       status="todo",
       priority=task.priority,
       due_date=next_due,
@@ -119,6 +138,8 @@ class TaskService:
       rrule_day_of_week=task.rrule_day_of_week,
       rrule_day_of_month=day_of_month,
       parent_task_id=task.id,
+      assignee=task.assignee,
+      assigned_at=utc_now() if task.assignee == Assignee.claude else None,
       user_id=task.user_id,
     )
     next_task.project_obj = task.project_obj
@@ -138,7 +159,7 @@ class TaskService:
       await repo.delete(occurrence)
       for attachment_id in attachment_ids:
         await delete_attachment_file(attachment_id)
-    await repo.update(task, update_dict={"status": "todo", "completed_at": None}, flush=True)
+    await self.reopen(session, task)
     return task
 
 

@@ -2,13 +2,13 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, func, nulls_last, or_, select, update
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin
 from api.models.project import Project
-from api.models.task import Task
+from api.models.task import Assignee, Task
 from api.models.task_attachment import TaskAttachment
-from api.tasks.schemas import OPEN_TASK_STATUSES
+from api.tasks.schemas import OPEN_TASK_STATUSES, TaskStatus
 
 
 class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
@@ -30,6 +30,7 @@ class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
     completed_after: datetime | None = None,
     completed_before: datetime | None = None,
     search: str | None = None,
+    assignee: Assignee | None = None,
   ) -> Select[Task]:
     statement = self.get_base_statement().where(Task.user_id == user_id)
     if statuses is not None:
@@ -55,6 +56,8 @@ class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
       statement = statement.where(Task.completed_at >= completed_after)
     if completed_before is not None:
       statement = statement.where(Task.completed_at < completed_before)
+    if assignee is not None:
+      statement = statement.where(Task.assignee == assignee)
     if search:
       statement = statement.where(Task.title.icontains(search, autoescape=True) | Task.description.icontains(search, autoescape=True))
     return statement
@@ -71,6 +74,27 @@ class TaskRepository(RepositoryBase[Task], RepositoryIDMixin[Task, UUID]):
     return await self.get_all(
       self.get_base_statement().where(Task.parent_task_id == task.id).where(Task.user_id == task.user_id).where(Task.status.in_(OPEN_TASK_STATUSES))
     )
+
+  def _claude_has(self) -> Select[Task]:
+    return self.get_base_statement().where(Task.assignee == Assignee.claude, Task.status.in_((TaskStatus.todo, TaskStatus.in_progress)))
+
+  async def claude_queue(self, user_id: UUID, today: date, *, lock: bool = False) -> Sequence[Task]:
+    """What Claude can start on, in order: what was begun, then by last day. A routine waits for its day."""
+    statement = (
+      self._claude_has()
+      .where(Task.user_id == user_id, or_(Task.is_recurring.is_(False), Task.due_date.is_(None), Task.due_date <= today))
+      .order_by((Task.status == TaskStatus.in_progress).desc(), nulls_last(Task.due_date.asc()), Task.priority.desc(), Task.assigned_at, Task.id)
+    )
+    return await self.get_all(statement.with_for_update() if lock else statement)
+
+  async def claude_unfinished(self) -> Sequence[Task]:
+    """Every user's tasks that Claude has and left no result for."""
+    return await self.get_all(self._claude_has().order_by(Task.id).with_for_update())
+
+  async def returned(self, user_id: UUID) -> Sequence[Task]:
+    """Given back by Claude and not dealt with since."""
+    statement = self.get_filtered_statement(user_id, statuses=OPEN_TASK_STATUSES, assignee=Assignee.me).where(Task.returned_reason.is_not(None))
+    return await self.get_all(statement.order_by(nulls_last(Task.due_date.asc()), Task.id))
 
   async def search(self, user_id: UUID, query: str, *, limit: int) -> Sequence[Task]:
     """Tasks whose title or notes contain `query`, open ones first, newest first."""

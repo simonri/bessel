@@ -50,6 +50,7 @@ import {
 import { mapMarkers } from "@/components/task-description/image-marker";
 import { Chip, Field } from "@/components/ui-kit";
 import { useTaskCacheHelpers } from "@/hooks/use-task-cache";
+import { claudeStarts } from "@/lib/claude-tasks";
 import { client } from "@/lib/client";
 import { localIsoDay, useLocalDay } from "@/lib/local-day";
 
@@ -167,6 +168,7 @@ const EMPTY_FORM = {
   description: "",
   dueDate: "",
   priority: "0",
+  assignee: "me",
   project: "",
   frequency: "none",
   rruleDayOfWeek: "",
@@ -234,6 +236,7 @@ export function TaskFormDialog({
           due_date: dueDate ? new Date(dueDate) : undefined,
           priority: Number(value.priority),
           project: value.project.trim() || undefined,
+          assignee: value.assignee === "claude" ? "claude" : "me",
           is_recurring: isRecurring,
           rrule_frequency: isRecurring ? freq : undefined,
           rrule_interval: isRecurring ? 1 : undefined,
@@ -440,17 +443,39 @@ export function TaskFormDialog({
             </form.Field>
           </div>
 
-          <form.Field name="project">
-            {(field) => (
-              <Field label="Project">
-                <ProjectInput
-                  value={field.state.value}
-                  onChange={field.handleChange}
-                  projects={projects}
-                />
-              </Field>
-            )}
-          </form.Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <form.Field name="project">
+              {(field) => (
+                <Field label="Project">
+                  <ProjectInput
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                    projects={projects}
+                  />
+                </Field>
+              )}
+            </form.Field>
+            <form.Field name="assignee">
+              {(field) => (
+                <Field label="Who does it">
+                  <Select
+                    value={field.state.value}
+                    onValueChange={field.handleChange}
+                  >
+                    <SelectTrigger aria-label="Who does it" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="me">Me</SelectItem>
+                      <SelectItem value="claude">
+                        Claude, starts {claudeStarts()}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
+            </form.Field>
+          </div>
 
           <form.Field name="frequency">
             {(field) => (

@@ -43,12 +43,22 @@ class PreparedWorkSchema(Schema):
   unsure: str | None
   private: bool
   task_id: UUID | None
+  task_title: str | None = Field(default=None, description="The task it is for.")
+  assigned: bool = Field(default=False, description="The user gave Claude the whole task: done, sent back or taken over.")
   created_at: datetime
+
+
+class ReturnedTask(Schema):
+  task_id: UUID
+  title: str
+  reason: str = Field(description="Why Claude gave it back, or what it needs to know.")
 
 
 class PreparedWorkResponse(Schema):
   ready: list[PreparedWorkSchema]
-  being_redone: int = Field(description="Sent back and waiting for a new version.")
+  being_redone: int = Field(description="Sent back and waiting for a new version, besides tasks Claude was given.")
+  returned: list[ReturnedTask] = Field(default_factory=list, description="Tasks Claude gave back.")
+  waiting_for_claude: int = Field(default=0, description="Tasks Claude has and starts on by itself.")
 
 
 class WorkDecision(Schema):
@@ -60,6 +70,10 @@ class WorkDecision(Schema):
     if self.status == WorkStatus.changes and not (self.note or "").strip():
       raise ValueError("Say what should be different")
     return self
+
+
+class WorkApproval(Schema):
+  done: bool = Field(default=False, description="Ticks off the task Claude was given, with the result kept in its notes.")
 
 
 class ApprovedWork(Schema):

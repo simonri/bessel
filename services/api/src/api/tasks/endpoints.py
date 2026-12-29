@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
@@ -10,9 +11,10 @@ from api.common.pagination import PaginationParamsQuery
 from api.common.sorting import Sorting, SortingGetter, apply_sorting
 from api.common.uploads import detect_image_type, read_upload
 from api.exceptions import ResourceNotFound, ValidationError
-from api.models.task import Task
+from api.models.task import Assignee, Task
 from api.models.task_attachment import TaskAttachment
 from api.postgres import AsyncSession, DBSession
+from api.tasks.assignment import assignment_service, has_claude
 from api.tasks.attachment_storage import delete_attachment_file, read_attachment_file, save_attachment_file
 from api.tasks.repository import TaskAttachmentRepository, TaskRepository
 from api.tasks.schemas import (
@@ -44,6 +46,17 @@ async def _get_owned_attachment(session: AsyncSession, task_id: UUID, attachment
   if attachment is None or attachment.task_id != task_id:
     raise ResourceNotFound("Attachment not found")
   return attachment
+
+
+# Typed in a title, it hands the task to Claude. Only here, where the user writes: an assistant can't hand out tasks.
+_TO_CLAUDE = re.compile(r"(?<!\S)@claude(?!\S)", re.IGNORECASE)
+
+
+def _handed_out(body: TaskCreate) -> TaskCreate:
+  title = " ".join(_TO_CLAUDE.sub(" ", body.title).split())
+  if not title or not _TO_CLAUDE.search(body.title):
+    return body
+  return body.model_copy(update={"title": title, "assignee": Assignee.claude})
 
 
 class TaskSortProperty(StrEnum):
@@ -107,7 +120,7 @@ async def create_task(
   session: DBSession,
   current_user: CurrentDBUser,
 ) -> TaskSchema:
-  task = await task_service.create(session, current_user.id, body)
+  task = await task_service.create(session, current_user.id, _handed_out(body))
   return TaskSchema.model_validate(task)
 
 
@@ -165,6 +178,8 @@ async def delete_task(
   # Grabbed before delete — the ORM cascade removes the attachment rows, but
   # the files on disk are only ours to clean up once the DB delete succeeds.
   attachment_ids = [attachment.id for attachment in task.attachments]
+  if has_claude(task):
+    await assignment_service.drop_result(session, task)
   await repo.delete(task, flush=True)
   for attachment_id in attachment_ids:
     await delete_attachment_file(attachment_id)
@@ -277,7 +292,7 @@ async def reopen_task(
 ) -> TaskSchema:
   repo = TaskRepository.from_session(session)
   task = await repo.get_owned_or_404(task_id, current_user.id, not_found_message="Task not found")
-  await repo.update(task, update_dict={"status": "todo", "completed_at": None})
+  await task_service.reopen(session, task)
   return TaskSchema.model_validate(task)
 
 

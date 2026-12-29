@@ -498,3 +498,46 @@ describe("TaskDetailDialogController", () => {
     expect(api.update).not.toHaveBeenCalled();
   });
 });
+
+describe("Who does it", () => {
+  const sent = () => api.update.mock.calls.map(([{ body }]) => body);
+
+  it("is chosen in the properties", async () => {
+    await mount(makeTask({ assignee: "me" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Who does it: Me" }), {
+      key: "Enter",
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Claude" }));
+    await waitFor(() => expect(sent()).toEqual([{ assignee: "claude" }]));
+  });
+
+  it("goes back to Claude with the answer in the notes", async () => {
+    await mount(
+      makeTask({
+        assignee: "me",
+        description: "Near the station",
+        returned_reason: "How many?",
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("Answer Claude"), {
+      target: { value: " Four " },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Give it to Claude again" }),
+    );
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        {
+          assignee: "claude",
+          description: "Near the station\n\nHow many?\nFour",
+        },
+      ]),
+    );
+  });
+
+  it("stays with the user when they keep it", async () => {
+    await mount(makeTask({ assignee: "me", returned_reason: "How many?" }));
+    fireEvent.click(screen.getByRole("button", { name: "I'll do it" }));
+    await waitFor(() => expect(sent()).toEqual([{ assignee: "me" }]));
+  });
+});

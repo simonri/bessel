@@ -12,7 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   ready: [] as { id: string }[],
   redone: 0,
+  returned: [] as unknown[],
+  waiting: 0,
   approved: [] as string[],
+  done: [] as unknown[],
   decided: [] as unknown[],
   fails: false,
   showSensitive: false,
@@ -27,6 +30,10 @@ vi.mock("@/hooks/use-settings", () => ({
 }));
 vi.mock("@/components/open-page-context", () => ({
   useOpenPage: () => api.openPage,
+}));
+vi.mock("@/components/task-detail-dialog", () => ({
+  TaskDetailDialogController: ({ taskId }: { taskId: string | null }) =>
+    taskId && <p>Task {taskId}</p>,
 }));
 vi.mock("@/hooks/use-task-cache", () => ({
   useTaskCacheHelpers: () => ({ invalidateAll: api.refreshTasks }),
@@ -45,11 +52,17 @@ vi.mock("@bessel/client", async (importOriginal) => {
     listPreparedWorkQueryKey: () => ["prepared"],
     listPreparedWorkOptions: () => ({
       queryKey: ["prepared"],
-      queryFn: async () => ({ ready: api.ready, being_redone: api.redone }),
+      queryFn: async () => ({
+        ready: api.ready,
+        being_redone: api.redone,
+        returned: api.returned,
+        waiting_for_claude: api.waiting,
+      }),
     }),
     approvePreparedWorkMutation: () => ({
-      mutationFn: async ({ path }: Call) => {
+      mutationFn: async ({ path, body }: Call) => {
         drop(path.work_id);
+        api.done.push(body);
         api.approved.push(path.work_id);
         return { task_id: "t", task_title: "Switch plan", created: true };
       },
@@ -94,7 +107,10 @@ beforeEach(() => {
   on = "today";
   Object.assign(api, {
     redone: 0,
+    returned: [],
+    waiting: 0,
     approved: [],
+    done: [],
     decided: [],
     fails: false,
     showSensitive: false,
@@ -215,5 +231,31 @@ describe("PreparedBlock", () => {
     mount();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("ticks off a task Claude was given, or lets the user take it", async () => {
+    const given = { task_id: "t", task_title: "Compare", assigned: true };
+    mount(work("a", given), work("b", given));
+    fireEvent.click(await screen.findByText("Plan a"));
+    expect(screen.queryByRole("button", { name: "Discard this" })).toBeNull();
+    click("Done");
+    await waitFor(() =>
+      expect(api.success).toHaveBeenCalledWith('"Switch plan" is done'),
+    );
+
+    fireEvent.click(await screen.findByText("Plan b"));
+    click("I'll take it");
+    await waitFor(() => expect(api.approved).toEqual(["a", "b"]));
+    expect(api.done).toEqual([{ done: true }, { done: false }]);
+  });
+
+  it("opens a task Claude gave back, and says how many it has", async () => {
+    api.returned = [{ task_id: "t9", title: "Table", reason: "How many?" }];
+    api.waiting = 2;
+    mount();
+    fireEvent.click(await screen.findByText("Claude gave it back: How many?"));
+    expect(screen.getByText("Task t9")).toBeTruthy();
+    click(/Claude starts on 2 tasks/);
+    expect(api.openPage).toHaveBeenCalledWith("tasks");
   });
 });

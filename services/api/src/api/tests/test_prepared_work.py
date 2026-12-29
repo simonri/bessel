@@ -98,7 +98,8 @@ class TestPreparedWork:
     work = await leave(connect)
     assert await decide(client, work, "changes", "  ") == 422
     assert await decide(client, work, "changes", " Not that operator ") == 204
-    assert await waiting(client) == {"ready": [], "being_redone": 1}
+    now = await waiting(client)
+    assert (now["ready"], now["being_redone"]) == ([], 1)
     [seen] = await reviewed(connect)
     assert (seen["status"], seen["note"], seen["result"]) == ("changes", "Not that operator", PHONE["result"])
 

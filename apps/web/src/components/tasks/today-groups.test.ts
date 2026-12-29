@@ -91,6 +91,23 @@ describe("groupTasksByWhen", () => {
     ]);
   });
 
+  it("keeps what Claude has out of the user's own, whenever it is due", () => {
+    const today = "2026-10-03" as unknown as Date;
+    const claude = { assignee: "claude" } as const;
+    const groups = groupTasksByWhen(
+      [
+        task("a", { ...claude, due_date: today }),
+        task("b", { ...claude, status: "in_progress" }),
+        task("mine", { assignee: "me", due_date: today }),
+      ],
+      NOW,
+    );
+    expect(groups.map((g) => [g.key, g.tasks.map((t) => t.id)])).toEqual([
+      ["today", ["mine"]],
+      ["claude", ["a", "b"]],
+    ]);
+  });
+
   it("reads the API's dates as local days", () => {
     const due = apiDate("2026-10-03");
     expect(isDueTodayOrEarlier(task("x", { due_date: due }), NOW)).toBe(true);

@@ -1754,7 +1754,7 @@ export const listPreparedWorkOptions = (
 /**
  * Approve Prepared Work
  *
- * Moves the result into a task. Nothing is sent, booked or paid.
+ * Moves the result into a task, for the user to go on with, or ticks the task off. Nothing is sent, booked or paid.
  */
 export const approvePreparedWorkMutation = (
   options?: Partial<Options<ApprovePreparedWorkData>>,

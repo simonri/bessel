@@ -340,4 +340,13 @@ describe("dueDateQuickPicks", () => {
       value: "2026-11-09",
     });
   });
+
+  it("hands the task to Claude", async () => {
+    mount();
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Who does it" }), {
+      key: "Enter",
+    });
+    fireEvent.click(await screen.findByRole("option", { name: /^Claude/ }));
+    expect((await submit()).assignee).toBe("claude");
+  });
 });

@@ -1,4 +1,4 @@
-import type { TaskSchema, TaskUpdate } from "@bessel/client";
+import type { Assignee, TaskSchema, TaskUpdate } from "@bessel/client";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,9 +12,19 @@ import {
 } from "@bessel/ui/components/popover";
 import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { addDays, format, nextMonday } from "date-fns";
-import { Calendar, Check, Flag, Folder, Plus, Repeat } from "lucide-react";
+import {
+  Calendar,
+  Check,
+  Flag,
+  Folder,
+  Plus,
+  Repeat,
+  User,
+} from "lucide-react";
 import { forwardRef, useState } from "react";
+import { ClaudeIcon } from "@/components/canvas/brand-icons";
 import { TextInput } from "@/components/ui-kit";
+import { claudeProgress } from "@/lib/claude-tasks";
 import { wakingDay } from "@/lib/local-day";
 import {
   describeDue,
@@ -144,6 +154,50 @@ function PriorityIcon({ priority }: { priority: number }) {
         priority >= 3 && "fill-current",
       )}
     />
+  );
+}
+
+const ASSIGNEES = {
+  me: { label: "Me", icon: User },
+  claude: { label: "Claude", icon: ClaudeIcon },
+} as const;
+
+export function AssigneePicker({
+  task,
+  onChange,
+}: {
+  task: TaskSchema;
+  onChange: (assignee: Assignee) => void;
+}) {
+  const assignee = task.assignee === "claude" ? "claude" : "me";
+  const { icon: Icon } = ASSIGNEES[assignee];
+  const label = assignee === "claude" ? claudeProgress(task) : "Me";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <PropertyButton aria-label={`Who does it: ${label}`}>
+          <Icon className="size-3.5 shrink-0 text-soft" />
+          <span className="truncate">{label}</span>
+        </PropertyButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-44">
+        {(["me", "claude"] as const).map((value) => {
+          const { icon: ItemIcon, label: name } = ASSIGNEES[value];
+          return (
+            <DropdownMenuItem
+              key={value}
+              onSelect={() => value !== assignee && onChange(value)}
+            >
+              <ItemIcon className="size-3.5" />
+              {name}
+              {value === assignee && (
+                <Check className="ml-auto size-3.5 text-soft" />
+              )}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
