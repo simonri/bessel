@@ -35,6 +35,17 @@ const SHORTCUTS: { area: string; keys: { combo: string; does: string }[] }[] = [
     keys: [{ combo: "Delete", does: "Delete the selected event" }],
   },
   {
+    area: "Mail",
+    keys: [
+      { combo: "C", does: "Write a new mail" },
+      { combo: "R", does: "Reply" },
+      { combo: "A", does: "Reply to all" },
+      { combo: "E", does: "Archive" },
+      { combo: "#", does: "Delete" },
+      { combo: `${mod} Enter`, does: "Send" },
+    ],
+  },
+  {
     area: "Notes",
     keys: [
       { combo: `${mod} N`, does: "New note" },

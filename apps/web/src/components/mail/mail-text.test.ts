@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { trip } from "./examples";
-import { fileSize, initial, mailDate, threadPeople } from "./mail-text";
+import {
+  fileSize,
+  initial,
+  mailDate,
+  parsePerson,
+  splitPeople,
+  threadPeople,
+} from "./mail-text";
 
 describe("mail text", () => {
   it("shows the time today, then the day, then the year too", () => {
@@ -34,5 +41,21 @@ describe("mail text", () => {
       "1.0 MB",
       "3.4 MB",
     ]);
+  });
+});
+
+describe("addresses", () => {
+  it("are read as people write and paste them", () => {
+    expect(
+      splitPeople('"Ek, Robin" <robin@example.com>; kim@example.com\nnobody'),
+    ).toEqual({
+      people: [
+        { name: "Ek, Robin", address: "robin@example.com" },
+        { name: null, address: "kim@example.com" },
+      ],
+      rest: "nobody",
+    });
+    for (const wrong of ["kim", "kim@", "kim@example", "a b@example.com", "<>"])
+      expect(parsePerson(wrong)).toBeNull();
   });
 });

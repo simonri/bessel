@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from api.exceptions import ResourceNotFound
 from api.mail.accounts import mail_account_service
+from api.mail.moving import mail_moving_service
 from api.mail.reading import mail_reading_service
-from api.mail.repository import MailAccountRepository
+from api.mail.repository import MailAccountRepository, MailMessageRepository
 from api.mail.schemas import (
   MailAccountListResponse,
   MailAccountSchema,
@@ -16,8 +17,16 @@ from api.mail.schemas import (
   MailDetectResponse,
   MailGoogleCallbackRequest,
   MailICloudConnectRequest,
+  MailLetter,
+  MailMoveRequest,
+  MailMoveResponse,
   MailOlderRequest,
   MailOlderResponse,
+  MailOutgoingListResponse,
+  MailOutgoingSchema,
+  MailPeopleResponse,
+  MailPersonSchema,
+  MailPutBackRequest,
   MailSearchRequest,
   MailSearchResponse,
   MailSettings,
@@ -25,6 +34,7 @@ from api.mail.schemas import (
   MailThreadListResponse,
   MailThreadUpdate,
 )
+from api.mail.sending import mail_sending_service
 from api.mail.tasks import request_check
 from api.models.mail import FolderRole, MailAccount
 from api.postgres import AsyncSession, DBSession
@@ -122,6 +132,41 @@ async def get_mail_thread(thread_id: UUID, session: DBSession, current_user: Cur
 @router.patch("/threads/{thread_id}", summary="Mark Mail Conversation", status_code=204)
 async def update_mail_thread(thread_id: UUID, body: MailThreadUpdate, session: DBSession, current_user: CurrentDBUser) -> None:
   await mail_reading_service.mark(session, current_user.id, thread_id, unread=body.unread)
+
+
+@router.post("/threads/{thread_id}/move", summary="Move Mail Conversation", response_model=MailMoveResponse)
+async def move_mail_thread(thread_id: UUID, body: MailMoveRequest, session: DBSession, current_user: CurrentDBUser) -> MailMoveResponse:
+  return MailMoveResponse(moved=await mail_moving_service.move(session, current_user.id, thread_id, body.to))
+
+
+@router.post("/put-back", summary="Put Mail Back", status_code=204)
+async def put_mail_back(body: MailPutBackRequest, session: DBSession, current_user: CurrentDBUser) -> None:
+  await mail_moving_service.put_back(session, current_user.id, body.moved)
+
+
+@router.get("/people", summary="Find Mail Recipients", response_model=MailPeopleResponse)
+async def find_mail_recipients(
+  session: DBSession, current_user: CurrentDBUser, search: Annotated[str, Query(min_length=1, max_length=100, pattern=r"^[^\x00]*$")]
+) -> MailPeopleResponse:
+  found = await MailMessageRepository.from_session(session).people(current_user.id, search, 8)
+  return MailPeopleResponse(people=[MailPersonSchema(name=name, address=address) for name, address in found])
+
+
+@router.get("/outgoing", summary="List Outgoing Mail", response_model=MailOutgoingListResponse)
+async def list_outgoing_mail(session: DBSession, current_user: CurrentDBUser) -> MailOutgoingListResponse:
+  return MailOutgoingListResponse(outgoing=await mail_sending_service.shown(session, current_user.id))
+
+
+@router.post("/outgoing", summary="Send Mail", response_model=MailOutgoingSchema, status_code=201)
+async def send_mail(body: MailLetter, session: DBSession, current_user: CurrentDBUser) -> MailOutgoingSchema:
+  """Sent after ten seconds, until when it can be called back. Send an Idempotency-Key, so that a retry isn't another mail."""
+  return await mail_sending_service.create(session, current_user, body)
+
+
+@router.delete("/outgoing/{outgoing_id}", summary="Take Back Mail", status_code=204)
+async def take_back_mail(outgoing_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
+  """Before it is sent; also how one that couldn't be sent is put away."""
+  await mail_sending_service.take_back(session, current_user.id, outgoing_id)
 
 
 @router.get(

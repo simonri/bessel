@@ -3,6 +3,7 @@
 import base64
 import html
 from collections.abc import Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -13,7 +14,7 @@ import httpx
 from api.calendars.google import TOKEN_URL
 from api.mail.content import MAX_PART_BYTES, Part, attachments, compose, decode, text_parts
 from api.mail.messages import envelope
-from api.mail.provider import MailAuthError, MailBusyError, MailProviderError, MailSetupError, RemoteFolder, RemoteMessage
+from api.mail.provider import MailAuthError, MailBusyError, MailProviderError, MailRefusedError, MailSetupError, RemoteFolder, RemoteMessage
 from api.models.mail import FolderRole
 from api.settings import settings
 
@@ -287,9 +288,30 @@ class GmailClient:
       return None
     return _data((await self._get(f"/messages/{message_id}/attachments/{body['attachmentId']}"))["data"])
 
-  async def mark(self, message_ids: Sequence[str], *, unread: bool) -> None:
-    change = {"addLabelIds": [UNREAD]} if unread else {"removeLabelIds": [UNREAD]}
-    await self._request("POST", "/messages/batchModify", json={"ids": list(message_ids), **change})
+  async def change_labels(self, message_ids: Sequence[str], *, add: AbstractSet[str] = frozenset(), remove: AbstractSet[str] = frozenset()) -> None:
+    await self._request("POST", "/messages/batchModify", json={"ids": list(message_ids), "addLabelIds": sorted(add), "removeLabelIds": sorted(remove)})
+
+  async def thread_ref(self, message_id: str) -> str | None:
+    response = await self._request("GET", f"/messages/{message_id}", params={"format": "minimal"})
+    return None if response.status_code == 404 else response.json()["threadId"]
+
+  async def create_draft(self, raw: bytes, thread_ref: str | None) -> str:
+    message = {"raw": base64.urlsafe_b64encode(raw).decode(), **({"threadId": thread_ref} if thread_ref else {})}
+    response = await self._request("POST", "/drafts", json={"message": message})
+    if response.status_code == 404:
+      raise MailRefusedError("The conversation is no longer in Gmail")
+    return response.json()["id"]
+
+  async def send_draft(self, draft_id: str) -> bool:
+    """A draft can be sent once: False when it is no longer there."""
+    return (await self._request("POST", "/drafts/send", json={"id": draft_id})).status_code != 404
+
+  async def delete_draft(self, draft_id: str) -> bool:
+    return (await self._request("DELETE", f"/drafts/{draft_id}")).status_code != 404
+
+  async def was_sent(self, message_id: str) -> bool:
+    found, _ = await self.list_ids(f"in:sent rfc822msgid:{message_id.strip('<>')}", limit=1)
+    return bool(found)
 
 
 def _first(errors: BaseExceptionGroup[MailProviderError]) -> MailProviderError:
@@ -307,4 +329,10 @@ def _error(response: httpx.Response) -> MailProviderError:
     return MailSetupError("The Gmail API isn't turned on in Bessel's Google Cloud project yet")
   if response.status_code == 401 or "insufficientPermissions" in text or "ACCESS_TOKEN_SCOPE_INSUFFICIENT" in text:
     return MailAuthError("Google no longer lets Bessel read this mailbox")
+  if response.status_code == 400:
+    try:
+      told = str(response.json()["error"]["message"])[:200]
+    except (ValueError, KeyError, TypeError):
+      told = "it couldn't be read"
+    return MailRefusedError(f"Gmail refused: {told}")
   return MailProviderError(f"Gmail answered {response.status_code}")

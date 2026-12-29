@@ -4,8 +4,9 @@ import base64
 import imaplib
 import json
 import re
+import smtplib
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from email import policy
 from email.message import EmailMessage
 from email.parser import BytesParser
@@ -82,6 +83,7 @@ class FakeICloud:
     # A search that finds everything answers with only this many, as when the server is cut off.
     self.answers_only: int | None = None
     self.down = False
+    self.breaks_before_expunge = False
 
   def add(self, folder: str, raw: bytes, received: datetime, *flags: str) -> int:
     into = self.folders[folder]
@@ -113,7 +115,7 @@ class FakeICloud:
 
 
 class FakeConnection:
-  capabilities = ("IMAP4REV1", "CONDSTORE", "LIST-STATUS")
+  capabilities = ("IMAP4REV1", "CONDSTORE", "LIST-STATUS", "UIDPLUS")
 
   def __init__(self, server: FakeICloud) -> None:
     self.server = server
@@ -173,11 +175,36 @@ class FakeConnection:
       for uid in map(int, args[0].split(",")):
         stored = self.selected.mails.get(uid)
         if stored:
-          (stored.flags.discard if args[1].startswith("-") else stored.flags.add)("\\Seen")
+          (stored.flags.discard if args[1].startswith("-") else stored.flags.add)(args[2].strip("()"))
           self.server.mod_seq += 1
           stored.mod_seq = self.server.mod_seq
       return "OK", [None]
+    if command == "COPY":
+      into = self._folder(args[1])
+      if into is None:
+        return "NO", [b"no such folder"]
+      name = args[1].strip('"')
+      uids = [uid for uid in map(int, args[0].split(",")) if uid in self.selected.mails]
+      new = [self.server.add(name, m.raw, m.received, *m.flags) for m in (self.selected.mails[uid] for uid in uids)]
+      self.untagged_responses["COPYUID"] = [f"{into.validity} {','.join(map(str, uids))} {','.join(map(str, new))}".encode()]
+      return "OK", [b"done"]
+    if command == "EXPUNGE":
+      if self.server.breaks_before_expunge:
+        raise OSError("gone")
+      for uid in map(int, args[0].split(",")):
+        if "\\Deleted" in self.selected.mails[uid].flags:
+          self.selected.mails.pop(uid)
+          self.server.mod_seq += 1
+      return "OK", [None]
     return self._fetch(*args)
+
+  def create(self, name: str) -> tuple[str, list[Any]]:
+    self.server.folders[name.strip('"')] = FakeFolder()
+    return "OK", [b"done"]
+
+  def append(self, name: str, flags: str, _at: None, raw: bytes) -> tuple[str, list[Any]]:
+    self.server.add(name.strip('"'), raw, datetime.now(UTC), *flags.strip("()").split())
+    return "OK", [b"done"]
 
   def _search(self, args: list[str]) -> tuple[str, list[Any]]:
     assert self.selected is not None
@@ -187,7 +214,9 @@ class FakeConnection:
     keys: list[tuple[str, str]] = []
     while args:
       key = args.pop(0)
-      takes = key in ("SINCE", "BEFORE", "TEXT")
+      if key == "HEADER":
+        assert args.pop(0) == "Message-ID"
+      takes = key in ("SINCE", "BEFORE", "TEXT", "HEADER")
       keys.append((key, (literal.decode() if literal is not None else args.pop(0).strip('"')) if takes else ""))
 
     def matches(m: StoredMail) -> bool:
@@ -226,7 +255,7 @@ def _matches(m: StoredMail, key: str, value: str) -> bool:
   if key in ("SINCE", "BEFORE"):
     day = datetime.strptime(value, "%d-%b-%Y").date()
     return m.received.date() >= day if key == "SINCE" else m.received.date() < day
-  if key == "TEXT":
+  if key in ("TEXT", "HEADER"):
     return value.lower() in m.raw.decode("utf-8", "replace").lower()
   return key == "ALL"
 
@@ -282,6 +311,9 @@ class FakeGmail:
     self.signed_out = False
     self.revoked: list[str] = []
     self.page_size = 500
+    self.drafts: dict[str, tuple[bytes, str | None]] = {}
+    # Sends, but the answer never arrives, this many times.
+    self.loses_answers = 0
     self._ids = count(1)
 
   def _record(self, **change: Any) -> None:
@@ -333,11 +365,26 @@ class FakeGmail:
     if path == "/messages/batchModify":
       body = json.loads(request.content)
       for message_id in body["ids"]:
-        if "addLabelIds" in body:
+        if body.get("addLabelIds"):
           self.label(message_id, *body["addLabelIds"])
-        else:
+        if body.get("removeLabelIds"):
           self.label(message_id, *body["removeLabelIds"], on=False)
       return httpx.Response(204)
+    if path == "/drafts":
+      message = json.loads(request.content)["message"]
+      self.drafts[f"d{next(self._ids)}"] = (base64.urlsafe_b64decode(message["raw"]), message.get("threadId"))
+      return httpx.Response(200, json={"id": list(self.drafts)[-1]})
+    if path == "/drafts/send":
+      draft = self.drafts.pop(json.loads(request.content)["id"], None)
+      if draft is None:
+        return httpx.Response(404, json={})
+      sent = self.add(draft[0], datetime.now(UTC), "SENT", thread=draft[1])
+      if self.loses_answers:
+        self.loses_answers -= 1
+        raise httpx.ReadTimeout("no answer")
+      return httpx.Response(200, json={"id": sent})
+    if match := re.fullmatch(r"/drafts/(\w+)", path):
+      return httpx.Response(204 if self.drafts.pop(match[1], None) else 404)
     if path == "/messages":
       return self._list(params)
     if match := re.fullmatch(r"/messages/([^/]+)/attachments/(.+)", path):
@@ -361,6 +408,9 @@ class FakeGmail:
       found = [m for m in found if m.received.timestamp() >= int(match[1])]
     if match := re.search(r"before:(\d+)", query):
       found = [m for m in found if m.received.timestamp() < int(match[1])]
+    if match := re.search(r"rfc822msgid:(\S+)", query):
+      found = [m for m in found if f"<{match[1]}>".encode() in m.raw and "SENT" in m.labels]
+      query = ""
     for word in re.findall(r"(?:^|\s)([a-zåäö]+)(?=\s|$)", query):
       found = [m for m in found if word in m.raw.decode("utf-8", "replace").lower()]
     for label in re.findall(r"-in:(\w+)", query):
@@ -418,3 +468,51 @@ def _gmail_json(m: GmailMail, *, whole: bool) -> dict[str, Any]:
     "sizeEstimate": len(m.raw),
     "payload": tree,
   }
+
+
+class FakeSmtp:
+  """iCloud's server for sending; `connection()` stands in for smtplib.SMTP."""
+
+  def __init__(self, password: str) -> None:
+    self.password = password
+    self.sent: list[tuple[str, list[str], bytes]] = []
+    self.refuses: dict[str, tuple[int, bytes]] = {}
+    self.unreachable = False
+    # Takes the text, or not, and is gone before it says so.
+    self.breaks_while_sending = False
+
+  def connection(self, *_: Any, **__: Any) -> "FakeSmtpConnection":
+    if self.unreachable:
+      raise OSError("no route")
+    return FakeSmtpConnection(self)
+
+
+class FakeSmtpConnection:
+  def __init__(self, server: FakeSmtp) -> None:
+    self.server = server
+    self.sender = ""
+    self.recipients: list[str] = []
+
+  def starttls(self, context: Any) -> None:
+    assert context.check_hostname
+
+  def login(self, _username: str, password: str) -> None:
+    if password != self.server.password:
+      raise smtplib.SMTPAuthenticationError(535, b"no")
+
+  def mail(self, sender: str) -> tuple[int, bytes]:
+    self.sender = sender
+    return 250, b"ok"
+
+  def rcpt(self, recipient: str) -> tuple[int, bytes]:
+    self.recipients.append(recipient)
+    return self.server.refuses.get(recipient, (250, b"ok"))
+
+  def data(self, raw: bytes) -> tuple[int, bytes]:
+    if self.server.breaks_while_sending:
+      raise smtplib.SMTPServerDisconnected("gone")
+    self.server.sent.append((self.sender, self.recipients, raw))
+    return 250, b"ok"
+
+  def close(self) -> None:
+    pass

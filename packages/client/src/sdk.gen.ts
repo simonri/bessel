@@ -381,6 +381,9 @@ import type {
   FetchOlderMailData,
   FetchOlderMailErrors,
   FetchOlderMailResponses,
+  FindMailRecipientsData,
+  FindMailRecipientsErrors,
+  FindMailRecipientsResponses,
   FollowUpLookupData,
   FollowUpLookupErrors,
   FollowUpLookupResponses,
@@ -619,6 +622,8 @@ import type {
   ListNotificationsResponses,
   ListOpenQuestionsData,
   ListOpenQuestionsResponses,
+  ListOutgoingMailData,
+  ListOutgoingMailResponses,
   ListPlacesData,
   ListPlacesErrors,
   ListPlacesResponses,
@@ -681,6 +686,9 @@ import type {
   MarkNotificationReadData,
   MarkNotificationReadErrors,
   MarkNotificationReadResponses,
+  MoveMailThreadData,
+  MoveMailThreadErrors,
+  MoveMailThreadResponses,
   NameTransactionsData,
   NameTransactionsErrors,
   NameTransactionsResponses,
@@ -690,6 +698,9 @@ import type {
   PutGymTopSetData,
   PutGymTopSetErrors,
   PutGymTopSetResponses,
+  PutMailBackData,
+  PutMailBackErrors,
+  PutMailBackResponses,
   ReceiveWhatsappMessagesData,
   ReceiveWhatsappMessagesErrors,
   ReceiveWhatsappMessagesResponses,
@@ -750,6 +761,9 @@ import type {
   SearchMailData,
   SearchMailErrors,
   SearchMailResponses,
+  SendMailData,
+  SendMailErrors,
+  SendMailResponses,
   SetProjectLocationData,
   SetProjectLocationErrors,
   SetProjectLocationResponses,
@@ -796,6 +810,9 @@ import type {
   TagTransactionsData,
   TagTransactionsErrors,
   TagTransactionsResponses,
+  TakeBackMailData,
+  TakeBackMailErrors,
+  TakeBackMailResponses,
   TakeBackMoodData,
   TakeBackMoodErrors,
   TakeBackMoodResponses,
@@ -3081,6 +3098,122 @@ export const updateMailThread = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Move Mail Conversation
+ */
+export const moveMailThread = <ThrowOnError extends boolean = false>(
+  options: Options<MoveMailThreadData, ThrowOnError>,
+): RequestResult<MoveMailThreadResponses, MoveMailThreadErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    MoveMailThreadResponses,
+    MoveMailThreadErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/threads/{thread_id}/move",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Put Mail Back
+ */
+export const putMailBack = <ThrowOnError extends boolean = false>(
+  options: Options<PutMailBackData, ThrowOnError>,
+): RequestResult<PutMailBackResponses, PutMailBackErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    PutMailBackResponses,
+    PutMailBackErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/put-back",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Find Mail Recipients
+ */
+export const findMailRecipients = <ThrowOnError extends boolean = false>(
+  options: Options<FindMailRecipientsData, ThrowOnError>,
+): RequestResult<
+  FindMailRecipientsResponses,
+  FindMailRecipientsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    FindMailRecipientsResponses,
+    FindMailRecipientsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/people",
+    ...options,
+  });
+
+/**
+ * List Outgoing Mail
+ */
+export const listOutgoingMail = <ThrowOnError extends boolean = false>(
+  options?: Options<ListOutgoingMailData, ThrowOnError>,
+): RequestResult<ListOutgoingMailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListOutgoingMailResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/outgoing",
+    ...options,
+  });
+
+/**
+ * Send Mail
+ *
+ * Sent after ten seconds, until when it can be called back. Send an Idempotency-Key, so that a retry isn't another mail.
+ */
+export const sendMail = <ThrowOnError extends boolean = false>(
+  options: Options<SendMailData, ThrowOnError>,
+): RequestResult<SendMailResponses, SendMailErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SendMailResponses,
+    SendMailErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/outgoing",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Take Back Mail
+ *
+ * Before it is sent; also how one that couldn't be sent is put away.
+ */
+export const takeBackMail = <ThrowOnError extends boolean = false>(
+  options: Options<TakeBackMailData, ThrowOnError>,
+): RequestResult<TakeBackMailResponses, TakeBackMailErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    TakeBackMailResponses,
+    TakeBackMailErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/outgoing/{outgoing_id}",
+    ...options,
   });
 
 /**

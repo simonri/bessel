@@ -280,11 +280,53 @@ class SyncMailbox(ImapMailbox):
     self._same_numbers(uid_validity)
     self._check(self.conn.uid("STORE", ",".join(map(str, uids)), "-FLAGS.SILENT" if unread else "+FLAGS.SILENT", "(\\Seen)"), "mark the message")
 
+  def move(self, folder: str, uid_validity: int | None, uids: Sequence[int], to: str) -> dict[int, int]:
+    """Moves these messages; returns their new uids. iCloud has no MOVE, so each is copied, and only once the copy is
+    there is the original removed, by its own number: a plain EXPUNGE would take along whatever else is marked."""
+    if "UIDPLUS" not in self.capabilities:
+      raise MailProviderError("iCloud Mail can't move mail right now")
+    self._check(self.conn.select(self._quoted(folder)), f"open {folder}")
+    self._selected = None
+    self._same_numbers(uid_validity)
+    chosen = ",".join(map(str, uids))
+    self.conn.untagged_responses.pop("COPYUID", None)
+    self._check(self.conn.uid("COPY", chosen, self._quoted(to)), f"move it to {to}")
+    copied = _copied((self.conn.untagged_responses.pop("COPYUID", None) or [b""])[-1])
+    self._check(self.conn.uid("STORE", chosen, "+FLAGS.SILENT", "(\\Deleted)"), "remove the original")
+    self._check(self.conn.uid("EXPUNGE", chosen), "remove the original")
+    return copied
+
+  def create(self, folder: str) -> None:
+    self._check(self.conn.create(self._quoted(folder)), f"create {folder}")
+    self._server_names.clear()
+
+  def file_sent(self, raw: bytes, message_id: str) -> None:
+    """Puts a copy in Sent, which sending through iCloud doesn't. Once, however often it is called."""
+    sent = next((f for f in self.roles() if f.role == FolderRole.sent), None)
+    if sent is not None and not self.search(sent.external_id, [Criterion("HEADER", f"Message-ID {message_id}")]):
+      self.append(sent.external_id, ["\\Seen"], raw)
+
   def _same_numbers(self, uid_validity: int | None) -> None:
     """A uid means another message once the folder is renumbered, so nothing is read or changed by an old one."""
     now = number((self.conn.untagged_responses.get("UIDVALIDITY") or [b"0"])[-1])
     if uid_validity is None or now != uid_validity:
       raise MailProviderError("The folder changed at iCloud; it is being read again")
+
+
+def _copied(answer: object) -> dict[int, int]:
+  """COPYUID: "the folder's validity, the old uids, the new ones", each list like 3,5:7."""
+  words = answer.decode().split() if isinstance(answer, bytes) else []
+  if len(words) != 3:
+    return {}
+
+  def numbers(uids: str) -> list[int]:
+    found: list[int] = []
+    for piece in uids.split(","):
+      first, _, last = piece.partition(":")
+      found += range(int(first), int(last or first) + 1)
+    return found
+
+  return dict(zip(numbers(words[1]), numbers(words[2]), strict=True))
 
 
 def _statuses(data: Sequence[object]) -> list[tuple[str, FolderMark]]:

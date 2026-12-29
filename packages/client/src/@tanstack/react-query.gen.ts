@@ -86,6 +86,7 @@ import {
   exportTransactions,
   exportTransactionsWithReceipts,
   fetchOlderMail,
+  findMailRecipients,
   followUpLookup,
   forgetMemoryEvent,
   forgetMemoryFact,
@@ -177,6 +178,7 @@ import {
   listMoods,
   listNotifications,
   listOpenQuestions,
+  listOutgoingMail,
   listPlaces,
   listPreparedWork,
   listProjects,
@@ -199,10 +201,12 @@ import {
   markAllNotificationsRead,
   markMood,
   markNotificationRead,
+  moveMailThread,
   nameTransactions,
   type Options,
   previewCategoryRule,
   putGymTopSet,
+  putMailBack,
   receiveWhatsappMessages,
   removeRecipeCooked,
   removeSubscription,
@@ -223,6 +227,7 @@ import {
   searchEverything,
   searchGooglePlaces,
   searchMail,
+  sendMail,
   setProjectLocation,
   settleBriefingItem,
   skipQuestion,
@@ -239,6 +244,7 @@ import {
   syncHealthkitWorkouts,
   syncMontrose,
   tagTransactions,
+  takeBackMail,
   takeBackMood,
   undoCompleteTask,
   undoMemoryChange,
@@ -494,6 +500,9 @@ import type {
   FetchOlderMailData,
   FetchOlderMailError,
   FetchOlderMailResponse,
+  FindMailRecipientsData,
+  FindMailRecipientsError,
+  FindMailRecipientsResponse,
   FollowUpLookupData,
   FollowUpLookupError,
   FollowUpLookupResponse,
@@ -730,6 +739,8 @@ import type {
   ListNotificationsResponse,
   ListOpenQuestionsData,
   ListOpenQuestionsResponse,
+  ListOutgoingMailData,
+  ListOutgoingMailResponse,
   ListPlacesData,
   ListPlacesError,
   ListPlacesResponse,
@@ -792,6 +803,9 @@ import type {
   MarkNotificationReadData,
   MarkNotificationReadError,
   MarkNotificationReadResponse,
+  MoveMailThreadData,
+  MoveMailThreadError,
+  MoveMailThreadResponse,
   NameTransactionsData,
   NameTransactionsError,
   NameTransactionsResponse,
@@ -801,6 +815,9 @@ import type {
   PutGymTopSetData,
   PutGymTopSetError,
   PutGymTopSetResponse,
+  PutMailBackData,
+  PutMailBackError,
+  PutMailBackResponse,
   ReceiveWhatsappMessagesData,
   ReceiveWhatsappMessagesError,
   ReceiveWhatsappMessagesResponse,
@@ -861,6 +878,9 @@ import type {
   SearchMailData,
   SearchMailError,
   SearchMailResponse,
+  SendMailData,
+  SendMailError,
+  SendMailResponse,
   SetProjectLocationData,
   SetProjectLocationError,
   SetProjectLocationResponse,
@@ -903,6 +923,9 @@ import type {
   TagTransactionsData,
   TagTransactionsError,
   TagTransactionsResponse,
+  TakeBackMailData,
+  TakeBackMailError,
+  TakeBackMailResponse,
   TakeBackMoodData,
   TakeBackMoodError,
   TakeBackMoodResponse,
@@ -4184,6 +4207,174 @@ export const updateMailThreadMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await updateMailThread({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Move Mail Conversation
+ */
+export const moveMailThreadMutation = (
+  options?: Partial<Options<MoveMailThreadData>>,
+): UseMutationOptions<
+  MoveMailThreadResponse,
+  MoveMailThreadError,
+  Options<MoveMailThreadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    MoveMailThreadResponse,
+    MoveMailThreadError,
+    Options<MoveMailThreadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await moveMailThread({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Put Mail Back
+ */
+export const putMailBackMutation = (
+  options?: Partial<Options<PutMailBackData>>,
+): UseMutationOptions<
+  PutMailBackResponse,
+  PutMailBackError,
+  Options<PutMailBackData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PutMailBackResponse,
+    PutMailBackError,
+    Options<PutMailBackData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putMailBack({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const findMailRecipientsQueryKey = (
+  options: Options<FindMailRecipientsData>,
+) => createQueryKey("findMailRecipients", options);
+
+/**
+ * Find Mail Recipients
+ */
+export const findMailRecipientsOptions = (
+  options: Options<FindMailRecipientsData>,
+) =>
+  queryOptions<
+    FindMailRecipientsResponse,
+    FindMailRecipientsError,
+    FindMailRecipientsResponse,
+    ReturnType<typeof findMailRecipientsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await findMailRecipients({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: findMailRecipientsQueryKey(options),
+  });
+
+export const listOutgoingMailQueryKey = (
+  options?: Options<ListOutgoingMailData>,
+) => createQueryKey("listOutgoingMail", options);
+
+/**
+ * List Outgoing Mail
+ */
+export const listOutgoingMailOptions = (
+  options?: Options<ListOutgoingMailData>,
+) =>
+  queryOptions<
+    ListOutgoingMailResponse,
+    DefaultError,
+    ListOutgoingMailResponse,
+    ReturnType<typeof listOutgoingMailQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listOutgoingMail({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listOutgoingMailQueryKey(options),
+  });
+
+/**
+ * Send Mail
+ *
+ * Sent after ten seconds, until when it can be called back. Send an Idempotency-Key, so that a retry isn't another mail.
+ */
+export const sendMailMutation = (
+  options?: Partial<Options<SendMailData>>,
+): UseMutationOptions<
+  SendMailResponse,
+  SendMailError,
+  Options<SendMailData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SendMailResponse,
+    SendMailError,
+    Options<SendMailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendMail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Take Back Mail
+ *
+ * Before it is sent; also how one that couldn't be sent is put away.
+ */
+export const takeBackMailMutation = (
+  options?: Partial<Options<TakeBackMailData>>,
+): UseMutationOptions<
+  TakeBackMailResponse,
+  TakeBackMailError,
+  Options<TakeBackMailData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TakeBackMailResponse,
+    TakeBackMailError,
+    Options<TakeBackMailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await takeBackMail({
         ...options,
         ...fnOptions,
         throwOnError: true,

@@ -20,6 +20,7 @@ from api.mail.apply import MailWriter
 from api.mail.gmail import ARCHIVE, UNREAD, GmailClient
 from api.mail.html import has_remote_pictures, safe_html
 from api.mail.imap import WITHOUT_TEXT
+from api.mail.messages import Address, answer_recipients
 from api.mail.provider import Content, MailProviderError, RemoteFolder, RemoteMessage
 from api.mail.repository import MailAccountRepository, MailFolderRepository, MailMessageRepository, ThreadRow
 from api.mail.schemas import (
@@ -64,6 +65,14 @@ def _after(cursor: str) -> tuple[datetime, UUID]:
 
 def _people(people: Sequence[dict[str, str | None]]) -> list[MailPersonSchema]:
   return [MailPersonSchema(name=p.get("name"), address=p.get("address") or "") for p in people]
+
+
+def addresses(people: Sequence[dict[str, str | None]]) -> list[Address]:
+  return [Address(p.get("name"), p["address"].lower()) for p in people if p.get("address")]
+
+
+def sender_of(message: MailMessage) -> Address | None:
+  return Address(message.sender_name, message.sender_address.lower()) if message.sender_address else None
 
 
 def _sender(message: MailMessage) -> MailPersonSchema | None:
@@ -165,14 +174,18 @@ class MailReadingService:
     shown = _shown(everything, placed)[-MAX_THREAD_MESSAGES:]
     bodies = {i: content for i, encrypted in (await messages.bodies([m.id for m in shown])).items() if (content := unpack(encrypted)) is not None}
     missing = await self._fetch(session, [m for m in shown if m.id not in bodies], placed, bodies)
+    account = await MailAccountRepository.from_session(session).get_owned(shown[-1].account_id, user_id)
+    own = frozenset({account.email.lower(), account.username.lower()})
     return MailThreadDetailSchema(
       id=thread_id,
       account_id=shown[-1].account_id,
       subject=shown[0].subject or shown[-1].subject,
-      messages=[self._message(m, bodies.get(m.id), placed, missing.get(m.id)) for m in shown],
+      roles=sorted({role for m in shown for role in _roles(m, placed) if role is not None}),
+      messages=[self._message(m, bodies.get(m.id), placed, missing.get(m.id), own) for m in shown],
     )
 
-  def _message(self, message: MailMessage, content: Content | None, placed: Placed, missing: str | None) -> MailMessageSchema:
+  def _message(self, message: MailMessage, content: Content | None, placed: Placed, missing: str | None, own: frozenset[str]) -> MailMessageSchema:
+    answered, others = answer_recipients(sender_of(message), *(addresses(message.recipients.get(kind, [])) for kind in ("to", "cc", "reply_to")), own)
     html = safe_html(content.html) if content is not None and content.html else None
     return MailMessageSchema(
       id=message.id,
@@ -197,7 +210,19 @@ class MailReadingService:
         for number, a in enumerate(message.attachments)
       ],
       missing=missing,
+      reply_to=[MailPersonSchema(name=a.name, address=a.address) for a in answered],
+      reply_all_cc=[MailPersonSchema(name=a.name, address=a.address) for a in others],
     )
+
+  async def content(self, session: AsyncSession, message: MailMessage) -> Content:
+    """The text of one message, for an answer to quote."""
+    messages = MailMessageRepository.from_session(session)
+    bodies = {i: found for i, encrypted in (await messages.bodies([message.id])).items() if (found := unpack(encrypted)) is not None}
+    if message.id not in bodies:
+      missing = await self._fetch(session, [message], await messages.folders_of([message.id]), bodies)
+      if message.id in missing:
+        raise ServiceUnavailableError(f"Couldn't read the mail you are answering. {missing[message.id]}")
+    return bodies[message.id]
 
   async def _fetch(self, session: AsyncSession, wanted: Sequence[MailMessage], placed: Placed, bodies: dict[UUID, Content]) -> dict[UUID, str]:
     """Adds the texts that aren't kept, read from the provider now; returns why, for those that couldn't be."""
@@ -291,7 +316,9 @@ class MailReadingService:
     try:
       if account.provider == MailProvider.google:
         async with provider_http.client() as http:
-          await GmailClient(http, secret).mark([m.external_id for m in changing if m.external_id], unread=unread)
+          await GmailClient(http, secret).change_labels(
+            [m.external_id for m in changing if m.external_id], **{"add" if unread else "remove": frozenset({UNREAD})}
+          )
       else:
         by_folder: dict[UUID, tuple[MailFolder, list[int]]] = {}
         for message in changing:

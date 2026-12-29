@@ -17,6 +17,7 @@ import {
   icloud,
   letter,
   newsletter,
+  outgoing,
   trip,
 } from "./examples";
 
@@ -35,11 +36,20 @@ const api = vi.hoisted(() => ({
   detect: vi.fn(),
   icloud: vi.fn(),
   google: vi.fn(),
-  toast: { success: vi.fn(), error: vi.fn() },
+  move: vi.fn(),
+  putBack: vi.fn(),
+  send: vi.fn(),
+  takeBack: vi.fn(),
+  outgoing: [] as unknown[],
+  found: [] as unknown[],
+  toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock("sonner", () => ({ toast: api.toast }));
-vi.mock("@/lib/client", () => ({ client: {} }));
+vi.mock("@/lib/client", () => ({
+  client: {},
+  IDEMPOTENCY_HEADER: "Idempotency-Key",
+}));
 vi.mock("#.storybook/api", () => ({ answer: vi.fn() }));
 vi.mock("@/components/calendar/use-calendar-data", () => ({
   useCalendarAccounts: () => ({ accounts: api.known }),
@@ -60,7 +70,23 @@ vi.mock("@bessel/client", () => ({
     api.list(query);
     return { data: { threads: api.threads, next_cursor: null } };
   },
-  getMailThreadQueryKey: () => ["thread"],
+  getMailThreadQueryKey: ({ path }: { path: { thread_id: string } }) => [
+    "thread",
+    path.thread_id,
+  ],
+  moveMailThreadMutation: () => ({ mutationFn: api.move }),
+  putMailBackMutation: () => ({ mutationFn: api.putBack }),
+  sendMail: api.send,
+  takeBackMailMutation: () => ({ mutationFn: api.takeBack }),
+  listOutgoingMailQueryKey: () => ["outgoing"],
+  listOutgoingMailOptions: () => ({
+    queryKey: ["outgoing"],
+    queryFn: async () => ({ outgoing: structuredClone(api.outgoing) }),
+  }),
+  findMailRecipientsOptions: ({ query }: { query: { search: string } }) => ({
+    queryKey: ["people", query.search],
+    queryFn: async () => ({ people: api.found }),
+  }),
   getMailThreadOptions: ({ path }: { path: { thread_id: string } }) => ({
     queryKey: ["thread", path.thread_id],
     queryFn: async () => api.thread,
@@ -91,6 +117,8 @@ function open() {
   );
   return queryClient;
 }
+/** Calls and answers arrive a moment later, so checking that nothing came needs the wait too. */
+const settled = () => act(() => new Promise((done) => setTimeout(done, 20)));
 const row = (subject: string) =>
   screen.findByRole("button", { name: new RegExp(subject) });
 
@@ -111,6 +139,15 @@ beforeEach(() => {
     api.pictures = body.show_pictures;
   });
   api.known = [];
+  api.outgoing = [];
+  api.found = [];
+  localStorage.clear();
+  api.send.mockResolvedValue({ data: {} });
+  api.takeBack.mockResolvedValue(null);
+  api.putBack.mockResolvedValue(null);
+  api.move.mockResolvedValue({
+    moved: [{ message_id: "m1", folder_ids: ["f1"] }],
+  });
   api.check.mockResolvedValue({});
   api.mark.mockResolvedValue(null);
   api.search.mockResolvedValue({ data: { threads: [], failed: [] } });
@@ -307,10 +344,14 @@ describe("connecting", () => {
   const connect = async (address: string, already: unknown[] = []) => {
     api.accounts = already;
     open();
+    if (already.length > 0)
+      fireEvent.pointerDown(await screen.findByLabelText("Mail settings"), {
+        button: 0,
+      });
     fireEvent.click(
-      already.length > 0
-        ? await screen.findByLabelText("Connect another account")
-        : await screen.findByText("Connect your mail"),
+      await screen.findByText(
+        already.length > 0 ? "Connect another account" : "Connect your mail",
+      ),
     );
     const dialog = within(await screen.findByRole("dialog"));
     fireEvent.change(dialog.getByRole("textbox"), {
@@ -421,6 +462,7 @@ describe("connecting", () => {
       await act(() =>
         queryClient.invalidateQueries({ queryKey: ["accounts"] }),
       );
+      await settled();
     }
     expect(api.toast.success).toHaveBeenCalledTimes(1);
   });
@@ -441,5 +483,253 @@ describe("connecting", () => {
     fireEvent.click(await screen.findByText("Connect your mail"));
     fireEvent.click(await screen.findByText("sam@icloud.com"));
     await waitFor(() => expect(api.icloud).toHaveBeenCalledTimes(1));
+  });
+});
+
+const press = (
+  key: string,
+  target: Element = document.activeElement ?? document.body,
+) => fireEvent.keyDown(target, { key });
+const button = (name: string) => screen.findByRole("button", { name });
+const readTrip = async () => {
+  open();
+  fireEvent.click(await row(trip.subject));
+  await button("Reply");
+};
+const lastToast = () => api.toast.mock.lastCall;
+
+describe("moving", () => {
+  it("hides the mail at once and puts it back on undo", async () => {
+    let done = (_: unknown) => {};
+    api.move.mockReturnValue(new Promise((resolve) => (done = resolve)));
+    await readTrip();
+    fireEvent.click(await button("Archive"));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /cabin/ })).toBeNull(),
+    );
+    expect(api.move.mock.lastCall?.[0]).toEqual({
+      path: { thread_id: "t1" },
+      body: { to: "archive" },
+    });
+    screen.getByText("Choose a mail to read it here");
+    const moved = [{ message_id: "m1", folder_ids: ["f1"] }];
+    api.threads = [newsletter];
+    await act(async () => done({ moved }));
+    expect(screen.queryByRole("button", { name: /cabin/ })).toBeNull();
+    expect(lastToast()?.[0]).toBe("Archived");
+    api.threads = [trip, newsletter];
+    act(() => lastToast()?.[1].action.onClick());
+    await row(trip.subject);
+    expect(api.putBack.mock.lastCall?.[0]).toEqual({ body: { moved } });
+  });
+
+  it("shows it again, and says so, when it didn't go through", async () => {
+    api.move.mockRejectedValue({ detail: "Gmail didn't answer" });
+    await readTrip();
+    fireEvent.click(await button("Delete"));
+    await waitFor(() =>
+      expect(api.toast.error).toHaveBeenCalledWith("Gmail didn't answer"),
+    );
+    await row(trip.subject);
+  });
+
+  it("only offers what can be done from where it is", async () => {
+    api.thread = { ...conversation, roles: ["trash"] };
+    await readTrip();
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    fireEvent.pointerDown(await button("More"), { button: 0 });
+    fireEvent.click(await screen.findByText("Move to inbox"));
+    await waitFor(() =>
+      expect(api.move.mock.lastCall?.[0].body).toEqual({ to: "inbox" }),
+    );
+  });
+});
+
+describe("shortcuts", () => {
+  it("archives and deletes the open mail, but never from a text", async () => {
+    await readTrip();
+    press("e", screen.getByLabelText("Search all mail"));
+    press("#", document.body);
+    fireEvent.keyDown(await row(trip.subject), { key: "e", ctrlKey: true });
+    await settled();
+    expect(api.move).not.toHaveBeenCalled();
+    press("#", await row(trip.subject));
+    await waitFor(() =>
+      expect(api.move.mock.lastCall?.[0].body).toEqual({ to: "trash" }),
+    );
+  });
+
+  it("leaves the letters alone in a menu, which finds its lines by them", async () => {
+    await readTrip();
+    fireEvent.pointerDown(await button("More"), { button: 0 });
+    press("e", await screen.findByText("Mark as spam"));
+    await settled();
+    expect(api.move).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without an open mail", async () => {
+    open();
+    press("e", await row(trip.subject));
+    press("#", await row(trip.subject));
+    await settled();
+    expect(api.move).not.toHaveBeenCalled();
+  });
+});
+
+describe("writing", () => {
+  const text = () => screen.findByLabelText<HTMLTextAreaElement>("Text");
+  const type = (field: Element, value: string) =>
+    fireEvent.change(field, { target: { value } });
+
+  it("answers everyone with the conversation's subject", async () => {
+    await readTrip();
+    fireEvent.click(await button("Reply all"));
+    type(await text(), "Yes!");
+    fireEvent.click(await button("Send"));
+    await waitFor(() => expect(api.send).toHaveBeenCalledOnce());
+    const { body, headers } = api.send.mock.calls[0][0];
+    expect(body).toEqual({
+      account_id: "a1",
+      to: designed.reply_to,
+      cc: designed.reply_all_cc,
+      bcc: [],
+      subject: null,
+      text: "Yes!",
+      answers: "m2",
+    });
+    expect(headers["Idempotency-Key"]).toBeTruthy();
+    await waitFor(() => expect(screen.queryByLabelText("Text")).toBeNull());
+    expect(screen.queryByText(/Started writing/)).toBeNull();
+  });
+
+  it("keeps the text when it couldn't be sent, and tries as the same mail", async () => {
+    api.send.mockRejectedValueOnce({ detail: "Say it again" });
+    await readTrip();
+    press("r", await row(trip.subject));
+    type(await text(), "Yes!");
+    fireEvent.keyDown(await text(), { key: "Enter", ctrlKey: true });
+    expect((await screen.findByRole("alert")).textContent).toBe("Say it again");
+    expect((await text()).value).toBe("Yes!");
+    fireEvent.click(await button("Send"));
+    await waitFor(() => expect(api.send).toHaveBeenCalledTimes(2));
+    const [first, second] = api.send.mock.calls.map(([call]) => call.headers);
+    expect(second).toEqual(first);
+  });
+
+  it("keeps what is written when the page is left, and nothing when it is empty", async () => {
+    await readTrip();
+    fireEvent.click(await button("Reply"));
+    fireEvent.click(await row(newsletter.subject));
+    expect(screen.queryByText(/Started writing/)).toBeNull();
+    fireEvent.click(await row(trip.subject));
+    fireEvent.click(await button("Reply"));
+    type(await text(), "Half a thou");
+    cleanup();
+    open();
+    fireEvent.click(await button("Go on"));
+    expect((await text()).value).toBe("Half a thou");
+  });
+
+  it("takes several addresses, and stops at one that isn't", async () => {
+    open();
+    fireEvent.click(await button("New mail"));
+    const to = await screen.findByRole("combobox", { name: "To" });
+    fireEvent.click(await button("Send without a subject"));
+    expect(screen.getByRole("alert").textContent).toBe("Say who it is for.");
+    type(to, "robin@example.com, nobody");
+    fireEvent.click(await button("Send without a subject"));
+    expect(screen.getByRole("alert").textContent).toBe(
+      '"nobody" isn\'t an email address.',
+    );
+    await settled();
+    expect(api.send).not.toHaveBeenCalled();
+    type(to, "Kim Lind <kim@example.com>");
+    type(screen.getByLabelText("Subject"), "Hi");
+    fireEvent.click(await button("Send"));
+    await waitFor(() => expect(api.send).toHaveBeenCalledOnce());
+    expect(api.send.mock.lastCall?.[0].body).toMatchObject({
+      to: [{ name: "Kim Lind", address: "kim@example.com" }],
+      subject: "Hi",
+      answers: null,
+    });
+  });
+
+  it("suggests people the user has written with", async () => {
+    api.found = [
+      { name: "Robin Ek", address: "robin@example.com" },
+      { name: null, address: "robert@example.com" },
+    ];
+    open();
+    fireEvent.click(await button("New mail"));
+    const to = await screen.findByRole("combobox", { name: "To" });
+    type(to, "rob");
+    await screen.findByRole("option", { name: "robert@example.com" });
+    press("ArrowDown", to);
+    press("Enter", to);
+    await button("Remove robert@example.com");
+  });
+});
+
+describe("on its way", () => {
+  it("brings the whole text back when it is called back", async () => {
+    api.outgoing = [outgoing];
+    api.takeBack.mockImplementation(async () => {
+      api.outgoing = [];
+    });
+    open();
+    await screen.findByText(/Sending to Robin Ek in/);
+    fireEvent.click(await button("Undo"));
+    expect(
+      (await screen.findByLabelText<HTMLTextAreaElement>("Text")).value,
+    ).toBe(outgoing.text);
+    expect(screen.getByLabelText<HTMLInputElement>("Subject").value).toBe(
+      "Skis",
+    );
+  });
+
+  it("can be called back while another mail is read, also on a phone", async () => {
+    api.outgoing = [outgoing];
+    await readTrip();
+    expect(
+      (await button("Undo")).closest("aside, section[aria-label=Reading]"),
+    ).toBeNull();
+  });
+
+  it("says when it was too late", async () => {
+    api.outgoing = [outgoing];
+    api.takeBack.mockRejectedValue({ detail: "Too late: it has been sent." });
+    open();
+    fireEvent.click(await button("Undo"));
+    await waitFor(() =>
+      expect(api.toast.error).toHaveBeenCalledWith(
+        "Too late: it has been sent.",
+      ),
+    );
+    expect(screen.queryByLabelText("Text")).toBeNull();
+  });
+
+  it("says once when it has been sent", async () => {
+    api.outgoing = [outgoing];
+    const queryClient = open();
+    await screen.findByText(/Sending to Robin Ek in/);
+    api.outgoing = [{ ...outgoing, status: "sent" }];
+    const again = () =>
+      act(() => queryClient.invalidateQueries({ queryKey: ["outgoing"] }));
+    await again();
+    await waitFor(() => expect(screen.queryByText(/Sending to/)).toBeNull());
+    await again();
+    expect(api.toast.success.mock.calls).toEqual([["Sent to Robin Ek"]]);
+  });
+
+  it("asks to look before a mail that may have gone is sent again", async () => {
+    api.outgoing = [
+      { ...outgoing, status: "unsure", error: "The connection broke" },
+    ];
+    open();
+    await screen.findByText(/may have been sent: The connection broke/);
+    fireEvent.click(await button("It was sent"));
+    await waitFor(() => expect(api.takeBack).toHaveBeenCalledOnce());
+    expect(screen.queryByLabelText("Text")).toBeNull();
   });
 });

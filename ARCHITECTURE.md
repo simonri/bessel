@@ -107,6 +107,16 @@ Gmail and iCloud stay the originals; Bessel keeps a copy to read and search (`ma
   only a complete list may remove a mail.
 - **Showing**: a sender's HTML is cleaned when it is read (`html.py`) and shown in a frame without scripts, whose own rules
   fetch no pictures from the web until asked (`components/mail/mail-frame.tsx`).
+- **Moving** (`moving.py`): the provider first, then the copy, and the answer says where each mail was so that it can be
+  put back. Deleting is moving to the provider's trash; nothing is removed for good. The text of a mail thrown away stays
+  until the night, so undoing brings back all of it. iCloud has no way to move, only to copy and then remove the original,
+  in that order.
+- **Sending** (`writing.py`, `sending.py`, `smtp.py`): only from the Send button; nothing under `mcp` may reach it. The
+  message is built once and waits ten seconds in `mail_outgoing`, where it can be called back, then a job sends it. It is
+  never sent twice: Gmail is given a draft, which it sends only once, so a lost answer is safe to try again. iCloud has
+  nothing like it, so when the connection breaks after the text was handed over the mail is marked `unsure` and the user
+  asked to look; before that, it is tried again for about an hour. What is being written is kept on the device
+  (`components/mail/mail-drafts.ts`).
 - The MCP mail tools still read iCloud directly (`service.py`), not the copy.
 
 ### MCP
@@ -187,12 +197,13 @@ with `take_assigned_task` and ends each with `prepare_work` or `hand_back_task`;
 | When | What |
 |---|---|
 | Every minute | Ask iCloud calendars whether anything changed, and look for new mail (Gmail every other minute; an open mail page asks every 30 seconds) |
+| Every minute | Pick up outgoing mail whose job was lost, settle what a restart cut off, and file missing copies in iCloud's Sent |
 | Every 15 minutes | Sync all calendars and contacts |
 | 06:00 and 18:00 | Banks (Enable Banking) |
 | 07:00 | Give back tasks Claude didn't manage, while there is time to do them |
 | 07:40 and 18:40 | Montrose |
 | Every 6 hours | Warn about syncs that have stopped |
-| At night | Clear the texts of mail that has turned a year, contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
+| At night | Clear the texts of mail that has turned a year or was thrown away, contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
 
 **The computer Bessel runs on** (systemd timers in `deploy/home/systemd`; `systemctl --user list-timers 'bessel-*'` shows the
 last and next run):

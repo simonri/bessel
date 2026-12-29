@@ -4,6 +4,7 @@ import type {
   MailAccountSchema,
   MailDetectResponse,
   MailMessageSchema,
+  MailOutgoingSchema,
   MailThreadDetailSchema,
   MailThreadSchema,
 } from "@bessel/client";
@@ -95,6 +96,8 @@ export const letter: MailMessageSchema = {
   has_remote_pictures: false,
   attachments: [],
   missing: null,
+  reply_to: [person],
+  reply_all_cc: [],
 };
 export const designed: MailMessageSchema = {
   ...letter,
@@ -102,6 +105,7 @@ export const designed: MailMessageSchema = {
   unread: true,
   received_at: ago(1),
   cc: [{ name: "Kim Lind", address: "kim@example.com" }],
+  reply_all_cc: [{ name: "Kim Lind", address: "kim@example.com" }],
   text: "Saturday works for me.",
   html: '<table width="760" bgcolor="#eef3ea"><tr><td style="padding:24px"><h1>Saturday works for me</h1><p>Shall I bring <a href="https://example.com/skis">the skis</a>?</p><img src="https://example.com/a" width="700" height="80" alt="Skis"></td></tr></table>',
   has_remote_pictures: true,
@@ -126,11 +130,27 @@ export const conversation: MailThreadDetailSchema = {
   id: "t1",
   account_id: "a1",
   subject: "The cabin in March",
+  roles: ["inbox", "sent"],
   messages: [
     letter,
     { ...letter, id: "m3", sender: me, to: [person], draft: true },
     designed,
   ],
+};
+
+export const outgoing: MailOutgoingSchema = {
+  id: "o1",
+  account_id: "a1",
+  thread_id: null,
+  status: "waiting",
+  seconds_left: 8,
+  error: null,
+  to: [person],
+  cc: [],
+  bcc: [],
+  subject: "Skis",
+  text: "Yes, bring them",
+  answers: null,
 };
 
 export const post = <T>(path: string, body: T, status = 200) =>
@@ -142,7 +162,12 @@ export const mailbox = (
   accounts: MailAccountSchema[],
   threads: MailThreadSchema[] = [],
   detail: MailThreadDetailSchema = conversation,
+  unsent: MailOutgoingSchema[] = [],
 ) => [
+  answer("/v1/mail/outgoing", { outgoing: unsent }),
+  answer("/v1/mail/people", {
+    people: [person, { name: null, address: "robert@example.com" }],
+  }),
   answer<ListMailAccountsResponses[200]>("/v1/mail/accounts", {
     accounts,
     show_pictures: false,

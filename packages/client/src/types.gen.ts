@@ -6544,6 +6544,46 @@ export type MailICloudConnectRequest = {
 };
 
 /**
+ * MailLetter
+ */
+export type MailLetter = {
+  /**
+   * Account Id
+   *
+   * The mailbox it is sent from.
+   */
+  account_id: string;
+  /**
+   * To
+   */
+  to: Array<MailRecipientInput>;
+  /**
+   * Cc
+   */
+  cc?: Array<MailRecipientInput>;
+  /**
+   * Bcc
+   */
+  bcc?: Array<MailRecipientInput>;
+  /**
+   * Subject
+   *
+   * Left out in an answer, which keeps the subject of the conversation.
+   */
+  subject?: string | null;
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Answers
+   *
+   * The message this answers. It is quoted below the text.
+   */
+  answers?: string | null;
+};
+
+/**
  * MailMessageSchema
  */
 export type MailMessageSchema = {
@@ -6602,6 +6642,58 @@ export type MailMessageSchema = {
    * Why the text couldn't be fetched.
    */
   missing: string | null;
+  /**
+   * Reply To
+   *
+   * Who an answer goes to.
+   */
+  reply_to: Array<MailPersonSchema>;
+  /**
+   * Reply All Cc
+   *
+   * Who else gets a copy when everyone is answered.
+   */
+  reply_all_cc: Array<MailPersonSchema>;
+};
+
+/**
+ * MailMoveRequest
+ */
+export type MailMoveRequest = {
+  /**
+   * To
+   *
+   * Trash is the provider's own: nothing is deleted for good.
+   */
+  to: "inbox" | "archive" | "junk" | "trash";
+};
+
+/**
+ * MailMoveResponse
+ */
+export type MailMoveResponse = {
+  /**
+   * Moved
+   *
+   * Send it to `/mail/put-back` to undo.
+   */
+  moved: Array<MailMovedMessage>;
+};
+
+/**
+ * MailMovedMessage
+ */
+export type MailMovedMessage = {
+  /**
+   * Message Id
+   */
+  message_id: string;
+  /**
+   * Folder Ids
+   *
+   * Where it was.
+   */
+  folder_ids: Array<string>;
 };
 
 /**
@@ -6642,6 +6734,85 @@ export type MailOlderResponse = {
 };
 
 /**
+ * MailOutgoingListResponse
+ */
+export type MailOutgoingListResponse = {
+  /**
+   * Outgoing
+   */
+  outgoing: Array<MailOutgoingSchema>;
+};
+
+/**
+ * MailOutgoingSchema
+ */
+export type MailOutgoingSchema = {
+  /**
+   * Account Id
+   *
+   * The mailbox it is sent from.
+   */
+  account_id: string;
+  /**
+   * To
+   */
+  to: Array<MailRecipientOutput>;
+  /**
+   * Cc
+   */
+  cc: Array<MailRecipientOutput>;
+  /**
+   * Bcc
+   */
+  bcc: Array<MailRecipientOutput>;
+  /**
+   * Subject
+   *
+   * Left out in an answer, which keeps the subject of the conversation.
+   */
+  subject: string | null;
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Answers
+   *
+   * The message this answers. It is quoted below the text.
+   */
+  answers: string | null;
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Thread Id
+   */
+  thread_id: string | null;
+  status: OutgoingStatus;
+  /**
+   * Seconds Left
+   *
+   * How long it can still be called back before it is sent.
+   */
+  seconds_left: number;
+  /**
+   * Error
+   */
+  error: string | null;
+};
+
+/**
+ * MailPeopleResponse
+ */
+export type MailPeopleResponse = {
+  /**
+   * People
+   */
+  people: Array<MailPersonSchema>;
+};
+
+/**
  * MailPersonSchema
  */
 export type MailPersonSchema = {
@@ -6664,6 +6835,44 @@ export const MailProvider = { GOOGLE: "google", ICLOUD: "icloud" } as const;
  * MailProvider
  */
 export type MailProvider = (typeof MailProvider)[keyof typeof MailProvider];
+
+/**
+ * MailPutBackRequest
+ */
+export type MailPutBackRequest = {
+  /**
+   * Moved
+   */
+  moved: Array<MailMovedMessage>;
+};
+
+/**
+ * MailRecipient
+ */
+export type MailRecipientInput = {
+  /**
+   * Name
+   */
+  name?: string | null;
+  /**
+   * Address
+   */
+  address: string;
+};
+
+/**
+ * MailRecipient
+ */
+export type MailRecipientOutput = {
+  /**
+   * Name
+   */
+  name: string | null;
+  /**
+   * Address
+   */
+  address: string;
+};
 
 /**
  * MailSearchRequest
@@ -6719,6 +6928,12 @@ export type MailThreadDetailSchema = {
    * Subject
    */
   subject: string;
+  /**
+   * Roles
+   *
+   * The kinds of folders it is in, which says what can be done with it.
+   */
+  roles: Array<FolderRole>;
   /**
    * Messages
    */
@@ -7713,6 +7928,23 @@ export type NotificationsListResponse = {
    */
   unread_count: number;
 };
+
+/**
+ * OutgoingStatus
+ */
+export const OutgoingStatus = {
+  WAITING: "waiting",
+  SENDING: "sending",
+  SENT: "sent",
+  FAILED: "failed",
+  UNSURE: "unsure",
+} as const;
+
+/**
+ * OutgoingStatus
+ */
+export type OutgoingStatus =
+  (typeof OutgoingStatus)[keyof typeof OutgoingStatus];
 
 /**
  * OverviewTotal
@@ -15646,6 +15878,169 @@ export type UpdateMailThreadResponses = {
 
 export type UpdateMailThreadResponse =
   UpdateMailThreadResponses[keyof UpdateMailThreadResponses];
+
+export type MoveMailThreadData = {
+  body: MailMoveRequest;
+  path: {
+    /**
+     * Thread Id
+     */
+    thread_id: string;
+  };
+  query?: never;
+  url: "/v1/mail/threads/{thread_id}/move";
+};
+
+export type MoveMailThreadErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MoveMailThreadError =
+  MoveMailThreadErrors[keyof MoveMailThreadErrors];
+
+export type MoveMailThreadResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailMoveResponse;
+};
+
+export type MoveMailThreadResponse =
+  MoveMailThreadResponses[keyof MoveMailThreadResponses];
+
+export type PutMailBackData = {
+  body: MailPutBackRequest;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/put-back";
+};
+
+export type PutMailBackErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type PutMailBackError = PutMailBackErrors[keyof PutMailBackErrors];
+
+export type PutMailBackResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type PutMailBackResponse =
+  PutMailBackResponses[keyof PutMailBackResponses];
+
+export type FindMailRecipientsData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Search
+     */
+    search: string;
+  };
+  url: "/v1/mail/people";
+};
+
+export type FindMailRecipientsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type FindMailRecipientsError =
+  FindMailRecipientsErrors[keyof FindMailRecipientsErrors];
+
+export type FindMailRecipientsResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailPeopleResponse;
+};
+
+export type FindMailRecipientsResponse =
+  FindMailRecipientsResponses[keyof FindMailRecipientsResponses];
+
+export type ListOutgoingMailData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/outgoing";
+};
+
+export type ListOutgoingMailResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailOutgoingListResponse;
+};
+
+export type ListOutgoingMailResponse =
+  ListOutgoingMailResponses[keyof ListOutgoingMailResponses];
+
+export type SendMailData = {
+  body: MailLetter;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/outgoing";
+};
+
+export type SendMailErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SendMailError = SendMailErrors[keyof SendMailErrors];
+
+export type SendMailResponses = {
+  /**
+   * Successful Response
+   */
+  201: MailOutgoingSchema;
+};
+
+export type SendMailResponse = SendMailResponses[keyof SendMailResponses];
+
+export type TakeBackMailData = {
+  body?: never;
+  path: {
+    /**
+     * Outgoing Id
+     */
+    outgoing_id: string;
+  };
+  query?: never;
+  url: "/v1/mail/outgoing/{outgoing_id}";
+};
+
+export type TakeBackMailErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TakeBackMailError = TakeBackMailErrors[keyof TakeBackMailErrors];
+
+export type TakeBackMailResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type TakeBackMailResponse =
+  TakeBackMailResponses[keyof TakeBackMailResponses];
 
 export type DownloadMailAttachmentData = {
   body?: never;

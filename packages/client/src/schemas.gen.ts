@@ -10477,6 +10477,76 @@ export const MailICloudConnectRequestSchema = {
   title: "MailICloudConnectRequest",
 } as const;
 
+export const MailLetterSchema = {
+  properties: {
+    account_id: {
+      type: "string",
+      format: "uuid",
+      title: "Account Id",
+      description: "The mailbox it is sent from.",
+    },
+    to: {
+      items: {
+        $ref: "#/components/schemas/MailRecipient-Input",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "To",
+    },
+    cc: {
+      items: {
+        $ref: "#/components/schemas/MailRecipient-Input",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "Cc",
+    },
+    bcc: {
+      items: {
+        $ref: "#/components/schemas/MailRecipient-Input",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "Bcc",
+    },
+    subject: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 900,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Subject",
+      description:
+        "Left out in an answer, which keeps the subject of the conversation.",
+    },
+    text: {
+      type: "string",
+      maxLength: 500000,
+      title: "Text",
+    },
+    answers: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Answers",
+      description: "The message this answers. It is quoted below the text.",
+    },
+  },
+  type: "object",
+  required: ["account_id", "to", "text"],
+  title: "MailLetter",
+} as const;
+
 export const MailMessageSchemaSchema = {
   properties: {
     id: {
@@ -10566,6 +10636,22 @@ export const MailMessageSchemaSchema = {
       title: "Missing",
       description: "Why the text couldn't be fetched.",
     },
+    reply_to: {
+      items: {
+        $ref: "#/components/schemas/MailPersonSchema",
+      },
+      type: "array",
+      title: "Reply To",
+      description: "Who an answer goes to.",
+    },
+    reply_all_cc: {
+      items: {
+        $ref: "#/components/schemas/MailPersonSchema",
+      },
+      type: "array",
+      title: "Reply All Cc",
+      description: "Who else gets a copy when everyone is answered.",
+    },
   },
   type: "object",
   required: [
@@ -10582,8 +10668,62 @@ export const MailMessageSchemaSchema = {
     "has_remote_pictures",
     "attachments",
     "missing",
+    "reply_to",
+    "reply_all_cc",
   ],
   title: "MailMessageSchema",
+} as const;
+
+export const MailMoveRequestSchema = {
+  properties: {
+    to: {
+      type: "string",
+      enum: ["inbox", "archive", "junk", "trash"],
+      title: "To",
+      description: "Trash is the provider's own: nothing is deleted for good.",
+    },
+  },
+  type: "object",
+  required: ["to"],
+  title: "MailMoveRequest",
+} as const;
+
+export const MailMoveResponseSchema = {
+  properties: {
+    moved: {
+      items: {
+        $ref: "#/components/schemas/MailMovedMessage",
+      },
+      type: "array",
+      title: "Moved",
+      description: "Send it to `/mail/put-back` to undo.",
+    },
+  },
+  type: "object",
+  required: ["moved"],
+  title: "MailMoveResponse",
+} as const;
+
+export const MailMovedMessageSchema = {
+  properties: {
+    message_id: {
+      type: "string",
+      format: "uuid",
+      title: "Message Id",
+    },
+    folder_ids: {
+      items: {
+        type: "string",
+        format: "uuid",
+      },
+      type: "array",
+      title: "Folder Ids",
+      description: "Where it was.",
+    },
+  },
+  type: "object",
+  required: ["message_id", "folder_ids"],
+  title: "MailMovedMessage",
 } as const;
 
 export const MailOlderRequestSchema = {
@@ -10652,6 +10792,155 @@ export const MailOlderResponseSchema = {
   title: "MailOlderResponse",
 } as const;
 
+export const MailOutgoingListResponseSchema = {
+  properties: {
+    outgoing: {
+      items: {
+        $ref: "#/components/schemas/MailOutgoingSchema",
+      },
+      type: "array",
+      title: "Outgoing",
+    },
+  },
+  type: "object",
+  required: ["outgoing"],
+  title: "MailOutgoingListResponse",
+} as const;
+
+export const MailOutgoingSchemaSchema = {
+  properties: {
+    account_id: {
+      type: "string",
+      format: "uuid",
+      title: "Account Id",
+      description: "The mailbox it is sent from.",
+    },
+    to: {
+      items: {
+        $ref: "#/components/schemas/MailRecipient-Output",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "To",
+    },
+    cc: {
+      items: {
+        $ref: "#/components/schemas/MailRecipient-Output",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "Cc",
+    },
+    bcc: {
+      items: {
+        $ref: "#/components/schemas/MailRecipient-Output",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "Bcc",
+    },
+    subject: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 900,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Subject",
+      description:
+        "Left out in an answer, which keeps the subject of the conversation.",
+    },
+    text: {
+      type: "string",
+      maxLength: 500000,
+      title: "Text",
+    },
+    answers: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Answers",
+      description: "The message this answers. It is quoted below the text.",
+    },
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    thread_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Thread Id",
+    },
+    status: {
+      $ref: "#/components/schemas/OutgoingStatus",
+    },
+    seconds_left: {
+      type: "integer",
+      title: "Seconds Left",
+      description: "How long it can still be called back before it is sent.",
+    },
+    error: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Error",
+    },
+  },
+  type: "object",
+  required: [
+    "account_id",
+    "to",
+    "cc",
+    "bcc",
+    "subject",
+    "text",
+    "answers",
+    "id",
+    "thread_id",
+    "status",
+    "seconds_left",
+    "error",
+  ],
+  title: "MailOutgoingSchema",
+} as const;
+
+export const MailPeopleResponseSchema = {
+  properties: {
+    people: {
+      items: {
+        $ref: "#/components/schemas/MailPersonSchema",
+      },
+      type: "array",
+      title: "People",
+    },
+  },
+  type: "object",
+  required: ["people"],
+  title: "MailPeopleResponse",
+} as const;
+
 export const MailPersonSchemaSchema = {
   properties: {
     name: {
@@ -10679,6 +10968,73 @@ export const MailProviderSchema = {
   type: "string",
   enum: ["google", "icloud"],
   title: "MailProvider",
+} as const;
+
+export const MailPutBackRequestSchema = {
+  properties: {
+    moved: {
+      items: {
+        $ref: "#/components/schemas/MailMovedMessage",
+      },
+      type: "array",
+      maxItems: 500,
+      minItems: 1,
+      title: "Moved",
+    },
+  },
+  type: "object",
+  required: ["moved"],
+  title: "MailPutBackRequest",
+} as const;
+
+export const MailRecipient_InputSchema = {
+  properties: {
+    name: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Name",
+    },
+    address: {
+      type: "string",
+      format: "email",
+      title: "Address",
+    },
+  },
+  type: "object",
+  required: ["address"],
+  title: "MailRecipient",
+} as const;
+
+export const MailRecipient_OutputSchema = {
+  properties: {
+    name: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 200,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Name",
+    },
+    address: {
+      type: "string",
+      format: "email",
+      title: "Address",
+    },
+  },
+  type: "object",
+  required: ["name", "address"],
+  title: "MailRecipient",
 } as const;
 
 export const MailSearchRequestSchema = {
@@ -10749,6 +11105,15 @@ export const MailThreadDetailSchemaSchema = {
       type: "string",
       title: "Subject",
     },
+    roles: {
+      items: {
+        $ref: "#/components/schemas/FolderRole",
+      },
+      type: "array",
+      title: "Roles",
+      description:
+        "The kinds of folders it is in, which says what can be done with it.",
+    },
     messages: {
       items: {
         $ref: "#/components/schemas/MailMessageSchema",
@@ -10758,7 +11123,7 @@ export const MailThreadDetailSchemaSchema = {
     },
   },
   type: "object",
-  required: ["id", "account_id", "subject", "messages"],
+  required: ["id", "account_id", "subject", "roles", "messages"],
   title: "MailThreadDetailSchema",
 } as const;
 
@@ -12287,6 +12652,12 @@ export const NotificationsListResponseSchema = {
   type: "object",
   required: ["notifications", "unread_count"],
   title: "NotificationsListResponse",
+} as const;
+
+export const OutgoingStatusSchema = {
+  type: "string",
+  enum: ["waiting", "sending", "sent", "failed", "unsure"],
+  title: "OutgoingStatus",
 } as const;
 
 export const OverviewTotalSchema = {

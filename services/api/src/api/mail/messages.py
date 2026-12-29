@@ -4,6 +4,7 @@ import base64
 import re
 import unicodedata
 from collections.abc import Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email import policy
@@ -272,7 +273,7 @@ def without_quotes(text: str) -> str:
   return "\n".join(own).strip()
 
 
-def _subject_reply(subject: str) -> str:
+def reply_subject(subject: str) -> str:
   return subject if re.match(r"^\s*(re|sv|aw)\s*:", subject, re.IGNORECASE) else f"Re: {subject}".strip()
 
 
@@ -294,28 +295,36 @@ def draft(sender: str, to: Sequence[str], subject: str, body: str, *, cc: Sequen
   return mail
 
 
+def answer_recipients(
+  sender: Address | None, to: Sequence[Address], cc: Sequence[Address], reply_to: Sequence[Address], own: AbstractSet[str]
+) -> tuple[list[Address], list[Address]]:
+  """Who an answer goes to, and who else gets a copy when everyone is answered."""
+  if sender is not None and sender.address in own:
+    # Following up on one's own mail, as mail apps do: to whom it went, not back to oneself.
+    answered = [a for a in to if a.address not in own] or [sender]
+  else:
+    answered = list(reply_to) or ([sender] if sender else [])
+  others: list[Address] = []
+  seen = {a.address for a in answered} | own
+  for address in [*to, *cc]:
+    if address.address not in seen:
+      others.append(address)
+      seen.add(address.address)
+  return answered, others
+
+
 def reply_draft(sender: str, own_addresses: frozenset[str], original: Message, body: str, *, reply_all: bool, now: datetime) -> EmailMessage:
   """A reply in the original's thread, quoting it the way mail apps do."""
   head = original.envelope
-  if head.sender is not None and head.sender.address in own_addresses:
-    # Following up on one's own mail, as mail apps do: to whom it went, not back to oneself.
-    to = [a for a in head.to if a.address not in own_addresses] or [head.sender]
-  else:
-    to = head.reply_to or ([head.sender] if head.sender else [])
-  cc: list[Address] = []
-  if reply_all:
-    seen = {a.address for a in to} | own_addresses
-    for address in [*head.to, *head.cc]:
-      if address.address not in seen:
-        cc.append(address)
-        seen.add(address.address)
+  to, others = answer_recipients(head.sender, head.to, head.cc, head.reply_to, own_addresses)
+  cc = others if reply_all else []
   quoted = "\n".join(f"> {line}" for line in original.text.splitlines()[:MAX_QUOTED_LINES])
   who = (head.sender.name or head.sender.address) if head.sender else "someone"
   when = format_datetime(head.date) if head.date else "earlier"
   mail = draft(
     sender,
     [_format(to)] if to else [],
-    _subject_reply(head.subject),
+    reply_subject(head.subject),
     f"{body.rstrip()}\n\nOn {when}, {who} wrote:\n{quoted}\n",
     cc=[_format(cc)] if cc else [],
     now=now,

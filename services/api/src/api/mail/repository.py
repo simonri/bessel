@@ -1,17 +1,17 @@
 from collections.abc import Iterable, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import LargeBinary, and_, case, delete, func, literal, or_, select, tuple_, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import LargeBinary, and_, case, column, delete, func, literal, or_, select, tuple_, update
+from sqlalchemy.dialects.postgresql import JSONB, insert
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin
 from api.common.utils import utc_now
 from api.exceptions import ResourceNotFound
 from api.mail.provider import RemoteFolder
-from api.models.mail import FolderRole, MailAccount, MailBody, MailFolder, MailMessage, MailPlacement, MailProvider
+from api.models.mail import FolderRole, MailAccount, MailBody, MailFolder, MailMessage, MailOutgoing, MailPlacement, MailProvider, OutgoingStatus
 
 BATCH = 5000
 
@@ -258,6 +258,73 @@ class MailMessageRepository(RepositoryBase[MailMessage], RepositoryIDMixin[MailM
       raise ResourceNotFound("That mail is no longer here")
     return message
 
+  async def list_owned(self, message_ids: Sequence[UUID], user_id: UUID) -> Sequence[MailMessage]:
+    return await self.get_all(
+      self.get_base_statement()
+      .join(MailAccount, MailAccount.id == MailMessage.account_id)
+      .where(MailMessage.id.in_(message_ids), MailAccount.user_id == user_id)
+    )
+
+  async def reread(self, message_id: UUID) -> MailMessage | None:
+    return await self.get_one_or_none(self.get_base_statement().where(MailMessage.id == message_id).execution_options(populate_existing=True))
+
+  async def own_name(self, account: MailAccount) -> str | None:
+    """What the user calls themselves in the mail they have sent from this address."""
+    statement = (
+      select(MailMessage.sender_name)
+      .join(MailPlacement, MailPlacement.message_id == MailMessage.id)
+      .join(MailFolder, MailFolder.id == MailPlacement.folder_id)
+      .where(
+        MailMessage.account_id == account.id,
+        MailFolder.role == FolderRole.sent,
+        func.lower(MailMessage.sender_address) == account.email.lower(),
+        MailMessage.sender_name.is_not(None),
+      )
+      .order_by(MailMessage.received_at.desc())
+      .limit(1)
+    )
+    return (await self.session.execute(statement)).scalar_one_or_none()
+
+  async def people(self, user_id: UUID, words: str, limit: int) -> list[tuple[str | None, str]]:
+    """Those the user has written to or heard from whose name or address holds the words: first the ones written to most.
+    Newsletters and the like don't count."""
+    to = func.jsonb_array_elements(MailMessage.recipients["to"]).table_valued(column("value", JSONB)).render_derived(name="recipient")
+    own = select(MailAccount.id).where(MailAccount.user_id == user_id)
+    written = (
+      select(to.c.value["name"].astext.label("name"), func.lower(to.c.value["address"].astext).label("address"), literal(10).label("weight"))
+      .select_from(MailMessage)
+      .join(MailPlacement, MailPlacement.message_id == MailMessage.id)
+      .join(MailFolder, and_(MailFolder.id == MailPlacement.folder_id, MailFolder.role == FolderRole.sent))
+      .join(to, literal(True))
+      .where(MailMessage.account_id.in_(own))
+    )
+    heard = select(MailMessage.sender_name, func.lower(MailMessage.sender_address), literal(1)).where(
+      MailMessage.account_id.in_(own), MailMessage.automated.is_(False), MailMessage.sender_address.is_not(None)
+    )
+    everyone = written.union_all(heard).subquery()
+    statement = (
+      select(func.max(everyone.c.name), everyone.c.address)
+      .where(everyone.c.address.not_in(select(func.lower(MailAccount.email)).where(MailAccount.user_id == user_id)))
+      .group_by(everyone.c.address)
+      .order_by(func.sum(everyone.c.weight).desc(), everyone.c.address)
+      .limit(limit)
+    )
+    for word in words.split():
+      statement = statement.where(or_(everyone.c.name.icontains(word, autoescape=True), everyone.c.address.icontains(word, autoescape=True)))
+    return [(name, address) for name, address in (await self.session.execute(statement)).tuples()]
+
+  async def forget_thrown_away(self) -> int:
+    """Mail deleted from Bessel keeps its text for the rest of the day, so that taking it back brings all of it back."""
+    thrown_away = (
+      select(MailPlacement.message_id)
+      .join(MailFolder, MailFolder.id == MailPlacement.folder_id)
+      .where(MailFolder.role.in_([FolderRole.junk, FolderRole.trash]))
+    )
+    await self.session.execute(
+      update(MailMessage).where(MailMessage.id.in_(thrown_away), MailMessage.encrypted_snippet.is_not(None)).values(encrypted_snippet=None)
+    )
+    return await self.execute_for_rowcount(delete(MailBody).where(MailBody.message_id.in_(thrown_away)))
+
   async def folders_of(self, message_ids: Sequence[UUID]) -> dict[UUID, list[tuple[MailFolder, int | None]]]:
     order = case((MailFolder.role.is_(None), 1), else_=0)
     statement = (
@@ -270,3 +337,57 @@ class MailMessageRepository(RepositoryBase[MailMessage], RepositoryIDMixin[MailM
     for message_id, folder, uid in (await self.session.execute(statement)).tuples():
       found.setdefault(message_id, []).append((folder, uid))
     return found
+
+
+class MailOutgoingRepository(RepositoryBase[MailOutgoing], RepositoryIDMixin[MailOutgoing, UUID]):
+  model = MailOutgoing
+
+  async def list_shown(self, user_id: UUID, sent_since: datetime) -> Sequence[MailOutgoing]:
+    """What isn't settled, and what was just sent until it turns up in the copy of Sent."""
+    copied = select(MailMessage.id).where(MailMessage.account_id == MailOutgoing.account_id, MailMessage.message_id == MailOutgoing.message_id)
+    return await self.get_all(
+      self.get_base_statement()
+      .join(MailAccount, MailAccount.id == MailOutgoing.account_id)
+      .where(
+        MailAccount.user_id == user_id,
+        or_(MailOutgoing.status != OutgoingStatus.sent, and_(MailOutgoing.sent_at > sent_since, ~copied.exists())),
+      )
+      .order_by(MailOutgoing.created_at)
+    )
+
+  async def lock(self, outgoing_id: UUID) -> MailOutgoing | None:
+    """Held until the transaction ends: a mail is either called back or sent, never both."""
+    return await self.get_one_or_none(
+      self.get_base_statement().where(MailOutgoing.id == outgoing_id).with_for_update().execution_options(populate_existing=True)
+    )
+
+  async def lock_owned(self, outgoing_id: UUID, user_id: UUID) -> MailOutgoing:
+    statement = (
+      self.get_base_statement()
+      .join(MailAccount, MailAccount.id == MailOutgoing.account_id)
+      .where(MailOutgoing.id == outgoing_id, MailAccount.user_id == user_id)
+      .with_for_update(of=MailOutgoing)
+      .execution_options(populate_existing=True)
+    )
+    outgoing = await self.get_one_or_none(statement)
+    if outgoing is None:
+      raise ResourceNotFound("That mail is no longer waiting to be sent")
+    return outgoing
+
+  async def list_overdue(self, now: datetime) -> list[UUID]:
+    """Waiting past their time: the job that should have sent them was lost."""
+    late = now - timedelta(seconds=15)
+    return list(
+      (await self.session.execute(select(MailOutgoing.id).where(MailOutgoing.status == OutgoingStatus.waiting, MailOutgoing.send_at < late))).scalars()
+    )
+
+  async def list_interrupted(self, started_before: datetime) -> list[UUID]:
+    statement = select(MailOutgoing.id).where(MailOutgoing.status == OutgoingStatus.sending, MailOutgoing.started_at < started_before)
+    return list((await self.session.execute(statement)).scalars())
+
+  async def list_unfiled(self, sent_since: datetime) -> list[UUID]:
+    statement = select(MailOutgoing.id).where(MailOutgoing.status == OutgoingStatus.sent, MailOutgoing.filed.is_(False), MailOutgoing.sent_at > sent_since)
+    return list((await self.session.execute(statement)).scalars())
+
+  async def forget_sent(self, before: datetime) -> None:
+    await self.session.execute(delete(MailOutgoing).where(MailOutgoing.status == OutgoingStatus.sent, MailOutgoing.sent_at < before))

@@ -90,6 +90,10 @@ _PRODUCTION_RULES: dict[str, Sequence[Rule]] = {
   r"^/v1/client-diagnostics$": [Rule(group=RateLimitGroup.default, minute=10, zone="diagnostics")],
   r"^/v1/ingest-tokens": [Rule(group=RateLimitGroup.default, minute=10, zone="ingest-tokens")],
   r"^/v1/calendars/(google/authorize|icloud|accounts/[^/]+/sync)": [Rule(group=RateLimitGroup.default, minute=10, zone="calendar-connect")],
+  r"^/v1/mail/outgoing$": [
+    Rule(group=RateLimitGroup.default, method="post", minute=20, hour=200, zone="mail-send"),
+    Rule(group=RateLimitGroup.default, minute=500, zone="api"),
+  ],
   # Per access token (see _authenticate): a conversation's tool calls come in bursts.
   r"^/mcp$": [Rule(group=RateLimitGroup.default, minute=120, hour=2000, zone="mcp")],
   "^/v1": [

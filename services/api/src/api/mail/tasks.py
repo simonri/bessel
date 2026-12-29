@@ -8,7 +8,8 @@ from api.calendars.locks import AccountBusyError, account_lock
 from api.common.utils import utc_now
 from api.logging import Logger
 from api.mail.provider import MailAuthError, MailBusyError, MailProviderError
-from api.mail.repository import MailAccountRepository, MailMessageRepository
+from api.mail.repository import MailAccountRepository, MailMessageRepository, MailOutgoingRepository
+from api.mail.sending import KEEP_SENT, SEND_MAIL_ACTOR, recover, send_mail
 from api.mail.store import keep_since
 from api.mail.sync import record_failure, sync_account
 from api.models.mail import MailProvider
@@ -98,10 +99,28 @@ async def sync_due_mail_accounts() -> None:
     enqueue_job(SYNC_MAIL_ACTOR, str(account_id))
 
 
+@actor(actor_name=SEND_MAIL_ACTOR, priority=TaskPriority.HIGH, max_retries=0)
+async def send_waiting_mail(outgoing_id: str) -> None:
+  result = await send_mail(AsyncSessionMaker, UUID(outgoing_id))
+  if result.again_in is not None:
+    enqueue_job(SEND_MAIL_ACTOR, outgoing_id, delay=result.again_in * 1000)
+  if result.sent_from is not None:
+    enqueue_job(SYNC_MAIL_ACTOR, str(result.sent_from))
+
+
+@actor(cron_trigger=CronTrigger(minute="*"), priority=TaskPriority.HIGH, max_retries=0)
+async def recover_outgoing_mail() -> None:
+  for outgoing_id in await recover(AsyncSessionMaker):
+    enqueue_job(SEND_MAIL_ACTOR, str(outgoing_id))
+
+
 @actor(cron_trigger=CronTrigger(hour=4, minute=10, timezone="Europe/Stockholm"), priority=TaskPriority.LOW, max_retries=0)
 async def forget_old_mail_texts() -> None:
-  """Mail grows older than a year while it is here: then its text goes, and is read from the provider when it is opened."""
+  """Mail grows older than a year while it is here, or is thrown away: then its text goes, and is read from the provider
+  when it is opened."""
   async with AsyncSessionMaker() as session:
-    forgotten = await MailMessageRepository.from_session(session).forget_bodies_before(keep_since())
+    messages = MailMessageRepository.from_session(session)
+    forgotten = await messages.forget_bodies_before(keep_since()) + await messages.forget_thrown_away()
+    await MailOutgoingRepository.from_session(session).forget_sent(utc_now() - KEEP_SENT)
   if forgotten:
     log.info("mail_texts_forgotten", count=forgotten)

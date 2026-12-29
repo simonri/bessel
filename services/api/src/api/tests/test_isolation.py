@@ -68,6 +68,13 @@ AUDITED: set[str] = {
   "POST /v1/mail/older",
   "POST /v1/mail/search",
   "PUT /v1/mail/settings",
+  # In test_mail_actions.py.
+  "DELETE /v1/mail/outgoing/{outgoing_id}",
+  "GET /v1/mail/outgoing",
+  "GET /v1/mail/people",
+  "POST /v1/mail/outgoing",
+  "POST /v1/mail/put-back",
+  "POST /v1/mail/threads/{thread_id}/move",
   "POST /v1/activity/batch",
   "GET /v1/activity/daily",
   "GET /v1/activity/intraday",

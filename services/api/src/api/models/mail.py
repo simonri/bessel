@@ -24,6 +24,16 @@ class FolderRole(StrEnum):
   trash = "trash"
 
 
+class OutgoingStatus(StrEnum):
+  # Can still be called back.
+  waiting = "waiting"
+  sending = "sending"
+  sent = "sent"
+  failed = "failed"
+  # The connection broke at the moment of sending: it is never sent again by itself.
+  unsure = "unsure"
+
+
 class MailAccount(RecordModel):
   """A connected mailbox. The provider holds the original; the rest of these tables is a copy of it."""
 
@@ -124,3 +134,29 @@ class MailBody(Model):
 
   message_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("mail_messages.id", ondelete="CASCADE"), primary_key=True)
   encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+
+class MailOutgoing(RecordModel):
+  """A mail the user has sent, on its way out. Built once, so however often sending is tried it is the same message."""
+
+  __tablename__ = "mail_outgoing"
+
+  account_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("mail_accounts.id", ondelete="CASCADE"), nullable=False, index=True)
+  status: Mapped[OutgoingStatus] = mapped_column(String(20), nullable=False)
+  send_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+  started_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  sent_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+  attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+  error: Mapped[str | None] = mapped_column(Text, nullable=True)
+  message_id: Mapped[str] = mapped_column(String(500), nullable=False)
+  # The conversation it answers in.
+  thread_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True)
+  # What was typed, to go on writing if it is called back.
+  encrypted_letter: Mapped[str] = mapped_column(Text, nullable=False)
+  encrypted_raw: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+  # Gmail's id of the mail that is answered, to find the conversation by.
+  answers_external_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+  # Gmail sends a draft once and only once, so it is made first and its id kept.
+  draft_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+  # A copy is in Sent. Gmail does that itself.
+  filed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))

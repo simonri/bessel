@@ -29,3 +29,37 @@ export function fileSize(bytes: number): string {
   if (bytes < 999_500) return `${Math.round(bytes / 1000)} kB`;
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
+
+const ADDRESS =
+  /^[^\s@<>(),;:"[\]\\]+@[^\s@<>(),;:"[\]\\]+\.[^\s@<>(),;:"[\]\\.]+$/;
+
+/** `anna@example.com` or `Anna Berg <anna@example.com>`. */
+export function parsePerson(words: string): MailPersonSchema | null {
+  const text = words.trim();
+  const named = text.match(/^"?([^"<]*)"?\s*<([^<>]+)>$/);
+  const address = (named ? named[2] : text).trim();
+  if (!ADDRESS.test(address)) return null;
+  return { name: named?.[1].trim() || null, address };
+}
+
+/** Several addresses at once, as pasted from elsewhere. `rest` is what isn't one. */
+export function splitPeople(words: string): {
+  people: MailPersonSchema[];
+  rest: string;
+} {
+  const people: MailPersonSchema[] = [];
+  const rest: string[] = [];
+  // A comma inside a quoted name belongs to it.
+  for (const part of words.match(/(?:"[^"]*"|[^,;\n])+/g) ?? []) {
+    const person = parsePerson(part);
+    if (person) people.push(person);
+    else if (part.trim()) rest.push(part.trim());
+  }
+  return { people, rest: rest.join(", ") };
+}
+
+/** "Anna", "Anna and Bo" or "Anna and 3 more". */
+export function peopleInShort(people: MailPersonSchema[]): string {
+  if (people.length <= 2) return people.map(personName).join(" and ");
+  return `${personName(people[0])} and ${people.length - 1} more`;
+}

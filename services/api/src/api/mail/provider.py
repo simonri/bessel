@@ -23,6 +23,14 @@ class MailSetupError(MailProviderError):
   """Something has to be turned on at the provider first; the message says what."""
 
 
+class MailRefusedError(MailProviderError):
+  """The provider won't take it as it is, so asking again doesn't help; the message says why."""
+
+
+class MailUnsureError(MailProviderError):
+  """It may or may not have been sent, so it must not be sent again."""
+
+
 @dataclass(frozen=True)
 class RemoteFolder:
   external_id: str

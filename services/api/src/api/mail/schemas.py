@@ -1,12 +1,13 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import EmailStr, Field, StringConstraints
 
 from api.common.schemas import Schema
-from api.models.mail import FolderRole, MailProvider
+from api.models.mail import FolderRole, MailProvider, OutgoingStatus
 
+MoveTarget = Literal[FolderRole.inbox, FolderRole.archive, FolderRole.junk, FolderRole.trash]
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200, pattern=r"^[^\x00-\x1f]+$")]
 
 
@@ -131,14 +132,65 @@ class MailMessageSchema(Schema):
   has_remote_pictures: bool
   attachments: list[MailAttachmentSchema]
   missing: str | None = Field(description="Why the text couldn't be fetched.")
+  reply_to: list[MailPersonSchema] = Field(description="Who an answer goes to.")
+  reply_all_cc: list[MailPersonSchema] = Field(description="Who else gets a copy when everyone is answered.")
 
 
 class MailThreadDetailSchema(Schema):
   id: UUID
   account_id: UUID
   subject: str
+  roles: list[FolderRole] = Field(description="The kinds of folders it is in, which says what can be done with it.")
   messages: list[MailMessageSchema]
 
 
 class MailThreadUpdate(Schema):
   unread: bool
+
+
+class MailMoveRequest(Schema):
+  to: MoveTarget = Field(description="Trash is the provider's own: nothing is deleted for good.")
+
+
+class MailMovedMessage(Schema):
+  message_id: UUID
+  folder_ids: list[UUID] = Field(description="Where it was.")
+
+
+class MailMoveResponse(Schema):
+  moved: list[MailMovedMessage] = Field(description="Send it to `/mail/put-back` to undo.")
+
+
+class MailPutBackRequest(Schema):
+  moved: list[MailMovedMessage] = Field(min_length=1, max_length=500)
+
+
+class MailRecipient(Schema):
+  name: str | None = Field(default=None, max_length=200)
+  address: EmailStr
+
+
+class MailLetter(Schema):
+  account_id: UUID = Field(description="The mailbox it is sent from.")
+  to: list[MailRecipient] = Field(max_length=100)
+  cc: list[MailRecipient] = Field(default_factory=list, max_length=100)
+  bcc: list[MailRecipient] = Field(default_factory=list, max_length=100)
+  subject: str | None = Field(default=None, max_length=900, description="Left out in an answer, which keeps the subject of the conversation.")
+  text: str = Field(max_length=500_000)
+  answers: UUID | None = Field(default=None, description="The message this answers. It is quoted below the text.")
+
+
+class MailOutgoingSchema(MailLetter):
+  id: UUID
+  thread_id: UUID | None
+  status: OutgoingStatus
+  seconds_left: int = Field(description="How long it can still be called back before it is sent.")
+  error: str | None
+
+
+class MailOutgoingListResponse(Schema):
+  outgoing: list[MailOutgoingSchema]
+
+
+class MailPeopleResponse(Schema):
+  people: list[MailPersonSchema]

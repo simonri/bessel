@@ -4904,6 +4904,266 @@
         }
       }
     },
+    "/v1/mail/threads/{thread_id}/move": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Move Mail Conversation",
+        "operationId": "move_mail_thread",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailMoveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailMoveResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/put-back": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Put Mail Back",
+        "operationId": "put_mail_back",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailPutBackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/mail/people": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Find Mail Recipients",
+        "operationId": "find_mail_recipients",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*$",
+              "title": "Search"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailPeopleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/mail/outgoing": {
+      "get": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "List Outgoing Mail",
+        "operationId": "list_outgoing_mail",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailOutgoingListResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Send Mail",
+        "description": "Sent after ten seconds, until when it can be called back. Send an Idempotency-Key, so that a retry isn't another mail.",
+        "operationId": "send_mail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailLetter"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailOutgoingSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/mail/outgoing/{outgoing_id}": {
+      "delete": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Take Back Mail",
+        "description": "Before it is sent; also how one that couldn't be sent is put away.",
+        "operationId": "take_back_mail",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "outgoing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Outgoing Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/mail/messages/{message_id}/attachments/{number}": {
       "get": {
         "tags": [
@@ -24610,6 +24870,78 @@
         ],
         "title": "MailICloudConnectRequest"
       },
+      "MailLetter": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "description": "The mailbox it is sent from."
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipient-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipient-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipient-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Bcc"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 900
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject",
+            "description": "Left out in an answer, which keeps the subject of the conversation."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500000,
+            "title": "Text"
+          },
+          "answers": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answers",
+            "description": "The message this answers. It is quoted below the text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "to",
+          "text"
+        ],
+        "title": "MailLetter"
+      },
       "MailMessageSchema": {
         "properties": {
           "id": {
@@ -24697,6 +25029,22 @@
             ],
             "title": "Missing",
             "description": "Why the text couldn't be fetched."
+          },
+          "reply_to": {
+            "items": {
+              "$ref": "#/components/schemas/MailPersonSchema"
+            },
+            "type": "array",
+            "title": "Reply To",
+            "description": "Who an answer goes to."
+          },
+          "reply_all_cc": {
+            "items": {
+              "$ref": "#/components/schemas/MailPersonSchema"
+            },
+            "type": "array",
+            "title": "Reply All Cc",
+            "description": "Who else gets a copy when everyone is answered."
           }
         },
         "type": "object",
@@ -24713,9 +25061,72 @@
           "html",
           "has_remote_pictures",
           "attachments",
-          "missing"
+          "missing",
+          "reply_to",
+          "reply_all_cc"
         ],
         "title": "MailMessageSchema"
+      },
+      "MailMoveRequest": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "archive",
+              "junk",
+              "trash"
+            ],
+            "title": "To",
+            "description": "Trash is the provider's own: nothing is deleted for good."
+          }
+        },
+        "type": "object",
+        "required": [
+          "to"
+        ],
+        "title": "MailMoveRequest"
+      },
+      "MailMoveResponse": {
+        "properties": {
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/MailMovedMessage"
+            },
+            "type": "array",
+            "title": "Moved",
+            "description": "Send it to `/mail/put-back` to undo."
+          }
+        },
+        "type": "object",
+        "required": [
+          "moved"
+        ],
+        "title": "MailMoveResponse"
+      },
+      "MailMovedMessage": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "folder_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Folder Ids",
+            "description": "Where it was."
+          }
+        },
+        "type": "object",
+        "required": [
+          "message_id",
+          "folder_ids"
+        ],
+        "title": "MailMovedMessage"
       },
       "MailOlderRequest": {
         "properties": {
@@ -24785,6 +25196,155 @@
         ],
         "title": "MailOlderResponse"
       },
+      "MailOutgoingListResponse": {
+        "properties": {
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/MailOutgoingSchema"
+            },
+            "type": "array",
+            "title": "Outgoing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outgoing"
+        ],
+        "title": "MailOutgoingListResponse"
+      },
+      "MailOutgoingSchema": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id",
+            "description": "The mailbox it is sent from."
+          },
+          "to": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipient-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "To"
+          },
+          "cc": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipient-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Cc"
+          },
+          "bcc": {
+            "items": {
+              "$ref": "#/components/schemas/MailRecipient-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Bcc"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 900
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject",
+            "description": "Left out in an answer, which keeps the subject of the conversation."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500000,
+            "title": "Text"
+          },
+          "answers": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answers",
+            "description": "The message this answers. It is quoted below the text."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OutgoingStatus"
+          },
+          "seconds_left": {
+            "type": "integer",
+            "title": "Seconds Left",
+            "description": "How long it can still be called back before it is sent."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "to",
+          "cc",
+          "bcc",
+          "subject",
+          "text",
+          "answers",
+          "id",
+          "thread_id",
+          "status",
+          "seconds_left",
+          "error"
+        ],
+        "title": "MailOutgoingSchema"
+      },
+      "MailPeopleResponse": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/MailPersonSchema"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people"
+        ],
+        "title": "MailPeopleResponse"
+      },
       "MailPersonSchema": {
         "properties": {
           "name": {
@@ -24817,6 +25377,77 @@
           "icloud"
         ],
         "title": "MailProvider"
+      },
+      "MailPutBackRequest": {
+        "properties": {
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/MailMovedMessage"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Moved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "moved"
+        ],
+        "title": "MailPutBackRequest"
+      },
+      "MailRecipient-Input": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "format": "email",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "MailRecipient"
+      },
+      "MailRecipient-Output": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "format": "email",
+            "title": "Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ],
+        "title": "MailRecipient"
       },
       "MailSearchRequest": {
         "properties": {
@@ -24889,6 +25520,14 @@
             "type": "string",
             "title": "Subject"
           },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/FolderRole"
+            },
+            "type": "array",
+            "title": "Roles",
+            "description": "The kinds of folders it is in, which says what can be done with it."
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/MailMessageSchema"
@@ -24902,6 +25541,7 @@
           "id",
           "account_id",
           "subject",
+          "roles",
           "messages"
         ],
         "title": "MailThreadDetailSchema"
@@ -26487,6 +27127,17 @@
           "unread_count"
         ],
         "title": "NotificationsListResponse"
+      },
+      "OutgoingStatus": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "sending",
+          "sent",
+          "failed",
+          "unsure"
+        ],
+        "title": "OutgoingStatus"
       },
       "OverviewTotal": {
         "properties": {

@@ -10,6 +10,7 @@ import {
   long,
   mailbox,
   newsletter,
+  outgoing,
   post,
   trip,
 } from "./examples";
@@ -118,6 +119,73 @@ export const NothingConnected = meta.story({
   beforeEach: ({ msw }) => msw.use(...mailbox([])),
   play: async ({ canvas }) =>
     void (await canvas.findByText("Connect your mail")),
+});
+
+const LONG_NAME = "Someone With A Rather Long Name Indeed";
+export const Answering = meta.story({
+  beforeEach: Inbox.input.beforeEach,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(trip.subject));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Reply all" }),
+    );
+    await userEvent.type(
+      await canvas.findByLabelText("Text"),
+      "Yes, bring them",
+    );
+  },
+});
+export const WritingNew = meta.story({
+  beforeEach: Inbox.input.beforeEach,
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "New mail" }),
+    );
+    const to = await canvas.findByRole("combobox", { name: "To" });
+    await userEvent.type(
+      to,
+      `${"unbroken".repeat(7)}@example.com,${LONG_NAME} <long@example.com>,`,
+    );
+    await userEvent.type(to, "rob");
+    await canvas.findByRole("option", { name: /robert/ });
+  },
+});
+export const Unsent = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(
+      ...mailbox([gmail], [trip], undefined, [
+        outgoing,
+        { ...outgoing, id: "o2", status: "sending" },
+        {
+          ...outgoing,
+          id: "o3",
+          seconds_left: 240,
+          error: "Gmail didn't answer",
+        },
+        {
+          ...outgoing,
+          id: "o4",
+          status: "failed",
+          to: long.people.map((p) => ({ ...p, address: p.address ?? "" })),
+          error: `Gmail refused: ${"no such user ".repeat(8)}`,
+        },
+        {
+          ...outgoing,
+          id: "o5",
+          status: "unsure",
+          error: "The connection to iCloud broke while it was being sent",
+        },
+      ]),
+    ),
+  play: async ({ canvas }) => void (await canvas.findByText("It was sent")),
+});
+export const MoreToDo = meta.story({
+  beforeEach: Inbox.input.beforeEach,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(trip.subject));
+    await userEvent.click(await canvas.findByRole("button", { name: "More" }));
+    await screen.findByText("Mark as spam");
+  },
 });
 
 const dialog = () => <MailConnectDialog open onOpenChange={() => {}} />;

@@ -5,17 +5,30 @@ import {
   type MailPersonSchema,
   type MailThreadDetailSchema,
 } from "@bessel/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@bessel/ui/components/dropdown-menu";
 import { Spinner } from "@bessel/ui/components/spinner";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { format } from "date-fns";
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
+  Ellipsis,
   ImageOff,
+  Inbox,
   Mail,
   Paperclip,
+  Reply,
+  ReplyAll,
+  ShieldAlert,
+  Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LinkifiedText } from "@/components/linkified-text";
 import {
@@ -34,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { MailFrame } from "./mail-frame";
 import { fileSize, initial, personName } from "./mail-text";
 import { useMailPictures, useMailThread, useMarkThread } from "./use-mail";
+import type { MoveTarget } from "./use-mail-actions";
 
 function Attachment({
   messageId,
@@ -208,11 +222,82 @@ function Conversation({
   ));
 }
 
+/** The mail an answer is to: the last one that was sent. */
+export const answerable = (thread: MailThreadDetailSchema | undefined) =>
+  thread?.messages.filter((m) => !m.draft && !m.junk).at(-1);
+
+function Toolbar({
+  thread,
+  onMove,
+  onUnread,
+}: {
+  thread: MailThreadDetailSchema;
+  onMove: (to: MoveTarget) => void;
+  onUnread: () => void;
+}) {
+  const inbox = thread.roles.includes("inbox");
+  const junk = thread.roles.includes("junk");
+  const allInTrash = thread.roles.every((r) => r === "trash");
+  return (
+    <div className="ml-auto flex items-center gap-1">
+      {inbox && (
+        <IconButton aria-label="Archive" onClick={() => onMove("archive")}>
+          <Archive />
+        </IconButton>
+      )}
+      {(!allInTrash || thread.roles.length === 0) && (
+        <IconButton aria-label="Delete" onClick={() => onMove("trash")}>
+          <Trash2 />
+        </IconButton>
+      )}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <IconButton aria-label="More">
+            <Ellipsis />
+          </IconButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={onUnread}>
+            <Mail />
+            Mark as unread
+          </DropdownMenuItem>
+          {!inbox && (
+            <DropdownMenuItem onClick={() => onMove("inbox")}>
+              <Inbox />
+              {junk ? "Not spam" : "Move to inbox"}
+            </DropdownMenuItem>
+          )}
+          {!junk && !allInTrash && (
+            <DropdownMenuItem onClick={() => onMove("junk")}>
+              <ShieldAlert />
+              Mark as spam
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 /** A conversation, oldest first. Opening it marks it as read, here and at Gmail or iCloud. */
-export function MailThread({ id, onBack }: { id: string; onBack: () => void }) {
+export function MailThread({
+  id,
+  onBack,
+  onMove,
+  onReply,
+  composer,
+}: {
+  id: string;
+  onBack: () => void;
+  onMove: (to: MoveTarget) => void;
+  onReply: (thread: MailThreadDetailSchema, all: boolean) => void;
+  /** The answer being written, in place of the buttons that start one. */
+  composer: ReactNode;
+}) {
   const { data: thread, error, refetch, isFetching } = useMailThread(id);
   const { mutate: mark } = useMarkThread();
   const marked = useRef<string | null>(null);
+  const last = answerable(thread);
   const unread = thread?.messages.some((m) => m.unread) ?? false;
   useEffect(() => {
     if (!unread || marked.current === id) return;
@@ -228,16 +313,14 @@ export function MailThread({ id, onBack }: { id: string; onBack: () => void }) {
           All mail
         </QuietButton>
         {thread && (
-          <IconButton
-            className="ml-auto"
-            aria-label="Mark as unread"
-            onClick={() => {
+          <Toolbar
+            thread={thread}
+            onMove={onMove}
+            onUnread={() => {
               mark({ path: { thread_id: id }, body: { unread: true } });
               onBack();
             }}
-          >
-            <Mail />
-          </IconButton>
+          />
         )}
       </div>
       {thread ? (
@@ -250,6 +333,21 @@ export function MailThread({ id, onBack }: { id: string; onBack: () => void }) {
             thread={thread}
             onRetry={() => void refetch()}
           />
+          {composer ||
+            (last && (
+              <div className="flex gap-2 px-2 pt-3">
+                <SoftButton onClick={() => onReply(thread, false)}>
+                  <Reply />
+                  Reply
+                </SoftButton>
+                {last.reply_all_cc.length > 0 && (
+                  <SoftButton onClick={() => onReply(thread, true)}>
+                    <ReplyAll />
+                    Reply all
+                  </SoftButton>
+                )}
+              </div>
+            ))}
         </>
       ) : error ? (
         <EmptyState

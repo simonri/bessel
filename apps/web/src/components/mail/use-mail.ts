@@ -194,11 +194,23 @@ export function mergeThreads(
   );
 }
 
-export function useMailThread(id: string | null) {
-  return useQuery({
-    ...getMailThreadOptions({ client, path: { thread_id: id ?? "" } }),
-    enabled: id !== null,
-  });
+/** Read again when something came or changed in its mailbox, so an answer shows while it is open. */
+export function useMailThread(id: string) {
+  const thread = useQuery(
+    getMailThreadOptions({ client, path: { thread_id: id } }),
+  );
+  const { data } = useMailAccounts();
+  const changed = data?.accounts
+    .find((a) => a.id === thread.data?.account_id)
+    ?.changed_at?.getTime();
+  const { refetch } = thread;
+  const seen = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (changed === undefined) return;
+    if (seen.current !== undefined && seen.current !== changed) void refetch();
+    seen.current = changed;
+  }, [changed, refetch]);
+  return thread;
 }
 
 function setUnread(queryClient: QueryClient, id: string, unread: boolean) {
