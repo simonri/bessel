@@ -228,16 +228,18 @@ class MailReadingService:
     return {m.id: by_id[m.external_id] for m in wanted if m.external_id in by_id}
 
   async def _fetch_icloud(self, account: MailAccount, wanted: Sequence[MailMessage], placed: Placed) -> dict[UUID, RemoteMessage]:
-    places = [(m.id, folder, uid) for m in wanted for folder, uid in placed.get(m.id, [])[:1] if uid is not None]
+    places: dict[UUID, tuple[MailFolder, dict[int, UUID]]] = {}
+    for message in wanted:
+      for folder, uid in placed.get(message.id, [])[:1]:
+        if uid is not None:
+          places.setdefault(folder.id, (folder, {}))[1][uid] = message.id
     username, password = account.username, decrypt(account.encrypted_credentials)
 
     def read() -> dict[UUID, RemoteMessage]:
-      found = {}
+      found: dict[UUID, RemoteMessage] = {}
       with imap.signed_in(username, password) as box:
-        for message_id, folder, uid in places:
-          remote = box.read_one(_remote(folder), folder.uid_validity, uid)
-          if remote is not None:
-            found[message_id] = remote
+        for folder, ids in places.values():
+          found |= {ids[m.uid]: m for m in box.read(_remote(folder), folder.uid_validity, list(ids)) if m.uid is not None}
       return found
 
     return await in_mailbox(read)
@@ -370,8 +372,9 @@ class MailReadingService:
       await MailWriter(session, account, read_at=read_at).add_new(new)
 
   async def older(self, session: AsyncSession, user_id: UUID, *, role: FolderRole | None, folder_id: UUID | None, account_id: UUID | None) -> MailOlderResponse:
-    """The next mail back in a folder, past what is copied."""
-    folders, messages = MailFolderRepository.from_session(session), MailMessageRepository.from_session(session)
+    """The next mail back in a folder, past the year that is copied. What a search has brought in from further back is
+    passed over, never taken for how far back the folder has been read."""
+    folders = MailFolderRepository.from_session(session)
     added, more, failed = 0, False, []
     for account in await MailAccountRepository.from_session(session).list_for_user(user_id):
       if account_id is not None and account.id != account_id:
@@ -380,13 +383,10 @@ class MailReadingService:
         if folder.id != folder_id if folder_id is not None else folder.role != role or role is None:
           continue
         read_at = utc_now()
-        before = await messages.oldest_in(folder.id) or read_at
         known = (await folders.uids(account.id)).get(folder.id, set())
         try:
           new, rest = await (
-            self._older_gmail(session, account, folder, before)
-            if account.provider == MailProvider.google
-            else self._older_icloud(account, folder, before, known)
+            self._older_gmail(session, account, folder) if account.provider == MailProvider.google else self._older_icloud(account, folder, known)
           )
         except MailProviderError:
           log.warning("mail_older_failed", account_id=str(account.id), exc_info=True)
@@ -397,25 +397,35 @@ class MailReadingService:
         more |= rest
     return MailOlderResponse(added=added, more=more, failed=failed)
 
-  async def _older_gmail(self, session: AsyncSession, account: MailAccount, folder: MailFolder, before: datetime) -> tuple[list[RemoteMessage], bool]:
+  async def _older_gmail(self, session: AsyncSession, account: MailAccount, folder: MailFolder) -> tuple[list[RemoteMessage], bool]:
+    messages = MailMessageRepository.from_session(session)
     async with provider_http.client() as http:
       gmail = GmailClient(http, decrypt(account.encrypted_credentials))
       archived = folder.external_id == ARCHIVE
-      query = f"before:{int(before.timestamp()) + 1}" + (" -in:inbox -in:sent -in:drafts -in:spam -in:trash" if archived else "")
-      ids, page = await gmail.list_ids(query, label=None if archived else folder.external_id, limit=OLDER_PIECE)
-      have = await MailMessageRepository.from_session(session).known_external_ids(account.id, ids)
-      return await gmail.messages([i for i in ids if i not in have]), page is not None
+      query = f"before:{int(_older_than().timestamp())}" + (" -in:inbox -in:sent -in:drafts -in:spam -in:trash" if archived else "")
+      new: list[str] = []
+      page: str | None = None
+      while len(new) <= OLDER_PIECE:
+        ids, page = await gmail.list_ids(query, label=None if archived else folder.external_id, page=page)
+        have = await messages.known_external_ids(account.id, ids)
+        new += [i for i in ids if i not in have]
+        if page is None:
+          break
+      return await gmail.messages(new[:OLDER_PIECE]), len(new) > OLDER_PIECE
 
-  async def _older_icloud(self, account: MailAccount, folder: MailFolder, before: datetime, known: set[int]) -> tuple[list[RemoteMessage], bool]:
+  async def _older_icloud(self, account: MailAccount, folder: MailFolder, known: set[int]) -> tuple[list[RemoteMessage], bool]:
     username, password = account.username, decrypt(account.encrypted_credentials)
-    # BEFORE leaves out the day itself, which may have more than what is here.
-    day = (before + timedelta(days=1)).date()
 
     def read() -> tuple[list[RemoteMessage], bool]:
       with imap.signed_in(username, password) as box:
-        return box.before(_remote(folder), day, known, OLDER_PIECE)
+        return box.before(_remote(folder), _older_than().date(), known, OLDER_PIECE)
 
     return await in_mailbox(read)
+
+
+def _older_than() -> datetime:
+  """Where the copied year begins, and a little into it: what was on the edge may have been left out."""
+  return keep_since() + timedelta(days=2)
 
 
 def _remote(folder: MailFolder) -> RemoteFolder:

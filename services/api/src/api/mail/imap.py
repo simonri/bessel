@@ -250,10 +250,11 @@ class SyncMailbox(ImapMailbox):
         found[number(item.get("UID"))] = {k: v for k, v in parts.items() if isinstance(v, bytes)}
     return found
 
-  def read_one(self, folder: RemoteFolder, uid_validity: int | None, uid: int) -> RemoteMessage | None:
+  def read(self, folder: RemoteFolder, uid_validity: int | None, uids: Sequence[int]) -> list[RemoteMessage]:
+    """These messages with their texts, whatever folder they are in."""
     self._select(folder.external_id)
     self._same_numbers(uid_validity)
-    return next(iter(self.messages(folder, [uid], with_text=True)), None)
+    return self.messages(folder, uids, with_text=True)
 
   def before(self, folder: RemoteFolder, day: date, known: AbstractSet[int], limit: int) -> tuple[list[RemoteMessage], bool]:
     """The newest messages from before `day` that aren't known yet, and whether there are more."""

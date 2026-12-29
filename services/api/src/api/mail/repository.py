@@ -126,10 +126,6 @@ class MailMessageRepository(RepositoryBase[MailMessage], RepositoryIDMixin[MailM
   async def count(self, account_id: UUID) -> int:
     return (await self.session.execute(select(func.count()).select_from(MailMessage).where(MailMessage.account_id == account_id))).scalar_one()
 
-  async def oldest_in(self, folder_id: UUID) -> datetime | None:
-    statement = select(func.min(MailMessage.received_at)).join(MailPlacement, MailPlacement.message_id == MailMessage.id)
-    return (await self.session.execute(statement.where(MailPlacement.folder_id == folder_id))).scalar_one()
-
   async def delete_ids(self, message_ids: Sequence[UUID]) -> None:
     for start in range(0, len(message_ids), BATCH):
       await self.session.execute(delete(MailMessage).where(MailMessage.id.in_(message_ids[start : start + BATCH])))

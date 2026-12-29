@@ -157,11 +157,14 @@ function moveWithArrows(event: KeyboardEvent<HTMLElement>) {
 
 function ThreadList({
   view,
+  fetching,
   words,
   selected,
   onOpen,
 }: {
   view: MailView;
+  /** The last year is still coming in, so the end of the list isn't the end yet. */
+  fetching: boolean;
   words: string;
   selected: string | null;
   onOpen: (id: string) => void;
@@ -232,7 +235,7 @@ function ThreadList({
           </p>
         )
       )}
-      {!searching && !view.unread && list.isSuccess && (
+      {!searching && !view.unread && !fetching && list.isSuccess && (
         <div className="flex justify-center pt-2">
           {list.hasNextPage ? (
             <LinkButton
@@ -358,6 +361,7 @@ function Mailbox({
         <ThreadList
           key={`${folder} ${current.accountId}`}
           view={current}
+          fetching={accounts.some((a) => a.fetching)}
           words={words}
           selected={selected}
           onOpen={setSelected}

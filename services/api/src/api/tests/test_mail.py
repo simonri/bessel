@@ -960,24 +960,27 @@ class TestReading:
     provider: str,
   ) -> None:
     monkeypatch.setattr("api.mail.reading.OLDER_PIECE", 2)
-    for days in (800, 600, 500, 10):
+    for days in (800, 700, 600, 500, 10):
       if provider == "icloud":
-        icloud.add("INBOX", mail(f"Day {days}"), ago(days=days))
+        icloud.add("INBOX", mail(f"Day {days}", text="Ancient" if days == 800 else "Hi"), ago(days=days))
       else:
-        gmail.add(mail(f"Day {days}"), ago(days=days), "INBOX")
+        gmail.add(mail(f"Day {days}", text="Ancient" if days == 800 else "Hi"), ago(days=days), "INBOX")
     await run(apple if provider == "icloud" else google)
     assert await subjects(client) == ["Day 10"]
+    # A search brings in the oldest one alone; those between it and the last year are still to come.
+    await client.post("/v1/mail/search", json={"query": "ancient"})
+    assert await subjects(client) == ["Day 10", "Day 800"]
 
     more = []
     for _ in range(3):
       answer = (await client.post("/v1/mail/older", json={"role": "inbox"})).json()
       more.append((answer["added"], answer["more"]))
 
-    assert await subjects(client) == ["Day 10", "Day 500", "Day 600", "Day 800"]
+    assert await subjects(client) == ["Day 10", "Day 500", "Day 600", "Day 700", "Day 800"]
     assert (sum(added for added, _ in more), more[-1][1]) == (3, False)
     assert await rows(session, MailBody) == 1
     await run(apple if provider == "icloud" else google)
-    assert len(await subjects(client)) == 4
+    assert len(await subjects(client)) == 5
 
 
 class TestChecks:
