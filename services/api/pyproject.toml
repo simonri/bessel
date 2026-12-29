@@ -41,6 +41,8 @@ dependencies = [
   "phonenumbers>=9.0.41",
   "numpy>=2.0",
   "fastembed>=0.7",
+  "nh3>=0.3.8",
+  "dnspython>=2.9.2",
 ]
 
 [dependency-groups]

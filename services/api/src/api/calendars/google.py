@@ -64,7 +64,7 @@ def redirect_uri() -> str:
   return f"{settings.FRONTEND_BASE_URL}/oauth/google-calendar"
 
 
-def authorize_url(state: str, *, scopes: str = SCOPES, login_hint: str | None = None) -> str:
+def authorize_url(state: str, *, scopes: str = SCOPES, login_hint: str | None = None, include_granted: bool = True) -> str:
   params = {
     "client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
     "redirect_uri": redirect_uri(),
@@ -74,7 +74,7 @@ def authorize_url(state: str, *, scopes: str = SCOPES, login_hint: str | None = 
     # offline + consent so Google issues a refresh token even on reconnect.
     "access_type": "offline",
     "prompt": "consent",
-    "include_granted_scopes": "true",
+    "include_granted_scopes": "true" if include_granted else "false",
     "state": state,
   }
   return f"{AUTHORIZE_URL}?{urlencode(params)}"
@@ -182,6 +182,7 @@ class GoogleGrant:
   # Any of the People scopes; each source is tried and skipped if not granted.
   can_read_people: bool = False
   can_write_contacts: bool = False
+  scopes: frozenset[str] = frozenset()
 
 
 def _grant(data: dict[str, Any], refresh_token: str | None) -> GoogleGrant:
@@ -192,6 +193,7 @@ def _grant(data: dict[str, Any], refresh_token: str | None) -> GoogleGrant:
     can_write=WRITE_SCOPE in granted,
     can_read_people=bool(granted & {*PEOPLE_SCOPES, CONTACTS_WRITE_SCOPE}),
     can_write_contacts=CONTACTS_WRITE_SCOPE in granted,
+    scopes=frozenset(granted),
   )
 
 

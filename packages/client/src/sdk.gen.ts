@@ -15,9 +15,11 @@ import {
   askLookupResponseTransformer,
   completeBankConnectionResponseTransformer,
   completeGoogleConnectResponseTransformer,
+  completeMailGoogleConnectResponseTransformer,
   completeMontroseResponseTransformer,
   completeTaskResponseTransformer,
   connectIcloudResponseTransformer,
+  connectMailIcloudResponseTransformer,
   correctMemoryFactResponseTransformer,
   createBankAccountResponseTransformer,
   createCalendarEventResponseTransformer,
@@ -51,6 +53,7 @@ import {
   getKlarnaNeedsResponseTransformer,
   getLocationHistoryDayResponseTransformer,
   getLocationHistorySummaryResponseTransformer,
+  getMailThreadResponseTransformer,
   getMeetingBriefResponseTransformer,
   getMemoryPersonResponseTransformer,
   getMontroseResponseTransformer,
@@ -89,6 +92,8 @@ import {
   listHealthkitWorkoutsResponseTransformer,
   listIngestTokensResponseTransformer,
   listLookupsResponseTransformer,
+  listMailAccountsResponseTransformer,
+  listMailThreadsResponseTransformer,
   listMemoryChangesResponseTransformer,
   listMemoryEventsResponseTransformer,
   listMemoryFactsResponseTransformer,
@@ -125,6 +130,7 @@ import {
   saveMemoryEventResponseTransformer,
   sayWhyResponseTransformer,
   searchEverythingResponseTransformer,
+  searchMailResponseTransformer,
   setProjectLocationResponseTransformer,
   undoCompleteTaskResponseTransformer,
   undoSubscriptionChangeResponseTransformer,
@@ -187,12 +193,17 @@ import type {
   CheckInGoalData,
   CheckInGoalErrors,
   CheckInGoalResponses,
+  CheckMailData,
+  CheckMailResponses,
   CompleteBankConnectionData,
   CompleteBankConnectionErrors,
   CompleteBankConnectionResponses,
   CompleteGoogleConnectData,
   CompleteGoogleConnectErrors,
   CompleteGoogleConnectResponses,
+  CompleteMailGoogleConnectData,
+  CompleteMailGoogleConnectErrors,
+  CompleteMailGoogleConnectResponses,
   CompleteMontroseData,
   CompleteMontroseErrors,
   CompleteMontroseResponses,
@@ -202,6 +213,9 @@ import type {
   ConnectIcloudData,
   ConnectIcloudErrors,
   ConnectIcloudResponses,
+  ConnectMailIcloudData,
+  ConnectMailIcloudErrors,
+  ConnectMailIcloudResponses,
   CorrectMemoryFactData,
   CorrectMemoryFactErrors,
   CorrectMemoryFactResponses,
@@ -324,6 +338,9 @@ import type {
   DeleteTransactionsResponses,
   DeleteWhatsappMessagesData,
   DeleteWhatsappMessagesResponses,
+  DetectMailProviderData,
+  DetectMailProviderErrors,
+  DetectMailProviderResponses,
   DisconnectAvanzaData,
   DisconnectAvanzaResponses,
   DisconnectBankConnectionData,
@@ -332,6 +349,9 @@ import type {
   DisconnectCalendarAccountData,
   DisconnectCalendarAccountErrors,
   DisconnectCalendarAccountResponses,
+  DisconnectMailAccountData,
+  DisconnectMailAccountErrors,
+  DisconnectMailAccountResponses,
   DisconnectMontroseData,
   DisconnectMontroseResponses,
   DismissContactAtEventData,
@@ -346,12 +366,18 @@ import type {
   DownloadDocumentData,
   DownloadDocumentErrors,
   DownloadDocumentResponses,
+  DownloadMailAttachmentData,
+  DownloadMailAttachmentErrors,
+  DownloadMailAttachmentResponses,
   ExportTransactionsData,
   ExportTransactionsErrors,
   ExportTransactionsResponses,
   ExportTransactionsWithReceiptsData,
   ExportTransactionsWithReceiptsErrors,
   ExportTransactionsWithReceiptsResponses,
+  FetchOlderMailData,
+  FetchOlderMailErrors,
+  FetchOlderMailResponses,
   FollowUpLookupData,
   FollowUpLookupErrors,
   FollowUpLookupResponses,
@@ -426,6 +452,9 @@ import type {
   GetLocationHistoryDayResponses,
   GetLocationHistorySummaryData,
   GetLocationHistorySummaryResponses,
+  GetMailThreadData,
+  GetMailThreadErrors,
+  GetMailThreadResponses,
   GetMcpConnectorData,
   GetMcpConnectorResponses,
   GetMeData,
@@ -565,6 +594,11 @@ import type {
   ListIngestTokensResponses,
   ListLookupsData,
   ListLookupsResponses,
+  ListMailAccountsData,
+  ListMailAccountsResponses,
+  ListMailThreadsData,
+  ListMailThreadsErrors,
+  ListMailThreadsResponses,
   ListMemoryChangesData,
   ListMemoryChangesErrors,
   ListMemoryChangesResponses,
@@ -710,6 +744,9 @@ import type {
   SearchGooglePlacesData,
   SearchGooglePlacesErrors,
   SearchGooglePlacesResponses,
+  SearchMailData,
+  SearchMailErrors,
+  SearchMailResponses,
   SetProjectLocationData,
   SetProjectLocationErrors,
   SetProjectLocationResponses,
@@ -722,6 +759,9 @@ import type {
   SpendingByCategoryData,
   SpendingByCategoryErrors,
   SpendingByCategoryResponses,
+  StartMailGoogleConnectData,
+  StartMailGoogleConnectErrors,
+  StartMailGoogleConnectResponses,
   StructureRecipeTextData,
   StructureRecipeTextErrors,
   StructureRecipeTextResponses,
@@ -810,6 +850,9 @@ import type {
   UpdateLookupData,
   UpdateLookupErrors,
   UpdateLookupResponses,
+  UpdateMailThreadData,
+  UpdateMailThreadErrors,
+  UpdateMailThreadResponses,
   UpdateMeData,
   UpdateMeErrors,
   UpdateMemoryPersonData,
@@ -2763,6 +2806,274 @@ export const respondToCalendarEvent = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Find Mail Provider
+ */
+export const detectMailProvider = <ThrowOnError extends boolean = false>(
+  options: Options<DetectMailProviderData, ThrowOnError>,
+): RequestResult<
+  DetectMailProviderResponses,
+  DetectMailProviderErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DetectMailProviderResponses,
+    DetectMailProviderErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/detect",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List Mail Accounts
+ */
+export const listMailAccounts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMailAccountsData, ThrowOnError>,
+): RequestResult<ListMailAccountsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListMailAccountsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    responseTransformer: listMailAccountsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/accounts",
+    ...options,
+  });
+
+/**
+ * Start Gmail Connection
+ */
+export const startMailGoogleConnect = <ThrowOnError extends boolean = false>(
+  options?: Options<StartMailGoogleConnectData, ThrowOnError>,
+): RequestResult<
+  StartMailGoogleConnectResponses,
+  StartMailGoogleConnectErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    StartMailGoogleConnectResponses,
+    StartMailGoogleConnectErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/google/authorize",
+    ...options,
+  });
+
+/**
+ * Complete Gmail Connection
+ */
+export const completeMailGoogleConnect = <ThrowOnError extends boolean = false>(
+  options: Options<CompleteMailGoogleConnectData, ThrowOnError>,
+): RequestResult<
+  CompleteMailGoogleConnectResponses,
+  CompleteMailGoogleConnectErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CompleteMailGoogleConnectResponses,
+    CompleteMailGoogleConnectErrors,
+    ThrowOnError
+  >({
+    responseTransformer: completeMailGoogleConnectResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/google/callback",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Connect iCloud Mail
+ */
+export const connectMailIcloud = <ThrowOnError extends boolean = false>(
+  options: Options<ConnectMailIcloudData, ThrowOnError>,
+): RequestResult<
+  ConnectMailIcloudResponses,
+  ConnectMailIcloudErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ConnectMailIcloudResponses,
+    ConnectMailIcloudErrors,
+    ThrowOnError
+  >({
+    responseTransformer: connectMailIcloudResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/icloud",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Disconnect Mail Account
+ */
+export const disconnectMailAccount = <ThrowOnError extends boolean = false>(
+  options: Options<DisconnectMailAccountData, ThrowOnError>,
+): RequestResult<
+  DisconnectMailAccountResponses,
+  DisconnectMailAccountErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DisconnectMailAccountResponses,
+    DisconnectMailAccountErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/accounts/{account_id}",
+    ...options,
+  });
+
+/**
+ * Check For New Mail
+ *
+ * Asked for by a page that is open. Answers at once; what is new shows in `changed_at` of the accounts.
+ */
+export const checkMail = <ThrowOnError extends boolean = false>(
+  options?: Options<CheckMailData, ThrowOnError>,
+): RequestResult<CheckMailResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<CheckMailResponses, unknown, ThrowOnError>({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/check",
+    ...options,
+  });
+
+/**
+ * List Mail Conversations
+ */
+export const listMailThreads = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMailThreadsData, ThrowOnError>,
+): RequestResult<
+  ListMailThreadsResponses,
+  ListMailThreadsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ListMailThreadsResponses,
+    ListMailThreadsErrors,
+    ThrowOnError
+  >({
+    responseTransformer: listMailThreadsResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/threads",
+    ...options,
+  });
+
+/**
+ * Search Mail Texts
+ */
+export const searchMail = <ThrowOnError extends boolean = false>(
+  options: Options<SearchMailData, ThrowOnError>,
+): RequestResult<SearchMailResponses, SearchMailErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SearchMailResponses,
+    SearchMailErrors,
+    ThrowOnError
+  >({
+    responseTransformer: searchMailResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/search",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Fetch Older Mail
+ */
+export const fetchOlderMail = <ThrowOnError extends boolean = false>(
+  options: Options<FetchOlderMailData, ThrowOnError>,
+): RequestResult<FetchOlderMailResponses, FetchOlderMailErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    FetchOlderMailResponses,
+    FetchOlderMailErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/older",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Get Mail Conversation
+ */
+export const getMailThread = <ThrowOnError extends boolean = false>(
+  options: Options<GetMailThreadData, ThrowOnError>,
+): RequestResult<GetMailThreadResponses, GetMailThreadErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetMailThreadResponses,
+    GetMailThreadErrors,
+    ThrowOnError
+  >({
+    responseTransformer: getMailThreadResponseTransformer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/threads/{thread_id}",
+    ...options,
+  });
+
+/**
+ * Mark Mail Conversation
+ */
+export const updateMailThread = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateMailThreadData, ThrowOnError>,
+): RequestResult<
+  UpdateMailThreadResponses,
+  UpdateMailThreadErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).patch<
+    UpdateMailThreadResponses,
+    UpdateMailThreadErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/threads/{thread_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Download Mail Attachment
+ */
+export const downloadMailAttachment = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadMailAttachmentData, ThrowOnError>,
+): RequestResult<
+  DownloadMailAttachmentResponses,
+  DownloadMailAttachmentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DownloadMailAttachmentResponses,
+    DownloadMailAttachmentErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/messages/{message_id}/attachments/{number}",
+    ...options,
   });
 
 /**

@@ -37,6 +37,10 @@ class MailboxError(Exception):
   pass
 
 
+class MailboxAuthError(MailboxError):
+  """The server answered, and refused the name or password."""
+
+
 class Mailbox(Protocol):
   def folders(self) -> list[Folder]: ...
 
@@ -70,8 +74,13 @@ class ImapMailbox:
     try:
       self._conn = imaplib.IMAP4_SSL(self._host, 993, timeout=IMAP_TIMEOUT_SECONDS)
       self._conn.login(self._username, self._password)
+      if "CONDSTORE" not in self._conn.capabilities:
+        # What a server can do is often said only after the sign-in.
+        self._conn._get_capabilities()  # type: ignore[attr-defined]
+    except imaplib.IMAP4.abort as error:
+      raise MailboxError(f"iCloud Mail closed the connection: {error}") from error
     except imaplib.IMAP4.error as error:
-      raise MailboxError(f"iCloud Mail refused the sign-in: {error}") from error
+      raise MailboxAuthError(f"iCloud Mail refused the sign-in: {error}") from error
     except OSError as error:
       raise MailboxError(f"Couldn't reach iCloud Mail: {error}") from error
     return self
@@ -87,6 +96,13 @@ class ImapMailbox:
   def conn(self) -> imaplib.IMAP4_SSL:
     assert self._conn is not None, "use the mailbox as a context manager"
     return self._conn
+
+  @property
+  def capabilities(self) -> tuple[str, ...]:
+    return self.conn.capabilities
+
+  def _quoted(self, folder: str) -> str:
+    return _quote(self._server_name(folder))
 
   def _check(self, result: tuple[str, Sequence[Any]], action: str) -> Sequence[Any]:
     status, data = result

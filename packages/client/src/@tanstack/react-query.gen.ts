@@ -22,11 +22,14 @@ import {
   bulkUpdateTransactions,
   categorizeByDescription,
   checkInGoal,
+  checkMail,
   completeBankConnection,
   completeGoogleConnect,
+  completeMailGoogleConnect,
   completeMontrose,
   completeTask,
   connectIcloud,
+  connectMailIcloud,
   correctMemoryFact,
   countPageVisit,
   createBankAccount,
@@ -68,16 +71,20 @@ import {
   deleteTimeEntry,
   deleteTransactions,
   deleteWhatsappMessages,
+  detectMailProvider,
   disconnectAvanza,
   disconnectBankConnection,
   disconnectCalendarAccount,
+  disconnectMailAccount,
   disconnectMontrose,
   dismissContactAtEvent,
   documentPage,
   documentThumbnail,
   downloadDocument,
+  downloadMailAttachment,
   exportTransactions,
   exportTransactionsWithReceipts,
+  fetchOlderMail,
   followUpLookup,
   forgetMemoryEvent,
   forgetMemoryFact,
@@ -106,6 +113,7 @@ import {
   getKlarnaNeeds,
   getLocationHistoryDay,
   getLocationHistorySummary,
+  getMailThread,
   getMcpConnector,
   getMe,
   getMeetingBrief,
@@ -159,6 +167,8 @@ import {
   listHealthkitWorkouts,
   listIngestTokens,
   listLookups,
+  listMailAccounts,
+  listMailThreads,
   listMemoryChanges,
   listMemoryEvents,
   listMemoryFacts,
@@ -211,10 +221,12 @@ import {
   sayWhy,
   searchEverything,
   searchGooglePlaces,
+  searchMail,
   setProjectLocation,
   settleBriefingItem,
   skipQuestion,
   spendingByCategory,
+  startMailGoogleConnect,
   structureRecipeText,
   suggestAddresses,
   syncAgentUsage,
@@ -245,6 +257,7 @@ import {
   updateDevice,
   updateGoal,
   updateLookup,
+  updateMailThread,
   updateMe,
   updateMemoryPerson,
   updatePlace,
@@ -296,12 +309,16 @@ import type {
   CheckInGoalData,
   CheckInGoalError,
   CheckInGoalResponse,
+  CheckMailData,
   CompleteBankConnectionData,
   CompleteBankConnectionError,
   CompleteBankConnectionResponse,
   CompleteGoogleConnectData,
   CompleteGoogleConnectError,
   CompleteGoogleConnectResponse,
+  CompleteMailGoogleConnectData,
+  CompleteMailGoogleConnectError,
+  CompleteMailGoogleConnectResponse,
   CompleteMontroseData,
   CompleteMontroseError,
   CompleteMontroseResponse,
@@ -311,6 +328,9 @@ import type {
   ConnectIcloudData,
   ConnectIcloudError,
   ConnectIcloudResponse,
+  ConnectMailIcloudData,
+  ConnectMailIcloudError,
+  ConnectMailIcloudResponse,
   CorrectMemoryFactData,
   CorrectMemoryFactError,
   CorrectMemoryFactResponse,
@@ -433,6 +453,9 @@ import type {
   DeleteTransactionsResponse,
   DeleteWhatsappMessagesData,
   DeleteWhatsappMessagesResponse,
+  DetectMailProviderData,
+  DetectMailProviderError,
+  DetectMailProviderResponse,
   DisconnectAvanzaData,
   DisconnectAvanzaResponse,
   DisconnectBankConnectionData,
@@ -441,6 +464,9 @@ import type {
   DisconnectCalendarAccountData,
   DisconnectCalendarAccountError,
   DisconnectCalendarAccountResponse,
+  DisconnectMailAccountData,
+  DisconnectMailAccountError,
+  DisconnectMailAccountResponse,
   DisconnectMontroseData,
   DisconnectMontroseResponse,
   DismissContactAtEventData,
@@ -452,12 +478,18 @@ import type {
   DocumentThumbnailError,
   DownloadDocumentData,
   DownloadDocumentError,
+  DownloadMailAttachmentData,
+  DownloadMailAttachmentError,
+  DownloadMailAttachmentResponse,
   ExportTransactionsData,
   ExportTransactionsError,
   ExportTransactionsResponse,
   ExportTransactionsWithReceiptsData,
   ExportTransactionsWithReceiptsError,
   ExportTransactionsWithReceiptsResponse,
+  FetchOlderMailData,
+  FetchOlderMailError,
+  FetchOlderMailResponse,
   FollowUpLookupData,
   FollowUpLookupError,
   FollowUpLookupResponse,
@@ -532,6 +564,9 @@ import type {
   GetLocationHistoryDayResponse,
   GetLocationHistorySummaryData,
   GetLocationHistorySummaryResponse,
+  GetMailThreadData,
+  GetMailThreadError,
+  GetMailThreadResponse,
   GetMcpConnectorData,
   GetMcpConnectorResponse,
   GetMeData,
@@ -669,6 +704,11 @@ import type {
   ListIngestTokensResponse,
   ListLookupsData,
   ListLookupsResponse,
+  ListMailAccountsData,
+  ListMailAccountsResponse,
+  ListMailThreadsData,
+  ListMailThreadsError,
+  ListMailThreadsResponse,
   ListMemoryChangesData,
   ListMemoryChangesError,
   ListMemoryChangesResponse,
@@ -814,6 +854,9 @@ import type {
   SearchGooglePlacesData,
   SearchGooglePlacesError,
   SearchGooglePlacesResponse,
+  SearchMailData,
+  SearchMailError,
+  SearchMailResponse,
   SetProjectLocationData,
   SetProjectLocationError,
   SetProjectLocationResponse,
@@ -826,6 +869,9 @@ import type {
   SpendingByCategoryData,
   SpendingByCategoryError,
   SpendingByCategoryResponse,
+  StartMailGoogleConnectData,
+  StartMailGoogleConnectError,
+  StartMailGoogleConnectResponse,
   StructureRecipeTextData,
   StructureRecipeTextError,
   StructureRecipeTextResponse,
@@ -910,6 +956,9 @@ import type {
   UpdateLookupData,
   UpdateLookupError,
   UpdateLookupResponse,
+  UpdateMailThreadData,
+  UpdateMailThreadError,
+  UpdateMailThreadResponse,
   UpdateMeData,
   UpdateMeError,
   UpdateMemoryPersonData,
@@ -3737,6 +3786,410 @@ export const respondToCalendarEventMutation = (
   };
   return mutationOptions;
 };
+
+/**
+ * Find Mail Provider
+ */
+export const detectMailProviderMutation = (
+  options?: Partial<Options<DetectMailProviderData>>,
+): UseMutationOptions<
+  DetectMailProviderResponse,
+  DetectMailProviderError,
+  Options<DetectMailProviderData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DetectMailProviderResponse,
+    DetectMailProviderError,
+    Options<DetectMailProviderData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await detectMailProvider({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listMailAccountsQueryKey = (
+  options?: Options<ListMailAccountsData>,
+) => createQueryKey("listMailAccounts", options);
+
+/**
+ * List Mail Accounts
+ */
+export const listMailAccountsOptions = (
+  options?: Options<ListMailAccountsData>,
+) =>
+  queryOptions<
+    ListMailAccountsResponse,
+    DefaultError,
+    ListMailAccountsResponse,
+    ReturnType<typeof listMailAccountsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMailAccounts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMailAccountsQueryKey(options),
+  });
+
+export const startMailGoogleConnectQueryKey = (
+  options?: Options<StartMailGoogleConnectData>,
+) => createQueryKey("startMailGoogleConnect", options);
+
+/**
+ * Start Gmail Connection
+ */
+export const startMailGoogleConnectOptions = (
+  options?: Options<StartMailGoogleConnectData>,
+) =>
+  queryOptions<
+    StartMailGoogleConnectResponse,
+    StartMailGoogleConnectError,
+    StartMailGoogleConnectResponse,
+    ReturnType<typeof startMailGoogleConnectQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await startMailGoogleConnect({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: startMailGoogleConnectQueryKey(options),
+  });
+
+/**
+ * Complete Gmail Connection
+ */
+export const completeMailGoogleConnectMutation = (
+  options?: Partial<Options<CompleteMailGoogleConnectData>>,
+): UseMutationOptions<
+  CompleteMailGoogleConnectResponse,
+  CompleteMailGoogleConnectError,
+  Options<CompleteMailGoogleConnectData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CompleteMailGoogleConnectResponse,
+    CompleteMailGoogleConnectError,
+    Options<CompleteMailGoogleConnectData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await completeMailGoogleConnect({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Connect iCloud Mail
+ */
+export const connectMailIcloudMutation = (
+  options?: Partial<Options<ConnectMailIcloudData>>,
+): UseMutationOptions<
+  ConnectMailIcloudResponse,
+  ConnectMailIcloudError,
+  Options<ConnectMailIcloudData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ConnectMailIcloudResponse,
+    ConnectMailIcloudError,
+    Options<ConnectMailIcloudData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await connectMailIcloud({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Disconnect Mail Account
+ */
+export const disconnectMailAccountMutation = (
+  options?: Partial<Options<DisconnectMailAccountData>>,
+): UseMutationOptions<
+  DisconnectMailAccountResponse,
+  DisconnectMailAccountError,
+  Options<DisconnectMailAccountData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DisconnectMailAccountResponse,
+    DisconnectMailAccountError,
+    Options<DisconnectMailAccountData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await disconnectMailAccount({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Check For New Mail
+ *
+ * Asked for by a page that is open. Answers at once; what is new shows in `changed_at` of the accounts.
+ */
+export const checkMailMutation = (
+  options?: Partial<Options<CheckMailData>>,
+): UseMutationOptions<unknown, DefaultError, Options<CheckMailData>> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    DefaultError,
+    Options<CheckMailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await checkMail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listMailThreadsQueryKey = (
+  options?: Options<ListMailThreadsData>,
+) => createQueryKey("listMailThreads", options);
+
+/**
+ * List Mail Conversations
+ */
+export const listMailThreadsOptions = (
+  options?: Options<ListMailThreadsData>,
+) =>
+  queryOptions<
+    ListMailThreadsResponse,
+    ListMailThreadsError,
+    ListMailThreadsResponse,
+    ReturnType<typeof listMailThreadsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listMailThreads({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listMailThreadsQueryKey(options),
+  });
+
+export const listMailThreadsInfiniteQueryKey = (
+  options?: Options<ListMailThreadsData>,
+): QueryKey<Options<ListMailThreadsData>> =>
+  createQueryKey("listMailThreads", options, true);
+
+/**
+ * List Mail Conversations
+ */
+export const listMailThreadsInfiniteOptions = (
+  options?: Options<ListMailThreadsData>,
+) => {
+  const opts = infiniteQueryOptions<
+    ListMailThreadsResponse,
+    ListMailThreadsError,
+    InfiniteData<ListMailThreadsResponse>,
+    QueryKey<Options<ListMailThreadsData>>,
+    | string
+    | null
+    | Pick<
+        QueryKey<Options<ListMailThreadsData>>[0],
+        "body" | "headers" | "path" | "query"
+      >
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListMailThreadsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listMailThreads({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listMailThreadsInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, "initialData">;
+};
+
+/**
+ * Search Mail Texts
+ */
+export const searchMailMutation = (
+  options?: Partial<Options<SearchMailData>>,
+): UseMutationOptions<
+  SearchMailResponse,
+  SearchMailError,
+  Options<SearchMailData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SearchMailResponse,
+    SearchMailError,
+    Options<SearchMailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await searchMail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Fetch Older Mail
+ */
+export const fetchOlderMailMutation = (
+  options?: Partial<Options<FetchOlderMailData>>,
+): UseMutationOptions<
+  FetchOlderMailResponse,
+  FetchOlderMailError,
+  Options<FetchOlderMailData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    FetchOlderMailResponse,
+    FetchOlderMailError,
+    Options<FetchOlderMailData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await fetchOlderMail({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const getMailThreadQueryKey = (options: Options<GetMailThreadData>) =>
+  createQueryKey("getMailThread", options);
+
+/**
+ * Get Mail Conversation
+ */
+export const getMailThreadOptions = (options: Options<GetMailThreadData>) =>
+  queryOptions<
+    GetMailThreadResponse,
+    GetMailThreadError,
+    GetMailThreadResponse,
+    ReturnType<typeof getMailThreadQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getMailThread({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getMailThreadQueryKey(options),
+  });
+
+/**
+ * Mark Mail Conversation
+ */
+export const updateMailThreadMutation = (
+  options?: Partial<Options<UpdateMailThreadData>>,
+): UseMutationOptions<
+  UpdateMailThreadResponse,
+  UpdateMailThreadError,
+  Options<UpdateMailThreadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateMailThreadResponse,
+    UpdateMailThreadError,
+    Options<UpdateMailThreadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateMailThread({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const downloadMailAttachmentQueryKey = (
+  options: Options<DownloadMailAttachmentData>,
+) => createQueryKey("downloadMailAttachment", options);
+
+/**
+ * Download Mail Attachment
+ */
+export const downloadMailAttachmentOptions = (
+  options: Options<DownloadMailAttachmentData>,
+) =>
+  queryOptions<
+    DownloadMailAttachmentResponse,
+    DownloadMailAttachmentError,
+    DownloadMailAttachmentResponse,
+    ReturnType<typeof downloadMailAttachmentQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await downloadMailAttachment({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: downloadMailAttachmentQueryKey(options),
+  });
 
 export const listContactsQueryKey = (options?: Options<ListContactsData>) =>
   createQueryKey("listContacts", options);

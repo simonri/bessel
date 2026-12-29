@@ -5,7 +5,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from api.exceptions import InternalError
 from api.settings import settings
 
-__all__ = ["InvalidToken", "decrypt", "encrypt"]
+__all__ = ["InvalidToken", "decrypt", "decrypt_bytes", "encrypt", "encrypt_bytes"]
 
 
 @cache
@@ -22,3 +22,11 @@ def encrypt(plaintext: str) -> str:
 def decrypt(token: str, *, ttl: int | None = None) -> str:
   """Raises InvalidToken if the token was tampered with, or is older than `ttl` seconds."""
   return _fernet(settings.CREDENTIALS_ENCRYPTION_KEY).decrypt(token.encode(), ttl=ttl).decode()
+
+
+def encrypt_bytes(data: bytes) -> bytes:
+  return _fernet(settings.CREDENTIALS_ENCRYPTION_KEY).encrypt(data)
+
+
+def decrypt_bytes(token: bytes) -> bytes:
+  return _fernet(settings.CREDENTIALS_ENCRYPTION_KEY).decrypt(token)

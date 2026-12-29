@@ -1196,6 +1196,18 @@ enum API {
         var answer: String??
     }
 
+    enum FolderRole: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case inbox
+        case sent
+        case drafts
+        case archive
+        case junk
+        case trash
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [FolderRole] = [.inbox, .sent, .drafts, .archive, .junk, .trash]
+    }
+
     struct GoalCheckinCreate: Codable, Hashable {
         var day: Date
         var value: Double = 1
@@ -1875,6 +1887,143 @@ enum API {
 
     struct MCPConnectorResponse: Codable, Hashable {
         var url: String
+    }
+
+    struct MailAccountListResponse: Codable, Hashable {
+        @Lossy var accounts: [MailAccountSchema]
+    }
+
+    struct MailAccountSchema: Codable, Hashable {
+        var id: UUID
+        var provider: MailProvider
+        var email: String
+        @Lossy var folders: [MailFolderSchema]
+        var messageCount: Int
+        var fetching: Bool
+        var lastSyncedAt: Date?
+        var changedAt: Date?
+        var error: String?
+        var needsReconnect: Bool
+    }
+
+    struct MailAttachmentSchema: Codable, Hashable {
+        var number: Int
+        var name: String
+        var contentType: String
+        var size: Int
+        var contentId: String?
+    }
+
+    struct MailAuthorizeResponse: Codable, Hashable {
+        var url: String
+    }
+
+    struct MailDetectRequest: Codable, Hashable {
+        var email: String
+    }
+
+    struct MailDetectResponse: Codable, Hashable {
+        var provider: MailProvider?
+        var name: String?
+        var connected: Bool
+        var reusesCalendar: Bool
+        var needsAppleAddress: Bool
+    }
+
+    struct MailFolderSchema: Codable, Hashable {
+        var id: UUID
+        var name: String
+        var role: FolderRole?
+        var unread: Int
+    }
+
+    struct MailGoogleCallbackRequest: Codable, Hashable {
+        var code: String
+        var state: String
+    }
+
+    struct MailICloudConnectRequest: Codable, Hashable {
+        var email: String
+        var appleAddress: String?
+        var appPassword: String?
+    }
+
+    struct MailMessageSchema: Codable, Hashable {
+        var id: UUID
+        var sender: MailPersonSchema?
+        @Lossy var to: [MailPersonSchema]
+        @Lossy var cc: [MailPersonSchema]
+        var receivedAt: Date
+        var unread: Bool
+        var draft: Bool
+        var text: String
+        var html: String?
+        var hasRemotePictures: Bool
+        @Lossy var attachments: [MailAttachmentSchema]
+        var missing: String?
+    }
+
+    struct MailOlderRequest: Codable, Hashable {
+        var role: FolderRole?
+        var folderId: UUID?
+        var accountId: UUID?
+    }
+
+    struct MailOlderResponse: Codable, Hashable {
+        var added: Int
+        var more: Bool
+        var failed: [String]
+    }
+
+    struct MailPersonSchema: Codable, Hashable {
+        var name: String?
+        var address: String
+    }
+
+    enum MailProvider: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case google
+        case icloud
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [MailProvider] = [.google, .icloud]
+    }
+
+    struct MailSearchRequest: Codable, Hashable {
+        var query: String
+    }
+
+    struct MailSearchResponse: Codable, Hashable {
+        @Lossy var threads: [MailThreadSchema]
+        var failed: [String]
+    }
+
+    struct MailThreadDetailSchema: Codable, Hashable {
+        var id: UUID
+        var accountId: UUID
+        var subject: String
+        @Lossy var messages: [MailMessageSchema]
+    }
+
+    struct MailThreadListResponse: Codable, Hashable {
+        @Lossy var threads: [MailThreadSchema]
+        var nextCursor: String?
+    }
+
+    struct MailThreadSchema: Codable, Hashable {
+        var id: UUID
+        var accountId: UUID
+        var subject: String
+        @Lossy var people: [MailPersonSchema]
+        var snippet: String?
+        var lastAt: Date
+        var messageCount: Int
+        var unread: Bool
+        var flagged: Bool
+        var hasAttachments: Bool
+    }
+
+    struct MailThreadUpdate: Encodable, Hashable {
+        var unread: Bool
     }
 
     struct MeResponse: Codable, Hashable {
@@ -10388,6 +10537,589 @@ extension API.MCPConnectorResponse {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.url, forKey: .url)
+    }
+}
+
+extension API.MailAccountListResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case accounts
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._accounts = try container.decode(Lossy<API.MailAccountSchema>.self, forKey: .accounts)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case accounts
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.accounts, forKey: .accounts)
+    }
+}
+
+extension API.MailAccountSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case provider
+        case email
+        case folders
+        case messageCount
+        case fetching
+        case lastSyncedAt
+        case changedAt
+        case error
+        case needsReconnect
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.provider = try container.decode(API.MailProvider.self, forKey: .provider)
+        self.email = try container.decode(String.self, forKey: .email)
+        self._folders = try container.decode(Lossy<API.MailFolderSchema>.self, forKey: .folders)
+        self.messageCount = try container.decode(Int.self, forKey: .messageCount)
+        self.fetching = try container.decode(Bool.self, forKey: .fetching)
+        self.lastSyncedAt = try container.decodeIfPresent(Date.self, forKey: .lastSyncedAt)
+        self.changedAt = try container.decodeIfPresent(Date.self, forKey: .changedAt)
+        self.error = try container.decodeIfPresent(String.self, forKey: .error)
+        self.needsReconnect = try container.decode(Bool.self, forKey: .needsReconnect)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case provider
+        case email
+        case folders
+        case messageCount = "message_count"
+        case fetching
+        case lastSyncedAt = "last_synced_at"
+        case changedAt = "changed_at"
+        case error
+        case needsReconnect = "needs_reconnect"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.provider, forKey: .provider)
+        try container.encode(self.email, forKey: .email)
+        try container.encode(self.folders, forKey: .folders)
+        try container.encode(self.messageCount, forKey: .messageCount)
+        try container.encode(self.fetching, forKey: .fetching)
+        try container.encodeIfPresent(self.lastSyncedAt.map(API.Instant.init), forKey: .lastSyncedAt)
+        try container.encodeIfPresent(self.changedAt.map(API.Instant.init), forKey: .changedAt)
+        try container.encodeIfPresent(self.error, forKey: .error)
+        try container.encode(self.needsReconnect, forKey: .needsReconnect)
+    }
+}
+
+extension API.MailAttachmentSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case number
+        case name
+        case contentType
+        case size
+        case contentId
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.number = try container.decode(Int.self, forKey: .number)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.contentType = try container.decode(String.self, forKey: .contentType)
+        self.size = try container.decode(Int.self, forKey: .size)
+        self.contentId = try container.decodeIfPresent(String.self, forKey: .contentId)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case number
+        case name
+        case contentType = "content_type"
+        case size
+        case contentId = "content_id"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.number, forKey: .number)
+        try container.encode(self.name, forKey: .name)
+        try container.encode(self.contentType, forKey: .contentType)
+        try container.encode(self.size, forKey: .size)
+        try container.encodeIfPresent(self.contentId, forKey: .contentId)
+    }
+}
+
+extension API.MailAuthorizeResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case url
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.url = try container.decode(String.self, forKey: .url)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case url
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.url, forKey: .url)
+    }
+}
+
+extension API.MailDetectRequest {
+    private enum DecodingKeys: String, CodingKey {
+        case email
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.email = try container.decode(String.self, forKey: .email)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case email
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.email, forKey: .email)
+    }
+}
+
+extension API.MailDetectResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case provider
+        case name
+        case connected
+        case reusesCalendar
+        case needsAppleAddress
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.provider = try container.decodeIfPresent(API.MailProvider.self, forKey: .provider)
+        self.name = try container.decodeIfPresent(String.self, forKey: .name)
+        self.connected = try container.decode(Bool.self, forKey: .connected)
+        self.reusesCalendar = try container.decode(Bool.self, forKey: .reusesCalendar)
+        self.needsAppleAddress = try container.decode(Bool.self, forKey: .needsAppleAddress)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case provider
+        case name
+        case connected
+        case reusesCalendar = "reuses_calendar"
+        case needsAppleAddress = "needs_apple_address"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.provider, forKey: .provider)
+        try container.encodeIfPresent(self.name, forKey: .name)
+        try container.encode(self.connected, forKey: .connected)
+        try container.encode(self.reusesCalendar, forKey: .reusesCalendar)
+        try container.encode(self.needsAppleAddress, forKey: .needsAppleAddress)
+    }
+}
+
+extension API.MailFolderSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case name
+        case role
+        case unread
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.role = try container.decodeIfPresent(API.FolderRole.self, forKey: .role)
+        self.unread = try container.decode(Int.self, forKey: .unread)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case name
+        case role
+        case unread
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.name, forKey: .name)
+        try container.encodeIfPresent(self.role, forKey: .role)
+        try container.encode(self.unread, forKey: .unread)
+    }
+}
+
+extension API.MailGoogleCallbackRequest {
+    private enum DecodingKeys: String, CodingKey {
+        case code
+        case state
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.code = try container.decode(String.self, forKey: .code)
+        self.state = try container.decode(String.self, forKey: .state)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case code
+        case state
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.code, forKey: .code)
+        try container.encode(self.state, forKey: .state)
+    }
+}
+
+extension API.MailICloudConnectRequest {
+    private enum DecodingKeys: String, CodingKey {
+        case email
+        case appleAddress
+        case appPassword
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.email = try container.decode(String.self, forKey: .email)
+        self.appleAddress = try container.decodeIfPresent(String.self, forKey: .appleAddress)
+        self.appPassword = try container.decodeIfPresent(String.self, forKey: .appPassword)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case email
+        case appleAddress = "apple_address"
+        case appPassword = "app_password"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.email, forKey: .email)
+        try container.encodeIfPresent(self.appleAddress, forKey: .appleAddress)
+        try container.encodeIfPresent(self.appPassword, forKey: .appPassword)
+    }
+}
+
+extension API.MailMessageSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case sender
+        case to
+        case cc
+        case receivedAt
+        case unread
+        case draft
+        case text
+        case html
+        case hasRemotePictures
+        case attachments
+        case missing
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.sender = try container.decodeIfPresent(API.MailPersonSchema.self, forKey: .sender)
+        self._to = try container.decode(Lossy<API.MailPersonSchema>.self, forKey: .to)
+        self._cc = try container.decode(Lossy<API.MailPersonSchema>.self, forKey: .cc)
+        self.receivedAt = try container.decode(Date.self, forKey: .receivedAt)
+        self.unread = try container.decode(Bool.self, forKey: .unread)
+        self.draft = try container.decode(Bool.self, forKey: .draft)
+        self.text = try container.decode(String.self, forKey: .text)
+        self.html = try container.decodeIfPresent(String.self, forKey: .html)
+        self.hasRemotePictures = try container.decode(Bool.self, forKey: .hasRemotePictures)
+        self._attachments = try container.decode(Lossy<API.MailAttachmentSchema>.self, forKey: .attachments)
+        self.missing = try container.decodeIfPresent(String.self, forKey: .missing)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case sender
+        case to
+        case cc
+        case receivedAt = "received_at"
+        case unread
+        case draft
+        case text
+        case html
+        case hasRemotePictures = "has_remote_pictures"
+        case attachments
+        case missing
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encodeIfPresent(self.sender, forKey: .sender)
+        try container.encode(self.to, forKey: .to)
+        try container.encode(self.cc, forKey: .cc)
+        try container.encode(API.Instant(self.receivedAt), forKey: .receivedAt)
+        try container.encode(self.unread, forKey: .unread)
+        try container.encode(self.draft, forKey: .draft)
+        try container.encode(self.text, forKey: .text)
+        try container.encodeIfPresent(self.html, forKey: .html)
+        try container.encode(self.hasRemotePictures, forKey: .hasRemotePictures)
+        try container.encode(self.attachments, forKey: .attachments)
+        try container.encodeIfPresent(self.missing, forKey: .missing)
+    }
+}
+
+extension API.MailOlderRequest {
+    private enum DecodingKeys: String, CodingKey {
+        case role
+        case folderId
+        case accountId
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.role = try container.decodeIfPresent(API.FolderRole.self, forKey: .role)
+        self.folderId = try container.decodeIfPresent(UUID.self, forKey: .folderId)
+        self.accountId = try container.decodeIfPresent(UUID.self, forKey: .accountId)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case role
+        case folderId = "folder_id"
+        case accountId = "account_id"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.role, forKey: .role)
+        try container.encodeIfPresent(self.folderId, forKey: .folderId)
+        try container.encodeIfPresent(self.accountId, forKey: .accountId)
+    }
+}
+
+extension API.MailOlderResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case added
+        case more
+        case failed
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.added = try container.decode(Int.self, forKey: .added)
+        self.more = try container.decode(Bool.self, forKey: .more)
+        self.failed = try container.decode([String].self, forKey: .failed)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case added
+        case more
+        case failed
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.added, forKey: .added)
+        try container.encode(self.more, forKey: .more)
+        try container.encode(self.failed, forKey: .failed)
+    }
+}
+
+extension API.MailPersonSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case name
+        case address
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.name = try container.decodeIfPresent(String.self, forKey: .name)
+        self.address = try container.decode(String.self, forKey: .address)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case name
+        case address
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encodeIfPresent(self.name, forKey: .name)
+        try container.encode(self.address, forKey: .address)
+    }
+}
+
+extension API.MailSearchRequest {
+    private enum DecodingKeys: String, CodingKey {
+        case query
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.query = try container.decode(String.self, forKey: .query)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case query
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.query, forKey: .query)
+    }
+}
+
+extension API.MailSearchResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case threads
+        case failed
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._threads = try container.decode(Lossy<API.MailThreadSchema>.self, forKey: .threads)
+        self.failed = try container.decode([String].self, forKey: .failed)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case threads
+        case failed
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.threads, forKey: .threads)
+        try container.encode(self.failed, forKey: .failed)
+    }
+}
+
+extension API.MailThreadDetailSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case accountId
+        case subject
+        case messages
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.accountId = try container.decode(UUID.self, forKey: .accountId)
+        self.subject = try container.decode(String.self, forKey: .subject)
+        self._messages = try container.decode(Lossy<API.MailMessageSchema>.self, forKey: .messages)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case accountId = "account_id"
+        case subject
+        case messages
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.accountId, forKey: .accountId)
+        try container.encode(self.subject, forKey: .subject)
+        try container.encode(self.messages, forKey: .messages)
+    }
+}
+
+extension API.MailThreadListResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case threads
+        case nextCursor
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._threads = try container.decode(Lossy<API.MailThreadSchema>.self, forKey: .threads)
+        self.nextCursor = try container.decodeIfPresent(String.self, forKey: .nextCursor)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case threads
+        case nextCursor = "next_cursor"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.threads, forKey: .threads)
+        try container.encodeIfPresent(self.nextCursor, forKey: .nextCursor)
+    }
+}
+
+extension API.MailThreadSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case accountId
+        case subject
+        case people
+        case snippet
+        case lastAt
+        case messageCount
+        case unread
+        case flagged
+        case hasAttachments
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.accountId = try container.decode(UUID.self, forKey: .accountId)
+        self.subject = try container.decode(String.self, forKey: .subject)
+        self._people = try container.decode(Lossy<API.MailPersonSchema>.self, forKey: .people)
+        self.snippet = try container.decodeIfPresent(String.self, forKey: .snippet)
+        self.lastAt = try container.decode(Date.self, forKey: .lastAt)
+        self.messageCount = try container.decode(Int.self, forKey: .messageCount)
+        self.unread = try container.decode(Bool.self, forKey: .unread)
+        self.flagged = try container.decode(Bool.self, forKey: .flagged)
+        self.hasAttachments = try container.decode(Bool.self, forKey: .hasAttachments)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case accountId = "account_id"
+        case subject
+        case people
+        case snippet
+        case lastAt = "last_at"
+        case messageCount = "message_count"
+        case unread
+        case flagged
+        case hasAttachments = "has_attachments"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.accountId, forKey: .accountId)
+        try container.encode(self.subject, forKey: .subject)
+        try container.encode(self.people, forKey: .people)
+        try container.encodeIfPresent(self.snippet, forKey: .snippet)
+        try container.encode(API.Instant(self.lastAt), forKey: .lastAt)
+        try container.encode(self.messageCount, forKey: .messageCount)
+        try container.encode(self.unread, forKey: .unread)
+        try container.encode(self.flagged, forKey: .flagged)
+        try container.encode(self.hasAttachments, forKey: .hasAttachments)
+    }
+}
+
+extension API.MailThreadUpdate {
+    private enum EncodingKeys: String, CodingKey {
+        case unread
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.unread, forKey: .unread)
     }
 }
 

@@ -11,8 +11,9 @@ from email.header import decode_header, make_header
 from email.message import EmailMessage
 from email.parser import BytesParser
 from email.utils import format_datetime, formataddr, getaddresses, make_msgid, parsedate_to_datetime
+from urllib.parse import unquote_to_bytes
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, PageElement
 
 from api.common.pdf import open_pdf
 from api.exceptions import ResourceNotFound, ValidationError
@@ -125,6 +126,22 @@ def _header(headers: EmailMessage, name: str) -> str | None:
   return _CONTROL.sub(" ", text)
 
 
+def header_text(value: str, *, extended: bool = False) -> str:
+  """A name out of a header's parameter: RFC 2231's charset''percent-encoded, or an encoded word."""
+  if extended and value.count("'") >= 2:
+    charset, _, rest = value.split("'", 2)
+    try:
+      value = unquote_to_bytes(rest).decode(charset or "utf-8", "replace")
+    except LookupError:
+      value = unquote_to_bytes(rest).decode("utf-8", "replace")
+  elif "=?" in value:
+    try:
+      value = str(make_header(decode_header(value)))
+    except (ValueError, LookupError):
+      pass
+  return _CONTROL.sub(" ", value).strip()
+
+
 def envelope(folder: str, uid: int, flags: frozenset[str], raw_headers: bytes) -> Envelope:
   headers = _parser.parsebytes(raw_headers, headersonly=True)
   sender = next(iter(_addresses(_header(headers, "From"))), None)
@@ -156,15 +173,28 @@ def envelope(folder: str, uid: int, flags: frozenset[str], raw_headers: bytes) -
 
 
 # Inline styles that keep text from the reader's eyes while it stays in the markup.
-_HIDDEN_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d]*[1-9])|opacity\s*:\s*0(?![.\d]*[1-9])", re.IGNORECASE)
+_HIDDEN_STYLE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?![.\d]*[1-9])", re.IGNORECASE)
 
 
-def _html_text(html: str) -> str:
+_FONT_SIZE = re.compile(r"(?<![\w-])font-size\s*:\s*([\d.]*)", re.IGNORECASE)
+
+
+def _too_small(text: PageElement) -> bool:
+  """Whether the nearest size set around the text is 0. Newsletters set 0 on the outside and a real one further in."""
+  for around in text.parents:
+    if sizes := _FONT_SIZE.findall(str(around.get("style") or "")):
+      return sizes[-1].strip("0.") == "" and sizes[-1] != ""
+  return False
+
+
+def html_text(html: str) -> str:
   soup = BeautifulSoup(html, "html.parser")
   for hidden in soup(["script", "style", "head", "template"]):
     hidden.decompose()
   for element in soup.find_all(lambda tag: tag.has_attr("hidden") or _HIDDEN_STYLE.search(str(tag.get("style") or ""))):
     element.decompose()
+  for text in [t for t in soup.find_all(string=True) if t.strip() and _too_small(t)]:
+    text.extract()
   return re.sub(r"\n{3,}", "\n\n", soup.get_text("\n")).strip()
 
 
@@ -193,7 +223,7 @@ def message(folder: str, uid: int, flags: frozenset[str], raw: bytes) -> Message
   assistant reads."""
   parsed = _parser.parsebytes(raw)
   html = parsed.get_body(preferencelist=("html",))
-  text = _html_text(_part_text(html)) if html is not None else ""
+  text = html_text(_part_text(html)) if html is not None else ""
   if not text:
     plain = parsed.get_body(preferencelist=("plain",))
     text = _part_text(plain).strip() if plain is not None else ""
@@ -227,7 +257,7 @@ def attachment_text(raw: bytes, number: int) -> tuple[Attachment, str]:
     return found, _pdf_text(content)
   if part.get_content_maintype() == "text":
     text = _part_text(part)
-    return found, _html_text(text) if part.get_content_subtype() == "html" else text.strip()
+    return found, html_text(text) if part.get_content_subtype() == "html" else text.strip()
   raise ValidationError(f"Only PDFs, text and forwarded mail can be read, and this is {found.content_type}")
 
 

@@ -20,9 +20,11 @@ from api.common.encryption import InvalidToken, decrypt, encrypt
 from api.common.utils import utc_now
 from api.exceptions import ServiceUnavailableError, ValidationError
 from api.logging import Logger
+from api.mail.repository import MailAccountRepository
 from api.models.calendar import Calendar
 from api.models.calendar_account import CalendarAccount, CalendarProvider
 from api.models.calendar_event import CalendarEvent
+from api.models.mail import MailProvider
 from api.settings import settings
 from api.worker import enqueue_job
 
@@ -155,7 +157,9 @@ class CalendarService:
           google = GoogleCalendarClient(http)
           # Stopping channels needs an access token, which revoking ends.
           await push.stop_google_channels(google, refresh_token, account.calendars)
-          await google.revoke(refresh_token)
+          # Google withdraws everything the account gave Bessel at once, so not while its mail is still connected.
+          if await MailAccountRepository.from_session(accounts.session).get_by_identity(account.user_id, MailProvider.google, account.email) is None:
+            await google.revoke(refresh_token)
       except (httpx.HTTPError, InvalidToken):
         log.warning("calendar_token_revoke_failed", account_id=str(account.id))
     await accounts.delete(account, flush=True)

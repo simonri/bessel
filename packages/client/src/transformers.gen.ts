@@ -6,9 +6,11 @@ import type {
   AskLookupResponse,
   CompleteBankConnectionResponse,
   CompleteGoogleConnectResponse,
+  CompleteMailGoogleConnectResponse,
   CompleteMontroseResponse,
   CompleteTaskResponse,
   ConnectIcloudResponse,
+  ConnectMailIcloudResponse,
   CorrectMemoryFactResponse,
   CreateBankAccountResponse,
   CreateCalendarEventResponse,
@@ -42,6 +44,7 @@ import type {
   GetKlarnaNeedsResponse,
   GetLocationHistoryDayResponse,
   GetLocationHistorySummaryResponse,
+  GetMailThreadResponse,
   GetMeetingBriefResponse,
   GetMemoryPersonResponse,
   GetMontroseResponse,
@@ -80,6 +83,8 @@ import type {
   ListHealthkitWorkoutsResponse,
   ListIngestTokensResponse,
   ListLookupsResponse,
+  ListMailAccountsResponse,
+  ListMailThreadsResponse,
   ListMemoryChangesResponse,
   ListMemoryEventsResponse,
   ListMemoryFactsResponse,
@@ -116,6 +121,7 @@ import type {
   SaveMemoryEventResponse,
   SayWhyResponse,
   SearchEverythingResponse,
+  SearchMailResponse,
   SetProjectLocationResponse,
   UndoCompleteTaskResponse,
   UndoSubscriptionChangeResponse,
@@ -1006,6 +1012,96 @@ export const respondToCalendarEventResponseTransformer = async (
   data: any,
 ): Promise<RespondToCalendarEventResponse> => {
   data = eventWriteResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const mailAccountSchemaSchemaResponseTransformer = (data: any) => {
+  if (data.last_synced_at) {
+    data.last_synced_at = new Date(data.last_synced_at);
+  }
+  if (data.changed_at) {
+    data.changed_at = new Date(data.changed_at);
+  }
+  return data;
+};
+
+const mailAccountListResponseSchemaResponseTransformer = (data: any) => {
+  data.accounts = data.accounts.map((item: any) =>
+    mailAccountSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listMailAccountsResponseTransformer = async (
+  data: any,
+): Promise<ListMailAccountsResponse> => {
+  data = mailAccountListResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+export const completeMailGoogleConnectResponseTransformer = async (
+  data: any,
+): Promise<CompleteMailGoogleConnectResponse> => {
+  data = mailAccountSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+export const connectMailIcloudResponseTransformer = async (
+  data: any,
+): Promise<ConnectMailIcloudResponse> => {
+  data = mailAccountSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+const mailThreadSchemaSchemaResponseTransformer = (data: any) => {
+  data.last_at = new Date(data.last_at);
+  return data;
+};
+
+const mailThreadListResponseSchemaResponseTransformer = (data: any) => {
+  data.threads = data.threads.map((item: any) =>
+    mailThreadSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const listMailThreadsResponseTransformer = async (
+  data: any,
+): Promise<ListMailThreadsResponse> => {
+  data = mailThreadListResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const mailSearchResponseSchemaResponseTransformer = (data: any) => {
+  data.threads = data.threads.map((item: any) =>
+    mailThreadSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const searchMailResponseTransformer = async (
+  data: any,
+): Promise<SearchMailResponse> => {
+  data = mailSearchResponseSchemaResponseTransformer(data);
+  return data;
+};
+
+const mailMessageSchemaSchemaResponseTransformer = (data: any) => {
+  data.received_at = new Date(data.received_at);
+  return data;
+};
+
+const mailThreadDetailSchemaSchemaResponseTransformer = (data: any) => {
+  data.messages = data.messages.map((item: any) =>
+    mailMessageSchemaSchemaResponseTransformer(item),
+  );
+  return data;
+};
+
+export const getMailThreadResponseTransformer = async (
+  data: any,
+): Promise<GetMailThreadResponse> => {
+  data = mailThreadDetailSchemaSchemaResponseTransformer(data);
   return data;
 };
 

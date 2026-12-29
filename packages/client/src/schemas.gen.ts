@@ -6387,6 +6387,12 @@ export const FocusUpdateSchema = {
   title: "FocusUpdate",
 } as const;
 
+export const FolderRoleSchema = {
+  type: "string",
+  enum: ["inbox", "sent", "drafts", "archive", "junk", "trash"],
+  title: "FolderRole",
+} as const;
+
 export const GoalCheckinCreateSchema = {
   properties: {
     day: {
@@ -10148,6 +10154,700 @@ export const MCPConnectorResponseSchema = {
   type: "object",
   required: ["url"],
   title: "MCPConnectorResponse",
+} as const;
+
+export const MailAccountListResponseSchema = {
+  properties: {
+    accounts: {
+      items: {
+        $ref: "#/components/schemas/MailAccountSchema",
+      },
+      type: "array",
+      title: "Accounts",
+    },
+  },
+  type: "object",
+  required: ["accounts"],
+  title: "MailAccountListResponse",
+} as const;
+
+export const MailAccountSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    provider: {
+      $ref: "#/components/schemas/MailProvider",
+    },
+    email: {
+      type: "string",
+      title: "Email",
+    },
+    folders: {
+      items: {
+        $ref: "#/components/schemas/MailFolderSchema",
+      },
+      type: "array",
+      title: "Folders",
+    },
+    message_count: {
+      type: "integer",
+      title: "Message Count",
+    },
+    fetching: {
+      type: "boolean",
+      title: "Fetching",
+      description: "Mail from the last year is still being fetched.",
+    },
+    last_synced_at: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date-time",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Last Synced At",
+    },
+    changed_at: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date-time",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Changed At",
+      description:
+        "When something in it last changed: ask for the lists again.",
+    },
+    error: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Error",
+      description:
+        "Why no new mail arrives, once that has gone on for a while.",
+    },
+    needs_reconnect: {
+      type: "boolean",
+      title: "Needs Reconnect",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "provider",
+    "email",
+    "folders",
+    "message_count",
+    "fetching",
+    "last_synced_at",
+    "changed_at",
+    "error",
+    "needs_reconnect",
+  ],
+  title: "MailAccountSchema",
+} as const;
+
+export const MailAttachmentSchemaSchema = {
+  properties: {
+    number: {
+      type: "integer",
+      title: "Number",
+      description: "Its place in the message, to fetch it by.",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    content_type: {
+      type: "string",
+      title: "Content Type",
+    },
+    size: {
+      type: "integer",
+      title: "Size",
+    },
+    content_id: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Content Id",
+      description: "Set on a picture the text shows as `cid:` with this id.",
+    },
+  },
+  type: "object",
+  required: ["number", "name", "content_type", "size", "content_id"],
+  title: "MailAttachmentSchema",
+} as const;
+
+export const MailAuthorizeResponseSchema = {
+  properties: {
+    url: {
+      type: "string",
+      title: "Url",
+    },
+  },
+  type: "object",
+  required: ["url"],
+  title: "MailAuthorizeResponse",
+} as const;
+
+export const MailDetectRequestSchema = {
+  properties: {
+    email: {
+      type: "string",
+      format: "email",
+      title: "Email",
+    },
+  },
+  type: "object",
+  required: ["email"],
+  title: "MailDetectRequest",
+} as const;
+
+export const MailDetectResponseSchema = {
+  properties: {
+    provider: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/MailProvider",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description: "Who to connect to, or null when Bessel can't yet.",
+    },
+    name: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Name",
+      description:
+        "Who runs the mail for the address, when that could be found out.",
+    },
+    connected: {
+      type: "boolean",
+      title: "Connected",
+      description: "This mailbox is already connected.",
+    },
+    reuses_calendar: {
+      type: "boolean",
+      title: "Reuses Calendar",
+      description:
+        "iCloud: the password the calendar is connected with works here too, so none is needed.",
+    },
+    needs_apple_address: {
+      type: "boolean",
+      title: "Needs Apple Address",
+      description:
+        "iCloud on a domain of one's own: signing in takes the Apple address.",
+    },
+  },
+  type: "object",
+  required: [
+    "provider",
+    "name",
+    "connected",
+    "reuses_calendar",
+    "needs_apple_address",
+  ],
+  title: "MailDetectResponse",
+} as const;
+
+export const MailFolderSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    role: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/FolderRole",
+        },
+        {
+          type: "null",
+        },
+      ],
+      description: "Null for a folder or label of the user's own.",
+    },
+    unread: {
+      type: "integer",
+      title: "Unread",
+      description: "Conversations with something unread.",
+    },
+  },
+  type: "object",
+  required: ["id", "name", "role", "unread"],
+  title: "MailFolderSchema",
+} as const;
+
+export const MailGoogleCallbackRequestSchema = {
+  properties: {
+    code: {
+      type: "string",
+      maxLength: 2000,
+      minLength: 1,
+      title: "Code",
+    },
+    state: {
+      type: "string",
+      maxLength: 2000,
+      minLength: 1,
+      title: "State",
+    },
+  },
+  type: "object",
+  required: ["code", "state"],
+  title: "MailGoogleCallbackRequest",
+} as const;
+
+export const MailICloudConnectRequestSchema = {
+  properties: {
+    email: {
+      type: "string",
+      format: "email",
+      title: "Email",
+    },
+    apple_address: {
+      anyOf: [
+        {
+          type: "string",
+          format: "email",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Apple Address",
+      description:
+        "The @icloud.com address to sign in with, when `email` is on another domain.",
+    },
+    app_password: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 100,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "App Password",
+      description: "Left out to use the one the calendar is connected with.",
+    },
+  },
+  type: "object",
+  required: ["email"],
+  title: "MailICloudConnectRequest",
+} as const;
+
+export const MailMessageSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    sender: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/MailPersonSchema",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    to: {
+      items: {
+        $ref: "#/components/schemas/MailPersonSchema",
+      },
+      type: "array",
+      title: "To",
+    },
+    cc: {
+      items: {
+        $ref: "#/components/schemas/MailPersonSchema",
+      },
+      type: "array",
+      title: "Cc",
+    },
+    received_at: {
+      type: "string",
+      format: "date-time",
+      title: "Received At",
+    },
+    unread: {
+      type: "boolean",
+      title: "Unread",
+    },
+    draft: {
+      type: "boolean",
+      title: "Draft",
+    },
+    text: {
+      type: "string",
+      title: "Text",
+    },
+    html: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Html",
+      description:
+        "Cleaned of scripts and forms. Pictures from the web are still in it: block them until asked for.",
+    },
+    has_remote_pictures: {
+      type: "boolean",
+      title: "Has Remote Pictures",
+    },
+    attachments: {
+      items: {
+        $ref: "#/components/schemas/MailAttachmentSchema",
+      },
+      type: "array",
+      title: "Attachments",
+    },
+    missing: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Missing",
+      description: "Why the text couldn't be fetched.",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "sender",
+    "to",
+    "cc",
+    "received_at",
+    "unread",
+    "draft",
+    "text",
+    "html",
+    "has_remote_pictures",
+    "attachments",
+    "missing",
+  ],
+  title: "MailMessageSchema",
+} as const;
+
+export const MailOlderRequestSchema = {
+  properties: {
+    role: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/FolderRole",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    folder_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Folder Id",
+    },
+    account_id: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Account Id",
+    },
+  },
+  type: "object",
+  title: "MailOlderRequest",
+} as const;
+
+export const MailOlderResponseSchema = {
+  properties: {
+    added: {
+      type: "integer",
+      title: "Added",
+    },
+    more: {
+      type: "boolean",
+      title: "More",
+      description: "There is still older mail.",
+    },
+    failed: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Failed",
+      description: "Accounts that didn't answer.",
+    },
+  },
+  type: "object",
+  required: ["added", "more", "failed"],
+  title: "MailOlderResponse",
+} as const;
+
+export const MailPersonSchemaSchema = {
+  properties: {
+    name: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Name",
+    },
+    address: {
+      type: "string",
+      title: "Address",
+    },
+  },
+  type: "object",
+  required: ["name", "address"],
+  title: "MailPersonSchema",
+} as const;
+
+export const MailProviderSchema = {
+  type: "string",
+  enum: ["google", "icloud"],
+  title: "MailProvider",
+} as const;
+
+export const MailSearchRequestSchema = {
+  properties: {
+    query: {
+      type: "string",
+      maxLength: 200,
+      minLength: 2,
+      pattern: "^[^\\x00-\\x1f]+$",
+      title: "Query",
+    },
+  },
+  type: "object",
+  required: ["query"],
+  title: "MailSearchRequest",
+} as const;
+
+export const MailSearchResponseSchema = {
+  properties: {
+    threads: {
+      items: {
+        $ref: "#/components/schemas/MailThreadSchema",
+      },
+      type: "array",
+      title: "Threads",
+    },
+    failed: {
+      items: {
+        type: "string",
+      },
+      type: "array",
+      title: "Failed",
+      description: "Accounts that couldn't be searched.",
+    },
+  },
+  type: "object",
+  required: ["threads", "failed"],
+  title: "MailSearchResponse",
+} as const;
+
+export const MailThreadDetailSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    account_id: {
+      type: "string",
+      format: "uuid",
+      title: "Account Id",
+    },
+    subject: {
+      type: "string",
+      title: "Subject",
+    },
+    messages: {
+      items: {
+        $ref: "#/components/schemas/MailMessageSchema",
+      },
+      type: "array",
+      title: "Messages",
+    },
+  },
+  type: "object",
+  required: ["id", "account_id", "subject", "messages"],
+  title: "MailThreadDetailSchema",
+} as const;
+
+export const MailThreadListResponseSchema = {
+  properties: {
+    threads: {
+      items: {
+        $ref: "#/components/schemas/MailThreadSchema",
+      },
+      type: "array",
+      title: "Threads",
+    },
+    next_cursor: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Next Cursor",
+    },
+  },
+  type: "object",
+  required: ["threads", "next_cursor"],
+  title: "MailThreadListResponse",
+} as const;
+
+export const MailThreadSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    account_id: {
+      type: "string",
+      format: "uuid",
+      title: "Account Id",
+    },
+    subject: {
+      type: "string",
+      title: "Subject",
+    },
+    people: {
+      items: {
+        $ref: "#/components/schemas/MailPersonSchema",
+      },
+      type: "array",
+      title: "People",
+      description:
+        "Who wrote in it, the latest last; whom it went to, in Sent and Drafts.",
+    },
+    snippet: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Snippet",
+      description:
+        "The first words of the latest message; null when its text isn't kept.",
+    },
+    last_at: {
+      type: "string",
+      format: "date-time",
+      title: "Last At",
+    },
+    message_count: {
+      type: "integer",
+      title: "Message Count",
+    },
+    unread: {
+      type: "boolean",
+      title: "Unread",
+    },
+    flagged: {
+      type: "boolean",
+      title: "Flagged",
+    },
+    has_attachments: {
+      type: "boolean",
+      title: "Has Attachments",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "account_id",
+    "subject",
+    "people",
+    "snippet",
+    "last_at",
+    "message_count",
+    "unread",
+    "flagged",
+    "has_attachments",
+  ],
+  title: "MailThreadSchema",
+} as const;
+
+export const MailThreadUpdateSchema = {
+  properties: {
+    unread: {
+      type: "boolean",
+      title: "Unread",
+    },
+  },
+  type: "object",
+  required: ["unread"],
+  title: "MailThreadUpdate",
 } as const;
 
 export const MeResponseSchema = {

@@ -30,6 +30,7 @@ from api.models.calendar_event import CalendarEvent
 from api.models.category import Category
 from api.models.contact import Contact, ContactMethod, ContactMethodKind, ContactSource
 from api.models.goal import Reflection
+from api.models.mail import FolderRole, MailAccount, MailFolder, MailMessage, MailPlacement, MailProvider
 from api.models.memory_fact import MemoryFact, MemoryKind, MemoryStatus
 from api.models.security import AssetType, Security
 from api.models.trade import Trade, TradeType
@@ -38,6 +39,7 @@ from api.models.user import User
 from api.postgres import AsyncSession
 from api.redis import create_redis, get_redis
 from api.settings import settings
+from api.tests.fixtures.base import TEST_USER_INFO
 from api.tests.fixtures.database import SaveFixture
 from cryptography.fernet import Fernet
 from dateutil.relativedelta import relativedelta
@@ -51,6 +53,20 @@ SOURCE = "shared-hostname"
 
 # Every (METHOD, path) of the public API, as audited by the tests below.
 AUDITED: set[str] = {
+  # Connecting (detect, google, icloud) as someone else is tested in test_mail.py, beside the made-up mail servers.
+  "DELETE /v1/mail/accounts/{account_id}",
+  "GET /v1/mail/accounts",
+  "GET /v1/mail/google/authorize",
+  "GET /v1/mail/messages/{message_id}/attachments/{number}",
+  "GET /v1/mail/threads",
+  "GET /v1/mail/threads/{thread_id}",
+  "PATCH /v1/mail/threads/{thread_id}",
+  "POST /v1/mail/check",
+  "POST /v1/mail/detect",
+  "POST /v1/mail/google/callback",
+  "POST /v1/mail/icloud",
+  "POST /v1/mail/older",
+  "POST /v1/mail/search",
   "POST /v1/activity/batch",
   "GET /v1/activity/daily",
   "GET /v1/activity/intraday",
@@ -1309,3 +1325,48 @@ class TestCalendars:
 
     assert resp.status_code in (400, 422), resp.text
     assert (await session.execute(select(CalendarAccount))).scalars().all() == []
+
+
+class TestMail:
+  @pytest.mark.asyncio
+  async def test_other_user_cannot_see_or_touch_mail(
+    self, client: AsyncClient, other_client: AsyncClient, session: AsyncSession, save_fixture: SaveFixture, monkeypatch: pytest.MonkeyPatch
+  ) -> None:
+    monkeypatch.setattr(settings, "CREDENTIALS_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    await client.get("/v1/mail/accounts")
+    owner = (await session.execute(select(User.id).where(User.auth0_sub == TEST_USER_INFO.sub))).scalar_one()
+    account = MailAccount(user_id=owner, provider=MailProvider.icloud, email="a@icloud.com", username="a@icloud.com", encrypted_credentials="x")
+    await save_fixture(account)
+    folder = MailFolder(account_id=account.id, external_id="INBOX", name="Inbox", role=FolderRole.inbox)
+    await save_fixture(folder)
+    message = MailMessage(
+      account_id=account.id,
+      thread_id=uuid4(),
+      subject="A's secret mail",
+      sender_address="b@example.com",
+      recipients={},
+      received_at=utc_now(),
+      size=1,
+      unread=True,
+      flagged=False,
+      automated=False,
+      attachments=[{"section": "2", "name": "a.pdf", "content_type": "application/pdf", "size": 1, "content_id": None, "encoding": None}],
+    )
+    await save_fixture(message)
+    await save_fixture(MailPlacement(message_id=message.id, folder_id=folder.id, uid=1))
+    checked: list[str] = []
+    monkeypatch.setattr("api.mail.tasks.enqueue_job", lambda _, account_id: checked.append(account_id))
+    monkeypatch.setitem(app.dependency_overrides, get_redis, lambda: None)
+
+    assert len((await client.get("/v1/mail/threads")).json()["threads"]) == 1
+    assert (await other_client.get("/v1/mail/accounts")).json() == {"accounts": []}
+    for params in ({}, {"folder_id": str(folder.id)}, {"account_id": str(account.id)}, {"search": "secret"}):
+      assert (await other_client.get("/v1/mail/threads", params=params)).json()["threads"] == []
+    assert (await other_client.get(f"/v1/mail/threads/{message.thread_id}")).status_code == 404
+    assert (await other_client.patch(f"/v1/mail/threads/{message.thread_id}", json={"unread": False})).status_code == 404
+    assert (await other_client.get(f"/v1/mail/messages/{message.id}/attachments/0")).status_code == 404
+    assert (await other_client.post("/v1/mail/search", json={"query": "secret"})).json() == {"threads": [], "failed": []}
+    assert (await other_client.post("/v1/mail/older", json={"folder_id": str(folder.id)})).json() == {"added": 0, "more": False, "failed": []}
+    assert (await other_client.post("/v1/mail/check")).status_code == 202
+    assert checked == []
+    assert (await other_client.delete(f"/v1/mail/accounts/{account.id}")).status_code == 404

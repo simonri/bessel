@@ -3976,6 +3976,23 @@ export type FocusUpdate = {
 };
 
 /**
+ * FolderRole
+ */
+export const FolderRole = {
+  INBOX: "inbox",
+  SENT: "sent",
+  DRAFTS: "drafts",
+  ARCHIVE: "archive",
+  JUNK: "junk",
+  TRASH: "trash",
+} as const;
+
+/**
+ * FolderRole
+ */
+export type FolderRole = (typeof FolderRole)[keyof typeof FolderRole];
+
+/**
  * GoalCheckinCreate
  */
 export type GoalCheckinCreate = {
@@ -6315,6 +6332,447 @@ export type McpConnectorResponse = {
    * The public address to add as a custom connector in Claude.
    */
   url: string;
+};
+
+/**
+ * MailAccountListResponse
+ */
+export type MailAccountListResponse = {
+  /**
+   * Accounts
+   */
+  accounts: Array<MailAccountSchema>;
+};
+
+/**
+ * MailAccountSchema
+ */
+export type MailAccountSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  provider: MailProvider;
+  /**
+   * Email
+   */
+  email: string;
+  /**
+   * Folders
+   */
+  folders: Array<MailFolderSchema>;
+  /**
+   * Message Count
+   */
+  message_count: number;
+  /**
+   * Fetching
+   *
+   * Mail from the last year is still being fetched.
+   */
+  fetching: boolean;
+  /**
+   * Last Synced At
+   */
+  last_synced_at: Date | null;
+  /**
+   * Changed At
+   *
+   * When something in it last changed: ask for the lists again.
+   */
+  changed_at: Date | null;
+  /**
+   * Error
+   *
+   * Why no new mail arrives, once that has gone on for a while.
+   */
+  error: string | null;
+  /**
+   * Needs Reconnect
+   */
+  needs_reconnect: boolean;
+};
+
+/**
+ * MailAttachmentSchema
+ */
+export type MailAttachmentSchema = {
+  /**
+   * Number
+   *
+   * Its place in the message, to fetch it by.
+   */
+  number: number;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Content Type
+   */
+  content_type: string;
+  /**
+   * Size
+   */
+  size: number;
+  /**
+   * Content Id
+   *
+   * Set on a picture the text shows as `cid:` with this id.
+   */
+  content_id: string | null;
+};
+
+/**
+ * MailAuthorizeResponse
+ */
+export type MailAuthorizeResponse = {
+  /**
+   * Url
+   */
+  url: string;
+};
+
+/**
+ * MailDetectRequest
+ */
+export type MailDetectRequest = {
+  /**
+   * Email
+   */
+  email: string;
+};
+
+/**
+ * MailDetectResponse
+ */
+export type MailDetectResponse = {
+  /**
+   * Who to connect to, or null when Bessel can't yet.
+   */
+  provider: MailProvider | null;
+  /**
+   * Name
+   *
+   * Who runs the mail for the address, when that could be found out.
+   */
+  name: string | null;
+  /**
+   * Connected
+   *
+   * This mailbox is already connected.
+   */
+  connected: boolean;
+  /**
+   * Reuses Calendar
+   *
+   * iCloud: the password the calendar is connected with works here too, so none is needed.
+   */
+  reuses_calendar: boolean;
+  /**
+   * Needs Apple Address
+   *
+   * iCloud on a domain of one's own: signing in takes the Apple address.
+   */
+  needs_apple_address: boolean;
+};
+
+/**
+ * MailFolderSchema
+ */
+export type MailFolderSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Null for a folder or label of the user's own.
+   */
+  role: FolderRole | null;
+  /**
+   * Unread
+   *
+   * Conversations with something unread.
+   */
+  unread: number;
+};
+
+/**
+ * MailGoogleCallbackRequest
+ */
+export type MailGoogleCallbackRequest = {
+  /**
+   * Code
+   */
+  code: string;
+  /**
+   * State
+   */
+  state: string;
+};
+
+/**
+ * MailICloudConnectRequest
+ */
+export type MailICloudConnectRequest = {
+  /**
+   * Email
+   */
+  email: string;
+  /**
+   * Apple Address
+   *
+   * The @icloud.com address to sign in with, when `email` is on another domain.
+   */
+  apple_address?: string | null;
+  /**
+   * App Password
+   *
+   * Left out to use the one the calendar is connected with.
+   */
+  app_password?: string | null;
+};
+
+/**
+ * MailMessageSchema
+ */
+export type MailMessageSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  sender: MailPersonSchema | null;
+  /**
+   * To
+   */
+  to: Array<MailPersonSchema>;
+  /**
+   * Cc
+   */
+  cc: Array<MailPersonSchema>;
+  /**
+   * Received At
+   */
+  received_at: Date;
+  /**
+   * Unread
+   */
+  unread: boolean;
+  /**
+   * Draft
+   */
+  draft: boolean;
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Html
+   *
+   * Cleaned of scripts and forms. Pictures from the web are still in it: block them until asked for.
+   */
+  html: string | null;
+  /**
+   * Has Remote Pictures
+   */
+  has_remote_pictures: boolean;
+  /**
+   * Attachments
+   */
+  attachments: Array<MailAttachmentSchema>;
+  /**
+   * Missing
+   *
+   * Why the text couldn't be fetched.
+   */
+  missing: string | null;
+};
+
+/**
+ * MailOlderRequest
+ */
+export type MailOlderRequest = {
+  role?: FolderRole | null;
+  /**
+   * Folder Id
+   */
+  folder_id?: string | null;
+  /**
+   * Account Id
+   */
+  account_id?: string | null;
+};
+
+/**
+ * MailOlderResponse
+ */
+export type MailOlderResponse = {
+  /**
+   * Added
+   */
+  added: number;
+  /**
+   * More
+   *
+   * There is still older mail.
+   */
+  more: boolean;
+  /**
+   * Failed
+   *
+   * Accounts that didn't answer.
+   */
+  failed: Array<string>;
+};
+
+/**
+ * MailPersonSchema
+ */
+export type MailPersonSchema = {
+  /**
+   * Name
+   */
+  name: string | null;
+  /**
+   * Address
+   */
+  address: string;
+};
+
+/**
+ * MailProvider
+ */
+export const MailProvider = { GOOGLE: "google", ICLOUD: "icloud" } as const;
+
+/**
+ * MailProvider
+ */
+export type MailProvider = (typeof MailProvider)[keyof typeof MailProvider];
+
+/**
+ * MailSearchRequest
+ */
+export type MailSearchRequest = {
+  /**
+   * Query
+   */
+  query: string;
+};
+
+/**
+ * MailSearchResponse
+ */
+export type MailSearchResponse = {
+  /**
+   * Threads
+   */
+  threads: Array<MailThreadSchema>;
+  /**
+   * Failed
+   *
+   * Accounts that couldn't be searched.
+   */
+  failed: Array<string>;
+};
+
+/**
+ * MailThreadDetailSchema
+ */
+export type MailThreadDetailSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Account Id
+   */
+  account_id: string;
+  /**
+   * Subject
+   */
+  subject: string;
+  /**
+   * Messages
+   */
+  messages: Array<MailMessageSchema>;
+};
+
+/**
+ * MailThreadListResponse
+ */
+export type MailThreadListResponse = {
+  /**
+   * Threads
+   */
+  threads: Array<MailThreadSchema>;
+  /**
+   * Next Cursor
+   */
+  next_cursor: string | null;
+};
+
+/**
+ * MailThreadSchema
+ */
+export type MailThreadSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Account Id
+   */
+  account_id: string;
+  /**
+   * Subject
+   */
+  subject: string;
+  /**
+   * People
+   *
+   * Who wrote in it, the latest last; whom it went to, in Sent and Drafts.
+   */
+  people: Array<MailPersonSchema>;
+  /**
+   * Snippet
+   *
+   * The first words of the latest message; null when its text isn't kept.
+   */
+  snippet: string | null;
+  /**
+   * Last At
+   */
+  last_at: Date;
+  /**
+   * Message Count
+   */
+  message_count: number;
+  /**
+   * Unread
+   */
+  unread: boolean;
+  /**
+   * Flagged
+   */
+  flagged: boolean;
+  /**
+   * Has Attachments
+   */
+  has_attachments: boolean;
+};
+
+/**
+ * MailThreadUpdate
+ */
+export type MailThreadUpdate = {
+  /**
+   * Unread
+   */
+  unread: boolean;
 };
 
 /**
@@ -14792,6 +15250,387 @@ export type RespondToCalendarEventResponses = {
 
 export type RespondToCalendarEventResponse =
   RespondToCalendarEventResponses[keyof RespondToCalendarEventResponses];
+
+export type DetectMailProviderData = {
+  body: MailDetectRequest;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/detect";
+};
+
+export type DetectMailProviderErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DetectMailProviderError =
+  DetectMailProviderErrors[keyof DetectMailProviderErrors];
+
+export type DetectMailProviderResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailDetectResponse;
+};
+
+export type DetectMailProviderResponse =
+  DetectMailProviderResponses[keyof DetectMailProviderResponses];
+
+export type ListMailAccountsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/accounts";
+};
+
+export type ListMailAccountsResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailAccountListResponse;
+};
+
+export type ListMailAccountsResponse =
+  ListMailAccountsResponses[keyof ListMailAccountsResponses];
+
+export type StartMailGoogleConnectData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Email
+     */
+    email?: string | null;
+  };
+  url: "/v1/mail/google/authorize";
+};
+
+export type StartMailGoogleConnectErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type StartMailGoogleConnectError =
+  StartMailGoogleConnectErrors[keyof StartMailGoogleConnectErrors];
+
+export type StartMailGoogleConnectResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailAuthorizeResponse;
+};
+
+export type StartMailGoogleConnectResponse =
+  StartMailGoogleConnectResponses[keyof StartMailGoogleConnectResponses];
+
+export type CompleteMailGoogleConnectData = {
+  body: MailGoogleCallbackRequest;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/google/callback";
+};
+
+export type CompleteMailGoogleConnectErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type CompleteMailGoogleConnectError =
+  CompleteMailGoogleConnectErrors[keyof CompleteMailGoogleConnectErrors];
+
+export type CompleteMailGoogleConnectResponses = {
+  /**
+   * Successful Response
+   */
+  201: MailAccountSchema;
+};
+
+export type CompleteMailGoogleConnectResponse =
+  CompleteMailGoogleConnectResponses[keyof CompleteMailGoogleConnectResponses];
+
+export type ConnectMailIcloudData = {
+  body: MailICloudConnectRequest;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/icloud";
+};
+
+export type ConnectMailIcloudErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ConnectMailIcloudError =
+  ConnectMailIcloudErrors[keyof ConnectMailIcloudErrors];
+
+export type ConnectMailIcloudResponses = {
+  /**
+   * Successful Response
+   */
+  201: MailAccountSchema;
+};
+
+export type ConnectMailIcloudResponse =
+  ConnectMailIcloudResponses[keyof ConnectMailIcloudResponses];
+
+export type DisconnectMailAccountData = {
+  body?: never;
+  path: {
+    /**
+     * Account Id
+     */
+    account_id: string;
+  };
+  query?: never;
+  url: "/v1/mail/accounts/{account_id}";
+};
+
+export type DisconnectMailAccountErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DisconnectMailAccountError =
+  DisconnectMailAccountErrors[keyof DisconnectMailAccountErrors];
+
+export type DisconnectMailAccountResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DisconnectMailAccountResponse =
+  DisconnectMailAccountResponses[keyof DisconnectMailAccountResponses];
+
+export type CheckMailData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/check";
+};
+
+export type CheckMailResponses = {
+  /**
+   * Successful Response
+   */
+  202: unknown;
+};
+
+export type ListMailThreadsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Role
+     */
+    role?: FolderRole | null;
+    /**
+     * Folder Id
+     */
+    folder_id?: string | null;
+    /**
+     * Account Id
+     */
+    account_id?: string | null;
+    /**
+     * Search
+     *
+     * Words in the subject or the sender.
+     */
+    search?: string | null;
+    /**
+     * Unread
+     */
+    unread?: boolean;
+    /**
+     * Cursor
+     */
+    cursor?: string | null;
+  };
+  url: "/v1/mail/threads";
+};
+
+export type ListMailThreadsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ListMailThreadsError =
+  ListMailThreadsErrors[keyof ListMailThreadsErrors];
+
+export type ListMailThreadsResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailThreadListResponse;
+};
+
+export type ListMailThreadsResponse =
+  ListMailThreadsResponses[keyof ListMailThreadsResponses];
+
+export type SearchMailData = {
+  body: MailSearchRequest;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/search";
+};
+
+export type SearchMailErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type SearchMailError = SearchMailErrors[keyof SearchMailErrors];
+
+export type SearchMailResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailSearchResponse;
+};
+
+export type SearchMailResponse = SearchMailResponses[keyof SearchMailResponses];
+
+export type FetchOlderMailData = {
+  body: MailOlderRequest;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/older";
+};
+
+export type FetchOlderMailErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type FetchOlderMailError =
+  FetchOlderMailErrors[keyof FetchOlderMailErrors];
+
+export type FetchOlderMailResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailOlderResponse;
+};
+
+export type FetchOlderMailResponse =
+  FetchOlderMailResponses[keyof FetchOlderMailResponses];
+
+export type GetMailThreadData = {
+  body?: never;
+  path: {
+    /**
+     * Thread Id
+     */
+    thread_id: string;
+  };
+  query?: never;
+  url: "/v1/mail/threads/{thread_id}";
+};
+
+export type GetMailThreadErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetMailThreadError = GetMailThreadErrors[keyof GetMailThreadErrors];
+
+export type GetMailThreadResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailThreadDetailSchema;
+};
+
+export type GetMailThreadResponse =
+  GetMailThreadResponses[keyof GetMailThreadResponses];
+
+export type UpdateMailThreadData = {
+  body: MailThreadUpdate;
+  path: {
+    /**
+     * Thread Id
+     */
+    thread_id: string;
+  };
+  query?: never;
+  url: "/v1/mail/threads/{thread_id}";
+};
+
+export type UpdateMailThreadErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UpdateMailThreadError =
+  UpdateMailThreadErrors[keyof UpdateMailThreadErrors];
+
+export type UpdateMailThreadResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type UpdateMailThreadResponse =
+  UpdateMailThreadResponses[keyof UpdateMailThreadResponses];
+
+export type DownloadMailAttachmentData = {
+  body?: never;
+  path: {
+    /**
+     * Message Id
+     */
+    message_id: string;
+    /**
+     * Number
+     */
+    number: number;
+  };
+  query?: never;
+  url: "/v1/mail/messages/{message_id}/attachments/{number}";
+};
+
+export type DownloadMailAttachmentErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DownloadMailAttachmentError =
+  DownloadMailAttachmentErrors[keyof DownloadMailAttachmentErrors];
+
+export type DownloadMailAttachmentResponses = {
+  /**
+   * Successful Response
+   */
+  200: Blob | File;
+};
+
+export type DownloadMailAttachmentResponse =
+  DownloadMailAttachmentResponses[keyof DownloadMailAttachmentResponses];
 
 export type ListContactsData = {
   body?: never;

@@ -41,6 +41,7 @@ from .klarna import KlarnaPayLater
 from .location_import import LocationImport
 from .location_segment import LocationSegment
 from .lookup import EntryKind, Lookup
+from .mail import MailAccount, MailBody, MailFolder, MailMessage, MailPlacement
 from .memory_change import MemoryChange
 from .memory_event import MemoryEvent
 from .memory_fact import MemoryFact
@@ -128,6 +129,11 @@ __all__ = [
   "Lookup",
   "Subscription",
   "EntryKind",
+  "MailAccount",
+  "MailBody",
+  "MailFolder",
+  "MailMessage",
+  "MailPlacement",
   "MemoryChange",
   "MemoryEvent",
   "MemoryFact",
