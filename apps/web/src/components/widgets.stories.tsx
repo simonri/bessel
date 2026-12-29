@@ -59,4 +59,5 @@ export const Calendar = meta.story({ args: { module: "calendar" } });
 export const Time = meta.story({ args: { module: "time" } });
 export const Climate = meta.story({ args: { module: "climate" } });
 export const Recipes = meta.story({ args: { module: "recipes" } });
+export const MailWidget = meta.story({ args: { module: "mail" } });
 export const Contacts = meta.story({ args: { module: "contacts" } });

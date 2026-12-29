@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { trip } from "./examples";
+import { fileSize, initial, mailDate, threadPeople } from "./mail-text";
+
+describe("mail text", () => {
+  it("shows the time today, then the day, then the year too", () => {
+    const now = new Date(2027, 0, 2, 12);
+    expect(mailDate(new Date(2027, 0, 2, 9, 5), now)).toBe("09:05");
+    expect(mailDate(new Date(2027, 0, 1, 23), now)).toBe("1 Jan");
+    expect(mailDate(new Date(2026, 11, 31), now)).toBe("31 Dec 2026");
+  });
+
+  it("names one person in full and several by first name", () => {
+    const [robin, kim] = trip.people;
+    const people = (...list: typeof trip.people) =>
+      threadPeople({ ...trip, people: list });
+    expect(people(robin)).toBe("Robin Ek");
+    expect(people(robin, kim)).toBe("Robin, Kim");
+    expect(people({ name: "Ek, Robin", address: "r@x.se" }, kim)).toBe(
+      "Ek, Robin, Kim",
+    );
+    expect(people({ name: null, address: "r@x.se" })).toBe("r@x.se");
+    expect(people()).toBe("No one");
+  });
+
+  it("finds a letter to stand for a name", () => {
+    expect([initial('"Åke"'), initial("<!>")]).toEqual(["Å", "?"]);
+  });
+
+  it("writes sizes as people read them", () => {
+    expect([12, 1500, 999_700, 3_400_000].map(fileSize)).toEqual([
+      "12 B",
+      "2 kB",
+      "1.0 MB",
+      "3.4 MB",
+    ]);
+  });
+});

@@ -1,5 +1,8 @@
 import { useAuth0 } from "@auth0/auth0-react";
-import { completeGoogleConnect } from "@bessel/client";
+import {
+  completeGoogleConnect,
+  completeMailGoogleConnect,
+} from "@bessel/client";
 import { Button } from "@bessel/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +22,9 @@ type Outcome =
 const DENIED_MESSAGE = "Access wasn't granted. Start again from Bessel.";
 const FALLBACK_MESSAGE =
   "Google couldn't complete the sign-in. Start again from Bessel.";
+
+/** In front of `state` when it is a mailbox that is being connected (services/api mail/accounts.py). */
+const MAIL_STATE = "mail~";
 
 // Google redirects here, not to the API, so the code is exchanged with the
 // signed-in user's token and the API can check the flow was started by them.
@@ -57,7 +63,10 @@ export function GoogleCalendarCallbackPage() {
       return;
     }
 
-    completeGoogleConnect({
+    const complete = state.startsWith(MAIL_STATE)
+      ? completeMailGoogleConnect
+      : completeGoogleConnect;
+    complete({
       client,
       body: { code, state },
       throwOnError: true,

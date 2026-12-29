@@ -167,6 +167,18 @@ export const RecipesLoading = meta.story({
 export const RecipesFailing = meta.story({
   args: { page: "recipes", api: "failing" },
 });
+export const MailFilled = meta.story({
+  args: { page: "mail", api: "filled" },
+});
+export const MailEmpty = meta.story({
+  args: { page: "mail", api: "empty" },
+});
+export const MailLoading = meta.story({
+  args: { page: "mail", api: "loading" },
+});
+export const MailFailing = meta.story({
+  args: { page: "mail", api: "failing" },
+});
 export const ContactsFilled = meta.story({
   args: { page: "contacts", api: "filled" },
 });

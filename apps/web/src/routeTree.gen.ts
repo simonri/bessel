@@ -19,6 +19,7 @@ import { Route as AppCountersRouteImport } from './routes/_app/counters'
 import { Route as AppGoogleTimelineRouteImport } from './routes/_app/google-timeline'
 import { Route as AppHyperliquidRouteImport } from './routes/_app/hyperliquid'
 import { Route as AppInvestmentsRouteImport } from './routes/_app/investments'
+import { Route as AppMailRouteImport } from './routes/_app/mail'
 import { Route as AppRecipesRouteImport } from './routes/_app/recipes'
 import { Route as AppSleepRouteImport } from './routes/_app/sleep'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
@@ -78,6 +79,11 @@ const AppInvestmentsRoute = AppInvestmentsRouteImport.update({
   path: '/investments',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMailRoute = AppMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRecipesRoute = AppRecipesRouteImport.update({
   id: '/recipes',
   path: '/recipes',
@@ -134,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/google-timeline': typeof AppGoogleTimelineRoute
   '/hyperliquid': typeof AppHyperliquidRoute
   '/investments': typeof AppInvestmentsRoute
+  '/mail': typeof AppMailRoute
   '/recipes': typeof AppRecipesRoute
   '/sleep': typeof AppSleepRoute
   '/tasks': typeof AppTasksRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByTo {
   '/google-timeline': typeof AppGoogleTimelineRoute
   '/hyperliquid': typeof AppHyperliquidRoute
   '/investments': typeof AppInvestmentsRoute
+  '/mail': typeof AppMailRoute
   '/recipes': typeof AppRecipesRoute
   '/sleep': typeof AppSleepRoute
   '/tasks': typeof AppTasksRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/_app/google-timeline': typeof AppGoogleTimelineRoute
   '/_app/hyperliquid': typeof AppHyperliquidRoute
   '/_app/investments': typeof AppInvestmentsRoute
+  '/_app/mail': typeof AppMailRoute
   '/_app/recipes': typeof AppRecipesRoute
   '/_app/sleep': typeof AppSleepRoute
   '/_app/tasks': typeof AppTasksRoute
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/google-timeline'
     | '/hyperliquid'
     | '/investments'
+    | '/mail'
     | '/recipes'
     | '/sleep'
     | '/tasks'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/google-timeline'
     | '/hyperliquid'
     | '/investments'
+    | '/mail'
     | '/recipes'
     | '/sleep'
     | '/tasks'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/_app/google-timeline'
     | '/_app/hyperliquid'
     | '/_app/investments'
+    | '/_app/mail'
     | '/_app/recipes'
     | '/_app/sleep'
     | '/_app/tasks'
@@ -330,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppInvestmentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/mail': {
+      id: '/_app/mail'
+      path: '/mail'
+      fullPath: '/mail'
+      preLoaderRoute: typeof AppMailRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/recipes': {
       id: '/_app/recipes'
       path: '/recipes'
@@ -404,6 +423,7 @@ interface AppRouteChildren {
   AppGoogleTimelineRoute: typeof AppGoogleTimelineRoute
   AppHyperliquidRoute: typeof AppHyperliquidRoute
   AppInvestmentsRoute: typeof AppInvestmentsRoute
+  AppMailRoute: typeof AppMailRoute
   AppRecipesRoute: typeof AppRecipesRoute
   AppSleepRoute: typeof AppSleepRoute
   AppTasksRoute: typeof AppTasksRoute
@@ -421,6 +441,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGoogleTimelineRoute: AppGoogleTimelineRoute,
   AppHyperliquidRoute: AppHyperliquidRoute,
   AppInvestmentsRoute: AppInvestmentsRoute,
+  AppMailRoute: AppMailRoute,
   AppRecipesRoute: AppRecipesRoute,
   AppSleepRoute: AppSleepRoute,
   AppTasksRoute: AppTasksRoute,

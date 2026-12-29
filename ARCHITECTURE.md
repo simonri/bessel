@@ -67,7 +67,8 @@ iPhone builds too old), one database session per request, sending queued jobs, r
 Each domain in `services/api/src/api/` has `endpoints.py`, `service.py`, `repository.py` and `schemas.py`; models are
 shared in `models/`. Queries live in repositories, on the base in `common/repository/base.py`. Larger domains split
 further: `calendars` and `contacts` into editing, providers and push; `transactions` into names, tags, transfers, export
-and parsers; `memory` into facts, events, people and search. `mail` exists only for MCP, and `patterns` only computes.
+and parsers; `memory` into facts, events, people and search. `patterns` only computes. `mail` is described
+[below](#mail).
 
 ### Data
 
@@ -88,6 +89,24 @@ run is the retry. A calendar is also synced when Google says it changed, and any
 
 Avanza and Klarna aren't synced by the server: an app on the user's own device signs in and uploads what it read. The
 login never leaves the device. (`POST /v1/klarna/import`, which takes one, is for desktop apps up to 0.1.72.)
+
+### Mail
+
+Gmail and iCloud stay the originals; Bessel keeps a copy to read and search (`mail/`).
+
+- **Connecting** (`accounts.py`, `detect.py`): the provider is found from the address, by its mail servers when the domain
+  says nothing. iCloud reuses the password of the calendar. Gmail has a sign-in of its own, since a change of password at
+  Google ends every sign-in that covers mail and the calendar shouldn't stop with it.
+- **What is kept**: subject, people and dates of what has been seen; the text for a year, packed and encrypted
+  (`store.py`), and never for junk or trash. Older mail, attachments and texts that aren't kept are read from the provider
+  when they are asked for.
+- **Following** (`sync.py` reads, `apply.py` writes): Gmail tells what changed since last time; when its log doesn't reach
+  back, everything is compared. For iCloud each folder's counters say whether to look into it (`imap.py`). The worker does
+  one job at a time, so the first year comes in pieces, newest first. All reading is done before anything is written, and
+  only a complete list may remove a mail.
+- **Showing**: a sender's HTML is cleaned when it is read (`html.py`) and shown in a frame without scripts, whose own rules
+  fetch no pictures from the web until asked (`components/mail/mail-frame.tsx`).
+- The MCP mail tools still read iCloud directly (`service.py`), not the copy.
 
 ### MCP
 
@@ -166,13 +185,13 @@ with `take_assigned_task` and ends each with `prepare_work` or `hand_back_task`;
 
 | When | What |
 |---|---|
-| Every minute | Ask iCloud calendars whether anything changed |
+| Every minute | Ask iCloud calendars whether anything changed, and look for new mail (Gmail every other minute; an open mail page asks every 30 seconds) |
 | Every 15 minutes | Sync all calendars and contacts |
 | 06:00 and 18:00 | Banks (Enable Banking) |
 | 07:00 | Give back tasks Claude didn't manage, while there is time to do them |
 | 07:40 and 18:40 | Montrose |
 | Every 6 hours | Warn about syncs that have stopped |
-| At night | Clear contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
+| At night | Clear the texts of mail that has turned a year, contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
 
 **The computer Bessel runs on** (systemd timers in `deploy/home/systemd`; `systemctl --user list-timers 'bessel-*'` shows the
 last and next run):

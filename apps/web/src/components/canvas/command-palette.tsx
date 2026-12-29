@@ -27,6 +27,7 @@ import {
   UNLISTED_PAGES,
 } from "@/components/pages";
 import { dueDay } from "@/components/tasks/task-properties";
+import { useDebounced } from "@/hooks/use-debounced";
 import { useProjects } from "@/hooks/use-projects";
 import { useSettings } from "@/hooks/use-settings";
 import { TASK_MUTATION_KEY, useTaskCacheHelpers } from "@/hooks/use-task-cache";
@@ -209,15 +210,6 @@ const HIT_ICONS: Record<HitKind, React.ElementType> = {
 };
 
 const SEARCH_DELAY_MS = 200;
-
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
-}
 
 /** Tasks, events, recipes and places from the API; notes from the local vault. */
 function useDataHits(query: string): PaletteHit[] {

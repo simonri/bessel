@@ -1,5 +1,6 @@
 import {
   deleteWhatsappMessagesMutation,
+  disconnectMailAccountMutation,
   getAvanzaOptions,
   getLocationHistorySummaryOptions,
   getMontroseOptions,
@@ -33,6 +34,7 @@ import {
   Gem,
   HeartPulse,
   Landmark,
+  Mail,
   MapPin,
   MessageSquare,
   MoreHorizontal,
@@ -51,6 +53,8 @@ import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog";
 import { useContactSources } from "@/components/contacts/use-contacts";
 import { CopyButton } from "@/components/copy-button";
 import { IntegrationIcon } from "@/components/integration-icons";
+import { MailConnectDialog } from "@/components/mail/mail-connect-dialog";
+import { refreshMail, useMailAccounts } from "@/components/mail/use-mail";
 import { useOpenPage } from "@/components/open-page-context";
 import type { PageKey } from "@/components/pages";
 import { useConnectorAddress } from "@/components/settings-claude-page";
@@ -335,6 +339,22 @@ export function IntegrationsPage({
     refetchInterval: 5_000,
   });
   const queryClient = useQueryClient();
+  const { data: mail } = useMailAccounts();
+  const [connectingMail, setConnectingMail] = useState<{
+    email?: string;
+  } | null>(null);
+  const [disconnectingMail, setDisconnectingMail] = useState<{
+    id: string;
+    email: string;
+  } | null>(null);
+  const disconnectMail = useMutation({
+    ...disconnectMailAccountMutation({ client }),
+    onSuccess: () => {
+      setDisconnectingMail(null);
+      return refreshMail(queryClient);
+    },
+    onError: () => toast.error("Couldn't disconnect the mail"),
+  });
   const deleteMessages = useMutation({
     ...deleteWhatsappMessagesMutation({ client }),
     onSuccess: () =>
@@ -426,6 +446,41 @@ export function IntegrationsPage({
         ),
       };
     }),
+    ...(mail?.accounts ?? []).map(
+      (account): Item => ({
+        key: `mail-${account.id}`,
+        icon: (
+          <IntegrationIcon
+            kind={account.provider === "google" ? "google" : "apple"}
+          />
+        ),
+        name: account.email,
+        detail: `${account.message_count.toLocaleString("en")} mails, encrypted`,
+        brings: "Mail",
+        status: syncStatus(account.last_synced_at, account.error),
+        menu: (
+          <>
+            <DropdownMenuItem onSelect={() => goTo("mail")}>
+              Open the mail
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => setConnectingMail({ email: account.email })}
+            >
+              Reconnect
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() =>
+                setDisconnectingMail({ id: account.id, email: account.email })
+              }
+            >
+              Disconnect
+            </DropdownMenuItem>
+          </>
+        ),
+      }),
+    ),
     ...(banks?.connections ?? []).map(
       (bank): Item => ({
         key: `bank-${bank.id}`,
@@ -666,6 +721,21 @@ export function IntegrationsPage({
       brings: "Calendar",
       status: null,
       add: { label: "Connect", run: () => setICloudOpen(true) },
+    },
+    {
+      key: "add-mail",
+      icon: (
+        <IntegrationIcon
+          kind="icon"
+          icon={<Mail />}
+          tint="bg-sky-500/15 text-sky-300"
+        />
+      ),
+      name: "Mail",
+      detail: "Gmail and iCloud",
+      brings: "Your mail in one place",
+      status: null,
+      add: { label: "Connect", run: () => setConnectingMail({}) },
     },
     {
       key: "add-money",
@@ -910,6 +980,29 @@ export function IntegrationsPage({
           if (disconnecting) actions.disconnectAccount(disconnecting.id);
           setDisconnecting(null);
         }}
+      />
+      <MailConnectDialog
+        open={connectingMail !== null}
+        address={connectingMail?.email}
+        onOpenChange={(open) => !open && setConnectingMail(null)}
+      />
+      <ConfirmDeleteDialog
+        open={disconnectingMail !== null}
+        onOpenChange={(open) => !open && setDisconnectingMail(null)}
+        title="Disconnect this mailbox?"
+        description={
+          <>
+            The copy of {disconnectingMail?.email}&rsquo;s mail leaves Bessel.
+            Nothing changes in the mailbox itself.
+          </>
+        }
+        confirmLabel="Disconnect mailbox"
+        pendingLabel="Disconnecting…"
+        isPending={disconnectMail.isPending}
+        onConfirm={() =>
+          disconnectingMail &&
+          disconnectMail.mutate({ path: { account_id: disconnectingMail.id } })
+        }
       />
       <WhatsAppLinkDialog
         open={linkingWhatsApp}

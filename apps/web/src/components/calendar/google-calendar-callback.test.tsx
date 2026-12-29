@@ -9,11 +9,13 @@ const auth = vi.hoisted(() => ({
   loginWithRedirect: vi.fn(),
 }));
 const completeConnect = vi.hoisted(() => vi.fn());
+const completeMail = vi.hoisted(() => vi.fn());
 const returnToApp = vi.hoisted(() => vi.fn());
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => auth }));
 vi.mock("@bessel/client", () => ({
   completeGoogleConnect: completeConnect,
+  completeMailGoogleConnect: completeMail,
 }));
 vi.mock("@/lib/client", () => ({ client: {} }));
 vi.mock("@/lib/oauth-app-return", async (importOriginal) => ({
@@ -38,6 +40,7 @@ beforeEach(() => {
   auth.isAuthenticated = true;
   auth.loginWithRedirect.mockReset();
   completeConnect.mockReset();
+  completeMail.mockReset();
   returnToApp.mockReset();
 });
 afterEach(cleanup);
@@ -55,6 +58,20 @@ describe("Google Calendar OAuth callback", () => {
       state: "s1",
     });
     expect(window.location.search).toBe("");
+  });
+
+  it("connects the mail, not the calendar, when that was what was started", async () => {
+    completeMail.mockResolvedValue({ data: { email: "me@gmail.com" } });
+
+    visit("?code=c1&state=mail~s1");
+
+    expect(await screen.findByText(/me@gmail.com is syncing/)).toBeTruthy();
+    expect(completeMail.mock.calls[0][0].body).toEqual({
+      code: "c1",
+      state: "mail~s1",
+    });
+    expect(completeConnect).not.toHaveBeenCalled();
+    expect(returnToApp).not.toHaveBeenCalled();
   });
 
   it("signs in first and comes back with the code intact", () => {

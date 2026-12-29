@@ -9,6 +9,7 @@ import {
   GitBranch,
   Globe,
   Landmark,
+  Mail,
   MapPin,
   Moon,
   Repeat,
@@ -200,6 +201,17 @@ export const MODULE_REGISTRY: Record<ModuleKey, ModuleConfig> = {
       })),
     ),
     ...COMPACT_SIZE,
+  },
+  mail: {
+    title: "Mail",
+    icon: Mail,
+    component: lazyPage(() =>
+      import("@/routes/_app/mail").then((m) => ({
+        default: m.Route.options.component as React.ComponentType,
+      })),
+    ),
+    ...COMPACT_SIZE,
+    noPadding: true,
   },
   claudeCode: {
     title: "Claude",

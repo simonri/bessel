@@ -28,6 +28,7 @@ export type PageKey =
   | "calendar"
   | "time"
   | "climate"
+  | "mail"
   | "tasks"
   | "activity"
   | "sleep"
@@ -75,6 +76,7 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
   calendar: fromModule("calendar", true),
   time: fromModule("time", true),
   climate: fromModule("climate"),
+  mail: fromModule("mail", true),
   tasks: {
     title: "Tasks",
     icon: CheckSquare,
@@ -125,6 +127,7 @@ export const PRIMARY_PAGES: PageKey[] = [
   "today",
   "canvas",
   "calendar",
+  "mail",
   "tasks",
   "contacts",
   "life",

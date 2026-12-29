@@ -26,7 +26,6 @@ import {
 import { useForm } from "@tanstack/react-form";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   Field,
@@ -35,6 +34,7 @@ import {
   QuietButton,
   TextInput,
 } from "@/components/ui-kit";
+import { useDebounced } from "@/hooks/use-debounced";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { Amount } from "@/lib/privacy";
@@ -66,15 +66,6 @@ function initialValues(rule: CategoryRuleSchema | null): RuleValues {
     // A new rule usually should sort what's already here; an edit already re-sorts what the rule sorted.
     applyNow: rule === null,
   };
-}
-
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
 }
 
 function useRulePreview(

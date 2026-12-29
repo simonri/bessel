@@ -38,6 +38,7 @@ export type ModuleKey =
   | "climate"
   | "recipes"
   | "contacts"
+  | "mail"
   | "claudeCode"
   | "codex"
   | "grok"

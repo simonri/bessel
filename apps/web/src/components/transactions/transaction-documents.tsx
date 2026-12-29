@@ -25,6 +25,7 @@ import { SoftButton } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { client } from "@/lib/client";
 import { useAmountsHidden } from "@/lib/privacy";
+import { saveFile } from "@/lib/save-file";
 import { useBlobUrl } from "@/lib/use-blob-url";
 import { cn } from "@/lib/utils";
 
@@ -290,13 +291,7 @@ function DocumentViewer({
       toast.error("Couldn't download it");
       return;
     }
-    const url = URL.createObjectURL(data);
-    const link = Object.assign(window.document.createElement("a"), {
-      href: url,
-      download: document.filename,
-    });
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveFile(data, document.filename);
   };
   return (
     <Dialog open={!!document} onOpenChange={(isOpen) => !isOpen && onClose()}>

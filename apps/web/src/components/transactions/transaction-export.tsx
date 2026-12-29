@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import type { TransactionFilters } from "@/components/transaction-filters";
 import { IconButton } from "@/components/ui-kit";
 import { client } from "@/lib/client";
+import { saveFile } from "@/lib/save-file";
 
 type ExportQuery = NonNullable<ExportTransactionsData["query"]>;
 
@@ -27,15 +28,6 @@ export function exportFileName(
 ): string {
   const owner = filters.is_business ? "company-transactions" : "transactions";
   return `${owner}-${filters.search ? "search" : firstDay.slice(0, 7)}`;
-}
-
-function save(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  Object.assign(document.createElement("a"), {
-    href: url,
-    download: fileName,
-  }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const item =
@@ -71,7 +63,7 @@ export function TransactionsMenu({
         toast.error("Couldn't export the transactions");
         return;
       }
-      save(
+      saveFile(
         data,
         withReceipts ? `${fileName}-with-receipts.zip` : `${fileName}.csv`,
       );

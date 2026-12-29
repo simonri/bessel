@@ -1,0 +1,271 @@
+import {
+  downloadMailAttachment,
+  type MailAttachmentSchema,
+  type MailMessageSchema,
+  type MailPersonSchema,
+  type MailThreadDetailSchema,
+} from "@bessel/client";
+import { Spinner } from "@bessel/ui/components/spinner";
+import { ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { format } from "date-fns";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ImageOff,
+  Mail,
+  Paperclip,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { LinkifiedText } from "@/components/linkified-text";
+import {
+  Badge,
+  Disc,
+  EmptyState,
+  IconButton,
+  Notice,
+  QuietButton,
+  SoftButton,
+} from "@/components/ui-kit";
+import { errorDetail, isNotFoundError } from "@/lib/api-error";
+import { client } from "@/lib/client";
+import { saveFile } from "@/lib/save-file";
+import { cn } from "@/lib/utils";
+import { MailFrame } from "./mail-frame";
+import { fileSize, initial, personName } from "./mail-text";
+import { useMailThread, useMarkThread } from "./use-mail";
+
+function Attachment({
+  messageId,
+  file,
+}: {
+  messageId: string;
+  file: MailAttachmentSchema;
+}) {
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const { data } = await downloadMailAttachment({
+        client,
+        path: { message_id: messageId, number: file.number },
+        parseAs: "blob",
+        throwOnError: true,
+      });
+      saveFile(data as Blob, file.name);
+    } catch (error) {
+      toast.error(errorDetail(error, `Couldn't download ${file.name}`));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SoftButton
+      wraps
+      disabled={busy}
+      title={`Download ${file.name}`}
+      onClick={download}
+    >
+      {busy ? <Spinner /> : <Paperclip className="shrink-0" />}
+      <span className="min-w-0">
+        {file.name}{" "}
+        <span className="text-muted tabular-nums">{fileSize(file.size)}</span>
+      </span>
+    </SoftButton>
+  );
+}
+
+const names = (people: MailPersonSchema[]) => people.map(personName).join(", ");
+
+function Message({
+  message,
+  startsOpen,
+  onRetry,
+}: {
+  message: MailMessageSchema;
+  startsOpen: boolean;
+  onRetry: () => void;
+}) {
+  const [open, setOpen] = useState(startsOpen);
+  const [pictures, setPictures] = useState(false);
+  const sender = message.sender ? personName(message.sender) : "No sender";
+  const files = message.attachments.filter((a) => a.content_id === null);
+  return (
+    <article
+      aria-label={`From ${sender}`}
+      className="border-b border-white/[0.07] py-2 last:border-b-0"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={ROW_STYLE}
+      >
+        <Disc aria-hidden className="bg-white/10 text-normal">
+          {initial(sender)}
+        </Disc>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate font-medium text-strong">{sender}</span>
+            {message.draft && <Badge>Draft</Badge>}
+          </span>
+          {open ? (
+            <span className="text-12 wrap-anywhere text-muted">
+              {message.sender?.address}
+              {message.to.length > 0 && ` to ${names(message.to)}`}
+              {message.cc.length > 0 && `, copy to ${names(message.cc)}`}
+            </span>
+          ) : (
+            <span className="truncate text-12 text-muted">
+              {message.text.slice(0, 200) || "No text"}
+            </span>
+          )}
+        </span>
+        <time
+          dateTime={message.received_at.toISOString()}
+          className="shrink-0 text-12 text-muted tabular-nums"
+        >
+          {format(message.received_at, "d MMM HH:mm")}
+        </time>
+      </button>
+      {open && (
+        <div className="space-y-3 px-2 pt-2 pb-3">
+          {message.missing && (
+            <Notice
+              tone="warning"
+              icon={<AlertTriangle />}
+              actions={<SoftButton onClick={onRetry}>Try again</SoftButton>}
+            >
+              {message.missing}
+            </Notice>
+          )}
+          {message.has_remote_pictures && !pictures && (
+            <Notice
+              icon={<ImageOff />}
+              actions={
+                <SoftButton onClick={() => setPictures(true)}>
+                  Show pictures
+                </SoftButton>
+              }
+            >
+              Pictures from the web are left out. Fetching them tells the sender
+              that you opened this.
+            </Notice>
+          )}
+          {message.html !== null ? (
+            <MailFrame message={message} remotePictures={pictures} />
+          ) : (
+            message.text && (
+              <p className="text-13 leading-relaxed wrap-anywhere whitespace-pre-wrap text-normal">
+                <LinkifiedText text={message.text} />
+              </p>
+            )
+          )}
+          {files.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {files.map((file) => (
+                <Attachment
+                  key={file.number}
+                  messageId={message.id}
+                  file={file}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function Conversation({
+  thread,
+  onRetry,
+}: {
+  thread: MailThreadDetailSchema;
+  onRetry: () => void;
+}) {
+  // What was unread when it was opened stays open, though it is marked as read at once.
+  const [open] = useState(
+    () => new Set(thread.messages.filter((m) => m.unread).map((m) => m.id)),
+  );
+  return thread.messages.map((message, i) => (
+    <Message
+      key={message.id}
+      message={message}
+      startsOpen={i === thread.messages.length - 1 || open.has(message.id)}
+      onRetry={onRetry}
+    />
+  ));
+}
+
+/** A conversation, oldest first. Opening it marks it as read, here and at Gmail or iCloud. */
+export function MailThread({ id, onBack }: { id: string; onBack: () => void }) {
+  const { data: thread, error, refetch, isFetching } = useMailThread(id);
+  const { mutate: mark } = useMarkThread();
+  const marked = useRef<string | null>(null);
+  const unread = thread?.messages.some((m) => m.unread) ?? false;
+  useEffect(() => {
+    if (!unread || marked.current === id) return;
+    marked.current = id;
+    mark({ path: { thread_id: id }, body: { unread: false } });
+  }, [id, unread, mark]);
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col px-4 py-3">
+      <div className="flex min-h-8 items-center gap-2">
+        <QuietButton className="@3xl:hidden" onClick={onBack}>
+          <ArrowLeft />
+          All mail
+        </QuietButton>
+        {thread && (
+          <IconButton
+            className="ml-auto"
+            aria-label="Mark as unread"
+            onClick={() => {
+              mark({ path: { thread_id: id }, body: { unread: true } });
+              onBack();
+            }}
+          >
+            <Mail />
+          </IconButton>
+        )}
+      </div>
+      {thread ? (
+        <>
+          <h2 className="px-2 pb-2 type-title wrap-anywhere text-strong">
+            {thread.subject || "No subject"}
+          </h2>
+          <Conversation
+            key={thread.id}
+            thread={thread}
+            onRetry={() => void refetch()}
+          />
+        </>
+      ) : error ? (
+        <EmptyState
+          className="mt-4"
+          title={
+            isNotFoundError(error)
+              ? "This mail is no longer in the mailbox"
+              : "Couldn't open the mail"
+          }
+        >
+          {!isNotFoundError(error) && (
+            <SoftButton disabled={isFetching} onClick={() => void refetch()}>
+              Try again
+            </SoftButton>
+          )}
+        </EmptyState>
+      ) : (
+        <div
+          className={cn("flex justify-center py-16")}
+          role="status"
+          aria-label="Opening the mail"
+        >
+          <Spinner className="size-5 text-muted" />
+        </div>
+      )}
+    </div>
+  );
+}

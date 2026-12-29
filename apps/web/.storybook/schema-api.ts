@@ -158,6 +158,7 @@ export function wholeApi(state: ApiState) {
     // The stream that says something changed, and the sync a page starts by itself.
     http.get(`${baseUrl}/v1/calendars/changes`, () => HttpResponse.text("")),
     http.post(`${baseUrl}/v1/contacts/sync`, () => HttpResponse.json(null)),
+    http.post(`${baseUrl}/v1/mail/check`, () => HttpResponse.json(null)),
   ];
   const answers = Object.entries(openapi.paths).flatMap(([path, methods]) => {
     const operation = (methods as { get?: Operation }).get;
