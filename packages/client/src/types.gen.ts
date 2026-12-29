@@ -1490,6 +1490,16 @@ export type BodyImportTransactions = {
 };
 
 /**
+ * Body_upload_mail_file
+ */
+export type BodyUploadMailFile = {
+  /**
+   * File
+   */
+  file: Blob | File;
+};
+
+/**
  * Body_upload_task_attachment
  */
 export type BodyUploadTaskAttachment = {
@@ -6484,6 +6494,28 @@ export type MailDetectResponse = {
 };
 
 /**
+ * MailFileSchema
+ */
+export type MailFileSchema = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Content Type
+   */
+  content_type: string;
+  /**
+   * Size
+   */
+  size: number;
+};
+
+/**
  * MailFolderSchema
  */
 export type MailFolderSchema = {
@@ -6581,6 +6613,24 @@ export type MailLetter = {
    * The message this answers. It is quoted below the text.
    */
   answers?: string | null;
+  /**
+   * Forwards
+   *
+   * The message this passes on. It is added below the text, with the pictures in it.
+   */
+  forwards?: string | null;
+  /**
+   * Forwarded Files
+   *
+   * Which of that message's attachments come along, by number.
+   */
+  forwarded_files?: Array<number>;
+  /**
+   * File Ids
+   *
+   * Files uploaded with `POST /mail/files`.
+   */
+  file_ids?: Array<string>;
 };
 
 /**
@@ -6781,6 +6831,32 @@ export type MailOutgoingSchema = {
    * The message this answers. It is quoted below the text.
    */
   answers: string | null;
+  /**
+   * Forwards
+   *
+   * The message this passes on. It is added below the text, with the pictures in it.
+   */
+  forwards: string | null;
+  /**
+   * Forwarded Files
+   *
+   * Which of that message's attachments come along, by number.
+   */
+  forwarded_files: Array<number>;
+  /**
+   * File Ids
+   *
+   * Files uploaded with `POST /mail/files`.
+   */
+  file_ids: Array<string>;
+  /**
+   * Files
+   */
+  files: Array<MailFileSchema>;
+  /**
+   * Forwarded
+   */
+  forwarded: Array<MailAttachmentSchema>;
   /**
    * Id
    */
@@ -15968,6 +16044,65 @@ export type FindMailRecipientsResponses = {
 
 export type FindMailRecipientsResponse =
   FindMailRecipientsResponses[keyof FindMailRecipientsResponses];
+
+export type UploadMailFileData = {
+  body: BodyUploadMailFile;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/files";
+};
+
+export type UploadMailFileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type UploadMailFileError =
+  UploadMailFileErrors[keyof UploadMailFileErrors];
+
+export type UploadMailFileResponses = {
+  /**
+   * Successful Response
+   */
+  201: MailFileSchema;
+};
+
+export type UploadMailFileResponse =
+  UploadMailFileResponses[keyof UploadMailFileResponses];
+
+export type DeleteMailFileData = {
+  body?: never;
+  path: {
+    /**
+     * File Id
+     */
+    file_id: string;
+  };
+  query?: never;
+  url: "/v1/mail/files/{file_id}";
+};
+
+export type DeleteMailFileErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type DeleteMailFileError =
+  DeleteMailFileErrors[keyof DeleteMailFileErrors];
+
+export type DeleteMailFileResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteMailFileResponse =
+  DeleteMailFileResponses[keyof DeleteMailFileResponses];
 
 export type ListOutgoingMailData = {
   body?: never;

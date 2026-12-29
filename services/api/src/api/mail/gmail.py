@@ -2,11 +2,13 @@
 
 import base64
 import html
+import json
 from collections.abc import Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
+from uuid import uuid4
 
 import anyio
 import httpx
@@ -19,6 +21,7 @@ from api.models.mail import FolderRole
 from api.settings import settings
 
 API_URL = "https://gmail.googleapis.com/gmail/v1/users/me"
+UPLOAD_URL = "https://gmail.googleapis.com/upload/gmail/v1/users/me"
 # Reads, labels, drafts and sends, but can't delete for good.
 MAIL_SCOPE = "https://www.googleapis.com/auth/gmail.modify"
 SCOPES = f"openid email {MAIL_SCOPE}"
@@ -137,11 +140,13 @@ class GmailClient:
       self._access_token = response.json()["access_token"]
     return self._access_token
 
-  async def _request(self, method: str, path: str, **options: Any) -> httpx.Response:
+  async def _request(self, method: str, path: str, *, base: str = API_URL, content_type: str | None = None, **options: Any) -> httpx.Response:
     for attempt in range(1, MAX_ATTEMPTS + 1):
       token = await self._token()
       try:
-        response = await self.http.request(method, f"{API_URL}{path}", headers={"Authorization": f"Bearer {token}"}, **options)
+        response = await self.http.request(
+          method, f"{base}{path}", headers={"Authorization": f"Bearer {token}", **({"Content-Type": content_type} if content_type else {})}, **options
+        )
       except httpx.HTTPError as failure:
         raise MailProviderError("Gmail didn't answer") from failure
       if response.status_code < 400 or response.status_code == 404:
@@ -296,8 +301,18 @@ class GmailClient:
     return None if response.status_code == 404 else response.json()["threadId"]
 
   async def create_draft(self, raw: bytes, thread_ref: str | None) -> str:
-    message = {"raw": base64.urlsafe_b64encode(raw).decode(), **({"threadId": thread_ref} if thread_ref else {})}
-    response = await self._request("POST", "/drafts", json={"message": message})
+    """Sent as an upload: in the plain call a message may not be larger than a few MB."""
+    boundary = f"bessel-{uuid4().hex}"
+    about = json.dumps({"message": {"threadId": thread_ref} if thread_ref else {}})
+    head = f"--{boundary}\r\nContent-Type: application/json\r\n\r\n{about}\r\n--{boundary}\r\nContent-Type: message/rfc822\r\n\r\n"
+    response = await self._request(
+      "POST",
+      "/drafts",
+      base=UPLOAD_URL,
+      params={"uploadType": "multipart"},
+      content=head.encode() + raw + f"\r\n--{boundary}--\r\n".encode(),
+      content_type=f"multipart/related; boundary={boundary}",
+    )
     if response.status_code == 404:
       raise MailRefusedError("The conversation is no longer in Gmail")
     return response.json()["id"]

@@ -315,6 +315,9 @@ import type {
   DeleteGymTopSetData,
   DeleteGymTopSetErrors,
   DeleteGymTopSetResponses,
+  DeleteMailFileData,
+  DeleteMailFileErrors,
+  DeleteMailFileResponses,
   DeletePlaceData,
   DeletePlaceErrors,
   DeletePlaceResponses,
@@ -909,6 +912,9 @@ import type {
   UploadClientDiagnosticsData,
   UploadClientDiagnosticsErrors,
   UploadClientDiagnosticsResponses,
+  UploadMailFileData,
+  UploadMailFileErrors,
+  UploadMailFileResponses,
   UploadTaskAttachmentData,
   UploadTaskAttachmentErrors,
   UploadTaskAttachmentResponses,
@@ -3157,6 +3163,45 @@ export const findMailRecipients = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/mail/people",
+    ...options,
+  });
+
+/**
+ * Upload Mail File
+ *
+ * Kept for a mail that is being written: until that is sent, or for 30 days.
+ */
+export const uploadMailFile = <ThrowOnError extends boolean = false>(
+  options: Options<UploadMailFileData, ThrowOnError>,
+): RequestResult<UploadMailFileResponses, UploadMailFileErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    UploadMailFileResponses,
+    UploadMailFileErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/files",
+    ...options,
+    headers: {
+      "Content-Type": null,
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete Mail File
+ */
+export const deleteMailFile = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteMailFileData, ThrowOnError>,
+): RequestResult<DeleteMailFileResponses, DeleteMailFileErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteMailFileResponses,
+    DeleteMailFileErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/files/{file_id}",
     ...options,
   });
 

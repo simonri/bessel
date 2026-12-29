@@ -2,19 +2,21 @@ from typing import Annotated
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Response, UploadFile
 
+from api.common.uploads import read_upload
 from api.exceptions import ResourceNotFound
 from api.mail.accounts import mail_account_service
 from api.mail.moving import mail_moving_service
 from api.mail.reading import mail_reading_service
-from api.mail.repository import MailAccountRepository, MailMessageRepository
+from api.mail.repository import MailAccountRepository, MailFileRepository, MailMessageRepository
 from api.mail.schemas import (
   MailAccountListResponse,
   MailAccountSchema,
   MailAuthorizeResponse,
   MailDetectRequest,
   MailDetectResponse,
+  MailFileSchema,
   MailGoogleCallbackRequest,
   MailICloudConnectRequest,
   MailLetter,
@@ -34,7 +36,7 @@ from api.mail.schemas import (
   MailThreadListResponse,
   MailThreadUpdate,
 )
-from api.mail.sending import mail_sending_service
+from api.mail.sending import MAX_FILES_BYTES, mail_sending_service
 from api.mail.tasks import request_check
 from api.models.mail import FolderRole, MailAccount
 from api.postgres import AsyncSession, DBSession
@@ -150,6 +152,18 @@ async def find_mail_recipients(
 ) -> MailPeopleResponse:
   found = await MailMessageRepository.from_session(session).people(current_user.id, search, 8)
   return MailPeopleResponse(people=[MailPersonSchema(name=name, address=address) for name, address in found])
+
+
+@router.post("/files", summary="Upload Mail File", response_model=MailFileSchema, status_code=201)
+async def upload_mail_file(file: UploadFile, session: DBSession, current_user: CurrentDBUser) -> MailFileSchema:
+  """Kept for a mail that is being written: until that is sent, or for 30 days."""
+  data = await read_upload(file, MAX_FILES_BYTES, f"The file is over {MAX_FILES_BYTES // 1_000_000} MB, which is more than a mail can hold.")
+  return MailFileSchema.model_validate(await mail_sending_service.keep_file(session, current_user.id, file.filename or "File", file.content_type, data))
+
+
+@router.delete("/files/{file_id}", summary="Delete Mail File", status_code=204)
+async def delete_mail_file(file_id: UUID, session: DBSession, current_user: CurrentDBUser) -> None:
+  await MailFileRepository.from_session(session).delete_owned(file_id, current_user.id)
 
 
 @router.get("/outgoing", summary="List Outgoing Mail", response_model=MailOutgoingListResponse)

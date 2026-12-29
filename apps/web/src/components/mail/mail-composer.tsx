@@ -1,8 +1,15 @@
 import type { MailAccountSchema } from "@bessel/client";
 import { Spinner } from "@bessel/ui/components/spinner";
 import { Textarea } from "@bessel/ui/components/textarea";
-import { Send, Trash2, X } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Paperclip, Send, Trash2, X } from "lucide-react";
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Card,
   IconButton,
@@ -10,13 +17,15 @@ import {
   OptionSelect,
   PrimaryButton,
   QuietButton,
+  RemovableChip,
   TextInput,
 } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
 import type { MailDraft } from "./mail-drafts";
 import { MailPeopleInput } from "./mail-people-input";
-import { splitPeople } from "./mail-text";
-import { useSendMail } from "./use-mail-actions";
+import { fileSize, MAX_FILES_BYTES, splitPeople } from "./mail-text";
+import { useMailFiles, useSendMail } from "./use-mail-actions";
 
 const KINDS = ["to", "cc", "bcc"] as const;
 const LABEL = { to: "To", cc: "Cc", bcc: "Bcc" };
@@ -26,6 +35,7 @@ export function MailComposer({
   draft,
   accounts,
   onChange,
+  onLater,
   onClose,
   onDiscard,
   onSent,
@@ -33,6 +43,8 @@ export function MailComposer({
   draft: MailDraft;
   accounts: MailAccountSchema[];
   onChange: (draft: MailDraft) => void;
+  /** Changes the draft as it is by then. */
+  onLater: (change: (draft: MailDraft) => MailDraft) => void;
   onClose: () => void;
   onDiscard: () => void;
   onSent: () => void;
@@ -42,6 +54,11 @@ export function MailComposer({
   const [copies, setCopies] = useState(draft.cc.length + draft.bcc.length > 0);
   const [problem, setProblem] = useState<string | null>(null);
   const send = useSendMail(onSent);
+  const { uploading, upload, forget } = useMailFiles((file) =>
+    onLater((now) => ({ ...now, files: [...now.files, file] })),
+  );
+  const chooser = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
   const text = useRef<HTMLTextAreaElement>(null);
   const box = useRef<HTMLDivElement>(null);
 
@@ -51,7 +68,7 @@ export function MailComposer({
   }, [reply]);
 
   const submit = () => {
-    if (send.isPending) return;
+    if (send.isPending || uploading.length > 0) return;
     // What was typed without being finished with Enter or a comma counts too.
     const full = { ...draft };
     for (const kind of KINDS) {
@@ -73,6 +90,43 @@ export function MailComposer({
       onError: (error) => setProblem(errorDetail(error, "Couldn't send it")),
     });
   };
+  const attach = async (chosen: File[]) => {
+    if (chosen.length === 0) return;
+    const held = [...draft.files, ...draft.forwarded, ...chosen];
+    if (held.reduce((sum, f) => sum + f.size, 0) > MAX_FILES_BYTES) {
+      setProblem(
+        `${chosen.length === 1 ? `${chosen[0].name} doesn't` : "Those files don't"} fit: a mail can hold ${fileSize(MAX_FILES_BYTES)} of files.`,
+      );
+      return;
+    }
+    setProblem(null);
+    const failed = await upload(chosen);
+    if (failed.length > 0) setProblem(failed.join(" "));
+  };
+  const onPaste = (event: ClipboardEvent) => {
+    const files = [...event.clipboardData.files];
+    // Copied from a document, words come with a picture of themselves.
+    if (files.length === 0 || event.clipboardData.getData("text/plain")) return;
+    event.preventDefault();
+    void attach(files);
+  };
+  const drop = {
+    onDragOver: (event: DragEvent) => {
+      if (!event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      setOver(true);
+    },
+    onDragLeave: (event: DragEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+        setOver(false);
+    },
+    onDrop: (event: DragEvent) => {
+      setOver(false);
+      if (event.dataTransfer.files.length === 0) return;
+      event.preventDefault();
+      void attach([...event.dataTransfer.files]);
+    },
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
@@ -80,9 +134,18 @@ export function MailComposer({
   };
 
   return (
-    <div ref={box} className="mt-3 scroll-mb-3" onKeyDown={onKeyDown}>
+    <div
+      ref={box}
+      className={cn(
+        "mt-3 scroll-mb-3 rounded-xl",
+        over && "ring-1 ring-primary-500",
+      )}
+      onKeyDown={onKeyDown}
+      onPaste={onPaste}
+      {...drop}
+    >
       <Card
-        title={reply ? "Your answer" : "New mail"}
+        title={reply ? "Your answer" : draft.forwards ? "Forward" : "New mail"}
         action={
           <IconButton
             aria-label="Close and keep what is written"
@@ -147,23 +210,93 @@ export function MailComposer({
             value={draft.text}
             onChange={(e) => onChange({ ...draft, text: e.target.value })}
           />
+          {(draft.files.length > 0 ||
+            draft.forwarded.length > 0 ||
+            uploading.length > 0) && (
+            <ul aria-label="Files" className="flex flex-wrap gap-1.5">
+              {draft.forwarded.map((file) => (
+                <li key={`forwarded ${file.number}`} className="max-w-full">
+                  <RemovableChip
+                    removeLabel={`Remove ${file.name}`}
+                    onRemove={() =>
+                      onChange({
+                        ...draft,
+                        forwarded: draft.forwarded.filter((f) => f !== file),
+                      })
+                    }
+                  >
+                    {file.name}, {fileSize(file.size)}
+                  </RemovableChip>
+                </li>
+              ))}
+              {draft.files.map((file) => (
+                <li key={file.id} className="max-w-full">
+                  <RemovableChip
+                    removeLabel={`Remove ${file.name}`}
+                    onRemove={() => {
+                      onChange({
+                        ...draft,
+                        files: draft.files.filter((f) => f !== file),
+                      });
+                      forget(file);
+                    }}
+                  >
+                    {file.name}, {fileSize(file.size)}
+                  </RemovableChip>
+                </li>
+              ))}
+              {uploading.map((file) => (
+                <li
+                  key={file.id}
+                  className="flex h-6 max-w-full items-center gap-1.5 text-12 text-muted"
+                >
+                  <Spinner />
+                  <span className="truncate">Attaching {file.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {problem && (
             <p role="alert" className="text-12 wrap-anywhere text-danger">
               {problem}
             </p>
           )}
+          <p className="text-12 text-muted">
+            {reply && "The mail you answer is quoted below. "}
+            {draft.forwards && "The mail you forward is added below. "}
+            You can take it back for 10 seconds.
+          </p>
           <div className="flex flex-wrap items-center gap-2">
-            <PrimaryButton disabled={send.isPending} onClick={submit}>
+            <PrimaryButton
+              disabled={send.isPending || uploading.length > 0}
+              onClick={submit}
+            >
               {send.isPending ? <Spinner /> : <Send />}
               {reply || draft.subject.trim()
                 ? "Send"
                 : "Send without a subject"}
             </PrimaryButton>
-            <p className="min-w-0 flex-1 text-12 text-muted">
-              {reply && "The mail you answer is quoted below. "}
-              You can take it back for 10 seconds.
-            </p>
-            <QuietButton onClick={onDiscard}>
+            <input
+              ref={chooser}
+              type="file"
+              multiple
+              hidden
+              aria-label="Files to attach"
+              onChange={(event) => {
+                const chosen = [...(event.target.files ?? [])];
+                // So that the same file can be chosen again.
+                event.target.value = "";
+                void attach(chosen);
+              }}
+            />
+            <IconButton
+              aria-label="Attach files"
+              size="default"
+              onClick={() => chooser.current?.click()}
+            >
+              <Paperclip />
+            </IconButton>
+            <QuietButton className="ml-auto" onClick={onDiscard}>
               <Trash2 />
               Discard
             </QuietButton>

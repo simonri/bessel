@@ -5051,6 +5051,94 @@
         }
       }
     },
+    "/v1/mail/files": {
+      "post": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Upload Mail File",
+        "description": "Kept for a mail that is being written: until that is sent, or for 30 days.",
+        "operationId": "upload_mail_file",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_mail_file"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailFileSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/mail/files/{file_id}": {
+      "delete": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Delete Mail File",
+        "operationId": "delete_mail_file",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/mail/outgoing": {
       "get": {
         "tags": [
@@ -16471,6 +16559,21 @@
         ],
         "title": "Body_import_transactions"
       },
+      "Body_upload_mail_file": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "format": "binary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_mail_file"
+      },
       "Body_upload_task_attachment": {
         "properties": {
           "file": {
@@ -24771,6 +24874,35 @@
         ],
         "title": "MailDetectResponse"
       },
+      "MailFileSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "content_type",
+          "size"
+        ],
+        "title": "MailFileSchema"
+      },
       "MailFolderSchema": {
         "properties": {
           "id": {
@@ -24932,6 +25064,38 @@
             ],
             "title": "Answers",
             "description": "The message this answers. It is quoted below the text."
+          },
+          "forwards": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forwards",
+            "description": "The message this passes on. It is added below the text, with the pictures in it."
+          },
+          "forwarded_files": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Forwarded Files",
+            "description": "Which of that message's attachments come along, by number."
+          },
+          "file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "File Ids",
+            "description": "Files uploaded with `POST /mail/files`."
           }
         },
         "type": "object",
@@ -25275,6 +25439,52 @@
             "title": "Answers",
             "description": "The message this answers. It is quoted below the text."
           },
+          "forwards": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forwards",
+            "description": "The message this passes on. It is added below the text, with the pictures in it."
+          },
+          "forwarded_files": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Forwarded Files",
+            "description": "Which of that message's attachments come along, by number."
+          },
+          "file_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "File Ids",
+            "description": "Files uploaded with `POST /mail/files`."
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/MailFileSchema"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "forwarded": {
+            "items": {
+              "$ref": "#/components/schemas/MailAttachmentSchema"
+            },
+            "type": "array",
+            "title": "Forwarded"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -25321,6 +25531,11 @@
           "subject",
           "text",
           "answers",
+          "forwards",
+          "forwarded_files",
+          "file_ids",
+          "files",
+          "forwarded",
           "id",
           "thread_id",
           "status",

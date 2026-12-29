@@ -16,7 +16,7 @@ from api.mail import tasks
 from api.mail.messages import Address
 from api.mail.provider import Content
 from api.mail.writing import Letter, Original, write
-from api.models.mail import MailAccount, MailBody, MailMessage, MailOutgoing, OutgoingStatus
+from api.models.mail import MailAccount, MailBody, MailFile, MailMessage, MailOutgoing, OutgoingStatus
 from api.models.notification import Notification
 from api.postgres import AsyncSession
 from api.tests.mail_fakes import FakeGmail, FakeICloud, FakeSmtp, mail
@@ -470,6 +470,152 @@ class TestSendGmail:
     assert await rows(session, MailOutgoing) == 1
     await session.execute(update(MailOutgoing).values(sent_at=ago(days=2)))
     await tasks.forget_old_mail_texts.__wrapped__()  # type: ignore[attr-defined]
+    assert await rows(session, MailOutgoing) == 0
+
+
+async def upload(client: AsyncClient, name: str = "plan.pdf", data: bytes = b"%PDF-1.4 plan", kind: str = "application/pdf", **options: Any) -> dict[str, Any]:
+  response = await client.post("/v1/mail/files", files={"file": (name, data, kind)}, **options)
+  assert response.status_code == 201, response.text
+  return response.json()
+
+
+def attached(message: EmailMessage) -> list[tuple[str | None, str, bytes]]:
+  return [(p.get_filename(), p.get_content_type(), p.get_payload(decode=True)) for p in message.iter_attachments()]  # type: ignore[misc]
+
+
+class TestFiles:
+  async def test_files_arrive_whole(self, client: AsyncClient, smtp: FakeSmtp, apple: UUID, send: SendFixture) -> None:
+    data = bytes(range(256)) * 40
+    kept = [
+      await upload(client, "Räkning åäö " + "lång " * 20 + ".pdf", data),
+      await upload(client, "C:\\papers\\notes.txt", "å\n.\nFrom me".encode(), "text/plain"),
+      await upload(client, "old.eml", b"Subject: x\r\n\r\ny", "message/rfc822"),
+    ]
+    assert kept[0]["size"] == len(data)
+    await write_mail(client, apple, file_ids=[f["id"] for f in kept])
+    await send()
+    [(_, _, raw)] = smtp.sent
+    assert raw.isascii()
+    assert max(map(len, raw.split(b"\r\n"))) <= 998
+    message = parsed(raw)
+    assert bodies(message)[0].strip() == "Hi Anna"
+    assert attached(message) == [
+      ("Räkning åäö " + "lång " * 20 + ".pdf", "application/pdf", data),
+      ("notes.txt", "text/plain", "å\n.\nFrom me".encode()),
+      ("old.eml", "application/octet-stream", b"Subject: x\r\n\r\ny"),
+    ]
+
+  async def test_called_back_the_files_are_still_there(self, client: AsyncClient, smtp: FakeSmtp, apple: UUID, send: SendFixture) -> None:
+    file = await upload(client)
+    written = await write_mail(client, apple, file_ids=[file["id"]])
+    assert written["files"] == [file]
+    assert (await outgoing(client))[0]["files"] == [file]
+    await client.delete(f"/v1/mail/outgoing/{written['id']}")
+    await write_mail(client, apple, file_ids=[file["id"]])
+    await send()
+    assert attached(parsed(smtp.sent[0][2])) == [("plan.pdf", "application/pdf", b"%PDF-1.4 plan")]
+
+  async def test_a_mail_never_goes_without_a_file_it_should_have(self, client: AsyncClient, session: AsyncSession, apple: UUID, send: SendFixture) -> None:
+    file = await upload(client)
+    assert (await client.delete(f"/v1/mail/files/{file['id']}")).status_code == 204
+    await write_mail(client, apple, status=422, file_ids=[file["id"]])
+    assert await rows(session, MailOutgoing) == 0
+
+  async def test_too_much_is_said_before_it_is_sent(self, client: AsyncClient, apple: UUID, send: SendFixture, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("api.mail.sending.MAX_FILES_BYTES", 20)
+    monkeypatch.setattr("api.mail.endpoints.MAX_FILES_BYTES", 20)
+    both = [(await upload(client))["id"] for _ in range(2)]
+    await write_mail(client, apple, status=413, file_ids=both)
+    await write_mail(client, apple, file_ids=both[:1])
+    assert (await client.post("/v1/mail/files", files={"file": ("big", b"x" * 21)})).status_code == 413
+    monkeypatch.setattr("api.mail.sending.MAX_KEPT_BYTES", 30)
+    assert (await client.post("/v1/mail/files", files={"file": ("more", b"x" * 10)})).status_code == 413
+
+  async def test_files_go_once_sent_or_forgotten(self, client: AsyncClient, session: AsyncSession, smtp: FakeSmtp, apple: UUID, send: SendFixture) -> None:
+    sent, started, old = [await upload(client, name) for name in ("sent", "started", "old")]
+    await write_mail(client, apple, file_ids=[sent["id"]])
+    await session.execute(update(MailFile).where(MailFile.name != "started").values(created_at=ago(days=31)))
+    await tasks.forget_old_mail_texts.__wrapped__()  # type: ignore[attr-defined]
+    # The one on its way is needed as long as it can be called back.
+    assert set((await session.execute(select(MailFile.name))).scalars()) == {"sent", "started"}
+    await send()
+    await tasks.forget_old_mail_texts.__wrapped__()  # type: ignore[attr-defined]
+    assert (await session.execute(select(MailFile.name))).scalars().all() == ["started"]
+
+  async def test_other_users_files_cant_be_sent_or_deleted(self, client: AsyncClient, session: AsyncSession, apple: UUID, send: SendFixture) -> None:
+    theirs = await upload(client, headers=OTHER)
+    await write_mail(client, apple, status=422, file_ids=[theirs["id"]])
+    await client.delete(f"/v1/mail/files/{theirs['id']}")
+    assert await rows(session, MailFile) == 1
+
+
+class TestForward:
+  def original(self) -> bytes:
+    message = EmailMessage(policy=policy.SMTP)
+    message["From"], message["To"], message["Cc"], message["Subject"] = "Anna Berg <anna@example.com>", "me@icloud.com", "bo@example.com", "The bill"
+    message["Message-ID"] = "<bill@x>"
+    message.set_content("Here it is")
+    message.add_alternative('<style>p{color:red}</style><p>Here <b>it</b> is</p><img src="cid:logo&amp;1@x"><img src="cid:gone@x">', subtype="html")
+    message.get_payload()[1].add_related(b"\x89PNG logo", maintype="image", subtype="png", cid="<logo&1@x>", filename="logo.png")  # type: ignore[union-attr,index]
+    for name in ("bill.pdf", "terms.pdf"):
+      message.add_attachment(b"%PDF " + name.encode(), maintype="application", subtype="pdf", filename=name)
+    return message.as_bytes()
+
+  def check(self, raw: bytes) -> None:
+    message = parsed(raw)
+    assert message["subject"] == "Fwd: The bill"
+    assert (message["references"], message["in-reply-to"]) == (None, None)
+    assert attached(message) == [("own.txt", "text/plain", b"mine"), ("bill.pdf", "application/pdf", b"%PDF bill.pdf")]
+    text, page = bodies(message)
+    lines = text.splitlines()
+    assert lines[:4] == ["See below", "", "---------- Forwarded message ---------", "From: Anna Berg <anna@example.com>"]
+    assert lines[5:9] == ["Subject: The bill", "To: me@icloud.com", "Cc: bo@example.com", ""]
+    assert "Here it is" in text
+    assert "<b>it</b>" in page
+    assert "color:red" not in page
+    assert page.count("<img") == 1
+    [picture] = [p for p in message.walk() if p["content-id"]]
+    assert f'src="cid:{picture["content-id"].strip("<>")}"' in page
+    assert picture.get_payload(decode=True) == b"\x89PNG logo"
+
+  async def pass_on(self, client: AsyncClient, account: UUID, **letter: Any) -> dict[str, Any]:
+    [thread] = await threads(client)
+    message = (await opened(client, thread["id"]))["messages"][0]
+    bill = next(a["number"] for a in message["attachments"] if a["name"] == "bill.pdf")
+    own = await upload(client, "own.txt", b"mine", "text/plain")
+    return await write_mail(
+      client, account, **{"subject": None, "text": "See below", "forwards": message["id"], "forwarded_files": [bill], "file_ids": [own["id"]], **letter}
+    )
+
+  async def test_from_gmail(self, client: AsyncClient, gmail: FakeGmail, google: UUID, run: SyncFixture, send: SendFixture) -> None:
+    gmail.add(self.original(), ago(days=1), "INBOX", thread="bill")
+    await run(google)
+    written = await self.pass_on(client, google)
+    assert [a["name"] for a in written["forwarded"]] == ["bill.pdf"]
+    await send()
+    [sent] = [m for m in gmail.mails.values() if "SENT" in m.labels]
+    # To someone else, so a conversation of its own.
+    assert sent.thread_id != "bill"
+    self.check(sent.raw)
+
+  async def test_from_icloud(self, client: AsyncClient, icloud: FakeICloud, smtp: FakeSmtp, apple: UUID, run: SyncFixture, send: SendFixture) -> None:
+    icloud.add("INBOX", self.original(), ago(days=1))
+    await run(apple)
+    await self.pass_on(client, apple)
+    await send()
+    self.check(smtp.sent[0][2])
+
+  async def test_nothing_is_sent_when_the_original_cant_be_read(
+    self, client: AsyncClient, session: AsyncSession, gmail: FakeGmail, google: UUID, run: SyncFixture, send: SendFixture
+  ) -> None:
+    gmail.add(self.original(), ago(days=1), "INBOX")
+    await run(google)
+    gmail.failures["/messages/m"] = (403, "no")
+    [thread] = await threads(client)
+    message = (await opened(client, thread["id"]))["messages"][0]
+    await write_mail(client, google, status=503, forwards=message["id"], forwarded_files=[a["number"] for a in message["attachments"]][-1:])
+    await write_mail(client, google, status=422, forwards=message["id"], forwarded_files=[9])
+    await write_mail(client, google, status=422, forwards=message["id"], answers=message["id"])
     assert await rows(session, MailOutgoing) == 0
 
 

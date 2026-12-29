@@ -63,6 +63,7 @@ import {
   deleteGoal,
   deleteGymExercise,
   deleteGymTopSet,
+  deleteMailFile,
   deletePlace,
   deleteProject,
   deleteRecipe,
@@ -277,6 +278,7 @@ import {
   updateTimeProject,
   updateTransaction,
   uploadClientDiagnostics,
+  uploadMailFile,
   uploadTaskAttachment,
   upsertGymExercise,
 } from "../sdk.gen.js";
@@ -437,6 +439,9 @@ import type {
   DeleteGymTopSetData,
   DeleteGymTopSetError,
   DeleteGymTopSetResponse,
+  DeleteMailFileData,
+  DeleteMailFileError,
+  DeleteMailFileResponse,
   DeletePlaceData,
   DeletePlaceError,
   DeletePlaceResponse,
@@ -1021,6 +1026,9 @@ import type {
   UpdateTransactionResponse,
   UploadClientDiagnosticsData,
   UploadClientDiagnosticsError,
+  UploadMailFileData,
+  UploadMailFileError,
+  UploadMailFileResponse,
   UploadTaskAttachmentData,
   UploadTaskAttachmentError,
   UploadTaskAttachmentResponse,
@@ -4298,6 +4306,62 @@ export const findMailRecipientsOptions = (
     },
     queryKey: findMailRecipientsQueryKey(options),
   });
+
+/**
+ * Upload Mail File
+ *
+ * Kept for a mail that is being written: until that is sent, or for 30 days.
+ */
+export const uploadMailFileMutation = (
+  options?: Partial<Options<UploadMailFileData>>,
+): UseMutationOptions<
+  UploadMailFileResponse,
+  UploadMailFileError,
+  Options<UploadMailFileData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UploadMailFileResponse,
+    UploadMailFileError,
+    Options<UploadMailFileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadMailFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Delete Mail File
+ */
+export const deleteMailFileMutation = (
+  options?: Partial<Options<DeleteMailFileData>>,
+): UseMutationOptions<
+  DeleteMailFileResponse,
+  DeleteMailFileError,
+  Options<DeleteMailFileData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteMailFileResponse,
+    DeleteMailFileError,
+    Options<DeleteMailFileData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteMailFile({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const listOutgoingMailQueryKey = (
   options?: Options<ListOutgoingMailData>,

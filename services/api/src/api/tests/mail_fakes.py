@@ -12,6 +12,7 @@ from email.message import EmailMessage
 from email.parser import BytesParser
 from itertools import count
 from typing import Any
+from unittest.mock import MagicMock
 from urllib.parse import parse_qs
 
 import httpx
@@ -120,6 +121,7 @@ class FakeConnection:
   def __init__(self, server: FakeICloud) -> None:
     self.server = server
     self.selected: FakeFolder | None = None
+    self.sock = MagicMock()
     self.readonly = True
     self.untagged_responses: dict[str, list[bytes]] = {}
     self.literal: bytes | None = None
@@ -348,7 +350,7 @@ class FakeGmail:
       if self.signed_out:
         return httpx.Response(400, json={"error": "invalid_grant"})
       return httpx.Response(200, json={"access_token": "access", "refresh_token": "refresh", "scope": self.scope})
-    path = request.url.path.removeprefix("/gmail/v1/users/me")
+    path = request.url.path.removeprefix("/upload").removeprefix("/gmail/v1/users/me")
     asked = f"?{request.url.params['format']}" if "format" in request.url.params else ""
     self.requests.append(f"{request.method} {path}{asked}")
     for prefix, (status, body) in self.failures.items():
@@ -371,8 +373,14 @@ class FakeGmail:
           self.label(message_id, *body["removeLabelIds"], on=False)
       return httpx.Response(204)
     if path == "/drafts":
-      message = json.loads(request.content)["message"]
-      self.drafts[f"d{next(self._ids)}"] = (base64.urlsafe_b64decode(message["raw"]), message.get("threadId"))
+      # Only as an upload: the plain call takes a few MB at most.
+      assert request.url.path.startswith("/upload/")
+      assert request.url.params["uploadType"] == "multipart"
+      boundary = request.headers["Content-Type"].removeprefix("multipart/related; boundary=").encode()
+      _, about, raw, _ = request.content.split(b"--" + boundary)
+      assert raw.startswith(b"\r\nContent-Type: message/rfc822\r\n\r\n")
+      message = json.loads(about.split(b"\r\n\r\n", 1)[1])["message"]
+      self.drafts[f"d{next(self._ids)}"] = (raw.split(b"\r\n\r\n", 1)[1].removesuffix(b"\r\n"), message.get("threadId"))
       return httpx.Response(200, json={"id": list(self.drafts)[-1]})
     if path == "/drafts/send":
       draft = self.drafts.pop(json.loads(request.content)["id"], None)
@@ -492,6 +500,7 @@ class FakeSmtpConnection:
     self.server = server
     self.sender = ""
     self.recipients: list[str] = []
+    self.sock = None
 
   def starttls(self, context: Any) -> None:
     assert context.check_hostname

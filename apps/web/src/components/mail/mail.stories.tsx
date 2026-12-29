@@ -150,6 +150,30 @@ export const WritingNew = meta.story({
     await canvas.findByRole("option", { name: /robert/ });
   },
 });
+export const Forwarding = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(
+      ...mailbox([gmail], [trip]),
+      post("/v1/mail/files", {
+        id: "x1",
+        name: "Map to the cabin.pdf",
+        content_type: "application/pdf",
+        size: 96_000,
+      }),
+    ),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(trip.subject));
+    await userEvent.click(
+      (await canvas.findAllByRole("button", { name: "Forward" })).at(
+        -1,
+      ) as HTMLElement,
+    );
+    await userEvent.upload(await canvas.findByLabelText("Files to attach"), [
+      new File(["x"], "Map to the cabin.pdf"),
+    ]);
+    await canvas.findByText(/Map to the cabin/);
+  },
+});
 export const Unsent = meta.story({
   beforeEach: ({ msw }) =>
     msw.use(

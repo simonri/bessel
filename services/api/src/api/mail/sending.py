@@ -5,6 +5,7 @@ is never sent twice: Gmail is given a draft, which it sends only once, and with 
 moment of sending leaves the question to the user.
 """
 
+import mimetypes
 import zlib
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
@@ -14,6 +15,7 @@ from email.utils import make_msgid
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import anyio
 import structlog
 from email_validator import EmailNotValidError, validate_email
 
@@ -24,14 +26,15 @@ from api.exceptions import ConflictError, ServiceUnavailableError, ValidationErr
 from api.logging import Logger
 from api.mail import imap, smtp
 from api.mail.gmail import GmailClient
-from api.mail.messages import Address, reply_subject
-from api.mail.provider import MailAuthError, MailProviderError, MailRefusedError, MailSetupError, MailUnsureError
-from api.mail.reading import mail_reading_service, sender_of
-from api.mail.repository import MailAccountRepository, MailMessageRepository, MailOutgoingRepository
-from api.mail.schemas import MailLetter, MailOutgoingSchema, MailRecipient
+from api.mail.html import safe_html
+from api.mail.messages import Address, forward_subject, reply_subject
+from api.mail.provider import Content, MailAuthError, MailProviderError, MailRefusedError, MailSetupError, MailUnsureError
+from api.mail.reading import addresses, attachments_of, mail_reading_service, sender_of
+from api.mail.repository import MailAccountRepository, MailFileRepository, MailMessageRepository, MailOutgoingRepository
+from api.mail.schemas import MailAttachmentSchema, MailFileSchema, MailLetter, MailOutgoingSchema, MailRecipient, MailWrittenLetter
 from api.mail.sync import in_mailbox
-from api.mail.writing import Letter, Original, write
-from api.models.mail import MailAccount, MailOutgoing, MailProvider, OutgoingStatus
+from api.mail.writing import File, Letter, Original, write
+from api.models.mail import MailAccount, MailFile, MailMessage, MailOutgoing, MailProvider, OutgoingStatus
 from api.models.notification import Notification
 from api.models.user import User
 from api.postgres import AsyncSession
@@ -44,6 +47,11 @@ type SessionMaker = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 SEND_MAIL_ACTOR = "send_mail"
 UNDO_SECONDS = 10
 MAX_RECIPIENTS = 100
+# Gmail and iCloud take about 25 MB, and files grow by a third on the way.
+MAX_FILES_BYTES = 18_000_000
+MAX_KEPT_BYTES = 500_000_000
+# As long as someone may come back to a mail they started.
+KEEP_UNSENT_FILES = timedelta(days=30)
 # A provider that doesn't answer is asked again after these; then the user is told.
 RETRY_AFTER = [timedelta(seconds=15), timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=15), timedelta(minutes=30)]
 # Longer than a job may run, so one that is still at work is never taken for interrupted.
@@ -88,7 +96,7 @@ def _local(at: datetime, timezone: str | None) -> datetime:
 
 
 def _schema(outgoing: MailOutgoing, now: datetime) -> MailOutgoingSchema:
-  letter = MailLetter.model_validate_json(decrypt(outgoing.encrypted_letter))
+  letter = MailWrittenLetter.model_validate_json(decrypt(outgoing.encrypted_letter))
   return MailOutgoingSchema(
     **letter.model_dump(),
     id=outgoing.id,
@@ -110,31 +118,57 @@ class MailSendingService:
     answered = await messages.get_owned(letter.answers, user.id) if letter.answers else None
     if answered is not None and answered.account_id != account.id:
       raise ValidationError("An answer is sent from the mailbox the mail came to.", 422)
-    subject = letter.subject if letter.subject is not None else reply_subject(answered.subject) if answered is not None else ""
+    passed_on = await messages.get_owned(letter.forwards, user.id) if letter.forwards else None
+    if answered is not None and passed_on is not None:
+      raise ValidationError("A mail is an answer or passed on, not both.", 422)
+    original = answered or passed_on
+    subject = letter.subject
+    if subject is None:
+      subject = reply_subject(answered.subject) if answered is not None else forward_subject(passed_on.subject) if passed_on is not None else ""
+    uploaded = await self._uploaded(session, user.id, letter.file_ids)
+    content = await mail_reading_service.content(session, original) if original is not None else None
+    come_along, pictures = await self._files_of(session, passed_on, letter.forwarded_files, content) if passed_on is not None else ([], {})
+    files = [File(f.name, f.content_type, decrypt_bytes(f.encrypted)) for f in uploaded] + [file for _, file in come_along]
+    if sum(len(f.data) for f in [*files, *pictures.values()]) > MAX_FILES_BYTES:
+      raise ValidationError(f"The files are over {MAX_FILES_BYTES // 1_000_000} MB together, which is more than a mail can hold.", 413)
     name = await messages.own_name(account)
     message_id = make_msgid(domain=account.email.rsplit("@", 1)[-1])
-    raw = write(
-      Letter(
-        # Without a name to go by, Gmail fills in the one of the account.
-        sender=Address(name, account.email) if name or account.provider == MailProvider.icloud else None,
-        to=to,
-        cc=cc,
-        bcc=bcc,
-        subject=subject,
-        text=letter.text,
-        message_id=message_id,
-        written_at=_local(now, user.timezone),
-        answers=Original(
-          message_id=answered.message_id,
-          references=answered.references,
-          sender=sender_of(answered),
-          received_at=_local(answered.received_at, user.timezone),
-          content=await mail_reading_service.content(session, answered),
-        )
-        if answered is not None
-        else None,
-      ),
-      show_bcc=account.provider == MailProvider.google,
+    source = (
+      Original(
+        message_id=original.message_id,
+        references=original.references,
+        sender=sender_of(original),
+        received_at=_local(original.received_at, user.timezone),
+        content=content,
+        subject=original.subject,
+        to=addresses(original.recipients.get("to", [])),
+        cc=addresses(original.recipients.get("cc", [])),
+        pictures=pictures,
+      )
+      if original is not None and content is not None
+      else None
+    )
+    written = Letter(
+      # Without a name to go by, Gmail fills in the one of the account.
+      sender=Address(name, account.email) if name or account.provider == MailProvider.icloud else None,
+      to=to,
+      cc=cc,
+      bcc=bcc,
+      subject=subject,
+      text=letter.text,
+      message_id=message_id,
+      written_at=_local(now, user.timezone),
+      answers=source if answered is not None else None,
+      forwards=source if passed_on is not None else None,
+      files=files,
+    )
+    show_bcc = account.provider == MailProvider.google
+    # Files of many MB take a while to pack, and others are waiting for an answer.
+    encrypted_raw = await anyio.to_thread.run_sync(lambda: encrypt_bytes(zlib.compress(write(written, show_bcc=show_bcc), 1)))
+    kept = MailWrittenLetter(
+      **letter.model_copy(update={"subject": subject}).model_dump(),
+      files=[MailFileSchema.model_validate(f) for f in uploaded],
+      forwarded=[described for described, _ in come_along],
     )
     outgoing = await MailOutgoingRepository.from_session(session).create(
       MailOutgoing(
@@ -142,16 +176,55 @@ class MailSendingService:
         status=OutgoingStatus.waiting,
         send_at=now + timedelta(seconds=UNDO_SECONDS),
         message_id=message_id,
-        thread_id=answered.thread_id if answered is not None else None,
-        encrypted_letter=encrypt(letter.model_copy(update={"subject": subject}).model_dump_json()),
-        encrypted_raw=encrypt_bytes(zlib.compress(raw)),
+        thread_id=original.thread_id if original is not None else None,
+        encrypted_letter=encrypt(kept.model_dump_json()),
+        encrypted_raw=encrypted_raw,
         answers_external_id=answered.external_id if answered is not None else None,
         filed=account.provider == MailProvider.google,
       ),
       flush=True,
     )
+    await MailFileRepository.from_session(session).put_in(letter.file_ids, outgoing)
     enqueue_job(SEND_MAIL_ACTOR, str(outgoing.id), delay=UNDO_SECONDS * 1000)
     return _schema(outgoing, now)
+
+  async def _uploaded(self, session: AsyncSession, user_id: UUID, file_ids: Sequence[UUID]) -> list[MailFile]:
+    found = {f.id: f for f in await MailFileRepository.from_session(session).list_owned(file_ids, user_id)}
+    if missing := set(file_ids) - found.keys():
+      raise ValidationError(f"{len(missing)} of the files are no longer kept. Remove them and attach them again.", 422)
+    return [found[i] for i in dict.fromkeys(file_ids)]
+
+  async def _files_of(
+    self, session: AsyncSession, message: MailMessage, numbers: Sequence[int], content: Content | None
+  ) -> tuple[list[tuple[MailAttachmentSchema, File]], dict[str, File]]:
+    """The chosen attachments of a mail that is passed on, and the pictures in its text."""
+    html = safe_html(content.html) if content is not None and content.html else None
+    listed = attachments_of(message, html)
+    if any(not 0 <= n < len(listed) for n in numbers):
+      raise ValidationError("That mail has no such attachment.", 422)
+    chosen = [a for a in listed if a.number in numbers or a.content_id is not None]
+    if sum(a.size for a in chosen) > 2 * MAX_FILES_BYTES:
+      raise ValidationError(f"The files are over {MAX_FILES_BYTES // 1_000_000} MB together, which is more than a mail can hold.", 413)
+    contents = await mail_reading_service.contents(session, message, [a.number for a in chosen])
+    files = [(a, File(a.name, a.content_type, data)) for a, data in zip(chosen, contents, strict=True)]
+    return [(a, f) for a, f in files if a.content_id is None], {a.content_id: f for a, f in files if a.content_id is not None}
+
+  async def keep_file(self, session: AsyncSession, user_id: UUID, name: str, content_type: str | None, data: bytes) -> MailFile:
+    files = MailFileRepository.from_session(session)
+    if await files.total_size(user_id) + len(data) > MAX_KEPT_BYTES:
+      raise ValidationError("Mail you haven't sent holds too many files already. Send or discard some first.", 413)
+    name = name.replace("\x00", "")[-255:] or "File"
+    guessed = content_type or mimetypes.guess_type(name)[0] or "application/octet-stream"
+    return await files.create(
+      MailFile(
+        user_id=user_id,
+        name=name,
+        content_type=guessed if len(guessed) <= 100 else "application/octet-stream",
+        size=len(data),
+        encrypted=await anyio.to_thread.run_sync(encrypt_bytes, data),
+      ),
+      flush=True,
+    )
 
   async def shown(self, session: AsyncSession, user_id: UUID) -> list[MailOutgoingSchema]:
     now = utc_now()

@@ -1,8 +1,10 @@
 import {
+  deleteMailFileMutation,
   getMailThreadQueryKey,
   listMailAccountsQueryKey,
   listOutgoingMailOptions,
   listOutgoingMailQueryKey,
+  type MailFileSchema,
   type MailMovedMessage,
   type MailOutgoingSchema,
   type MailPersonSchema,
@@ -10,6 +12,7 @@ import {
   putMailBackMutation,
   sendMail,
   takeBackMailMutation,
+  uploadMailFile,
 } from "@bessel/client";
 import {
   useMutation,
@@ -17,7 +20,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { errorDetail } from "@/lib/api-error";
 import { client, IDEMPOTENCY_HEADER } from "@/lib/client";
@@ -107,6 +110,9 @@ export function useSendMail(onSent: () => void) {
           subject: draft.answers ? null : draft.subject,
           text: draft.text,
           answers: draft.answers,
+          forwards: draft.forwards,
+          forwarded_files: draft.forwarded.map((f) => f.number),
+          file_ids: draft.files.map((f) => f.id),
         },
         headers: { [IDEMPOTENCY_HEADER]: draft.id },
         throwOnError: true,
@@ -117,6 +123,42 @@ export function useSendMail(onSent: () => void) {
     onSuccess: onSent,
     onSettled: () => queryClient.invalidateQueries({ queryKey: outgoingKey() }),
   });
+}
+
+/** Files are uploaded as they are chosen, one at a time, so that sending is quick and a closed page loses none. */
+export function useMailFiles(onAdded: (file: MailFileSchema) => void) {
+  const [uploading, setUploading] = useState<{ id: string; name: string }[]>(
+    [],
+  );
+  const { mutate: forget } = useMutation(deleteMailFileMutation({ client }));
+  const upload = async (files: File[]) => {
+    const waiting = files.map((file) => ({ id: crypto.randomUUID(), file }));
+    setUploading((now) => [
+      ...now,
+      ...waiting.map(({ id, file }) => ({ id, name: file.name })),
+    ]);
+    const failed: string[] = [];
+    for (const { id, file } of waiting) {
+      try {
+        const { data } = await uploadMailFile({
+          client,
+          body: { file },
+          throwOnError: true,
+        });
+        onAdded(data);
+      } catch (error) {
+        failed.push(errorDetail(error, `Couldn't attach ${file.name}`));
+      }
+      setUploading((now) => now.filter((f) => f.id !== id));
+    }
+    return failed;
+  };
+  return {
+    uploading,
+    upload,
+    // If it isn't deleted now it is after 30 days.
+    forget: (file: MailFileSchema) => forget({ path: { file_id: file.id } }),
+  };
 }
 
 /** What is on its way or got stuck. Says when something has been sent. */

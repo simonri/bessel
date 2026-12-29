@@ -1931,6 +1931,13 @@ enum API {
         var needsAppleAddress: Bool
     }
 
+    struct MailFileSchema: Codable, Hashable {
+        var id: UUID
+        var name: String
+        var contentType: String
+        var size: Int
+    }
+
     struct MailFolderSchema: Codable, Hashable {
         var id: UUID
         var name: String
@@ -1957,6 +1964,9 @@ enum API {
         var subject: String?
         var text: String
         var answers: UUID?
+        var forwards: UUID?
+        var forwardedFiles: [Int] = []
+        var fileIds: [UUID] = []
     }
 
     struct MailMessageSchema: Codable, Hashable {
@@ -2014,6 +2024,11 @@ enum API {
         var subject: String?
         var text: String
         var answers: UUID?
+        var forwards: UUID?
+        var forwardedFiles: [Int]
+        var fileIds: [UUID]
+        @Lossy var files: [MailFileSchema]
+        @Lossy var forwarded: [MailAttachmentSchema]
         var id: UUID
         var threadId: UUID?
         var status: OutgoingStatus
@@ -10812,6 +10827,38 @@ extension API.MailDetectResponse {
     }
 }
 
+extension API.MailFileSchema {
+    private enum DecodingKeys: String, CodingKey {
+        case id
+        case name
+        case contentType
+        case size
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.contentType = try container.decode(String.self, forKey: .contentType)
+        self.size = try container.decode(Int.self, forKey: .size)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case id
+        case name
+        case contentType = "content_type"
+        case size
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.name, forKey: .name)
+        try container.encode(self.contentType, forKey: .contentType)
+        try container.encode(self.size, forKey: .size)
+    }
+}
+
 extension API.MailFolderSchema {
     private enum DecodingKeys: String, CodingKey {
         case id
@@ -10905,6 +10952,9 @@ extension API.MailLetter {
         case subject
         case text
         case answers
+        case forwards
+        case forwardedFiles
+        case fileIds
     }
 
     init(from decoder: Decoder) throws {
@@ -10916,6 +10966,9 @@ extension API.MailLetter {
         self.subject = try container.decodeIfPresent(String.self, forKey: .subject)
         self.text = try container.decode(String.self, forKey: .text)
         self.answers = try container.decodeIfPresent(UUID.self, forKey: .answers)
+        self.forwards = try container.decodeIfPresent(UUID.self, forKey: .forwards)
+        self.forwardedFiles = try container.decodeIfPresent([Int].self, forKey: .forwardedFiles) ?? []
+        self.fileIds = try container.decodeIfPresent([UUID].self, forKey: .fileIds) ?? []
     }
 
     private enum EncodingKeys: String, CodingKey {
@@ -10926,6 +10979,9 @@ extension API.MailLetter {
         case subject
         case text
         case answers
+        case forwards
+        case forwardedFiles = "forwarded_files"
+        case fileIds = "file_ids"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -10937,6 +10993,9 @@ extension API.MailLetter {
         try container.encodeIfPresent(self.subject, forKey: .subject)
         try container.encode(self.text, forKey: .text)
         try container.encodeIfPresent(self.answers, forKey: .answers)
+        try container.encodeIfPresent(self.forwards, forKey: .forwards)
+        try container.encode(self.forwardedFiles, forKey: .forwardedFiles)
+        try container.encode(self.fileIds, forKey: .fileIds)
     }
 }
 
@@ -11165,6 +11224,11 @@ extension API.MailOutgoingSchema {
         case subject
         case text
         case answers
+        case forwards
+        case forwardedFiles
+        case fileIds
+        case files
+        case forwarded
         case id
         case threadId
         case status
@@ -11181,6 +11245,11 @@ extension API.MailOutgoingSchema {
         self.subject = try container.decodeIfPresent(String.self, forKey: .subject)
         self.text = try container.decode(String.self, forKey: .text)
         self.answers = try container.decodeIfPresent(UUID.self, forKey: .answers)
+        self.forwards = try container.decodeIfPresent(UUID.self, forKey: .forwards)
+        self.forwardedFiles = try container.decode([Int].self, forKey: .forwardedFiles)
+        self.fileIds = try container.decode([UUID].self, forKey: .fileIds)
+        self._files = try container.decode(Lossy<API.MailFileSchema>.self, forKey: .files)
+        self._forwarded = try container.decode(Lossy<API.MailAttachmentSchema>.self, forKey: .forwarded)
         self.id = try container.decode(UUID.self, forKey: .id)
         self.threadId = try container.decodeIfPresent(UUID.self, forKey: .threadId)
         self.status = try container.decode(API.OutgoingStatus.self, forKey: .status)
@@ -11196,6 +11265,11 @@ extension API.MailOutgoingSchema {
         case subject
         case text
         case answers
+        case forwards
+        case forwardedFiles = "forwarded_files"
+        case fileIds = "file_ids"
+        case files
+        case forwarded
         case id
         case threadId = "thread_id"
         case status
@@ -11212,6 +11286,11 @@ extension API.MailOutgoingSchema {
         try container.encodeIfPresent(self.subject, forKey: .subject)
         try container.encode(self.text, forKey: .text)
         try container.encodeIfPresent(self.answers, forKey: .answers)
+        try container.encodeIfPresent(self.forwards, forKey: .forwards)
+        try container.encode(self.forwardedFiles, forKey: .forwardedFiles)
+        try container.encode(self.fileIds, forKey: .fileIds)
+        try container.encode(self.files, forKey: .files)
+        try container.encode(self.forwarded, forKey: .forwarded)
         try container.encode(self.id, forKey: .id)
         try container.encodeIfPresent(self.threadId, forKey: .threadId)
         try container.encode(self.status, forKey: .status)

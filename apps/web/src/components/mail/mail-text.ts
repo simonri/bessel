@@ -42,6 +42,12 @@ export function parsePerson(words: string): MailPersonSchema | null {
   return { name: named?.[1].trim() || null, address };
 }
 
+/** What a mail can hold: Gmail and iCloud take about 25 MB, and files grow by a third on the way. */
+export const MAX_FILES_BYTES = 18_000_000;
+
+export const forwardSubject = (subject: string): string =>
+  /^\s*(fwd?|vb|vs)\s*:/i.test(subject) ? subject : `Fwd: ${subject}`.trim();
+
 /** Several addresses at once, as pasted from elsewhere. `rest` is what isn't one. */
 export function splitPeople(words: string): {
   people: MailPersonSchema[];

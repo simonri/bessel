@@ -2242,6 +2242,20 @@ export const Body_import_transactionsSchema = {
   title: "Body_import_transactions",
 } as const;
 
+export const Body_upload_mail_fileSchema = {
+  properties: {
+    file: {
+      type: "string",
+      contentMediaType: "application/octet-stream",
+      title: "File",
+      format: "binary",
+    },
+  },
+  type: "object",
+  required: ["file"],
+  title: "Body_upload_mail_file",
+} as const;
+
 export const Body_upload_task_attachmentSchema = {
   properties: {
     file: {
@@ -10384,6 +10398,31 @@ export const MailDetectResponseSchema = {
   title: "MailDetectResponse",
 } as const;
 
+export const MailFileSchemaSchema = {
+  properties: {
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    content_type: {
+      type: "string",
+      title: "Content Type",
+    },
+    size: {
+      type: "integer",
+      title: "Size",
+    },
+  },
+  type: "object",
+  required: ["id", "name", "content_type", "size"],
+  title: "MailFileSchema",
+} as const;
+
 export const MailFolderSchemaSchema = {
   properties: {
     id: {
@@ -10540,6 +10579,39 @@ export const MailLetterSchema = {
       ],
       title: "Answers",
       description: "The message this answers. It is quoted below the text.",
+    },
+    forwards: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Forwards",
+      description:
+        "The message this passes on. It is added below the text, with the pictures in it.",
+    },
+    forwarded_files: {
+      items: {
+        type: "integer",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "Forwarded Files",
+      description: "Which of that message's attachments come along, by number.",
+    },
+    file_ids: {
+      items: {
+        type: "string",
+        format: "uuid",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "File Ids",
+      description: "Files uploaded with `POST /mail/files`.",
     },
   },
   type: "object",
@@ -10871,6 +10943,53 @@ export const MailOutgoingSchemaSchema = {
       title: "Answers",
       description: "The message this answers. It is quoted below the text.",
     },
+    forwards: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Forwards",
+      description:
+        "The message this passes on. It is added below the text, with the pictures in it.",
+    },
+    forwarded_files: {
+      items: {
+        type: "integer",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "Forwarded Files",
+      description: "Which of that message's attachments come along, by number.",
+    },
+    file_ids: {
+      items: {
+        type: "string",
+        format: "uuid",
+      },
+      type: "array",
+      maxItems: 100,
+      title: "File Ids",
+      description: "Files uploaded with `POST /mail/files`.",
+    },
+    files: {
+      items: {
+        $ref: "#/components/schemas/MailFileSchema",
+      },
+      type: "array",
+      title: "Files",
+    },
+    forwarded: {
+      items: {
+        $ref: "#/components/schemas/MailAttachmentSchema",
+      },
+      type: "array",
+      title: "Forwarded",
+    },
     id: {
       type: "string",
       format: "uuid",
@@ -10917,6 +11036,11 @@ export const MailOutgoingSchemaSchema = {
     "subject",
     "text",
     "answers",
+    "forwards",
+    "forwarded_files",
+    "file_ids",
+    "files",
+    "forwarded",
     "id",
     "thread_id",
     "status",

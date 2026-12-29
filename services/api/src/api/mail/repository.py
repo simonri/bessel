@@ -6,12 +6,13 @@ from uuid import UUID
 
 from sqlalchemy import LargeBinary, and_, case, column, delete, func, literal, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import JSONB, insert
+from sqlalchemy.orm import defer, undefer
 
 from api.common.repository.base import RepositoryBase, RepositoryIDMixin
 from api.common.utils import utc_now
 from api.exceptions import ResourceNotFound
 from api.mail.provider import RemoteFolder
-from api.models.mail import FolderRole, MailAccount, MailBody, MailFolder, MailMessage, MailOutgoing, MailPlacement, MailProvider, OutgoingStatus
+from api.models.mail import FolderRole, MailAccount, MailBody, MailFile, MailFolder, MailMessage, MailOutgoing, MailPlacement, MailProvider, OutgoingStatus
 
 BATCH = 5000
 
@@ -353,6 +354,8 @@ class MailOutgoingRepository(RepositoryBase[MailOutgoing], RepositoryIDMixin[Mai
         or_(MailOutgoing.status != OutgoingStatus.sent, and_(MailOutgoing.sent_at > sent_since, ~copied.exists())),
       )
       .order_by(MailOutgoing.created_at)
+      # Asked for every second while something is on its way, and the message may be 25 MB.
+      .options(defer(MailOutgoing.encrypted_raw))
     )
 
   async def lock(self, outgoing_id: UUID) -> MailOutgoing | None:
@@ -391,3 +394,27 @@ class MailOutgoingRepository(RepositoryBase[MailOutgoing], RepositoryIDMixin[Mai
 
   async def forget_sent(self, before: datetime) -> None:
     await self.session.execute(delete(MailOutgoing).where(MailOutgoing.status == OutgoingStatus.sent, MailOutgoing.sent_at < before))
+
+
+class MailFileRepository(RepositoryBase[MailFile], RepositoryIDMixin[MailFile, UUID]):
+  model = MailFile
+
+  async def list_owned(self, file_ids: Sequence[UUID], user_id: UUID) -> Sequence[MailFile]:
+    """With their contents."""
+    return await self.get_all(self.get_base_statement().where(MailFile.id.in_(file_ids), MailFile.user_id == user_id).options(undefer(MailFile.encrypted)))
+
+  async def total_size(self, user_id: UUID) -> int:
+    return (await self.session.execute(select(func.coalesce(func.sum(MailFile.size), 0)).where(MailFile.user_id == user_id))).scalar_one()
+
+  async def put_in(self, file_ids: Sequence[UUID], outgoing: MailOutgoing) -> None:
+    await self.session.execute(update(MailFile).where(MailFile.id.in_(file_ids)).values(outgoing_id=outgoing.id))
+
+  async def delete_owned(self, file_id: UUID, user_id: UUID) -> None:
+    await self.session.execute(delete(MailFile).where(MailFile.id == file_id, MailFile.user_id == user_id))
+
+  async def forget(self, unused_since: datetime) -> None:
+    """Those of mail that has been sent, and those nobody sent."""
+    sent = select(MailOutgoing.id).where(MailOutgoing.status == OutgoingStatus.sent)
+    await self.session.execute(
+      delete(MailFile).where(or_(MailFile.outgoing_id.in_(sent), and_(MailFile.outgoing_id.is_(None), MailFile.created_at < unused_since)))
+    )

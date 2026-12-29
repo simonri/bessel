@@ -117,6 +117,10 @@ Gmail and iCloud stay the originals; Bessel keeps a copy to read and search (`ma
   nothing like it, so when the connection breaks after the text was handed over the mail is marked `unsure` and the user
   asked to look; before that, it is tried again for about an hour. What is being written is kept on the device
   (`components/mail/mail-drafts.ts`).
+- **Files**: uploaded as they are chosen (`mail_files`, encrypted) and packed into the message when Send is pressed. They
+  stay until it has been sent, so that a mail called back still has them, or for 30 days if it never is. A mail that is
+  passed on brings the chosen attachments and the pictures in its text straight from the provider. If any of them can't be
+  had, nothing is sent.
 - The MCP mail tools still read iCloud directly (`service.py`), not the copy.
 
 ### MCP
@@ -203,7 +207,7 @@ with `take_assigned_task` and ends each with `prepare_work` or `hand_back_task`;
 | 07:00 | Give back tasks Claude didn't manage, while there is time to do them |
 | 07:40 and 18:40 | Montrose |
 | Every 6 hours | Warn about syncs that have stopped |
-| At night | Clear the texts of mail that has turned a year or was thrown away, contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
+| At night | Clear the texts of mail that has turned a year or was thrown away, the files of mail that was sent, contacts deleted a month ago and old window titles, and activity events that then only repeat the one before |
 
 **The computer Bessel runs on** (systemd timers in `deploy/home/systemd`; `systemctl --user list-timers 'bessel-*'` shows the
 last and next run):

@@ -151,6 +151,11 @@ export const outgoing: MailOutgoingSchema = {
   subject: "Skis",
   text: "Yes, bring them",
   answers: null,
+  forwards: null,
+  forwarded_files: [],
+  forwarded: [],
+  file_ids: [],
+  files: [],
 };
 
 export const post = <T>(path: string, body: T, status = 200) =>

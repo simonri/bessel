@@ -40,6 +40,8 @@ const api = vi.hoisted(() => ({
   putBack: vi.fn(),
   send: vi.fn(),
   takeBack: vi.fn(),
+  upload: vi.fn(),
+  forget: vi.fn(),
   outgoing: [] as unknown[],
   found: [] as unknown[],
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -77,6 +79,8 @@ vi.mock("@bessel/client", () => ({
   moveMailThreadMutation: () => ({ mutationFn: api.move }),
   putMailBackMutation: () => ({ mutationFn: api.putBack }),
   sendMail: api.send,
+  uploadMailFile: api.upload,
+  deleteMailFileMutation: () => ({ mutationFn: api.forget }),
   takeBackMailMutation: () => ({ mutationFn: api.takeBack }),
   listOutgoingMailQueryKey: () => ["outgoing"],
   listOutgoingMailOptions: () => ({
@@ -143,6 +147,14 @@ beforeEach(() => {
   api.found = [];
   localStorage.clear();
   api.send.mockResolvedValue({ data: {} });
+  api.upload.mockImplementation(async ({ body }) => ({
+    data: {
+      id: `id of ${body.file.name}`,
+      name: body.file.name,
+      content_type: body.file.type,
+      size: body.file.size,
+    },
+  }));
   api.takeBack.mockResolvedValue(null);
   api.putBack.mockResolvedValue(null);
   api.move.mockResolvedValue({
@@ -597,6 +609,9 @@ describe("writing", () => {
       subject: null,
       text: "Yes!",
       answers: "m2",
+      forwards: null,
+      forwarded_files: [],
+      file_ids: [],
     });
     expect(headers["Idempotency-Key"]).toBeTruthy();
     await waitFor(() => expect(screen.queryByLabelText("Text")).toBeNull());
@@ -668,6 +683,176 @@ describe("writing", () => {
     press("ArrowDown", to);
     press("Enter", to);
     await button("Remove robert@example.com");
+  });
+});
+
+describe("files", () => {
+  const file = (name: string, size = 3) => {
+    const made = new File(["abc"], name, { type: "application/pdf" });
+    Object.defineProperty(made, "size", { value: size });
+    return made;
+  };
+  const choose = (...files: File[]) =>
+    fireEvent.change(screen.getByLabelText("Files to attach"), {
+      target: { files },
+    });
+  const text = () => screen.findByLabelText<HTMLTextAreaElement>("Text");
+  const answer = async () => {
+    await readTrip();
+    fireEvent.click(await button("Reply"));
+    fireEvent.change(await text(), { target: { value: "Here" } });
+  };
+  const sent = async () => {
+    await waitFor(() => expect(api.send).toHaveBeenCalled());
+    return api.send.mock.lastCall?.[0].body;
+  };
+
+  it("waits for the upload, and keeps what is typed meanwhile", async () => {
+    let done = () => {};
+    const uploaded = new Promise<void>((resolve) => {
+      done = resolve;
+    });
+    const upload = api.upload.getMockImplementation();
+    api.upload.mockImplementation(async (call) => {
+      await uploaded;
+      return upload?.(call);
+    });
+    await answer();
+    choose(file("a.pdf"), file("b.pdf"));
+    await screen.findByText("Attaching a.pdf");
+    fireEvent.change(await text(), { target: { value: "Here they are" } });
+    fireEvent.keyDown(await text(), { key: "Enter", ctrlKey: true });
+    await settled();
+    expect(api.send).not.toHaveBeenCalled();
+    done();
+    await button("Remove b.pdf");
+    expect((await text()).value).toBe("Here they are");
+    fireEvent.click(await button("Remove a.pdf"));
+    await waitFor(() =>
+      expect(api.forget.mock.lastCall?.[0]).toEqual({
+        path: { file_id: "id of a.pdf" },
+      }),
+    );
+    fireEvent.click(await button("Send"));
+    expect((await sent()).file_ids).toEqual(["id of b.pdf"]);
+  });
+
+  it("takes files dropped and pasted, but not the picture of copied words", async () => {
+    await answer();
+    const data = (files: File[], words = "") => ({
+      files,
+      types: ["Files"],
+      getData: () => words,
+    });
+    fireEvent.drop(await text(), { dataTransfer: data([file("a.pdf")]) });
+    await button("Remove a.pdf");
+    fireEvent.paste(await text(), { clipboardData: data([file("b.png")]) });
+    await button("Remove b.png");
+    fireEvent.paste(await text(), {
+      clipboardData: data([file("c.png")], "words"),
+    });
+    await settled();
+    expect(api.upload).toHaveBeenCalledTimes(2);
+  });
+
+  it("says which file didn't come along, and what is too large", async () => {
+    await answer();
+    choose(file("film.mov", 18_000_001));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "film.mov doesn't fit: a mail can hold 18.0 MB of files.",
+    );
+    expect(api.upload).not.toHaveBeenCalled();
+    api.upload.mockRejectedValueOnce({});
+    choose(file("a.pdf"), file("b.pdf"));
+    await button("Remove b.pdf");
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Couldn't attach a.pdf",
+      ),
+    );
+  });
+
+  it("comes back with its files when it is called back", async () => {
+    const kept = {
+      id: "x",
+      name: "plan.pdf",
+      content_type: "application/pdf",
+      size: 5,
+    };
+    api.outgoing = [{ ...outgoing, files: [kept], file_ids: ["x"] }];
+    open();
+    fireEvent.click(await button("Undo"));
+    await button("Remove plan.pdf");
+  });
+});
+
+describe("forwarding", () => {
+  it("passes on the last mail with the files that are left", async () => {
+    const logo = { ...designed.attachments[0], number: 2, content_id: "logo" };
+    api.thread = {
+      ...conversation,
+      messages: [
+        letter,
+        { ...designed, attachments: [...designed.attachments, logo] },
+      ],
+    };
+    await readTrip();
+    press("f", await row(trip.subject));
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>("Subject")).value,
+    ).toBe("Fwd: The cabin in March");
+    fireEvent.click(await button(`Remove ${designed.attachments[1].name}`));
+    fireEvent.change(screen.getByRole("combobox", { name: "To" }), {
+      target: { value: "bo@example.com" },
+    });
+    fireEvent.click(await button("Send"));
+    await waitFor(() => expect(api.send).toHaveBeenCalledOnce());
+    expect(api.send.mock.lastCall?.[0].body).toMatchObject({
+      to: [{ name: null, address: "bo@example.com" }],
+      subject: "Fwd: The cabin in March",
+      answers: null,
+      forwards: "m2",
+      forwarded_files: [0],
+    });
+  });
+
+  it("can pass on an earlier mail, and leaves no trace when nothing is written", async () => {
+    await readTrip();
+    const [first] = screen.getAllByRole("article");
+    fireEvent.click(within(first).getByRole("button", { expanded: false }));
+    fireEvent.click(within(first).getByRole("button", { name: "Forward" }));
+    await screen.findByLabelText("Subject");
+    expect(localStorage.getItem("bessel:mail-drafts")).toContain(
+      '"forwards":"m1"',
+    );
+    fireEvent.click(await row(newsletter.subject));
+    await settled();
+    expect(screen.queryByText(/Started writing/)).toBeNull();
+    expect(localStorage.getItem("bessel:mail-drafts")).toBe("[]");
+  });
+
+  it("goes on with a mail begun before there were files", async () => {
+    localStorage.setItem(
+      "bessel:mail-drafts",
+      JSON.stringify([
+        {
+          id: "old",
+          accountId: "a1",
+          threadId: null,
+          answers: null,
+          to: [],
+          cc: [],
+          bcc: [],
+          subject: "Old",
+          text: "Before",
+        },
+      ]),
+    );
+    open();
+    fireEvent.click(await button("Go on"));
+    expect(
+      (await screen.findByLabelText<HTMLTextAreaElement>("Text")).value,
+    ).toBe("Before");
   });
 });
 

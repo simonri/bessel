@@ -1079,6 +1079,13 @@ class TestHtmlText:
   def test_small_text_is_still_text(self) -> None:
     assert html_text('<p style="font-size:0.8em">Terms</p>') == "Terms"
 
+  def test_lines_break_where_they_are_seen_to(self) -> None:
+    html = """<p>Here <b>it</b> is,
+      at <a href="https://example.com">the shop</a>.</p><div>One</div><div><div>Two</div></div><div><br></div>
+      <div>Three<br>Four</div><ul><li>A</li><li>B</li></ul><table><tr><td>Sum</td><td>12</td></tr></table>
+      <div style="white-space: pre-wrap">x\ny</div>"""
+    assert html_text(html) == "Here it is, at the shop.\n\nOne\nTwo\n\nThree\nFour\n\nA\nB\n\nSum 12\nx\ny"
+
 
 class TestSafeHtml:
   @pytest.mark.parametrize(

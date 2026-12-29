@@ -89,6 +89,9 @@ class MailboxChanges:
   complete: bool
 
 
+FILING_TIMEOUT_SECONDS = 300
+
+
 class SyncMailbox(ImapMailbox):
   def roles(self) -> list[RemoteFolder]:
     listed = [f for f in self.folders() if not f.flags & {"\\Noselect", "\\NonExistent"}]
@@ -304,6 +307,8 @@ class SyncMailbox(ImapMailbox):
     """Puts a copy in Sent, which sending through iCloud doesn't. Once, however often it is called."""
     sent = next((f for f in self.roles() if f.role == FolderRole.sent), None)
     if sent is not None and not self.search(sent.external_id, [Criterion("HEADER", f"Message-ID {message_id}")]):
+      # All of it has to get there within the limit, which is set for questions and not for 25 MB of files.
+      self.conn.sock.settimeout(FILING_TIMEOUT_SECONDS)
       self.append(sent.external_id, ["\\Seen"], raw)
 
   def _same_numbers(self, uid_validity: int | None) -> None:

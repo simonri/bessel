@@ -40,6 +40,7 @@ const SHORTCUTS: { area: string; keys: { combo: string; does: string }[] }[] = [
       { combo: "C", does: "Write a new mail" },
       { combo: "R", does: "Reply" },
       { combo: "A", does: "Reply to all" },
+      { combo: "F", does: "Forward" },
       { combo: "E", does: "Archive" },
       { combo: "#", does: "Delete" },
       { combo: `${mod} Enter`, does: "Send" },

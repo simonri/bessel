@@ -160,3 +160,17 @@ class MailOutgoing(RecordModel):
   draft_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
   # A copy is in Sent. Gmail does that itself.
   filed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+
+
+class MailFile(RecordModel):
+  """A file the user has put in a mail that isn't sent yet. The built message has a copy of its own; this one is kept so
+  that a mail called back still has its files, and goes once it is sent."""
+
+  __tablename__ = "mail_files"
+
+  user_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+  outgoing_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey("mail_outgoing.id", ondelete="SET NULL"), nullable=True, index=True)
+  name: Mapped[str] = mapped_column(String(255), nullable=False)
+  content_type: Mapped[str] = mapped_column(String(100), nullable=False)
+  size: Mapped[int] = mapped_column(Integer, nullable=False)
+  encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)

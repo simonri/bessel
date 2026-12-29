@@ -19,6 +19,7 @@ import {
   Archive,
   ArrowLeft,
   Ellipsis,
+  Forward,
   ImageOff,
   Inbox,
   Mail,
@@ -95,10 +96,13 @@ function Message({
   message,
   startsOpen,
   onRetry,
+  onForward,
 }: {
   message: MailMessageSchema;
   startsOpen: boolean;
   onRetry: () => void;
+  /** For those before the last, which has its button under the conversation. */
+  onForward: (() => void) | null;
 }) {
   const [open, setOpen] = useState(startsOpen);
   const { always, setAlways } = useMailPictures();
@@ -195,6 +199,12 @@ function Message({
               ))}
             </div>
           )}
+          {onForward && (
+            <QuietButton onClick={onForward}>
+              <Forward />
+              Forward
+            </QuietButton>
+          )}
         </div>
       )}
     </article>
@@ -204,10 +214,13 @@ function Message({
 function Conversation({
   thread,
   onRetry,
+  onForward,
 }: {
   thread: MailThreadDetailSchema;
   onRetry: () => void;
+  onForward: (message: MailMessageSchema) => void;
 }) {
+  const last = answerable(thread);
   // What was unread when it was opened stays open, though it is marked as read at once.
   const [open] = useState(
     () => new Set(thread.messages.filter((m) => m.unread).map((m) => m.id)),
@@ -218,6 +231,11 @@ function Conversation({
       message={message}
       startsOpen={i === thread.messages.length - 1 || open.has(message.id)}
       onRetry={onRetry}
+      onForward={
+        message === last || message.draft || message.missing
+          ? null
+          : () => onForward(message)
+      }
     />
   ));
 }
@@ -285,12 +303,17 @@ export function MailThread({
   onBack,
   onMove,
   onReply,
+  onForward,
   composer,
 }: {
   id: string;
   onBack: () => void;
   onMove: (to: MoveTarget) => void;
   onReply: (thread: MailThreadDetailSchema, all: boolean) => void;
+  onForward: (
+    thread: MailThreadDetailSchema,
+    message: MailMessageSchema,
+  ) => void;
   /** The answer being written, in place of the buttons that start one. */
   composer: ReactNode;
 }) {
@@ -332,10 +355,11 @@ export function MailThread({
             key={thread.id}
             thread={thread}
             onRetry={() => void refetch()}
+            onForward={(message) => onForward(thread, message)}
           />
           {composer ||
             (last && (
-              <div className="flex gap-2 px-2 pt-3">
+              <div className="flex flex-wrap gap-2 px-2 pt-3">
                 <SoftButton onClick={() => onReply(thread, false)}>
                   <Reply />
                   Reply
@@ -344,6 +368,12 @@ export function MailThread({
                   <SoftButton onClick={() => onReply(thread, true)}>
                     <ReplyAll />
                     Reply all
+                  </SoftButton>
+                )}
+                {!last.missing && (
+                  <SoftButton onClick={() => onForward(thread, last)}>
+                    <Forward />
+                    Forward
                   </SoftButton>
                 )}
               </div>

@@ -12,6 +12,8 @@ from api.mail.provider import MailAuthError, MailProviderError, MailRefusedError
 
 HOST, PORT = "smtp.mail.me.com", 587
 TIMEOUT_SECONDS = 30
+# For all of a mail with files, on a slow line.
+SENDING_TIMEOUT_SECONDS = 300
 
 
 def _said(answer: bytes) -> str:
@@ -37,6 +39,8 @@ def send(username: str, password: str, sender: str, recipients: Sequence[str], r
       code, answer = server.rcpt(recipient)
       if code not in (250, 251):
         raise _refusal(code, answer, f"iCloud won't deliver to {recipient}")
+    if server.sock is not None:
+      server.sock.settimeout(SENDING_TIMEOUT_SECONDS)
     try:
       code, answer = server.data(raw)
     except smtplib.SMTPDataError as error:

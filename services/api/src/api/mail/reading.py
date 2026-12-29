@@ -6,6 +6,7 @@ import binascii
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from html import escape
 from uuid import UUID
 
 import structlog
@@ -199,29 +200,20 @@ class MailReadingService:
       text=content.text if content is not None else "",
       html=html,
       has_remote_pictures=html is not None and has_remote_pictures(html),
-      attachments=[
-        MailAttachmentSchema(
-          number=number,
-          name=a.get("name") or _unnamed(a["content_type"]),
-          content_type=a["content_type"],
-          size=a["size"],
-          content_id=a["content_id"] if a.get("content_id") and html is not None and f"cid:{a['content_id']}" in html else None,
-        )
-        for number, a in enumerate(message.attachments)
-      ],
+      attachments=attachments_of(message, html),
       missing=missing,
       reply_to=[MailPersonSchema(name=a.name, address=a.address) for a in answered],
       reply_all_cc=[MailPersonSchema(name=a.name, address=a.address) for a in others],
     )
 
   async def content(self, session: AsyncSession, message: MailMessage) -> Content:
-    """The text of one message, for an answer to quote."""
+    """The text of one message, for an answer to quote or to pass on."""
     messages = MailMessageRepository.from_session(session)
     bodies = {i: found for i, encrypted in (await messages.bodies([message.id])).items() if (found := unpack(encrypted)) is not None}
     if message.id not in bodies:
       missing = await self._fetch(session, [message], await messages.folders_of([message.id]), bodies)
       if message.id in missing:
-        raise ServiceUnavailableError(f"Couldn't read the mail you are answering. {missing[message.id]}")
+        raise ServiceUnavailableError(f"Couldn't read the original mail. {missing[message.id]}")
     return bodies[message.id]
 
   async def _fetch(self, session: AsyncSession, wanted: Sequence[MailMessage], placed: Placed, bodies: dict[UUID, Content]) -> dict[UUID, str]:
@@ -276,28 +268,41 @@ class MailReadingService:
     message = await messages.get_owned(message_id, user_id)
     if not 0 <= number < len(message.attachments):
       raise ResourceNotFound("That attachment doesn't exist")
+    [data] = await self.contents(session, message, [number])
     part = message.attachments[number]
-    account = await MailAccountRepository.from_session(session).get_owned(message.account_id, user_id)
+    return part.get("name") or _unnamed(part["content_type"]), part["content_type"], data
+
+  async def contents(self, session: AsyncSession, message: MailMessage, numbers: Sequence[int]) -> list[bytes]:
+    """What is in these attachments, read from the provider in one go."""
+    if not numbers:
+      return []
+    messages = MailMessageRepository.from_session(session)
+    parts = [message.attachments[number] for number in numbers]
+    account = await MailAccountRepository.from_session(session).get_by_id(message.account_id)
+    if account is None:
+      raise ResourceNotFound("That mail is no longer in the mailbox")
     secret = decrypt(account.encrypted_credentials)
     try:
       if account.provider == MailProvider.google:
         async with provider_http.client() as http:
-          data = await GmailClient(http, secret).attachment(message.external_id or "", part["section"])
+          gmail = GmailClient(http, secret)
+          found = [await gmail.attachment(message.external_id or "", part["section"]) for part in parts]
       else:
         [(folder, uid), *_] = (await messages.folders_of([message.id])).get(message.id) or [(None, None)]
         if folder is None or uid is None:
           raise ResourceNotFound("That mail is no longer in the mailbox")
 
-        def read() -> bytes | None:
+        def read() -> list[bytes | None]:
           with imap.signed_in(account.username, secret) as box:
-            return box.attachment(folder.external_id, folder.uid_validity, uid, part["section"], part.get("encoding"))
+            return [box.attachment(folder.external_id, folder.uid_validity, uid, part["section"], part.get("encoding")) for part in parts]
 
-        data = await in_mailbox(read)
+        found = await in_mailbox(read)
     except MailProviderError as error:
       raise ServiceUnavailableError(f"{error}. Try again in a moment.") from error
-    if data is None:
+    kept = [data for data in found if data is not None]
+    if len(kept) < len(parts):
       raise ResourceNotFound("That mail is no longer in the mailbox")
-    return part.get("name") or _unnamed(part["content_type"]), part["content_type"], data
+    return kept
 
   async def mark(self, session: AsyncSession, user_id: UUID, thread_id: UUID, *, unread: bool) -> None:
     """At the provider first, so a mail that looks read here is read everywhere."""
@@ -449,6 +454,20 @@ class MailReadingService:
         return box.before(_remote(folder), _older_than().date(), known, OLDER_PIECE)
 
     return await in_mailbox(read)
+
+
+def attachments_of(message: MailMessage, html: str | None) -> list[MailAttachmentSchema]:
+  """`html`: the text as it is shown. A picture that is in it isn't a file of its own."""
+  return [
+    MailAttachmentSchema(
+      number=number,
+      name=a.get("name") or _unnamed(a["content_type"]),
+      content_type=a["content_type"],
+      size=a["size"],
+      content_id=a["content_id"] if a.get("content_id") and html is not None and f'"cid:{escape(a["content_id"])}"' in html else None,
+    )
+    for number, a in enumerate(message.attachments)
+  ]
 
 
 def _older_than() -> datetime:

@@ -1,6 +1,7 @@
 import {
   getMailThreadQueryKey,
   type MailAccountSchema,
+  type MailMessageSchema,
   type MailThreadDetailSchema,
   type MailThreadSchema,
 } from "@bessel/client";
@@ -46,7 +47,7 @@ import {
   useMailDrafts,
 } from "./mail-drafts";
 import { OutgoingMail, StartedMail } from "./mail-outgoing";
-import { mailDate, threadPeople } from "./mail-text";
+import { forwardSubject, mailDate, threadPeople } from "./mail-text";
 import { answerable, MailThread } from "./mail-thread";
 import {
   type MailView,
@@ -339,7 +340,7 @@ function Mailbox({
   const [words, setWords] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [writing, setWriting] = useState<string | null>(null);
-  const { drafts, save, remove } = useMailDrafts();
+  const { drafts, save, update, remove } = useMailDrafts();
   const draft = drafts.find((d) => d.id === writing);
   const move = useMoveThread();
   const queryClient = useQueryClient();
@@ -395,6 +396,19 @@ function Mailbox({
       }),
     );
   };
+  const forward = (
+    thread: MailThreadDetailSchema,
+    message: MailMessageSchema,
+  ) =>
+    write(
+      newDraft(thread.account_id, {
+        threadId: thread.id,
+        forwards: message.id,
+        // Pictures in the text come along with it.
+        forwarded: message.attachments.filter((a) => a.content_id === null),
+        subject: forwardSubject(thread.subject),
+      }),
+    );
   const moveSelected = (to: MoveTarget) => {
     if (!selected) return;
     move(selected, to);
@@ -435,7 +449,11 @@ function Mailbox({
     } else if (event.key === "#") moveSelected("trash");
     else if ((event.key === "r" || event.key === "a") && !draft)
       reply(thread, event.key === "a");
-    else return;
+    else if (event.key === "f" && !draft) {
+      const last = answerable(thread);
+      if (!last || last.missing) return;
+      forward(thread, last);
+    } else return;
     event.preventDefault();
   };
   const composer = draft && (
@@ -444,6 +462,7 @@ function Mailbox({
       draft={draft}
       accounts={accounts}
       onChange={save}
+      onLater={(change) => update(draft.id, change)}
       onClose={() => {
         if (!hasWords(draft)) remove(draft.id);
         setWriting(null);
@@ -551,6 +570,7 @@ function Mailbox({
               onBack={() => open(null)}
               onMove={moveSelected}
               onReply={reply}
+              onForward={forward}
               composer={composer}
             />
           ) : composer ? (

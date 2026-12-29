@@ -14,7 +14,7 @@ from email.parser import BytesParser
 from email.utils import format_datetime, formataddr, getaddresses, make_msgid, parsedate_to_datetime
 from urllib.parse import unquote_to_bytes
 
-from bs4 import BeautifulSoup, PageElement
+from bs4 import BeautifulSoup, CData, NavigableString, PageElement, Tag
 
 from api.common.pdf import open_pdf
 from api.exceptions import ResourceNotFound, ValidationError
@@ -188,6 +188,22 @@ def _too_small(text: PageElement) -> bool:
   return False
 
 
+# Where a line or a paragraph ends, however many tags end there. Characters no letter has.
+_LINE, _PARAGRAPH = "\ue000", "\ue001"
+_MARKS = re.compile(f"[{_LINE}{_PARAGRAPH}]")
+_BREAK = re.compile(rf"[ \t\n]*[{_LINE}{_PARAGRAPH}][{_LINE}{_PARAGRAPH} \t\n]*")
+_PARAGRAPH_TAGS = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "blockquote", "pre", "hr"}
+_LINE_TAGS = {"div", "li", "tr", "table", "section", "article", "header", "footer", "main", "address", "center", "dt", "dd", "form", "title"}
+
+
+def _line_break(found: re.Match[str]) -> str:
+  return "\n\n" if _PARAGRAPH in found[0] or "\n" in found[0] else "\n"
+
+
+def _keeps_lines(tag: Tag) -> bool:
+  return tag.name == "pre" or re.search(r"white-space\s*:\s*(pre|break-spaces)", str(tag.get("style") or ""), re.IGNORECASE) is not None
+
+
 def html_text(html: str) -> str:
   soup = BeautifulSoup(html, "html.parser")
   for hidden in soup(["script", "style", "head", "template"]):
@@ -196,7 +212,23 @@ def html_text(html: str) -> str:
     element.decompose()
   for text in [t for t in soup.find_all(string=True) if t.strip() and _too_small(t)]:
     text.extract()
-  return re.sub(r"\n{3,}", "\n\n", soup.get_text("\n")).strip()
+  pieces: list[str] = []
+  # Left to do, last first: what comes next, and whether its line breaks are meant.
+  left: list[tuple[PageElement | str, bool]] = [(soup, False)]
+  while left:
+    piece, kept = left.pop()
+    if isinstance(piece, Tag):
+      kept = kept or _keeps_lines(piece)
+      mark = _PARAGRAPH if piece.name in _PARAGRAPH_TAGS else _LINE if piece.name in _LINE_TAGS else ""
+      pieces.append("\n" if piece.name == "br" else mark)
+      left += [(mark or (" " if piece.name in ("td", "th") else ""), True), *((child, kept) for child in reversed(piece.contents))]
+    elif type(piece) in (NavigableString, CData):
+      words = _MARKS.sub("", piece)
+      pieces.append(words if kept else re.sub(r"[ \t\r\n\f]+", " ", words))
+    elif type(piece) is str:
+      pieces.append(piece)
+  lines = _BREAK.sub(_line_break, "".join(pieces))
+  return re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]*\n[ \t]*", "\n", lines)).strip()
 
 
 def _part_text(part: EmailMessage) -> str:
@@ -271,6 +303,10 @@ def without_quotes(text: str) -> str:
     if not line.lstrip().startswith(">"):
       own.append(line)
   return "\n".join(own).strip()
+
+
+def forward_subject(subject: str) -> str:
+  return subject if re.match(r"^\s*(fwd?|vb|vs)\s*:", subject, re.IGNORECASE) else f"Fwd: {subject}".strip()
 
 
 def reply_subject(subject: str) -> str:

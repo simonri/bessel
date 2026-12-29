@@ -8,8 +8,8 @@ from api.calendars.locks import AccountBusyError, account_lock
 from api.common.utils import utc_now
 from api.logging import Logger
 from api.mail.provider import MailAuthError, MailBusyError, MailProviderError
-from api.mail.repository import MailAccountRepository, MailMessageRepository, MailOutgoingRepository
-from api.mail.sending import KEEP_SENT, SEND_MAIL_ACTOR, recover, send_mail
+from api.mail.repository import MailAccountRepository, MailFileRepository, MailMessageRepository, MailOutgoingRepository
+from api.mail.sending import KEEP_SENT, KEEP_UNSENT_FILES, SEND_MAIL_ACTOR, recover, send_mail
 from api.mail.store import keep_since
 from api.mail.sync import record_failure, sync_account
 from api.models.mail import MailProvider
@@ -121,6 +121,8 @@ async def forget_old_mail_texts() -> None:
   async with AsyncSessionMaker() as session:
     messages = MailMessageRepository.from_session(session)
     forgotten = await messages.forget_bodies_before(keep_since()) + await messages.forget_thrown_away()
+    # Before the mails they were in, which say that they have been sent.
+    await MailFileRepository.from_session(session).forget(utc_now() - KEEP_UNSENT_FILES)
     await MailOutgoingRepository.from_session(session).forget_sent(utc_now() - KEEP_SENT)
   if forgotten:
     log.info("mail_texts_forgotten", count=forgotten)

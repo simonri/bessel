@@ -1,4 +1,9 @@
-import type { MailOutgoingSchema, MailPersonSchema } from "@bessel/client";
+import type {
+  MailAttachmentSchema,
+  MailFileSchema,
+  MailOutgoingSchema,
+  MailPersonSchema,
+} from "@bessel/client";
 import { useCallback, useState } from "react";
 import { userStorage } from "@/lib/user-storage";
 
@@ -15,14 +20,33 @@ export interface MailDraft {
   bcc: MailPersonSchema[];
   subject: string;
   text: string;
+  /** The message it passes on, and which of that one's files come along. */
+  forwards: string | null;
+  forwarded: MailAttachmentSchema[];
+  /** Uploaded already; the draft only knows their names. */
+  files: MailFileSchema[];
 }
 
 const KEY = "bessel:mail-drafts";
 
+const EMPTY = {
+  threadId: null,
+  answers: null,
+  to: [],
+  cc: [],
+  bcc: [],
+  subject: "",
+  text: "",
+  forwards: null,
+  forwarded: [],
+  files: [],
+};
+
 function read(): MailDraft[] {
   try {
     const kept = JSON.parse(userStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(kept) ? kept : [];
+    // Those from before there were files have none of the newer fields.
+    return Array.isArray(kept) ? kept.map((d) => ({ ...EMPTY, ...d })) : [];
   } catch {
     return [];
   }
@@ -34,13 +58,7 @@ export const newDraft = (
 ): MailDraft => ({
   id: crypto.randomUUID(),
   accountId,
-  threadId: null,
-  answers: null,
-  to: [],
-  cc: [],
-  bcc: [],
-  subject: "",
-  text: "",
+  ...EMPTY,
   ...start,
 });
 
@@ -54,13 +72,17 @@ export const draftFrom = (mail: MailOutgoingSchema): MailDraft =>
     bcc: mail.bcc,
     subject: mail.subject ?? "",
     text: mail.text,
+    forwards: mail.forwards,
+    forwarded: mail.forwarded,
+    files: mail.files,
   });
 
 /** Whether there is anything in it that the user would miss. */
 export const hasWords = (draft: MailDraft) =>
   draft.text.trim() !== "" ||
+  draft.files.length > 0 ||
   (draft.answers === null &&
-    (draft.subject.trim() !== "" ||
+    ((draft.forwards === null && draft.subject.trim() !== "") ||
       draft.to.length + draft.cc.length + draft.bcc.length > 0));
 
 /** Read again before each change: another window may be writing too. */
@@ -80,9 +102,15 @@ export function useMailDrafts() {
       ),
     [change],
   );
+  /** For what arrives later: the rest may have been changed meanwhile. */
+  const update = useCallback(
+    (id: string, to: (draft: MailDraft) => MailDraft) =>
+      change((kept) => kept.map((d) => (d.id === id ? to(d) : d))),
+    [change],
+  );
   const remove = useCallback(
     (id: string) => change((kept) => kept.filter((d) => d.id !== id)),
     [change],
   );
-  return { drafts, save, remove };
+  return { drafts, save, update, remove };
 }

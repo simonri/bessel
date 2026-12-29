@@ -178,9 +178,26 @@ class MailLetter(Schema):
   subject: str | None = Field(default=None, max_length=900, description="Left out in an answer, which keeps the subject of the conversation.")
   text: str = Field(max_length=500_000)
   answers: UUID | None = Field(default=None, description="The message this answers. It is quoted below the text.")
+  forwards: UUID | None = Field(default=None, description="The message this passes on. It is added below the text, with the pictures in it.")
+  forwarded_files: list[int] = Field(default_factory=list, max_length=100, description="Which of that message's attachments come along, by number.")
+  file_ids: list[UUID] = Field(default_factory=list, max_length=100, description="Files uploaded with `POST /mail/files`.")
 
 
-class MailOutgoingSchema(MailLetter):
+class MailFileSchema(Schema):
+  id: UUID
+  name: str
+  content_type: str
+  size: int
+
+
+class MailWrittenLetter(MailLetter):
+  """With the names of its files, to show them again."""
+
+  files: list[MailFileSchema] = Field(default_factory=list)
+  forwarded: list[MailAttachmentSchema] = Field(default_factory=list)
+
+
+class MailOutgoingSchema(MailWrittenLetter):
   id: UUID
   thread_id: UUID | None
   status: OutgoingStatus
