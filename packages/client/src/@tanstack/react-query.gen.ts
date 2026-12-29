@@ -21,6 +21,7 @@ import {
   authorizeMontrose,
   bulkUpdateTransactions,
   categorizeByDescription,
+  changeMailSettings,
   checkInGoal,
   checkMail,
   completeBankConnection,
@@ -306,6 +307,9 @@ import type {
   CategorizeByDescriptionData,
   CategorizeByDescriptionError,
   CategorizeByDescriptionResponse,
+  ChangeMailSettingsData,
+  ChangeMailSettingsError,
+  ChangeMailSettingsResponse,
   CheckInGoalData,
   CheckInGoalError,
   CheckInGoalResponse,
@@ -3841,6 +3845,33 @@ export const listMailAccountsOptions = (
     },
     queryKey: listMailAccountsQueryKey(options),
   });
+
+/**
+ * Change Mail Settings
+ */
+export const changeMailSettingsMutation = (
+  options?: Partial<Options<ChangeMailSettingsData>>,
+): UseMutationOptions<
+  ChangeMailSettingsResponse,
+  ChangeMailSettingsError,
+  Options<ChangeMailSettingsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ChangeMailSettingsResponse,
+    ChangeMailSettingsError,
+    Options<ChangeMailSettingsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await changeMailSettings({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
 
 export const startMailGoogleConnectQueryKey = (
   options?: Options<StartMailGoogleConnectData>,

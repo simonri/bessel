@@ -70,6 +70,9 @@ class RemoteMessage:
   unread: bool
   flagged: bool
   automated: bool
+  # None when only the headers were read.
   content: Content | None
   attachments: list[RemoteAttachment] = field(default_factory=list)
   labels: frozenset[str] = frozenset()
+  # The first words as the provider gives them, when the text itself wasn't read.
+  preview: str | None = None

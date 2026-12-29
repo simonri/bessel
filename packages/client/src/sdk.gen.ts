@@ -190,6 +190,9 @@ import type {
   CategorizeByDescriptionData,
   CategorizeByDescriptionErrors,
   CategorizeByDescriptionResponses,
+  ChangeMailSettingsData,
+  ChangeMailSettingsErrors,
+  ChangeMailSettingsResponses,
   CheckInGoalData,
   CheckInGoalErrors,
   CheckInGoalResponses,
@@ -2847,6 +2850,30 @@ export const listMailAccounts = <ThrowOnError extends boolean = false>(
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/mail/accounts",
     ...options,
+  });
+
+/**
+ * Change Mail Settings
+ */
+export const changeMailSettings = <ThrowOnError extends boolean = false>(
+  options: Options<ChangeMailSettingsData, ThrowOnError>,
+): RequestResult<
+  ChangeMailSettingsResponses,
+  ChangeMailSettingsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    ChangeMailSettingsResponses,
+    ChangeMailSettingsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/mail/settings",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

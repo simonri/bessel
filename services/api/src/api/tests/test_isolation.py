@@ -67,6 +67,7 @@ AUDITED: set[str] = {
   "POST /v1/mail/icloud",
   "POST /v1/mail/older",
   "POST /v1/mail/search",
+  "PUT /v1/mail/settings",
   "POST /v1/activity/batch",
   "GET /v1/activity/daily",
   "GET /v1/activity/intraday",
@@ -1359,7 +1360,9 @@ class TestMail:
     monkeypatch.setitem(app.dependency_overrides, get_redis, lambda: None)
 
     assert len((await client.get("/v1/mail/threads")).json()["threads"]) == 1
-    assert (await other_client.get("/v1/mail/accounts")).json() == {"accounts": []}
+    assert (await other_client.put("/v1/mail/settings", json={"show_pictures": True})).status_code == 200
+    assert (await client.get("/v1/mail/accounts")).json()["show_pictures"] is False
+    assert (await other_client.get("/v1/mail/accounts")).json()["accounts"] == []
     for params in ({}, {"folder_id": str(folder.id)}, {"account_id": str(account.id)}, {"search": "secret"}):
       assert (await other_client.get("/v1/mail/threads", params=params)).json()["threads"] == []
     assert (await other_client.get(f"/v1/mail/threads/{message.thread_id}")).status_code == 404

@@ -20,6 +20,7 @@ from api.mail.schemas import (
   MailOlderResponse,
   MailSearchRequest,
   MailSearchResponse,
+  MailSettings,
   MailThreadDetailSchema,
   MailThreadListResponse,
   MailThreadUpdate,
@@ -41,7 +42,14 @@ async def detect_mail_provider(body: MailDetectRequest, session: DBSession, curr
 @router.get("/accounts", summary="List Mail Accounts", response_model=MailAccountListResponse)
 async def list_mail_accounts(session: DBSession, current_user: CurrentDBUser) -> MailAccountListResponse:
   accounts = await MailAccountRepository.from_session(session).list_for_user(current_user.id)
-  return MailAccountListResponse(accounts=await mail_account_service.schemas(session, accounts))
+  return MailAccountListResponse(accounts=await mail_account_service.schemas(session, accounts), show_pictures=current_user.mail_pictures)
+
+
+@router.put("/settings", summary="Change Mail Settings", response_model=MailSettings)
+async def change_mail_settings(body: MailSettings, session: DBSession, current_user: CurrentDBUser) -> MailSettings:
+  current_user.mail_pictures = body.show_pictures
+  await session.flush()
+  return body
 
 
 async def _one(session: AsyncSession, account: MailAccount) -> MailAccountSchema:

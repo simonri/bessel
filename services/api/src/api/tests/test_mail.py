@@ -117,7 +117,7 @@ def run(session: AsyncSession, redis: Redis, queued: list[tuple[Any, ...]], monk
 
 @pytest_asyncio.fixture
 async def user(client: AsyncClient, session: AsyncSession) -> UUID:
-  assert (await client.get("/v1/mail/accounts")).json() == {"accounts": []}
+  assert (await client.get("/v1/mail/accounts")).json() == {"accounts": [], "show_pictures": False}
   return (await session.execute(select(User.id).where(User.auth0_sub == TEST_USER_INFO.sub))).scalar_one()
 
 
@@ -583,6 +583,7 @@ class TestGmailSync:
   async def test_the_last_year_is_copied_in_pieces(
     self, client: AsyncClient, session: AsyncSession, gmail: FakeGmail, google: UUID, run: SyncFixture, monkeypatch: pytest.MonkeyPatch, queued: list[Any]
   ) -> None:
+    # Room for two whole messages, or for the headers of six.
     monkeypatch.setattr(sync, "GMAIL_PIECE", 2)
     gmail.page_size = 3
     gmail.own_labels = {"L1": "Receipts"}
@@ -593,10 +594,28 @@ class TestGmailSync:
     gmail.add(mail("Unwanted", text="buy now"), ago(hours=1), "SPAM", "UNREAD")
 
     await run(google, until_done=False)
-    assert await subjects(client) == ["Day 1"]
+    assert await subjects(client) == ["Day 1", "Day 2"]
     assert queued[-1] == ("sync_mail_account", str(google), True, 30_000)
 
+    # The whole list is there before any text is, and one that is opened is read at once.
+    await run(google, until_done=False)
+    await run(google, until_done=False)
+    while (await client.get("/v1/mail/accounts")).json()["accounts"][0]["fetching"]:
+      await tasks.sync_mail_account.__wrapped__(str(google), True)  # type: ignore[attr-defined]
+    assert await rows(session, MailBody) == 0
+    listed = await threads(client)
+    assert listed[0]["snippet"] == "It's Gmail's words"
+    assert (await opened(client, listed[-1]["id"]))["messages"][0]["text"] == "Hi there"
+    assert await rows(session, MailBody) == 1
+
+    gmail.requests.clear()
     await run(google)
+    await tasks.sync_mail_account.__wrapped__(str(google), True)  # type: ignore[attr-defined]
+    for _ in range(5):
+      await tasks.sync_mail_account.__wrapped__(str(google), True)  # type: ignore[attr-defined]
+    assert await rows(session, MailBody) == 6
+    assert gmail.count("GET /messages/.*full") == 5
+    assert {t["snippet"] for t in await threads(client)} == {"Hi there"}
     assert await subjects(client) == [f"Day {n}" for n in range(1, 6)]
     assert await subjects(client, role="archive") == ["Filed"]
     [junk] = await threads(client, role="junk")
@@ -781,6 +800,18 @@ class TestThreads:
     [thread] = await threads(client, role="sent")
 
     assert thread["people"] == [{"name": "Bo Ek", "address": "bo@example.com"}]
+
+
+class TestSettings:
+  @pytest.mark.asyncio
+  async def test_pictures_from_the_web_are_fetched_only_once_the_user_says_so(self, client: AsyncClient, user: UUID) -> None:
+    async def pictures(headers: dict[str, str] | None = None) -> bool:
+      return (await client.get("/v1/mail/accounts", headers=headers)).json()["show_pictures"]
+
+    assert await pictures() is False
+    assert (await client.put("/v1/mail/settings", json={"show_pictures": True})).status_code == 200
+    assert await pictures() is True
+    assert await pictures(OTHER) is False
 
 
 class TestReading:
@@ -1014,14 +1045,14 @@ class TestChecks:
     self, session: AsyncSession, gmail: FakeGmail, google: UUID, run: SyncFixture, monkeypatch: pytest.MonkeyPatch, queued: list[Any]
   ) -> None:
     monkeypatch.setattr(sync, "GMAIL_PIECE", 1)
-    for day in (1, 2, 3):
+    for day in range(1, 6):
       gmail.add(mail(f"Day {day}"), ago(days=day), "INBOX")
     await run(google, until_done=False)
 
     await run(google, until_done=False)
     await run(google, until_done=False)
 
-    assert await rows(session, MailMessage) == 1
+    assert await rows(session, MailMessage) == 3
     assert len(queued) == 1
 
   @pytest.mark.asyncio

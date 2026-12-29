@@ -10158,6 +10158,12 @@ export const MCPConnectorResponseSchema = {
 
 export const MailAccountListResponseSchema = {
   properties: {
+    show_pictures: {
+      type: "boolean",
+      title: "Show Pictures",
+      description:
+        "Fetch a mail's pictures from the web without asking. The sender then sees that it was opened.",
+    },
     accounts: {
       items: {
         $ref: "#/components/schemas/MailAccountSchema",
@@ -10167,7 +10173,7 @@ export const MailAccountListResponseSchema = {
     },
   },
   type: "object",
-  required: ["accounts"],
+  required: ["show_pictures", "accounts"],
   title: "MailAccountListResponse",
 } as const;
 
@@ -10515,6 +10521,11 @@ export const MailMessageSchemaSchema = {
       type: "boolean",
       title: "Draft",
     },
+    junk: {
+      type: "boolean",
+      title: "Junk",
+      description: "In Junk: never fetch its pictures without being asked.",
+    },
     text: {
       type: "string",
       title: "Text",
@@ -10565,6 +10576,7 @@ export const MailMessageSchemaSchema = {
     "received_at",
     "unread",
     "draft",
+    "junk",
     "text",
     "html",
     "has_remote_pictures",
@@ -10705,6 +10717,20 @@ export const MailSearchResponseSchema = {
   type: "object",
   required: ["threads", "failed"],
   title: "MailSearchResponse",
+} as const;
+
+export const MailSettingsSchema = {
+  properties: {
+    show_pictures: {
+      type: "boolean",
+      title: "Show Pictures",
+      description:
+        "Fetch a mail's pictures from the web without asking. The sender then sees that it was opened.",
+    },
+  },
+  type: "object",
+  required: ["show_pictures"],
+  title: "MailSettings",
 } as const;
 
 export const MailThreadDetailSchemaSchema = {

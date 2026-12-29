@@ -1,4 +1,5 @@
 import {
+  changeMailSettingsMutation,
   checkMail,
   type FolderRole,
   fetchOlderMailMutation,
@@ -8,6 +9,7 @@ import {
   listMailAccountsQueryKey,
   listMailThreads,
   listMailThreadsQueryKey,
+  type MailAccountListResponse,
   type MailAccountSchema,
   type MailThreadListResponse,
   type MailThreadSchema,
@@ -65,6 +67,31 @@ export function useMailAccounts() {
         ? FETCHING_REFRESH_MS
         : REFRESH_MS,
   });
+}
+
+/** Whether a mail's pictures are fetched from the web without asking. */
+export function useMailPictures() {
+  const queryClient = useQueryClient();
+  const queryKey = listMailAccountsQueryKey({ client });
+  const { data } = useMailAccounts();
+  const { mutate } = useMutation({
+    ...changeMailSettingsMutation({ client }),
+    onMutate: async ({ body }) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<MailAccountListResponse>(
+        queryKey,
+        (old) => old && { ...old, show_pictures: body.show_pictures },
+      );
+    },
+    onError: (error) => {
+      toast.error(errorDetail(error, "Couldn't save that"));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+  return {
+    always: data?.show_pictures ?? false,
+    setAlways: (show_pictures: boolean) => mutate({ body: { show_pictures } }),
+  };
 }
 
 /** Asks for new mail while the page is looked at, and reads the lists again when something came or changed. */

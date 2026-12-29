@@ -89,6 +89,7 @@ export const letter: MailMessageSchema = {
   received_at: ago(50),
   unread: false,
   draft: false,
+  junk: false,
   text: "Shall we go in March?\n\nThe map: https://example.com/map",
   html: null,
   has_remote_pictures: false,
@@ -142,13 +143,19 @@ export const mailbox = (
   threads: MailThreadSchema[] = [],
   detail: MailThreadDetailSchema = conversation,
 ) => [
-  answer<ListMailAccountsResponses[200]>("/v1/mail/accounts", { accounts }),
+  answer<ListMailAccountsResponses[200]>("/v1/mail/accounts", {
+    accounts,
+    show_pictures: false,
+  }),
   answer<ListMailThreadsResponses[200]>("/v1/mail/threads", {
     threads,
     next_cursor: null,
   }),
   answer<MailThreadDetailSchema>("/v1/mail/threads/:id", detail),
   answer("/v1/calendars/accounts", []),
+  http.put("*/v1/mail/settings", () =>
+    HttpResponse.json({ show_pictures: true }),
+  ),
   http.post("*/v1/mail/check", () => new HttpResponse(null, { status: 202 })),
   http.patch(
     "*/v1/mail/threads/:id",

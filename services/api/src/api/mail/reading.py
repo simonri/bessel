@@ -32,7 +32,7 @@ from api.mail.schemas import (
   MailThreadListResponse,
   MailThreadSchema,
 )
-from api.mail.store import keep_since, pack, unpack
+from api.mail.store import keep_since, unpack
 from api.mail.sync import in_mailbox
 from api.models.mail import FolderRole, MailAccount, MailFolder, MailMessage, MailProvider
 from api.postgres import AsyncSession
@@ -182,6 +182,7 @@ class MailReadingService:
       received_at=message.received_at,
       unread=message.unread,
       draft=FolderRole.drafts in _roles(message, placed),
+      junk=FolderRole.junk in _roles(message, placed),
       text=content.text if content is not None else "",
       html=html,
       has_remote_pictures=html is not None and has_remote_pictures(html),
@@ -211,14 +212,14 @@ class MailReadingService:
       except MailProviderError as error:
         failed |= {m.id: f"{error}. Try again in a moment." for m in own}
         continue
+      writer = MailWriter(session, account, read_at=utc_now())
       for message in own:
         remote = found.get(message.id)
         if remote is None or remote.content is None:
           failed[message.id] = "This mail is no longer in the mailbox."
           continue
         bodies[message.id] = remote.content
-        if message.received_at >= keep_since() and not _roles(message, placed) & WITHOUT_TEXT:
-          await MailMessageRepository.from_session(session).set_body(message.id, pack(remote.content))
+        await writer.keep_text(message, remote, [folder for folder, _ in placed.get(message.id, [])], keep_since())
     return failed
 
   async def _fetch_gmail(self, account: MailAccount, wanted: Sequence[MailMessage], _: Placed) -> dict[UUID, RemoteMessage]:
@@ -338,7 +339,7 @@ class MailReadingService:
       gmail = GmailClient(http, decrypt(account.encrypted_credentials))
       ids, _ = await gmail.list_ids(f"{words} -in:spam -in:trash", limit=SEARCH_PIECE)
       have = await messages.known_external_ids(account.id, ids)
-      new = await gmail.messages([i for i in ids if i not in have])
+      new = await gmail.messages([i for i in ids if i not in have], headers_only=True)
     await self._add(session, account, new, read_at)
     return {m.id for m in (await messages.by_external_id(account.id, ids)).values()}
 
@@ -411,7 +412,7 @@ class MailReadingService:
         new += [i for i in ids if i not in have]
         if page is None:
           break
-      return await gmail.messages(new[:OLDER_PIECE]), len(new) > OLDER_PIECE
+      return await gmail.messages(new[:OLDER_PIECE], headers_only=True), len(new) > OLDER_PIECE
 
   async def _older_icloud(self, account: MailAccount, folder: MailFolder, known: set[int]) -> tuple[list[RemoteMessage], bool]:
     username, password = account.username, decrypt(account.encrypted_credentials)

@@ -20,6 +20,13 @@ def _people(addresses: Sequence[Address]) -> list[dict[str, str | None]]:
   return [{"name": a.name, "address": a.address} for a in addresses]
 
 
+def _files(remote: RemoteMessage) -> list[dict[str, str | int | None]]:
+  return [
+    {"section": a.section, "name": a.name, "content_type": a.content_type, "size": a.size, "content_id": a.content_id, "encoding": a.encoding}
+    for a in remote.attachments
+  ]
+
+
 def _own_thread(account: MailAccount, message_id: str) -> UUID:
   return uuid5(account.id, message_id)
 
@@ -88,21 +95,23 @@ class MailWriter:
         unread=remote.unread,
         flagged=remote.flagged,
         automated=remote.automated,
-        attachments=[
-          {"section": a.section, "name": a.name, "content_type": a.content_type, "size": a.size, "content_id": a.content_id, "encoding": a.encoding}
-          for a in remote.attachments
-        ],
+        attachments=_files(remote),
       )
       await self.messages.create(row, flush=True)
       placed = [folders[f] for f in remote.folders if f in folders]
       await self.messages.place(row.id, {f.id for f in placed}, remote.uid)
-      await self._keep_text(row, remote, placed, since)
+      await self.keep_text(row, remote, placed, since)
 
-  async def _keep_text(self, row: MailMessage, remote: RemoteMessage, placed: Sequence[MailFolder], since: datetime) -> None:
-    if remote.content is None or any(f.role in WITHOUT_TEXT for f in placed):
+  async def keep_text(self, row: MailMessage, remote: RemoteMessage, placed: Sequence[MailFolder], since: datetime) -> None:
+    if remote.content is not None:
+      row.attachments = _files(remote)
+    if any(f.role in WITHOUT_TEXT for f in placed):
+      return
+    if remote.content is None:
+      row.encrypted_snippet = encrypt(remote.preview) if remote.preview else row.encrypted_snippet
       return
     row.encrypted_snippet = encrypt(snippet(remote.content))
-    if remote.received_at >= since:
+    if row.received_at >= since:
       await self.messages.set_body(row.id, pack(remote.content))
 
   async def add_new(self, messages: Sequence[RemoteMessage]) -> None:
@@ -119,6 +128,14 @@ class MailWriter:
         if folder is not None and not await self.messages.by_uid(folder.id, [m.uid]):
           fresh.append(m)
     await self._add(fresh, folders)
+
+  async def add_texts(self, messages: Sequence[RemoteMessage]) -> None:
+    """The texts of mail whose headers are here."""
+    rows = await self.messages.by_external_id(self.account.id, [m.external_id for m in messages if m.external_id])
+    placed = await self.messages.folders_of([row.id for row in rows.values()])
+    for remote in messages:
+      if (row := rows.get(remote.external_id or "")) is not None:
+        await self.keep_text(row, remote, [folder for folder, _ in placed.get(row.id, [])], keep_since())
 
   async def _forget_text(self, row: MailMessage) -> None:
     row.encrypted_snippet = None
@@ -169,7 +186,7 @@ class MailWriter:
       if folder.role in WITHOUT_TEXT:
         await self._forget_text(row)
       elif row.encrypted_snippet is None:
-        await self._keep_text(row, remote, [folder], keep_since())
+        await self.keep_text(row, remote, [folder], keep_since())
     lost = [row.id for row in gone if row.id not in stayed]
     await self.messages.delete_ids(lost)
     await self._add(new, folders)

@@ -6339,6 +6339,12 @@ export type McpConnectorResponse = {
  */
 export type MailAccountListResponse = {
   /**
+   * Show Pictures
+   *
+   * Fetch a mail's pictures from the web without asking. The sender then sees that it was opened.
+   */
+  show_pictures: boolean;
+  /**
    * Accounts
    */
   accounts: Array<MailAccountSchema>;
@@ -6567,6 +6573,12 @@ export type MailMessageSchema = {
    */
   draft: boolean;
   /**
+   * Junk
+   *
+   * In Junk: never fetch its pictures without being asked.
+   */
+  junk: boolean;
+  /**
    * Text
    */
   text: string;
@@ -6677,6 +6689,18 @@ export type MailSearchResponse = {
    * Accounts that couldn't be searched.
    */
   failed: Array<string>;
+};
+
+/**
+ * MailSettings
+ */
+export type MailSettings = {
+  /**
+   * Show Pictures
+   *
+   * Fetch a mail's pictures from the web without asking. The sender then sees that it was opened.
+   */
+  show_pictures: boolean;
 };
 
 /**
@@ -15294,6 +15318,33 @@ export type ListMailAccountsResponses = {
 
 export type ListMailAccountsResponse =
   ListMailAccountsResponses[keyof ListMailAccountsResponses];
+
+export type ChangeMailSettingsData = {
+  body: MailSettings;
+  path?: never;
+  query?: never;
+  url: "/v1/mail/settings";
+};
+
+export type ChangeMailSettingsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ChangeMailSettingsError =
+  ChangeMailSettingsErrors[keyof ChangeMailSettingsErrors];
+
+export type ChangeMailSettingsResponses = {
+  /**
+   * Successful Response
+   */
+  200: MailSettings;
+};
+
+export type ChangeMailSettingsResponse =
+  ChangeMailSettingsResponses[keyof ChangeMailSettingsResponses];
 
 export type StartMailGoogleConnectData = {
   body?: never;

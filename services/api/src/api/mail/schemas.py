@@ -57,7 +57,11 @@ class MailAccountSchema(Schema):
   needs_reconnect: bool
 
 
-class MailAccountListResponse(Schema):
+class MailSettings(Schema):
+  show_pictures: bool = Field(description="Fetch a mail's pictures from the web without asking. The sender then sees that it was opened.")
+
+
+class MailAccountListResponse(MailSettings):
   accounts: list[MailAccountSchema]
 
 
@@ -121,6 +125,7 @@ class MailMessageSchema(Schema):
   received_at: datetime
   unread: bool
   draft: bool
+  junk: bool = Field(description="In Junk: never fetch its pictures without being asked.")
   text: str
   html: str | None = Field(description="Cleaned of scripts and forms. Pictures from the web are still in it: block them until asked for.")
   has_remote_pictures: bool

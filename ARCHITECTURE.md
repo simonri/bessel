@@ -101,7 +101,8 @@ Gmail and iCloud stay the originals; Bessel keeps a copy to read and search (`ma
   (`store.py`), and never for junk or trash. Older mail, attachments and texts that aren't kept are read from the provider
   when they are asked for.
 - **Following** (`sync.py` reads, `apply.py` writes): Gmail tells what changed since last time; when its log doesn't reach
-  back, everything is compared. For iCloud each folder's counters say whether to look into it (`imap.py`). The worker does
+  back, everything is compared. Gmail counts what is asked of it, so the first year comes as headers first and the texts
+  after. For iCloud each folder's counters say whether to look into it (`imap.py`). The worker does
   one job at a time, so the first year comes in pieces, newest first. All reading is done before anything is written, and
   only a complete list may remove a mail.
 - **Showing**: a sender's HTML is cleaned when it is read (`html.py`) and shown in a frame without scripts, whose own rules

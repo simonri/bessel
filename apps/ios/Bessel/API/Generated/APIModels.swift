@@ -1890,6 +1890,7 @@ enum API {
     }
 
     struct MailAccountListResponse: Codable, Hashable {
+        var showPictures: Bool
         @Lossy var accounts: [MailAccountSchema]
     }
 
@@ -1956,6 +1957,7 @@ enum API {
         var receivedAt: Date
         var unread: Bool
         var draft: Bool
+        var junk: Bool
         var text: String
         var html: String?
         var hasRemotePictures: Bool
@@ -1995,6 +1997,10 @@ enum API {
     struct MailSearchResponse: Codable, Hashable {
         @Lossy var threads: [MailThreadSchema]
         var failed: [String]
+    }
+
+    struct MailSettings: Codable, Hashable {
+        var showPictures: Bool
     }
 
     struct MailThreadDetailSchema: Codable, Hashable {
@@ -10542,20 +10548,24 @@ extension API.MCPConnectorResponse {
 
 extension API.MailAccountListResponse {
     private enum DecodingKeys: String, CodingKey {
+        case showPictures
         case accounts
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.showPictures = try container.decode(Bool.self, forKey: .showPictures)
         self._accounts = try container.decode(Lossy<API.MailAccountSchema>.self, forKey: .accounts)
     }
 
     private enum EncodingKeys: String, CodingKey {
+        case showPictures = "show_pictures"
         case accounts
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.showPictures, forKey: .showPictures)
         try container.encode(self.accounts, forKey: .accounts)
     }
 }
@@ -10821,6 +10831,7 @@ extension API.MailMessageSchema {
         case receivedAt
         case unread
         case draft
+        case junk
         case text
         case html
         case hasRemotePictures
@@ -10837,6 +10848,7 @@ extension API.MailMessageSchema {
         self.receivedAt = try container.decode(Date.self, forKey: .receivedAt)
         self.unread = try container.decode(Bool.self, forKey: .unread)
         self.draft = try container.decode(Bool.self, forKey: .draft)
+        self.junk = try container.decode(Bool.self, forKey: .junk)
         self.text = try container.decode(String.self, forKey: .text)
         self.html = try container.decodeIfPresent(String.self, forKey: .html)
         self.hasRemotePictures = try container.decode(Bool.self, forKey: .hasRemotePictures)
@@ -10852,6 +10864,7 @@ extension API.MailMessageSchema {
         case receivedAt = "received_at"
         case unread
         case draft
+        case junk
         case text
         case html
         case hasRemotePictures = "has_remote_pictures"
@@ -10868,6 +10881,7 @@ extension API.MailMessageSchema {
         try container.encode(API.Instant(self.receivedAt), forKey: .receivedAt)
         try container.encode(self.unread, forKey: .unread)
         try container.encode(self.draft, forKey: .draft)
+        try container.encode(self.junk, forKey: .junk)
         try container.encode(self.text, forKey: .text)
         try container.encodeIfPresent(self.html, forKey: .html)
         try container.encode(self.hasRemotePictures, forKey: .hasRemotePictures)
@@ -10997,6 +11011,26 @@ extension API.MailSearchResponse {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.threads, forKey: .threads)
         try container.encode(self.failed, forKey: .failed)
+    }
+}
+
+extension API.MailSettings {
+    private enum DecodingKeys: String, CodingKey {
+        case showPictures
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.showPictures = try container.decode(Bool.self, forKey: .showPictures)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case showPictures = "show_pictures"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.showPictures, forKey: .showPictures)
     }
 }
 

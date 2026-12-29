@@ -82,7 +82,11 @@ function Connect({
       setBusy(false);
     }
   };
+  const done = useRef(false);
   const connected = (at: string) => {
+    // Once: a tab in the background keeps the closed dialog around, and it goes on hearing of the account.
+    if (done.current) return;
+    done.current = true;
     toast.success(`${at} is connected`);
     void refreshMail(queryClient);
     onDone();
@@ -102,9 +106,10 @@ function Connect({
   const arrived = waiting
     ? mail.find((a) => healthy.includes(a.id) && !before.current.includes(a.id))
     : undefined;
+  const arrivedAddress = arrived?.email;
   useEffect(() => {
-    if (arrived) connected(arrived.email);
-  }, [arrived]);
+    if (arrivedAddress) connected(arrivedAddress);
+  }, [arrivedAddress]);
 
   const signInAtGoogle = (at: string) => {
     before.current = healthy;

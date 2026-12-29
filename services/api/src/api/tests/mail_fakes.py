@@ -317,7 +317,8 @@ class FakeGmail:
         return httpx.Response(400, json={"error": "invalid_grant"})
       return httpx.Response(200, json={"access_token": "access", "refresh_token": "refresh", "scope": self.scope})
     path = request.url.path.removeprefix("/gmail/v1/users/me")
-    self.requests.append(f"{request.method} {path}")
+    asked = f"?{request.url.params['format']}" if "format" in request.url.params else ""
+    self.requests.append(f"{request.method} {path}{asked}")
     for prefix, (status, body) in self.failures.items():
       if path.startswith(prefix):
         return httpx.Response(status, text=body)
@@ -344,7 +345,7 @@ class FakeGmail:
       return httpx.Response(200, json={"data": _b64(part.get_payload(decode=True))})
     if match := re.fullmatch(r"/messages/([^/]+)", path):
       found = self.mails.get(match[1])
-      return httpx.Response(404, json={}) if found is None else httpx.Response(200, json=_gmail_json(found))
+      return httpx.Response(404, json={}) if found is None else httpx.Response(200, json=_gmail_json(found, whole=params["format"] == "full"))
     return httpx.Response(404, json={})
 
   def _history(self, since: int) -> httpx.Response:
@@ -389,7 +390,7 @@ def _gmail_parts(raw: bytes) -> dict[str, Any]:
   return found
 
 
-def _gmail_json(m: GmailMail) -> dict[str, Any]:
+def _gmail_json(m: GmailMail, *, whole: bool) -> dict[str, Any]:
   def payload(part: Any, section: str) -> dict[str, Any]:
     made: dict[str, Any] = {
       "partId": section,
@@ -405,11 +406,15 @@ def _gmail_json(m: GmailMail) -> dict[str, Any]:
       made["body"] = {"size": len(data), **({"attachmentId": section} if part.get_filename() else {"data": _b64(data)})}
     return made
 
+  tree = payload(BytesParser(policy=policy.default).parsebytes(m.raw), "")
+  if not whole:
+    tree = {"mimeType": tree["mimeType"], "headers": tree["headers"]}
   return {
     "id": m.id,
+    "snippet": "It&#39;s Gmail&#39;s words",
     "threadId": m.thread_id,
     "labelIds": sorted(m.labels),
     "internalDate": str(int(m.received.timestamp() * 1000)),
     "sizeEstimate": len(m.raw),
-    "payload": payload(BytesParser(policy=policy.default).parsebytes(m.raw), ""),
+    "payload": tree,
   }

@@ -1,7 +1,20 @@
 import type { MailAccountSchema, MailThreadSchema } from "@bessel/client";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@bessel/ui/components/dropdown-menu";
 import { Spinner } from "@bessel/ui/components/spinner";
 import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
-import { AlertTriangle, Mail, Paperclip, Plus, Star } from "lucide-react";
+import {
+  AlertTriangle,
+  Mail,
+  Paperclip,
+  Plus,
+  Settings2,
+  Star,
+} from "lucide-react";
 import { type KeyboardEvent, type UIEvent, useState } from "react";
 import {
   Chip,
@@ -23,6 +36,7 @@ import {
   mergeThreads,
   useFolderOptions,
   useMailAccounts,
+  useMailPictures,
   useMailThreads,
   useOlderMail,
   useProviderSearch,
@@ -268,6 +282,24 @@ function ThreadList({
   );
 }
 
+function MailSettings() {
+  const { always, setAlways } = useMailPictures();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton aria-label="Mail settings" size="default">
+          <Settings2 />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuCheckboxItem checked={always} onCheckedChange={setAlways}>
+          Always show pictures from the web
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function Mailbox({
   accounts,
   onConnect,
@@ -320,6 +352,7 @@ function Mailbox({
           >
             <Plus />
           </IconButton>
+          <MailSettings />
         </div>
         <SearchInput
           className="mx-2.5 mb-1.5 shrink-0"

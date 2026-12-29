@@ -18,7 +18,7 @@ from api.common.utils import utc_now
 from api.logging import Logger
 from api.mail import imap
 from api.mail.apply import MailWriter
-from api.mail.gmail import ROLES, STARRED, UNREAD, Change, GmailClient, HistoryGoneError
+from api.mail.gmail import HEADERS_COST, MESSAGE_COST, ROLES, STARRED, UNREAD, Change, GmailClient, HistoryGoneError
 from api.mail.imap import FolderMark, KnownFolder
 from api.mail.mailbox import MailboxError
 from api.mail.provider import MailAuthError, MailBusyError, MailProviderError, RemoteMessage
@@ -35,8 +35,9 @@ type SessionMaker = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 # A piece at a time: other jobs wait for the same worker, and the newest mail is there within seconds.
 FIRST_PIECE = 50
 IMAP_PIECE = 100
-# Google allows 6 000 units a minute and a whole message costs 60, so a piece every half minute.
-GMAIL_PIECE = 40
+# What a piece may cost of the 6 000 units a minute Google allows; the rest is for what the user does meanwhile.
+GMAIL_PIECE_COST = 2400
+GMAIL_PIECE = GMAIL_PIECE_COST // MESSAGE_COST
 GMAIL_PAUSE_SECONDS = 30
 IMAP_PAUSE_SECONDS = 1
 
@@ -142,8 +143,8 @@ async def _sync_gmail(session_maker: SessionMaker, account_id: UUID) -> SyncResu
     if left <= 0:
       return SyncResult(GMAIL_PAUSE_SECONDS)
     if backfilled:
-      return SyncResult(None)
-    return await _gmail_older(session_maker, gmail, account_id, left)
+      return await _gmail_texts(session_maker, gmail, account_id, left)
+    return await _gmail_older(session_maker, gmail, account_id, left * MESSAGE_COST // HEADERS_COST)
 
 
 async def _gmail_changes(session_maker: SessionMaker, gmail: GmailClient, account_id: UUID, since: int) -> int:
@@ -192,7 +193,8 @@ async def _gmail_changes(session_maker: SessionMaker, gmail: GmailClient, accoun
 
 
 async def _gmail_older(session_maker: SessionMaker, gmail: GmailClient, account_id: UUID, limit: int) -> SyncResult | None:
-  """The next piece of the last year's mail, newest first."""
+  """The next piece of the last year's mail, newest first. Only the headers, so the list is whole three times sooner;
+  the texts follow, and one that is opened before then is read when it is."""
   read_at = utc_now()
   folders = await gmail.folders()
   async with session_maker() as session:
@@ -205,7 +207,7 @@ async def _gmail_older(session_maker: SessionMaker, gmail: GmailClient, account_
   missing: list[str] = []
   while True:
     try:
-      ids, following = await gmail.list_ids(query, page=cursor, limit=100)
+      ids, following = await gmail.list_ids(query, page=cursor, limit=GMAIL_PIECE_COST // HEADERS_COST)
     except (MailAuthError, MailBusyError):
       raise
     except MailProviderError:
@@ -220,7 +222,7 @@ async def _gmail_older(session_maker: SessionMaker, gmail: GmailClient, account_
     if missing or following is None:
       break
     cursor = following
-  piece: list[RemoteMessage] = await gmail.messages(missing[:limit])
+  piece: list[RemoteMessage] = await gmail.messages(missing[:limit], headers_only=True)
   page_done = len(missing) <= limit
   done = page_done and following is None
   async with session_maker() as session:
@@ -232,7 +234,23 @@ async def _gmail_older(session_maker: SessionMaker, gmail: GmailClient, account_
     await writer.add_new(piece)
     account.backfill_cursor = None if done else following if page_done else cursor
     await _finish(session, account, changed=bool(piece), backfilled=done)
-  return SyncResult(None if done else GMAIL_PAUSE_SECONDS)
+  return SyncResult(GMAIL_PAUSE_SECONDS)
+
+
+async def _gmail_texts(session_maker: SessionMaker, gmail: GmailClient, account_id: UUID, limit: int) -> SyncResult:
+  read_at = utc_now()
+  async with session_maker() as session:
+    wanted = await MailMessageRepository.from_session(session).without_text(account_id, keep_since(read_at), limit)
+  piece = await gmail.messages(wanted)
+  if not piece:
+    return SyncResult(None)
+  async with session_maker() as session:
+    account = await MailAccountRepository.from_session(session).lock(account_id)
+    if account is None:
+      return SyncResult(None)
+    await MailWriter(session, account, read_at=read_at).add_texts(piece)
+    account.changed_at = utc_now()
+  return SyncResult(GMAIL_PAUSE_SECONDS if len(wanted) == limit else None)
 
 
 async def _gmail_compare(session_maker: SessionMaker, gmail: GmailClient, account_id: UUID) -> None:

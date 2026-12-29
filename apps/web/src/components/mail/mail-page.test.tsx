@@ -12,6 +12,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   conversation,
+  designed,
   gmail,
   icloud,
   letter,
@@ -21,6 +22,8 @@ import {
 
 const api = vi.hoisted(() => ({
   accounts: [] as unknown[],
+  pictures: false,
+  settings: vi.fn(),
   threads: [] as unknown[],
   thread: null as unknown,
   known: [] as unknown[],
@@ -45,7 +48,11 @@ vi.mock("@bessel/client", () => ({
   listMailAccountsQueryKey: () => ["accounts"],
   listMailAccountsOptions: () => ({
     queryKey: ["accounts"],
-    queryFn: async () => ({ accounts: api.accounts }),
+    queryFn: async () => ({
+      // New objects every time, as from the server.
+      accounts: structuredClone(api.accounts),
+      show_pictures: api.pictures,
+    }),
   }),
   listMailThreadsQueryKey: ({ query }: { query?: unknown }) =>
     query ? ["threads", query] : ["threads"],
@@ -60,6 +67,7 @@ vi.mock("@bessel/client", () => ({
   }),
   checkMail: api.check,
   searchMail: api.search,
+  changeMailSettingsMutation: () => ({ mutationFn: api.settings }),
   updateMailThreadMutation: () => ({ mutationFn: api.mark }),
   fetchOlderMailMutation: () => ({ mutationFn: api.older }),
   detectMailProvider: api.detect,
@@ -68,6 +76,7 @@ vi.mock("@bessel/client", () => ({
   downloadMailAttachment: vi.fn(),
 }));
 
+const { MailConnectDialog } = await import("./mail-connect-dialog");
 const { MailPage } = await import("./mail-page");
 const { mergeThreads } = await import("./use-mail");
 
@@ -97,6 +106,10 @@ beforeEach(() => {
   api.accounts = [gmail, icloud];
   api.threads = [trip, newsletter];
   api.thread = conversation;
+  api.pictures = false;
+  api.settings.mockImplementation(async ({ body }) => {
+    api.pictures = body.show_pictures;
+  });
   api.known = [];
   api.check.mockResolvedValue({});
   api.mark.mockResolvedValue(null);
@@ -248,6 +261,37 @@ describe("reading", () => {
     expect(await page()).toContain("img-src data: https: http:;");
   });
 
+  const picturesAllowed = async () =>
+    (await screen.findByTitle<HTMLIFrameElement>("The mail's text"))
+      .getAttribute("srcdoc")
+      ?.includes("https: http:;");
+
+  it("can always show pictures, once told to", async () => {
+    open();
+    fireEvent.click(await row(trip.subject));
+    expect(await picturesAllowed()).toBe(false);
+
+    fireEvent.click(screen.getByText("Always show"));
+
+    await waitFor(async () => expect(await picturesAllowed()).toBe(true));
+    expect(api.settings.mock.calls[0][0].body).toEqual({ show_pictures: true });
+    expect(screen.queryByText("Show pictures")).toBeNull();
+  });
+
+  it("still asks before showing pictures in junk", async () => {
+    api.pictures = true;
+    api.thread = {
+      ...conversation,
+      messages: [{ ...designed, junk: true }],
+    };
+    open();
+    fireEvent.click(await row(trip.subject));
+    expect(await picturesAllowed()).toBe(false);
+    expect(screen.queryByText("Always show")).toBeNull();
+    fireEvent.click(screen.getByText("Show pictures"));
+    expect(await picturesAllowed()).toBe(true);
+  });
+
   it("never lets the mail run anything", async () => {
     open();
     fireEvent.click(await row(trip.subject));
@@ -348,6 +392,37 @@ describe("connecting", () => {
       { timeout: 4000 },
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says so once, though a hidden tab keeps the closed dialog", async () => {
+    detected({ provider: "google", name: "Google" });
+    vi.stubGlobal("open", () => ({ location: { href: "" }, close: vi.fn() }));
+    api.google.mockResolvedValue({ data: { url: "https://example.com" } });
+    api.accounts = [];
+    api.detect.mockResolvedValue({
+      data: { provider: "google", name: "Google", connected: false },
+    });
+    const queryClient = new QueryClient();
+    // Never closes: as when the closing animation waits for the tab to be seen.
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MailConnectDialog open onOpenChange={() => {}} />
+      </QueryClientProvider>,
+    );
+    fireEvent.change(await screen.findByRole("textbox"), {
+      target: { value: "sam@gmail.com" },
+    });
+    fireEvent.click(screen.getByText("Continue"));
+    fireEvent.click(await screen.findByText("Continue to Google"));
+    await screen.findByText("Waiting for Google");
+    api.accounts = [gmail];
+    for (let i = 1; i < 5; i++) {
+      api.accounts = [{ ...gmail, changed_at: new Date(i) }];
+      await act(() =>
+        queryClient.invalidateQueries({ queryKey: ["accounts"] }),
+      );
+    }
+    expect(api.toast.success).toHaveBeenCalledTimes(1);
   });
 
   it("says at once what isn't supported", async () => {

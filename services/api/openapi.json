@@ -4321,6 +4321,52 @@
         ]
       }
     },
+    "/v1/mail/settings": {
+      "put": {
+        "tags": [
+          "mail"
+        ],
+        "summary": "Change Mail Settings",
+        "operationId": "change_mail_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/mail/google/authorize": {
       "get": {
         "tags": [
@@ -24238,6 +24284,11 @@
       },
       "MailAccountListResponse": {
         "properties": {
+          "show_pictures": {
+            "type": "boolean",
+            "title": "Show Pictures",
+            "description": "Fetch a mail's pictures from the web without asking. The sender then sees that it was opened."
+          },
           "accounts": {
             "items": {
               "$ref": "#/components/schemas/MailAccountSchema"
@@ -24248,6 +24299,7 @@
         },
         "type": "object",
         "required": [
+          "show_pictures",
           "accounts"
         ],
         "title": "MailAccountListResponse"
@@ -24602,6 +24654,11 @@
             "type": "boolean",
             "title": "Draft"
           },
+          "junk": {
+            "type": "boolean",
+            "title": "Junk",
+            "description": "In Junk: never fetch its pictures without being asked."
+          },
           "text": {
             "type": "string",
             "title": "Text"
@@ -24651,6 +24708,7 @@
           "received_at",
           "unread",
           "draft",
+          "junk",
           "text",
           "html",
           "has_remote_pictures",
@@ -24800,6 +24858,20 @@
           "failed"
         ],
         "title": "MailSearchResponse"
+      },
+      "MailSettings": {
+        "properties": {
+          "show_pictures": {
+            "type": "boolean",
+            "title": "Show Pictures",
+            "description": "Fetch a mail's pictures from the web without asking. The sender then sees that it was opened."
+          }
+        },
+        "type": "object",
+        "required": [
+          "show_pictures"
+        ],
+        "title": "MailSettings"
       },
       "MailThreadDetailSchema": {
         "properties": {

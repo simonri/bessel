@@ -1,6 +1,7 @@
 """Gmail over its own API: what changed since last time, messages in parts, and marking as read."""
 
 import base64
+import html
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -30,7 +31,8 @@ ROLES = {
   "SPAM": FolderRole.junk,
   "TRASH": FolderRole.trash,
 }
-# Google counts what a user's requests cost, 6 000 units a minute; ten at a time stays under it with the pauses the sync makes.
+# Google counts what a user's requests cost: 6 000 units a minute, of which a whole message takes 60 and its headers 20.
+MESSAGE_COST, HEADERS_COST = 60, 20
 PARALLEL = 10
 MAX_ATTEMPTS = 3
 
@@ -139,8 +141,8 @@ class GmailClient:
       token = await self._token()
       try:
         response = await self.http.request(method, f"{API_URL}{path}", headers={"Authorization": f"Bearer {token}"}, **options)
-      except httpx.HTTPError as error:
-        raise MailProviderError("Gmail didn't answer") from error
+      except httpx.HTTPError as failure:
+        raise MailProviderError("Gmail didn't answer") from failure
       if response.status_code < 400 or response.status_code == 404:
         return response
       if response.status_code == 401 and attempt == 1:
@@ -149,7 +151,11 @@ class GmailClient:
       if response.status_code >= 500 and attempt < MAX_ATTEMPTS:
         await anyio.sleep(attempt)
         continue
-      raise _error(response)
+      error = _error(response)
+      if isinstance(error, MailBusyError) and attempt < MAX_ATTEMPTS:
+        await anyio.sleep(attempt)
+        continue
+      raise error
     raise MailProviderError("Gmail didn't answer")
 
   async def _get(self, path: str, **params: Any) -> dict[str, Any]:
@@ -199,15 +205,16 @@ class GmailClient:
       records.append(HistoryRecord(int(record["id"]), changes))
     return records, int(body["historyId"]), body.get("nextPageToken")
 
-  async def message(self, message_id: str) -> RemoteMessage | None:
-    """None when it is gone: deleted between being listed and being read."""
-    response = await self._request("GET", f"/messages/{message_id}", params={"format": "full"})
+  async def message(self, message_id: str, *, headers_only: bool = False) -> RemoteMessage | None:
+    """None when it is gone: deleted between being listed and being read. With only the headers it costs a third, but
+    then the text and which files came along aren't known."""
+    response = await self._request("GET", f"/messages/{message_id}", params={"format": "metadata" if headers_only else "full"})
     if response.status_code == 404:
       return None
     body = response.json()
     payload = body.get("payload", {})
     tree = part_tree(payload)
-    texts = text_parts(tree)
+    texts = [] if headers_only else text_parts(tree)
     by_section = _payloads(payload)
     data = {part.section: await self._part_data(message_id, by_section[part.section]) for part in texts}
     # The API gives the headers decoded; one line each, as they came.
@@ -232,18 +239,19 @@ class GmailClient:
       unread=head.unread,
       flagged=head.flagged,
       automated=head.automated,
-      content=compose(texts, lambda part: decode(data[part.section], part.charset)),
-      attachments=attachments(tree),
+      content=None if headers_only else compose(texts, lambda part: decode(data[part.section], part.charset)),
+      attachments=[] if headers_only else attachments(tree),
       labels=frozenset(labels),
+      preview=html.unescape(body.get("snippet", "")),
     )
 
-  async def messages(self, ids: Sequence[str]) -> list[RemoteMessage]:
+  async def messages(self, ids: Sequence[str], *, headers_only: bool = False) -> list[RemoteMessage]:
     found: dict[str, RemoteMessage] = {}
     limiter = anyio.CapacityLimiter(PARALLEL)
 
     async def fetch(message_id: str) -> None:
       async with limiter:
-        message = await self.message(message_id)
+        message = await self.message(message_id, headers_only=headers_only)
       if message is not None:
         found[message_id] = message
 

@@ -169,6 +169,27 @@ class MailMessageRepository(RepositoryBase[MailMessage], RepositoryIDMixin[MailM
     statement = select(MailBody.message_id, MailBody.encrypted).where(MailBody.message_id.in_(message_ids))
     return dict((await self.session.execute(statement)).tuples().all())
 
+  async def without_text(self, account_id: UUID, since: datetime, limit: int) -> list[str]:
+    """The provider's ids of mail whose text should be here but isn't yet, newest first."""
+    thrown_away = (
+      select(MailPlacement.message_id)
+      .join(MailFolder, MailFolder.id == MailPlacement.folder_id)
+      .where(MailPlacement.message_id == MailMessage.id, MailFolder.role.in_([FolderRole.junk, FolderRole.trash]))
+    )
+    statement = (
+      select(MailMessage.external_id)
+      .where(
+        MailMessage.account_id == account_id,
+        MailMessage.received_at >= since,
+        MailMessage.external_id.is_not(None),
+        ~select(MailBody.message_id).where(MailBody.message_id == MailMessage.id).exists(),
+        ~thrown_away.exists(),
+      )
+      .order_by(MailMessage.received_at.desc())
+      .limit(limit)
+    )
+    return [i for i in (await self.session.execute(statement)).scalars() if i is not None]
+
   async def forget_bodies_before(self, day: datetime) -> int:
     old = select(MailMessage.id).where(MailMessage.received_at < day)
     return await self.execute_for_rowcount(delete(MailBody).where(MailBody.message_id.in_(old)))

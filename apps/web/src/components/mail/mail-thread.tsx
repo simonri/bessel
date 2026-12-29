@@ -33,7 +33,7 @@ import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 import { MailFrame } from "./mail-frame";
 import { fileSize, initial, personName } from "./mail-text";
-import { useMailThread, useMarkThread } from "./use-mail";
+import { useMailPictures, useMailThread, useMarkThread } from "./use-mail";
 
 function Attachment({
   messageId,
@@ -87,7 +87,9 @@ function Message({
   onRetry: () => void;
 }) {
   const [open, setOpen] = useState(startsOpen);
-  const [pictures, setPictures] = useState(false);
+  const { always, setAlways } = useMailPictures();
+  const [asked, setAsked] = useState(false);
+  const pictures = asked || (always && !message.junk);
   const sender = message.sender ? personName(message.sender) : "No sender";
   const files = message.attachments.filter((a) => a.content_id === null);
   return (
@@ -143,9 +145,16 @@ function Message({
             <Notice
               icon={<ImageOff />}
               actions={
-                <SoftButton onClick={() => setPictures(true)}>
-                  Show pictures
-                </SoftButton>
+                <>
+                  <SoftButton onClick={() => setAsked(true)}>
+                    Show pictures
+                  </SoftButton>
+                  {!always && (
+                    <SoftButton onClick={() => setAlways(true)}>
+                      Always show
+                    </SoftButton>
+                  )}
+                </>
               }
             >
               Pictures from the web are left out. Fetching them tells the sender
