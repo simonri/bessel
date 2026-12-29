@@ -1,4 +1,4 @@
-"""Tells the user when a bank or Avanza stops syncing, so a quiet gap in their transactions can't go unnoticed."""
+"""Tells the user when a bank, Avanza or a mailbox stops syncing, so a quiet gap can't go unnoticed."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from api.avanza.repository import AvanzaConnectionRepository
 from api.klarna.repository import KlarnaPayLaterRepository
+from api.mail.repository import MailAccountRepository
 from api.models.notification import Notification
 from api.open_banking.repository import BankConnectionRepository
 from api.postgres import AsyncSession
@@ -14,6 +15,8 @@ from api.users.repository import UserRepository
 
 # Syncs run twice a day, so a day and a half without one means at least two in a row failed or never ran.
 STALE_AFTER = timedelta(hours=36)
+# Mail is looked for every few minutes, so half a day without an answer is no passing trouble.
+MAIL_STALE_AFTER = timedelta(hours=12)
 # Klarna pay later only arrives when the user imports it, so remind them before a monthly invoice slips by.
 PAY_LATER_STALE_AFTER = timedelta(days=35)
 
@@ -88,5 +91,18 @@ async def warn_stale(session: AsyncSession, *, now: datetime) -> int:
       )
     )
     pay_later.stale_notified_at = now
+    warned += 1
+  for mail in await MailAccountRepository.from_session(session).list_silent_since(now - MAIL_STALE_AFTER):
+    seen = _day(mail.last_synced_at or mail.created_at, zone(mail.user_id))
+    session.add(
+      Notification(
+        user_id=mail.user_id,
+        title=f"No new mail from {mail.email}",
+        body=f"Bessel last got through on {seen}. It keeps trying, and what came since shows up once it does. Mail says why.",
+        link="/mail",
+        kind="warning",
+      )
+    )
+    mail.stale_notified_at = now
     warned += 1
   return warned

@@ -6,6 +6,7 @@ from api.models.avanza import AvanzaAccount, AvanzaConnection
 from api.models.bank_account import BankAccount
 from api.models.bank_connection import BankConnection, BankConnectionAccount
 from api.models.klarna import KlarnaPayLater
+from api.models.mail import MailAccount, MailProvider
 from api.models.notification import Notification
 from api.models.user import User
 from api.postgres import AsyncSession
@@ -96,3 +97,30 @@ class TestStaleSyncs:
 
     bodies = (await session.execute(select(Notification.body).where(Notification.user_id == user.id))).scalars().all()
     assert sorted(body.split(" on ")[1].split(".")[0] for body in bodies) == ["19 October", "2 September"]
+
+  @pytest.mark.asyncio
+  async def test_warns_once_about_a_mailbox_that_has_been_silent(self, session: AsyncSession, save_fixture: SaveFixture, user: User) -> None:
+    async def mailbox(email: str, hours: int, **state: bool) -> MailAccount:
+      account = MailAccount(
+        user_id=user.id,
+        provider=MailProvider.icloud,
+        email=email,
+        username=email,
+        encrypted_credentials="x",
+        last_synced_at=NOW - timedelta(hours=hours),
+        **state,
+      )
+      await save_fixture(account)
+      return account
+
+    await mailbox("silent@example.com", 13)
+    await mailbox("fine@example.com", 11)
+    # Already told when the sign-in was refused.
+    await mailbox("refused@example.com", 99, needs_reconnect=True)
+
+    assert await warn_stale(session, now=NOW) == 1
+    await session.flush()
+    assert await warn_stale(session, now=NOW + timedelta(hours=6)) == 1
+    await session.flush()
+
+    assert sorted(await _warnings(session, user)) == ["No new mail from fine@example.com", "No new mail from silent@example.com"]

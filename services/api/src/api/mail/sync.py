@@ -61,7 +61,7 @@ async def sync_account(session_maker: SessionMaker, account_id: UUID) -> SyncRes
 async def _finish(session: AsyncSession, account: MailAccount, *, changed: bool, backfilled: bool) -> None:
   now = utc_now()
   account.last_synced_at = now
-  account.sync_error = None
+  account.sync_error, account.stale_notified_at = None, None
   if backfilled and account.backfilled_at is None:
     account.backfilled_at = now
     changed = True

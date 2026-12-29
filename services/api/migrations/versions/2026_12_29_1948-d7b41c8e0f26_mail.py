@@ -34,6 +34,7 @@ def upgrade() -> None:
     sa.Column('last_synced_at', sa.TIMESTAMP(timezone=True), nullable=True),
     sa.Column('changed_at', sa.TIMESTAMP(timezone=True), nullable=True),
     sa.Column('sync_error', sa.Text(), nullable=True),
+    sa.Column('stale_notified_at', sa.TIMESTAMP(timezone=True), nullable=True),
     sa.Column('needs_reconnect', sa.Boolean(), server_default=sa.text('false'), nullable=False),
     sa.Column('id', sa.Uuid(), nullable=False),
     sa.Column('created_at', sa.TIMESTAMP(timezone=True), nullable=False),

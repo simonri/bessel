@@ -44,6 +44,7 @@ class MailAccount(RecordModel):
   # When something in the copy last changed, so an open page knows when to ask again.
   changed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   sync_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+  stale_notified_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
   # The provider refused the sign-in: only the user can mend that, so syncing stops.
   needs_reconnect: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
 

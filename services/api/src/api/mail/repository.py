@@ -51,6 +51,11 @@ class MailAccountRepository(RepositoryBase[MailAccount], RepositoryIDMixin[MailA
     ]
     return list((await self.session.execute(select(MailAccount.id).where(MailAccount.needs_reconnect.is_(False), or_(*due)))).scalars())
 
+  async def list_silent_since(self, at: datetime) -> Sequence[MailAccount]:
+    """Accounts that should be following their mailbox but haven't got through since then, and the user hasn't been told."""
+    last = func.coalesce(MailAccount.last_synced_at, MailAccount.created_at)
+    return await self.get_all(self.get_base_statement().where(MailAccount.needs_reconnect.is_(False), MailAccount.stale_notified_at.is_(None), last < at))
+
 
 class MailFolderRepository(RepositoryBase[MailFolder], RepositoryIDMixin[MailFolder, UUID]):
   model = MailFolder
