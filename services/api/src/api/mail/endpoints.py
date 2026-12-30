@@ -107,10 +107,11 @@ async def list_mail_threads(
   account_id: UUID | None = None,
   search: Annotated[str | None, Query(max_length=200, pattern=r"^[^\x00]*$", description="Words in the subject or the sender.")] = None,
   unread: bool = False,
+  people: Annotated[bool, Query(description="Only conversations a person wrote in, not newsletters, receipts and the like.")] = False,
   cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> MailThreadListResponse:
   return await mail_reading_service.list_threads(
-    session, current_user.id, role=role, folder_id=folder_id, account_id=account_id, search=search, unread=unread, cursor=cursor
+    session, current_user.id, role=role, folder_id=folder_id, account_id=account_id, search=search, unread=unread, people=people, cursor=cursor
   )
 
 

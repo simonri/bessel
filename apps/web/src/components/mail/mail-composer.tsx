@@ -1,6 +1,6 @@
 import type { MailAccountSchema } from "@bessel/client";
 import { Spinner } from "@bessel/ui/components/spinner";
-import { Textarea } from "@bessel/ui/components/textarea";
+import { INLINE_FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { Paperclip, Send, Trash2, X } from "lucide-react";
 import {
   type ClipboardEvent,
@@ -18,17 +18,27 @@ import {
   PrimaryButton,
   QuietButton,
   RemovableChip,
-  TextInput,
 } from "@/components/ui-kit";
 import { errorDetail } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import type { MailDraft } from "./mail-drafts";
 import { MailPeopleInput } from "./mail-people-input";
-import { fileSize, MAX_FILES_BYTES, splitPeople } from "./mail-text";
+import {
+  fileSize,
+  MAX_FILES_BYTES,
+  peopleInShort,
+  splitPeople,
+} from "./mail-text";
 import { useMailFiles, useSendMail } from "./use-mail-actions";
 
 const KINDS = ["to", "cc", "bcc"] as const;
 const LABEL = { to: "To", cc: "Cc", bcc: "Bcc" };
+
+/** One sheet with lines between, as paper is. */
+const LINE =
+  "flex min-h-10 items-center gap-2 border-b border-white/[0.07] py-1 text-13 text-muted";
+const OPEN_FIELD =
+  "rounded-none hover:bg-transparent focus-visible:bg-transparent";
 
 /** Writes a new mail or an answer. Sent only by the user's click, and it can be called back for ten seconds. */
 export function MailComposer({
@@ -50,8 +60,15 @@ export function MailComposer({
   onSent: () => void;
 }) {
   const reply = draft.answers !== null;
+  const original = reply || draft.forwards !== null;
   const [typed, setTyped] = useState({ to: "", cc: "", bcc: "" });
-  const [copies, setCopies] = useState(draft.cc.length + draft.bcc.length > 0);
+  const [shown, setShown] = useState({
+    to: true,
+    cc: draft.cc.length > 0,
+    bcc: draft.bcc.length > 0,
+  });
+  // An answer mostly goes to whom it should: it says who, and the fields wait for a press.
+  const [addressing, setAddressing] = useState(!reply || draft.to.length === 0);
   const [problem, setProblem] = useState<string | null>(null);
   const send = useSendMail(onSent);
   const { uploading, upload, forget } = useMailFiles((file) =>
@@ -137,7 +154,7 @@ export function MailComposer({
     <div
       ref={box}
       className={cn(
-        "mt-3 scroll-mb-3 rounded-xl",
+        "scroll-mb-3 rounded-xl",
         over && "ring-1 ring-primary-500",
       )}
       onKeyDown={onKeyDown}
@@ -145,68 +162,107 @@ export function MailComposer({
       {...drop}
     >
       <Card
-        title={reply ? "Your answer" : draft.forwards ? "Forward" : "New mail"}
+        title={
+          reply && !addressing
+            ? `Reply to ${peopleInShort([...draft.to, ...draft.cc, ...draft.bcc])}`
+            : reply
+              ? "Reply"
+              : draft.forwards
+                ? "Forward"
+                : "New mail"
+        }
         action={
-          <IconButton
-            aria-label="Close and keep what is written"
-            onClick={onClose}
-          >
-            <X />
-          </IconButton>
+          <span className="flex shrink-0 items-center gap-2">
+            {!addressing && (
+              <LinkButton onClick={() => setAddressing(true)}>
+                Change recipients
+              </LinkButton>
+            )}
+            <IconButton
+              aria-label="Close and keep what is written"
+              onClick={onClose}
+            >
+              <X />
+            </IconButton>
+          </span>
         }
       >
-        <div className="flex flex-col gap-2">
-          {!reply && accounts.length > 1 && (
-            <div className="flex items-center gap-2 text-12 text-muted">
-              <span className="w-8 shrink-0">From</span>
-              <OptionSelect
-                aria-label="From"
-                className="min-w-0 flex-1"
-                value={draft.accountId}
-                onChange={(accountId) => onChange({ ...draft, accountId })}
-                options={accounts.map((a) => ({ value: a.id, label: a.email }))}
-              />
-            </div>
-          )}
-          {KINDS.filter((kind) => kind === "to" || copies).map((kind) => (
-            <div
-              key={kind}
-              className="flex items-center gap-2 text-12 text-muted"
-            >
-              <span className="w-8 shrink-0">{LABEL[kind]}</span>
-              <MailPeopleInput
-                label={LABEL[kind]}
-                autoFocus={kind === "to" && !reply && draft.to.length === 0}
-                people={draft[kind]}
-                typed={typed[kind]}
-                onPeople={(people) => onChange({ ...draft, [kind]: people })}
-                onTyped={(words) =>
-                  setTyped((old) => ({ ...old, [kind]: words }))
-                }
-              />
-              {kind === "to" && !copies && (
-                <LinkButton
-                  aria-label="Add copies"
-                  onClick={() => setCopies(true)}
-                >
-                  Cc
-                </LinkButton>
+        <div className="flex flex-col gap-3">
+          {(addressing || !reply) && (
+            <div>
+              {!reply && accounts.length > 1 && (
+                <div className={LINE}>
+                  <span className="w-8 shrink-0">From</span>
+                  <OptionSelect
+                    aria-label="From"
+                    className="min-w-0 flex-1 border-0 bg-transparent px-1 hover:bg-transparent"
+                    value={draft.accountId}
+                    onChange={(accountId) => onChange({ ...draft, accountId })}
+                    options={accounts.map((a) => ({
+                      value: a.id,
+                      label: a.email,
+                    }))}
+                  />
+                </div>
+              )}
+              {KINDS.filter((kind) => addressing && shown[kind]).map((kind) => (
+                <div key={kind} className={LINE}>
+                  <span className="w-8 shrink-0">{LABEL[kind]}</span>
+                  <MailPeopleInput
+                    label={LABEL[kind]}
+                    autoFocus={kind === "to" && !reply && draft.to.length === 0}
+                    people={draft[kind]}
+                    typed={typed[kind]}
+                    onPeople={(people) =>
+                      onChange({ ...draft, [kind]: people })
+                    }
+                    onTyped={(words) =>
+                      setTyped((old) => ({ ...old, [kind]: words }))
+                    }
+                  />
+                  {kind === "to" &&
+                    (["cc", "bcc"] as const)
+                      .filter((copy) => !shown[copy])
+                      .map((copy) => (
+                        <LinkButton
+                          key={copy}
+                          aria-label={`Add ${LABEL[copy]}`}
+                          onClick={() => setShown({ ...shown, [copy]: true })}
+                        >
+                          {LABEL[copy]}
+                        </LinkButton>
+                      ))}
+                </div>
+              ))}
+              {!reply && (
+                <input
+                  type="text"
+                  className={cn(
+                    INLINE_FIELD_STYLE,
+                    OPEN_FIELD,
+                    LINE,
+                    "w-full text-strong",
+                  )}
+                  aria-label="Subject"
+                  placeholder="Subject"
+                  maxLength={900}
+                  value={draft.subject}
+                  onChange={(e) =>
+                    onChange({ ...draft, subject: e.target.value })
+                  }
+                />
               )}
             </div>
-          ))}
-          {!reply && (
-            <TextInput
-              aria-label="Subject"
-              placeholder="Subject"
-              maxLength={900}
-              value={draft.subject}
-              onChange={(e) => onChange({ ...draft, subject: e.target.value })}
-            />
           )}
-          <Textarea
+          <textarea
             ref={text}
             aria-label="Text"
-            className="max-h-[60vh] min-h-32"
+            className={cn(
+              INLINE_FIELD_STYLE,
+              OPEN_FIELD,
+              "field-sizing-content max-h-[60vh] min-h-40 w-full resize-none text-13 leading-relaxed",
+            )}
+            placeholder="Write here"
             value={draft.text}
             onChange={(e) => onChange({ ...draft, text: e.target.value })}
           />
@@ -261,11 +317,12 @@ export function MailComposer({
               {problem}
             </p>
           )}
-          <p className="text-12 text-muted">
-            {reply && "The mail you answer is quoted below. "}
-            {draft.forwards && "The mail you forward is added below. "}
-            You can take it back for 10 seconds.
-          </p>
+          {original && (
+            <p className="text-12 text-muted">
+              The mail you {reply ? "answer is quoted" : "forward is added"}{" "}
+              below your text.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <PrimaryButton
               disabled={send.isPending || uploading.length > 0}

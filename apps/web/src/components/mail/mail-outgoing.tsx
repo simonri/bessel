@@ -1,8 +1,9 @@
 import type { MailOutgoingSchema } from "@bessel/client";
 import { Spinner } from "@bessel/ui/components/spinner";
-import { AlertTriangle, Clock, PencilLine } from "lucide-react";
+import { AlertTriangle, Clock } from "lucide-react";
 import { Notice, SoftButton } from "@/components/ui-kit";
 import { draftFrom, type MailDraft } from "./mail-drafts";
+import { MailRow } from "./mail-row";
 import { peopleInShort } from "./mail-text";
 import { useOutgoingMail, useTakeBackMail } from "./use-mail-actions";
 
@@ -93,15 +94,17 @@ export function StartedMail({
   onOpen: (draft: MailDraft) => void;
 }) {
   return drafts.map((draft) => (
-    <Notice
+    <MailRow
       key={draft.id}
-      flush
-      icon={<PencilLine />}
-      actions={<SoftButton onClick={() => onOpen(draft)}>Go on</SoftButton>}
-    >
-      Started writing{" "}
-      {everyone(draft) ? `to ${everyone(draft)}` : draft.subject || "a mail"}.
-      Kept on this device.
-    </Notice>
+      title="Kept on this device until you send it"
+      onOpen={() => onOpen(draft)}
+      who={
+        <span className="truncate">
+          Draft{everyone(draft) && ` to ${everyone(draft)}`}
+        </span>
+      }
+      subject={draft.subject || "No subject"}
+      rest={draft.text}
+    />
   ));
 }

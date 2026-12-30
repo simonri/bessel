@@ -2,6 +2,8 @@ import { downloadMailAttachment, type MailMessageSchema } from "@bessel/client";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { client } from "@/lib/client";
+import { cn } from "@/lib/utils";
+import { isPlainLetter } from "./mail-quote";
 
 const MAX_INLINE_BYTES = 5_000_000;
 const PADDING = 16;
@@ -58,16 +60,20 @@ export function frameDocument(
   html: string,
   remotePictures: boolean,
   inline: Record<string, string> = {},
+  plain = false,
 ): string {
   const filled = html.replace(
     /cid:([^"'\s)>]+)/gi,
     (whole, id: string) => inline[id] ?? inline[decodeId(id)] ?? whole,
   );
   const pictures = remotePictures ? "data: https: http:" : "data:";
+  const look = plain
+    ? "html{color:#ccc}body{font:13px/1.6 system-ui,sans-serif}*{color:inherit!important;background:none!important}a{text-decoration:underline}"
+    : `body{padding:${PADDING}px;background:#fff;color:#1c1c1e;font:14px/1.5 system-ui,sans-serif}`;
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${pictures}; form-action 'none'">
 <meta name="referrer" content="no-referrer"><base target="_blank">
-<style>html,body{height:auto!important;min-height:0!important;margin:0}body{padding:${PADDING}px;background:#fff;color:#1c1c1e;font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%}pre{white-space:pre-wrap}</style>
+<style>html,body{height:auto!important;min-height:0!important;margin:0}body{overflow-wrap:anywhere}img{max-width:100%}pre{white-space:pre-wrap}${look}</style>
 </head><body>${filled}</body></html>`;
 }
 
@@ -80,22 +86,27 @@ function decodeId(id: string): string {
 }
 
 /**
- * A mail as its sender made it, on paper of its own. The frame can't run
+ * A mail as its sender made it: a designed one on paper of its own, a letter of
+ * only words as the app's own text. The frame can't run
  * scripts; it shares the app's origin only so its height can be measured.
  */
 export function MailFrame({
   message,
+  html,
   remotePictures,
 }: {
   message: MailMessageSchema;
+  /** What of it is shown. */
+  html: string;
   remotePictures: boolean;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(0);
   const inline = useInlinePictures(message);
+  const plain = isPlainLetter(html);
   const page = useMemo(
-    () => frameDocument(message.html ?? "", remotePictures, inline),
-    [message.html, remotePictures, inline],
+    () => frameDocument(html, remotePictures, inline, plain),
+    [html, remotePictures, inline, plain],
   );
 
   useEffect(() => {
@@ -104,6 +115,12 @@ export function MailFrame({
     if (!loaded || !element || !body) return;
     // Where it really leads, whatever its words say.
     for (const link of body.querySelectorAll("a")) link.title = link.href;
+    if (plain)
+      body.parentElement?.style.setProperty(
+        "color",
+        getComputedStyle(element).color,
+        "important",
+      );
     let resizes = 0;
     let width = 0;
     const fit = () => {
@@ -131,7 +148,7 @@ export function MailFrame({
     observer.observe(body);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [loaded]);
+  }, [loaded, plain]);
 
   return (
     <iframe
@@ -140,7 +157,10 @@ export function MailFrame({
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       srcDoc={page}
       onLoad={() => setLoaded((n) => n + 1)}
-      className="block h-40 w-full rounded-lg bg-white"
+      className={cn(
+        "block h-40 w-full text-normal",
+        !plain && "rounded-lg bg-white",
+      )}
     />
   );
 }

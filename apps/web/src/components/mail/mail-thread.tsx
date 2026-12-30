@@ -2,7 +2,6 @@ import {
   downloadMailAttachment,
   type MailAttachmentSchema,
   type MailMessageSchema,
-  type MailPersonSchema,
   type MailThreadDetailSchema,
 } from "@bessel/client";
 import {
@@ -13,14 +12,15 @@ import {
 } from "@bessel/ui/components/dropdown-menu";
 import { Spinner } from "@bessel/ui/components/spinner";
 import { ROW_STYLE } from "@bessel/ui/lib/control-style";
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
 import {
   AlertTriangle,
   Archive,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Ellipsis,
   Forward,
-  ImageOff,
   Inbox,
   Mail,
   Paperclip,
@@ -29,7 +29,7 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { LinkifiedText } from "@/components/linkified-text";
 import {
@@ -37,6 +37,7 @@ import {
   Disc,
   EmptyState,
   IconButton,
+  LinkButton,
   Notice,
   QuietButton,
   SoftButton,
@@ -46,9 +47,18 @@ import { client } from "@/lib/client";
 import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 import { MailFrame } from "./mail-frame";
-import { fileSize, initial, personName } from "./mail-text";
-import { useMailPictures, useMailThread, useMarkThread } from "./use-mail";
+import { htmlWithoutQuote, textWithoutQuote } from "./mail-quote";
+import { fileSize, initial, peopleNamed, personName } from "./mail-text";
+import {
+  useMailAccounts,
+  useMailPictures,
+  useMailThread,
+  useMarkThread,
+} from "./use-mail";
 import type { MoveTarget } from "./use-mail-actions";
+
+/** Everything under a sender's name starts where the name does; a phone has no room for that. */
+const GUTTER = "px-4 @3xl:pl-15";
 
 function Attachment({
   messageId,
@@ -90,15 +100,15 @@ function Attachment({
   );
 }
 
-const names = (people: MailPersonSchema[]) => people.map(personName).join(", ");
-
 function Message({
   message,
+  inConversation,
   startsOpen,
   onRetry,
   onForward,
 }: {
   message: MailMessageSchema;
+  inConversation: boolean;
   startsOpen: boolean;
   onRetry: () => void;
   /** For those before the last, which has its button under the conversation. */
@@ -110,30 +120,48 @@ function Message({
   const pictures = asked || (always && !message.junk);
   const sender = message.sender ? personName(message.sender) : "No sender";
   const files = message.attachments.filter((a) => a.content_id === null);
+  const [quote, setQuote] = useState(false);
+  // On its own a quote may be the only place where it can be read.
+  const own = useMemo(
+    () =>
+      inConversation && open
+        ? message.html !== null
+          ? htmlWithoutQuote(message.html)
+          : textWithoutQuote(message.text)
+        : null,
+    [inConversation, open, message.html, message.text],
+  );
+  const { data } = useMailAccounts();
+  const mine = new Set(data?.accounts.map((a) => a.email.toLowerCase()));
   return (
     <article
       aria-label={`From ${sender}`}
-      className="border-b border-white/[0.07] py-2 last:border-b-0"
+      className="border-b border-white/[0.07]"
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={ROW_STYLE}
+        className={cn(ROW_STYLE, "rounded-none px-4 py-3")}
       >
         <Disc aria-hidden className="bg-white/10 text-normal">
           {initial(sender)}
         </Disc>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate font-medium text-strong">{sender}</span>
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate font-semibold text-strong">{sender}</span>
             {message.draft && <Badge>Draft</Badge>}
+            {open && message.sender?.name && (
+              <span className="min-w-0 truncate text-12 text-muted">
+                {message.sender.address}
+              </span>
+            )}
           </span>
           {open ? (
             <span className="text-12 wrap-anywhere text-muted">
-              {message.sender?.address}
-              {message.to.length > 0 && ` to ${names(message.to)}`}
-              {message.cc.length > 0 && `, copy to ${names(message.cc)}`}
+              to {peopleNamed(message.to, mine) || "no one"}
+              {message.cc.length > 0 &&
+                `, copy to ${peopleNamed(message.cc, mine)}`}
             </span>
           ) : (
             <span className="truncate text-12 text-muted">
@@ -143,13 +171,16 @@ function Message({
         </span>
         <time
           dateTime={message.received_at.toISOString()}
-          className="shrink-0 text-12 text-muted tabular-nums"
+          className="shrink-0 self-start text-12 leading-5 text-muted tabular-nums"
         >
-          {format(message.received_at, "d MMM HH:mm")}
+          {format(
+            message.received_at,
+            isToday(message.received_at) ? "HH:mm" : "d MMM HH:mm",
+          )}
         </time>
       </button>
       {open && (
-        <div className="space-y-3 px-2 pt-2 pb-3">
+        <div className={cn(GUTTER, "max-w-4xl space-y-4 pt-1 pb-6")}>
           {message.missing && (
             <Notice
               tone="warning"
@@ -160,33 +191,44 @@ function Message({
             </Notice>
           )}
           {message.has_remote_pictures && !pictures && (
-            <Notice
-              icon={<ImageOff />}
-              actions={
-                <>
-                  <SoftButton onClick={() => setAsked(true)}>
-                    Show pictures
-                  </SoftButton>
-                  {!always && (
-                    <SoftButton onClick={() => setAlways(true)}>
-                      Always show
-                    </SoftButton>
-                  )}
-                </>
-              }
-            >
-              Pictures from the web are left out. Fetching them tells the sender
-              that you opened this.
-            </Notice>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-12 text-muted">
+              Pictures are left out: fetching them tells the sender you opened
+              this.
+              <LinkButton onClick={() => setAsked(true)}>
+                Show pictures
+              </LinkButton>
+              {!always && (
+                <LinkButton onClick={() => setAlways(true)}>
+                  Always show
+                </LinkButton>
+              )}
+            </p>
           )}
           {message.html !== null ? (
-            <MailFrame message={message} remotePictures={pictures} />
+            <MailFrame
+              message={message}
+              html={(!quote && own) || message.html}
+              remotePictures={pictures}
+            />
           ) : (
             message.text && (
               <p className="text-13 leading-relaxed wrap-anywhere whitespace-pre-wrap text-normal">
-                <LinkifiedText text={message.text} />
+                <LinkifiedText text={(!quote && own) || message.text} />
               </p>
             )
+          )}
+          {own && (
+            <IconButton
+              size="xs"
+              aria-expanded={quote}
+              aria-label={
+                quote ? "Hide the quoted mail" : "Show the quoted mail"
+              }
+              className="bg-white/[0.06]"
+              onClick={() => setQuote(!quote)}
+            >
+              <Ellipsis />
+            </IconButton>
           )}
           {files.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -211,6 +253,9 @@ function Message({
   );
 }
 
+/** Fewer than this aren't worth a press to see. */
+const MIN_FOLDED = 3;
+
 function Conversation({
   thread,
   onRetry,
@@ -225,11 +270,18 @@ function Conversation({
   const [open] = useState(
     () => new Set(thread.messages.filter((m) => m.unread).map((m) => m.id)),
   );
-  return thread.messages.map((message, i) => (
+  const startsOpen = (message: MailMessageSchema) =>
+    message === thread.messages.at(-1) || open.has(message.id);
+  const [whole, setWhole] = useState(false);
+  const read = thread.messages.findIndex(startsOpen);
+  // The first says what it is about, and the one before the last what it answers.
+  const folded = whole || read < MIN_FOLDED + 2 ? 0 : read - 2;
+  const shown = (message: MailMessageSchema) => (
     <Message
       key={message.id}
       message={message}
-      startsOpen={i === thread.messages.length - 1 || open.has(message.id)}
+      inConversation={thread.messages.length > 1}
+      startsOpen={startsOpen(message)}
       onRetry={onRetry}
       onForward={
         message === last || message.draft || message.missing
@@ -237,7 +289,19 @@ function Conversation({
           : () => onForward(message)
       }
     />
-  ));
+  );
+  if (folded === 0) return thread.messages.map(shown);
+  return (
+    <>
+      {shown(thread.messages[0])}
+      <div className={cn(GUTTER, "border-b border-white/[0.07] py-1")}>
+        <LinkButton onClick={() => setWhole(true)}>
+          Show {folded} earlier mails
+        </LinkButton>
+      </div>
+      {thread.messages.slice(folded + 1).map(shown)}
+    </>
+  );
 }
 
 /** The mail an answer is to: the last one that was sent. */
@@ -257,50 +321,64 @@ function Toolbar({
   const junk = thread.roles.includes("junk");
   const allInTrash = thread.roles.every((r) => r === "trash");
   return (
-    <div className="ml-auto flex items-center gap-1">
+    <>
       {inbox && (
-        <IconButton aria-label="Archive" onClick={() => onMove("archive")}>
+        <IconButton
+          size="default"
+          aria-label="Archive"
+          onClick={() => onMove("archive")}
+        >
           <Archive />
         </IconButton>
       )}
       {(!allInTrash || thread.roles.length === 0) && (
-        <IconButton aria-label="Delete" onClick={() => onMove("trash")}>
+        <IconButton
+          size="default"
+          aria-label="Delete"
+          onClick={() => onMove("trash")}
+        >
           <Trash2 />
         </IconButton>
       )}
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <IconButton aria-label="More">
-            <Ellipsis />
-          </IconButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={onUnread}>
-            <Mail />
-            Mark as unread
-          </DropdownMenuItem>
-          {!inbox && (
-            <DropdownMenuItem onClick={() => onMove("inbox")}>
-              <Inbox />
-              {junk ? "Not spam" : "Move to inbox"}
-            </DropdownMenuItem>
-          )}
-          {!junk && !allInTrash && (
-            <DropdownMenuItem onClick={() => onMove("junk")}>
-              <ShieldAlert />
-              Mark as spam
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+      <IconButton size="default" aria-label="Mark as unread" onClick={onUnread}>
+        <Mail />
+      </IconButton>
+      {(!inbox || (!junk && !allInTrash)) && (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <IconButton size="default" aria-label="More">
+              <Ellipsis />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {!inbox && (
+              <DropdownMenuItem onClick={() => onMove("inbox")}>
+                <Inbox />
+                {junk ? "Not spam" : "Move to inbox"}
+              </DropdownMenuItem>
+            )}
+            {!junk && !allInTrash && (
+              <DropdownMenuItem onClick={() => onMove("junk")}>
+                <ShieldAlert />
+                Mark as spam
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
   );
 }
 
-/** A conversation, oldest first. Opening it marks it as read, here and at Gmail or iCloud. */
+/** One only passed on the way to another hasn't been read. */
+const READ_AFTER_MS = 800;
+
+/** A conversation, oldest first. Looking at it marks it as read, here and at Gmail or iCloud. */
 export function MailThread({
   id,
   onBack,
+  onNewer,
+  onOlder,
   onMove,
   onReply,
   onForward,
@@ -308,6 +386,9 @@ export function MailThread({
 }: {
   id: string;
   onBack: () => void;
+  /** The mail before and after it in the list. */
+  onNewer: (() => void) | null;
+  onOlder: (() => void) | null;
   onMove: (to: MoveTarget) => void;
   onReply: (thread: MailThreadDetailSchema, all: boolean) => void;
   onForward: (
@@ -324,17 +405,24 @@ export function MailThread({
   const unread = thread?.messages.some((m) => m.unread) ?? false;
   useEffect(() => {
     if (!unread || marked.current === id) return;
-    marked.current = id;
-    mark({ path: { thread_id: id }, body: { unread: false } });
+    const timer = setTimeout(() => {
+      marked.current = id;
+      mark({ path: { thread_id: id }, body: { unread: false } });
+    }, READ_AFTER_MS);
+    return () => clearTimeout(timer);
   }, [id, unread, mark]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col px-4 py-3">
-      <div className="flex min-h-8 items-center gap-2">
-        <QuietButton className="@3xl:hidden" onClick={onBack}>
+    <div className="pb-6">
+      <div className="sticky top-0 z-10 flex h-12 items-center gap-1 border-b border-white/[0.07] bg-surface px-4">
+        <IconButton
+          className="mr-2 @3xl:mr-3"
+          aria-label="Back to the list"
+          size="default"
+          onClick={onBack}
+        >
           <ArrowLeft />
-          All mail
-        </QuietButton>
+        </IconButton>
         {thread && (
           <Toolbar
             thread={thread}
@@ -345,10 +433,33 @@ export function MailThread({
             }}
           />
         )}
+        <span className="ml-auto flex gap-1">
+          <IconButton
+            aria-label="Newer mail"
+            size="default"
+            disabled={onNewer === null}
+            onClick={() => onNewer?.()}
+          >
+            <ChevronLeft />
+          </IconButton>
+          <IconButton
+            aria-label="Older mail"
+            size="default"
+            disabled={onOlder === null}
+            onClick={() => onOlder?.()}
+          >
+            <ChevronRight />
+          </IconButton>
+        </span>
       </div>
       {thread ? (
         <>
-          <h2 className="px-2 pb-2 type-title wrap-anywhere text-strong">
+          <h2
+            className={cn(
+              GUTTER,
+              "pt-4 pb-1 type-title wrap-anywhere text-strong",
+            )}
+          >
             {thread.subject || "No subject"}
           </h2>
           <Conversation
@@ -357,27 +468,39 @@ export function MailThread({
             onRetry={() => void refetch()}
             onForward={(message) => onForward(thread, message)}
           />
-          {composer ||
-            (last && (
-              <div className="flex flex-wrap gap-2 px-2 pt-3">
-                <SoftButton onClick={() => onReply(thread, false)}>
+          {composer ? (
+            <div className={cn(GUTTER, "max-w-4xl pt-4")}>{composer}</div>
+          ) : (
+            last && (
+              <div className={cn(GUTTER, "flex flex-wrap gap-2 pt-4")}>
+                <SoftButton
+                  size="default"
+                  onClick={() => onReply(thread, false)}
+                >
                   <Reply />
                   Reply
                 </SoftButton>
                 {last.reply_all_cc.length > 0 && (
-                  <SoftButton onClick={() => onReply(thread, true)}>
+                  <SoftButton
+                    size="default"
+                    onClick={() => onReply(thread, true)}
+                  >
                     <ReplyAll />
                     Reply all
                   </SoftButton>
                 )}
                 {!last.missing && (
-                  <SoftButton onClick={() => onForward(thread, last)}>
+                  <SoftButton
+                    size="default"
+                    onClick={() => onForward(thread, last)}
+                  >
                     <Forward />
                     Forward
                   </SoftButton>
                 )}
               </div>
-            ))}
+            )
+          )}
         </>
       ) : error ? (
         <EmptyState

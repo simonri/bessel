@@ -4674,6 +4674,18 @@
             }
           },
           {
+            "name": "people",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Only conversations a person wrote in, not newsletters, receipts and the like.",
+              "default": false,
+              "title": "People"
+            },
+            "description": "Only conversations a person wrote in, not newsletters, receipts and the like."
+          },
+          {
             "name": "cursor",
             "in": "query",
             "required": false,

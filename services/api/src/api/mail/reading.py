@@ -148,6 +148,7 @@ class MailReadingService:
     account_id: UUID | None,
     search: str | None,
     unread: bool,
+    people: bool,
     cursor: str | None,
   ) -> MailThreadListResponse:
     rows = await MailMessageRepository.from_session(session).list_threads(
@@ -157,6 +158,7 @@ class MailReadingService:
       account_id=account_id,
       search=search,
       unread=unread,
+      people=people,
       after=_after(cursor) if cursor else None,
       limit=PAGE + 1,
     )

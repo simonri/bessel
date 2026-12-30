@@ -32,7 +32,7 @@ export type MoveTarget = "archive" | "trash" | "junk" | "inbox";
 
 const MOVED: Record<MoveTarget, string> = {
   archive: "Archived",
-  trash: "Moved to the trash",
+  trash: "Moved to the bin",
   junk: "Marked as spam",
   inbox: "Moved to the inbox",
 };

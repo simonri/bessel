@@ -15813,6 +15813,12 @@ export type ListMailThreadsData = {
      */
     unread?: boolean;
     /**
+     * People
+     *
+     * Only conversations a person wrote in, not newsletters, receipts and the like.
+     */
+    people?: boolean;
+    /**
      * Cursor
      */
     cursor?: string | null;

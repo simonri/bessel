@@ -816,6 +816,19 @@ class TestSettings:
 
 class TestReading:
   @pytest.mark.asyncio
+  async def test_what_machines_send_can_be_left_out(self, client: AsyncClient, icloud: FakeICloud, apple: UUID, run: SyncFixture) -> None:
+    icloud.add("INBOX", mail("Lunch?", sender="Robin <robin@example.com>", message_id="<l1@example.com>"), ago(days=2))
+    icloud.add("INBOX", mail("Your receipt", sender="No reply <noreply@shop.example>", message_id="<r1@shop.example>"), ago(days=1))
+    await run(apple)
+    assert [t["subject"] for t in await threads(client)] == ["Your receipt", "Lunch?"]
+    assert [t["subject"] for t in await threads(client, people=True)] == ["Lunch?"]
+
+    answer = mail("Re: Your receipt", sender="Kim <kim@example.com>", message_id="<r2@example.com>", references="<r1@shop.example>")
+    icloud.add("INBOX", answer, ago(hours=1))
+    await run(apple)
+    assert [t["subject"] for t in await threads(client, people=True)] == ["Your receipt", "Lunch?"]
+
+  @pytest.mark.asyncio
   @pytest.mark.parametrize("provider", ["icloud", "gmail"])
   async def test_shows_the_html_cleaned_and_the_attachments(
     self, client: AsyncClient, icloud: FakeICloud, gmail: FakeGmail, apple: UUID, google: UUID, run: SyncFixture, provider: str
@@ -1107,6 +1120,11 @@ class TestSafeHtml:
 
     assert "Hello" in cleaned
     assert not any(bad in cleaned.lower() for bad in ("alert", "evil", "javascript", "onerror", "onload", "refresh", "text/html"))
+
+  @pytest.mark.parametrize("mark", ['<div class="gmail_quote">', '<blockquote type="cite">', '<div id="appendonsend">', '<div id="divRplyFwdMsg">'])
+  def test_what_marks_a_quote_is_kept(self, mark: str) -> None:
+    """The app leaves out the mail an answer quotes by these (mail-quote.ts)."""
+    assert mark in safe_html(f"<p>Yes</p>{mark}Old</{mark[1:].split()[0]}>")
 
   def test_what_a_letter_looks_like_is_kept(self) -> None:
     html = '<style>.a{color:red}</style><table bgcolor="#fff"><tbody><tr><td style="padding:4px">Hi</td></tr></tbody></table><img src="cid:logo">'

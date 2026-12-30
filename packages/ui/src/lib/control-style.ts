@@ -39,3 +39,9 @@ export const MENU_SURFACE = `${FLOATING_SURFACE} max-w-[min(24rem,calc(100vw-1.5
 export const ROW_STYLE =
   "flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 text-left text-13 text-normal outline-none transition-colors duration-150 hover:bg-white/[0.06] focus-visible:bg-white/10";
 export const ROW_PICKED = "bg-white/10 hover:bg-white/15";
+
+/** A place to go to in a sidebar, with NAV_PICKED for where you are and NAV_IDLE for the rest. */
+export const NAV_ITEM_STYLE =
+  "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-12 font-medium outline-none transition-[background-color,color] duration-150 focus-visible:ring-1 focus-visible:ring-white/25";
+export const NAV_PICKED = "bg-white/10 text-strong";
+export const NAV_IDLE = "text-soft hover:bg-white/[0.06] hover:text-normal";

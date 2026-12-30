@@ -3,10 +3,12 @@ import preview from "#.storybook/preview";
 import {
   conversation,
   designed,
+  everyday,
   found,
   gmail,
   icloud,
   letter,
+  letters,
   long,
   mailbox,
   newsletter,
@@ -21,7 +23,7 @@ const meta = preview.meta({
   component: MailPage,
   parameters: { flush: true },
   render: () => (
-    <main className="h-screen">
+    <main className="h-screen bg-surface">
       <MailPage />
     </main>
   ),
@@ -29,7 +31,7 @@ const meta = preview.meta({
 
 export const Inbox = meta.story({
   beforeEach: ({ msw }) =>
-    msw.use(...mailbox([gmail, icloud], [trip, newsletter, long])),
+    msw.use(...mailbox([gmail, icloud], [...everyday, long])),
   play: async ({ canvas }) => void (await canvas.findByText(trip.subject)),
 });
 
@@ -46,6 +48,46 @@ export const Reading = meta.story({
       if (!body || Math.abs(body.height - frame.clientHeight) > 2)
         throw new Error("The frame isn't as tall as the mail");
     });
+  },
+});
+
+export const ReadingLetters = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(...mailbox([gmail, icloud], [...everyday, long], letters)),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(trip.subject));
+    await canvas.findByText("Show 4 earlier mails");
+  },
+});
+export const ReadingNewsletter = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(
+      ...mailbox([gmail, icloud], everyday, {
+        ...conversation,
+        subject: newsletter.subject,
+        messages: [
+          {
+            ...designed,
+            sender: newsletter.people[0],
+            cc: [],
+            attachments: [],
+          },
+        ],
+      }),
+    ),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(newsletter.subject));
+    await canvas.findByText("Show pictures");
+  },
+});
+export const ChangingView = meta.story({
+  beforeEach: Inbox.input.beforeEach,
+  play: async ({ canvas }) => {
+    // A phone has the folders in a menu, a wide screen only the settings.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /change view|Mail settings/ }),
+    );
+    await screen.findByText("Connect another account");
   },
 });
 
@@ -107,10 +149,7 @@ export const Searching = meta.story({
       post("/v1/mail/search", { threads: [trip], failed: ["sam@icloud.com"] }),
     ),
   play: async ({ canvas }) => {
-    await userEvent.type(
-      await canvas.findByLabelText("Search all mail"),
-      "cabin",
-    );
+    await userEvent.type(await canvas.findByRole("searchbox"), "cabin");
     await canvas.findByText(trip.subject, undefined, { timeout: 4000 });
   },
 });

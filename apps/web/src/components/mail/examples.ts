@@ -12,7 +12,9 @@ import { type DefaultBodyType, HttpResponse, http } from "msw";
 import { answer } from "#.storybook/api";
 
 const HOUR = 3_600_000;
-const ago = (hours: number) => new Date(Date.now() - hours * HOUR);
+/** The moment every story sees (.storybook/preview.tsx). */
+const NOW = new Date("2026-10-05T09:30:00+02:00").getTime();
+const ago = (hours: number) => new Date(NOW - hours * HOUR);
 
 export const gmail: MailAccountSchema = {
   id: "a1",
@@ -21,7 +23,13 @@ export const gmail: MailAccountSchema = {
   folders: [
     { id: "f1", name: "Inbox", role: "inbox", unread: 2 },
     { id: "f2", name: "Sent", role: "sent", unread: 0 },
+    { id: "f6", name: "Drafts", role: "drafts", unread: 0 },
+    { id: "f7", name: "Archive", role: "archive", unread: 0 },
+    { id: "f8", name: "Spam", role: "junk", unread: 12 },
+    { id: "f9", name: "Bin", role: "trash", unread: 0 },
     { id: "f3", name: "Receipts", role: null, unread: 0 },
+    { id: "f10", name: "Travel", role: null, unread: 0 },
+    { id: "f11", name: "Travel/Mountains", role: null, unread: 3 },
   ],
   message_count: 4_210,
   fetching: false,
@@ -38,6 +46,12 @@ export const icloud: MailAccountSchema = {
   folders: [
     { id: "f4", name: "Inbox", role: "inbox", unread: 1 },
     { id: "f5", name: "Junk", role: "junk", unread: 4 },
+    {
+      id: "f12",
+      name: "A folder with a name longer than the sidebar is wide",
+      role: null,
+      unread: 1_204,
+    },
   ],
 };
 
@@ -79,6 +93,58 @@ export const long: MailThreadSchema = {
   ],
   last_at: ago(24 * 400),
 };
+const later = (
+  id: string,
+  who: string,
+  subject: string,
+  hours: number,
+  rest: Partial<MailThreadSchema> = {},
+): MailThreadSchema => ({
+  ...newsletter,
+  id,
+  people: [{ name: who, address: `${id}@example.com` }],
+  subject,
+  last_at: ago(hours),
+  ...rest,
+});
+/** An inbox as most are: a few letters among what machines send. */
+export const everyday = [
+  trip,
+  later("d1", "Parcel Point", "Your parcel is ready to pick up", 2, {
+    snippet: "Bring your ID to the counter before Friday",
+    unread: true,
+  }),
+  later("d2", "Corner Grocery", "Receipt for your order", 4, {
+    snippet: "Thank you for shopping with us",
+  }),
+  later("d3", "Lena Berg", "Keys for the weekend", 6, {
+    unread: true,
+    snippet: "I can leave them with the neighbour. When are you here?",
+  }),
+  later("d4", "Weekly Reader", "Seven long reads for a slow Sunday", 26, {
+    snippet: "The lighthouse keeper who never left",
+    unread: true,
+  }),
+  newsletter,
+  later("d5", "Kim Lind", "Photos from the lake", 32, {
+    has_attachments: true,
+    message_count: 5,
+    snippet: "Here they are! The last one is my favourite.",
+  }),
+  later("d6", "City Library", "Two books are due on Friday", 75, {
+    snippet: "Renew them online if you need longer",
+  }),
+  later("d7", "Train Tickets", "Your ticket", 98, {
+    snippet: "Platform 4, coach 12",
+    has_attachments: true,
+  }),
+  later("d8", "Noor Haddad", "Lunch next week?", 120, {
+    snippet: "Tuesday or Thursday, whichever suits you.",
+  }),
+  later("d9", "Photo Club", "Minutes from the last meeting", 24 * 20, {
+    snippet: "Next time we meet by the harbour",
+  }),
+];
 
 const person = { name: "Robin Ek", address: "robin@example.com" };
 const me = { name: "Sam", address: "sam@gmail.com" };
@@ -136,6 +202,30 @@ export const conversation: MailThreadDetailSchema = {
     { ...letter, id: "m3", sender: me, to: [person], draft: true },
     designed,
   ],
+};
+
+const quoted = (text: string, old: string) =>
+  `<div dir="ltr">${text}</div><br><div class="gmail_quote"><div class="gmail_attr">On Monday, Robin Ek wrote:</div><blockquote class="gmail_quote">${old}</blockquote></div>`;
+/** Letters of only words, each with the one before it quoted below. */
+export const letters: MailThreadDetailSchema = {
+  ...conversation,
+  messages: [
+    "Shall we go to the cabin in March?",
+    "I'd love to. Which weekend?",
+    "The second one, if the road is open by then.",
+    "It was last year. I can ask the neighbour.",
+    "Please do! And ask about the firewood.",
+    "He says it's open, and there's plenty of wood.",
+    "Perfect. Saturday works for me.<br><br>Shall I bring the skis?<br><br>Robin",
+  ].map((text, i, all) => ({
+    ...letter,
+    id: `l${i}`,
+    sender: i % 2 ? me : person,
+    to: [i % 2 ? person : me],
+    received_at: ago(60 - i * 9),
+    text: text.replaceAll("<br>", " "),
+    html: i ? quoted(text, all[i - 1]) : `<div>${text}</div>`,
+  })),
 };
 
 export const outgoing: MailOutgoingSchema = {

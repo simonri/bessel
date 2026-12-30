@@ -14,6 +14,8 @@ _ATTRIBUTES = {
   "table": {"cellpadding", "cellspacing", "role"},
   "td": {"colspan", "rowspan", "nowrap"},
   "th": {"colspan", "rowspan", "nowrap", "scope"},
+  # How a quote of the mail that is answered is told from any other.
+  "blockquote": {"type"},
   "ol": {"start", "type"},
   "li": {"value"},
 }

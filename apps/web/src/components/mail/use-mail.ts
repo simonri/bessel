@@ -44,8 +44,11 @@ export interface MailView {
   role: FolderRole | null;
   folderId: string | null;
   accountId: string | null;
-  unread: boolean;
+  only: MailFilter;
 }
+
+/** Unread mail, or what a person wrote rather than a newsletter or a receipt. */
+export type MailFilter = "all" | "unread" | "people";
 
 type Pages = InfiniteData<MailThreadListResponse>;
 
@@ -135,7 +138,8 @@ export function useMailThreads(view: MailView, words: string, enabled = true) {
         role: view.role,
         folder_id: view.folderId,
         account_id: view.accountId,
-        unread: view.unread,
+        unread: view.only === "unread",
+        people: view.only === "people",
       };
   return useInfiniteQuery({
     queryKey: listMailThreadsQueryKey({ client, query }),
@@ -299,16 +303,11 @@ export function useFolderOptions(accounts: MailAccountSchema[]) {
     const roles = new Set(
       accounts.flatMap((a) => a.folders.map((f) => f.role)),
     );
-    const unread = accounts
-      .flatMap((a) => a.folders)
-      .filter((f) => f.role === "inbox")
-      .reduce((sum, f) => sum + f.unread, 0);
     return [
       ...ROLES.filter(({ role }) => role === "inbox" || roles.has(role)).map(
         ({ role, label }) => ({
           value: `role:${role}`,
-          label:
-            role === "inbox" && unread > 0 ? `${label} (${unread})` : label,
+          label,
         }),
       ),
       ...accounts.flatMap((account) =>
@@ -323,11 +322,11 @@ export function useFolderOptions(accounts: MailAccountSchema[]) {
   }, [accounts]);
 }
 
-const ROLES: { role: FolderRole; label: string }[] = [
+export const ROLES: { role: FolderRole; label: string }[] = [
   { role: "inbox", label: "Inbox" },
   { role: "sent", label: "Sent" },
   { role: "drafts", label: "Drafts" },
   { role: "archive", label: "Archive" },
-  { role: "junk", label: "Junk" },
-  { role: "trash", label: "Trash" },
+  { role: "junk", label: "Spam" },
+  { role: "trash", label: "Bin" },
 ];

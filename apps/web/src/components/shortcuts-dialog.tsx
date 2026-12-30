@@ -37,6 +37,8 @@ const SHORTCUTS: { area: string; keys: { combo: string; does: string }[] }[] = [
   {
     area: "Mail",
     keys: [
+      { combo: "↑ ↓", does: "Move between mails, also with K and J" },
+      { combo: "/", does: "Search all mail" },
       { combo: "C", does: "Write a new mail" },
       { combo: "R", does: "Reply" },
       { combo: "A", does: "Reply to all" },

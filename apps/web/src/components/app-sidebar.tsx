@@ -1,4 +1,9 @@
 import {
+  NAV_IDLE,
+  NAV_ITEM_STYLE,
+  NAV_PICKED,
+} from "@bessel/ui/lib/control-style";
+import {
   closestCenter,
   DndContext,
   type DragEndEvent,
@@ -29,11 +34,6 @@ import { usePageVisibility } from "@/components/use-page-visibility";
 import { useSettings } from "@/hooks/use-settings";
 import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
-
-const NAV_ITEM =
-  "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-12 font-medium transition-[background-color,color] duration-150";
-const NAV_ACTIVE = "bg-white/10 text-strong";
-const NAV_IDLE = "text-soft hover:bg-white/[0.06] hover:text-normal";
 
 const SIDEBAR_WIDTH_KEY = "bessel:sidebarWidth";
 const MIN_SIDEBAR_WIDTH = 180;
@@ -169,8 +169,8 @@ function NavRow({
         onFocus={preload}
         aria-current={within ? "page" : undefined}
         className={cn(
-          NAV_ITEM,
-          within ? NAV_ACTIVE : NAV_IDLE,
+          NAV_ITEM_STYLE,
+          within ? NAV_PICKED : NAV_IDLE,
           isDragging && "bg-white/10 text-strong shadow-lg",
         )}
         // Pointer-only reordering: dnd-kit's ARIA attributes would turn the

@@ -9,31 +9,41 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@bessel/ui/components/dropdown-menu";
 import { Spinner } from "@bessel/ui/components/spinner";
-import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Archive,
+  ChevronDown,
   Mail,
   Paperclip,
   PenLine,
-  Settings2,
   Star,
+  Trash2,
 } from "lucide-react";
-import { type KeyboardEvent, type UIEvent, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type UIEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import {
-  Chip,
   EmptyState,
   IconButton,
   LinkButton,
   Notice,
-  OptionSelect,
   PrimaryButton,
+  QuietButton,
   SearchInput,
+  Segmented,
   SoftButton,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
@@ -47,6 +57,9 @@ import {
   useMailDrafts,
 } from "./mail-drafts";
 import { OutgoingMail, StartedMail } from "./mail-outgoing";
+import { MailRow } from "./mail-row";
+import { MailSettingsItems } from "./mail-settings";
+import { MailSidebar } from "./mail-sidebar";
 import { forwardSubject, mailDate, threadPeople } from "./mail-text";
 import { answerable, MailThread } from "./mail-thread";
 import {
@@ -54,7 +67,6 @@ import {
   mergeThreads,
   useFolderOptions,
   useMailAccounts,
-  useMailPictures,
   useMailThreads,
   useOlderMail,
   useProviderSearch,
@@ -70,74 +82,90 @@ const INBOX: MailView = {
   role: "inbox",
   folderId: null,
   accountId: null,
-  unread: false,
+  only: "all",
+};
+/** Up and down, and the same two letters as in other mail apps. */
+const STEPS: Record<string, number> = {
+  ArrowDown: 1,
+  j: 1,
+  ArrowUp: -1,
+  k: -1,
+};
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "unread", label: "Unread" },
+  {
+    value: "people",
+    label: "People",
+    title: "Without newsletters, receipts and the like",
+  },
+] as const;
+const NOTHING = {
+  all: "Nothing here",
+  unread: "Nothing unread",
+  people: "Nothing from people",
 };
 const NEAR_THE_END_PX = 600;
 
 function ThreadRow({
   thread,
-  picked,
   onOpen,
+  onMove,
 }: {
   thread: MailThreadSchema;
-  picked: boolean;
   onOpen: () => void;
+  onMove: { archive: (() => void) | null; trash: (() => void) | null };
 }) {
   return (
-    <li>
-      <button
-        type="button"
-        aria-current={picked || undefined}
-        onClick={onOpen}
-        className={cn(ROW_STYLE, "gap-2 py-2", picked && ROW_PICKED)}
-      >
-        <span
-          className={cn(
-            "size-2 shrink-0 rounded-full",
-            thread.unread && "bg-primary-500",
-          )}
-        >
+    <MailRow
+      id={thread.id}
+      strong={thread.unread}
+      onOpen={onOpen}
+      who={
+        <>
           {thread.unread && <span className="sr-only">Unread</span>}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <span
-              className={cn(
-                "min-w-0 truncate",
-                thread.unread && "font-semibold text-strong",
-              )}
-            >
-              {threadPeople(thread)}
-            </span>
-            {thread.message_count > 1 && (
-              <span className="shrink-0 text-11 text-muted tabular-nums">
-                {thread.message_count}
-              </span>
-            )}
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-11 text-muted tabular-nums [&_svg]:size-3">
-              {thread.flagged && <Star aria-label="Flagged" />}
-              {thread.has_attachments && (
-                <Paperclip aria-label="Has attachments" />
-              )}
-              {mailDate(thread.last_at)}
-            </span>
-          </span>
-          <span
-            className={cn(
-              "truncate text-12",
-              thread.unread ? "text-normal" : "text-soft",
-            )}
-          >
-            {thread.subject || "No subject"}
-          </span>
-          {thread.snippet && (
-            <span className="truncate text-12 text-muted">
-              {thread.snippet}
+          <span className="truncate">{threadPeople(thread)}</span>
+          {thread.message_count > 1 && (
+            <span className="shrink-0 text-12 font-normal text-muted tabular-nums">
+              {thread.message_count}
             </span>
           )}
-        </span>
-      </button>
-    </li>
+        </>
+      }
+      subject={thread.subject || "No subject"}
+      rest={thread.snippet}
+      marks={
+        <>
+          {thread.flagged && <Star aria-label="Flagged" />}
+          {thread.has_attachments && <Paperclip aria-label="Has attachments" />}
+        </>
+      }
+      when={mailDate(thread.last_at)}
+      actions={
+        (onMove.archive || onMove.trash) && (
+          <>
+            {onMove.archive && (
+              <IconButton
+                tabIndex={-1}
+                aria-label="Archive"
+                onClick={onMove.archive}
+              >
+                <Archive />
+              </IconButton>
+            )}
+            {onMove.trash && (
+              <IconButton
+                tabIndex={-1}
+                aria-label="Delete"
+                onClick={onMove.trash}
+              >
+                <Trash2 />
+              </IconButton>
+            )}
+          </>
+        )
+      }
+    />
   );
 }
 
@@ -181,30 +209,22 @@ function AccountNotices({
   );
 }
 
-/** Up and down move between the mails, as in other mail apps. */
-function moveWithArrows(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-  const rows = [...event.currentTarget.querySelectorAll("button")];
-  const at = rows.indexOf(document.activeElement as HTMLButtonElement);
-  const next = rows[at + (event.key === "ArrowDown" ? 1 : -1)];
-  if (at < 0 || !next) return;
-  event.preventDefault();
-  next.focus();
-}
-
 function ThreadList({
   view,
   fetching,
   words,
-  selected,
   onOpen,
+  onMove,
+  started,
 }: {
   view: MailView;
   /** The last year is still coming in, so the end of the list isn't the end yet. */
   fetching: boolean;
   words: string;
-  selected: string | null;
   onOpen: (id: string) => void;
+  onMove: (id: string, to: MoveTarget) => void;
+  /** What the user has begun to write, before everything that came. */
+  started: ReactNode;
 }) {
   const searching = words.trim() !== "";
   const list = useMailThreads(view, words);
@@ -226,28 +246,39 @@ function ThreadList({
 
   return (
     <div
-      className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3"
+      className="min-h-0 flex-1 overflow-y-auto border-t border-white/[0.07] pb-3"
       onScroll={onScroll}
-      onKeyDown={moveWithArrows}
     >
       {looking && (
-        <p role="status" className="px-2 py-1.5 text-12 text-muted">
+        <p
+          role="status"
+          className="border-b border-white/[0.07] px-4 py-2 text-12 text-muted"
+        >
           Looking through the texts at Gmail and iCloud…
         </p>
       )}
       {searching && provider.failed.length > 0 && (
-        <p className="px-2 py-1.5 text-12 text-warning">
+        <p className="border-b border-white/[0.07] px-4 py-2 text-12 text-warning">
           Couldn&rsquo;t look through {provider.failed.join(" and ")}. This is
           what Bessel has.
         </p>
       )}
       <ul aria-label="Mail">
+        {started}
         {threads.map((thread) => (
           <ThreadRow
             key={thread.id}
             thread={thread}
-            picked={thread.id === selected}
             onOpen={() => onOpen(thread.id)}
+            onMove={{
+              // What a search finds may lie anywhere.
+              archive:
+                view.role === "inbox" && !searching
+                  ? () => onMove(thread.id, "archive")
+                  : null,
+              trash:
+                view.role === "trash" ? null : () => onMove(thread.id, "trash"),
+            }}
           />
         ))}
       </ul>
@@ -267,15 +298,11 @@ function ThreadList({
         threads.length === 0 &&
         !looking && (
           <p className="px-2 py-8 text-center text-12 text-muted">
-            {searching
-              ? "No mail with those words"
-              : view.unread
-                ? "Nothing unread"
-                : "Nothing here"}
+            {searching ? "No mail with those words" : NOTHING[view.only]}
           </p>
         )
       )}
-      {!searching && !view.unread && !fetching && list.isSuccess && (
+      {!searching && view.only !== "unread" && !fetching && list.isSuccess && (
         <div className="flex justify-center pt-2">
           {list.hasNextPage ? (
             <LinkButton
@@ -308,22 +335,70 @@ function ThreadList({
   );
 }
 
-function MailSettings({ onConnect }: { onConnect: () => void }) {
-  const { always, setAlways } = useMailPictures();
+/** Which mail is shown, and what is seldom changed: one button instead of a row of them. */
+function ViewMenu({
+  accounts,
+  view,
+  onView,
+  onConnect,
+}: {
+  accounts: MailAccountSchema[];
+  view: MailView;
+  onView: (view: MailView) => void;
+  onConnect: () => void;
+}) {
+  const folders = useFolderOptions(accounts);
+  const value = view.folderId ? `folder:${view.folderId}` : `role:${view.role}`;
+  const account = accounts.find((a) => a.id === view.accountId);
+  const name = [folders.find((f) => f.value === value)?.label, account?.email]
+    .filter(Boolean)
+    .join(", ");
+  const openFolder = (picked: string) => {
+    const [kind, id] = picked.split(":");
+    onView({
+      role: kind === "role" ? (id as MailView["role"]) : null,
+      folderId: kind === "folder" ? id : null,
+      accountId: kind === "folder" ? null : view.accountId,
+      only: "all",
+    });
+  };
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <IconButton aria-label="Mail settings" size="default">
-          <Settings2 />
-        </IconButton>
+        <QuietButton
+          className="-ml-2 min-w-0 px-2"
+          aria-label={`${name}: change view`}
+        >
+          <span className="truncate type-heading text-strong">{name}</span>
+          <ChevronDown />
+        </QuietButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuCheckboxItem checked={always} onCheckedChange={setAlways}>
-          Always show pictures from the web
-        </DropdownMenuCheckboxItem>
-        <DropdownMenuItem onClick={onConnect}>
-          Connect another account
-        </DropdownMenuItem>
+      <DropdownMenuContent align="start" className="max-h-[70vh] w-64">
+        <DropdownMenuRadioGroup value={value} onValueChange={openFolder}>
+          {folders.map((folder) => (
+            <DropdownMenuRadioItem key={folder.value} value={folder.value}>
+              <span className="truncate">{folder.label}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        {accounts.length > 1 && view.folderId === null && (
+          <DropdownMenuSeparator />
+        )}
+        {accounts.length > 1 &&
+          view.folderId === null &&
+          accounts.map(({ id, email }) => (
+            <DropdownMenuCheckboxItem
+              key={id}
+              checked={view.accountId === id}
+              onCheckedChange={(only) =>
+                onView({ ...view, accountId: only ? id : null })
+              }
+            >
+              <span className="truncate">Only {email}</span>
+            </DropdownMenuCheckboxItem>
+          ))}
+        <DropdownMenuSeparator />
+        <MailSettingsItems onConnect={onConnect} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -351,18 +426,40 @@ function Mailbox({
     : `role:${view.role}`;
   // A folder that was removed elsewhere shows the inbox.
   const current = folders.some((f) => f.value === folder) ? view : INBOX;
-  const openFolder = (value: string) => {
-    const [kind, id] = value.split(":");
-    setWords("");
-    open(null);
-    setView({
-      ...INBOX,
-      role: kind === "role" ? (id as MailView["role"]) : null,
-      folderId: kind === "folder" ? id : null,
-      accountId: kind === "folder" ? null : view.accountId,
-    });
+  const search = useRef<HTMLInputElement>(null);
+  /** The row to go to once the page has settled: it may be hidden until then. */
+  const next = useRef<string | null>(null);
+  useEffect(() => {
+    if (next.current === null) return;
+    const row = rows().find((r) => r.dataset.thread === next.current);
+    next.current = null;
+    (row ?? box.current)?.focus();
+  });
+  const rows = () => [
+    ...(box.current?.querySelectorAll<HTMLElement>("[data-thread]") ?? []),
+  ];
+  /** The row that was clicked is out of sight, and the shortcuts need somewhere to land. */
+  useEffect(() => {
+    if (selected) box.current?.focus();
+  }, [selected]);
+  const [ends, setEnds] = useState({ first: true, last: true });
+  useEffect(() => {
+    const all = rows();
+    const at = all.findIndex((r) => r.dataset.thread === selected);
+    const first = at <= 0;
+    const last = at === -1 || at === all.length - 1;
+    if (first !== ends.first || last !== ends.last) setEnds({ first, last });
+  });
+  const step = (by: number) => {
+    const all = rows();
+    const at = all.findIndex((r) => r.dataset.thread === selected);
+    const row = at === -1 ? undefined : all[at + by];
+    if (row) open(row.dataset.thread ?? null);
   };
-
+  const back = () => {
+    next.current = selected;
+    open(null);
+  };
   /** Leaves what is open. An answer that was only started, without a word, isn't kept. */
   const open = (threadId: string | null) => {
     if (draft && !hasWords(draft)) remove(draft.id);
@@ -409,12 +506,13 @@ function Mailbox({
         subject: forwardSubject(thread.subject),
       }),
     );
-  const moveSelected = (to: MoveTarget) => {
-    if (!selected) return;
-    move(selected, to);
-    // Not on to the next one: opening it would mark it as read.
-    open(null);
-    box.current?.focus();
+  /** On to the next row, but it isn't opened: that would mark it as read before anyone has looked at it. */
+  const moveThread = (id: string, to: MoveTarget) => {
+    const all = rows().map((r) => r.dataset.thread ?? "");
+    const at = all.indexOf(id);
+    next.current = all[at + 1] ?? all[at - 1] ?? "";
+    if (id === selected) open(null);
+    move(id, to);
   };
   const discard = (gone: MailDraft) => {
     remove(gone.id);
@@ -425,6 +523,14 @@ function Mailbox({
         action: { label: "Undo", onClick: () => write(gone) },
       });
   };
+  const begun = drafts.filter((d) => d.id !== writing && hasWords(d));
+  const searching = words.trim() !== "";
+  const goTo = (place: Pick<MailView, "role" | "folderId" | "accountId">) => {
+    open(null);
+    setWords("");
+    setView({ ...place, only: "all" });
+  };
+  const reading = selected !== null || draft !== undefined;
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
     if (
@@ -436,24 +542,40 @@ function Mailbox({
       target.closest("input, textarea, select, [contenteditable=true]")
     )
       return;
+    const focused = target.closest<HTMLElement>("[data-thread]");
+    const at = selected ?? focused?.dataset.thread;
     const thread = selected
       ? queryClient.getQueryData<MailThreadDetailSchema>(
           getMailThreadQueryKey({ client, path: { thread_id: selected } }),
         )
       : undefined;
-    if (event.key === "c") writeNew();
-    else if (!thread) return;
+    const last = answerable(thread);
+    const by = STEPS[event.key];
+    if (by) {
+      // The arrows scroll the mail that is being read.
+      if (selected && event.key.startsWith("Arrow")) return;
+      if (draft) return;
+      if (selected) step(by);
+      else {
+        const all = rows();
+        (focused ? all[all.indexOf(focused) + by] : all[0])?.focus();
+      }
+    } else if (event.key === "c") writeNew();
+    else if (event.key === "/" && !reading) search.current?.focus();
+    else if (event.key === "Escape" && selected) back();
+    else if (!at) return;
     else if (event.key === "e") {
-      if (!thread.roles.includes("inbox")) return;
-      moveSelected("archive");
-    } else if (event.key === "#") moveSelected("trash");
-    else if ((event.key === "r" || event.key === "a") && !draft)
+      if (thread ? !thread.roles.includes("inbox") : current.role !== "inbox")
+        return;
+      moveThread(at, "archive");
+    } else if (event.key === "#") {
+      if (current.role === "trash") return;
+      moveThread(at, "trash");
+    } else if (!thread || !last || draft) return;
+    else if (event.key === "r" || event.key === "a")
       reply(thread, event.key === "a");
-    else if (event.key === "f" && !draft) {
-      const last = answerable(thread);
-      if (!last || last.missing) return;
-      forward(thread, last);
-    } else return;
+    else if (event.key === "f" && !last.missing) forward(thread, last);
+    else return;
     event.preventDefault();
   };
   const composer = draft && (
@@ -474,8 +596,6 @@ function Mailbox({
       }}
     />
   );
-  const reading = selected !== null || draft !== undefined;
-
   return (
     // Each shortcut has a button too.
     <div
@@ -485,102 +605,105 @@ function Mailbox({
       className="flex h-full min-h-0 min-w-0 flex-1 flex-col outline-none"
     >
       <OutgoingMail onEdit={write} />
-      <div className="@container flex min-h-0 flex-1">
-        <aside
-          className={cn(
-            "flex w-80 shrink-0 flex-col border-r border-white/[0.07] bg-white/[0.03] @max-3xl:w-full @max-3xl:border-r-0 @5xl:w-96",
-            reading && "@max-3xl:hidden",
-          )}
-        >
-          <AccountNotices accounts={accounts} onReconnect={onConnect} />
-          <StartedMail
-            drafts={drafts.filter((d) => d.id !== writing && hasWords(d))}
-            onOpen={write}
-          />
-          <div className="flex shrink-0 items-center gap-1.5 p-2.5 pb-1.5">
-            <OptionSelect
-              aria-label="Folder"
-              className="min-w-0 flex-1"
-              value={current === view ? folder : "role:inbox"}
-              onChange={openFolder}
-              options={folders}
+      <div className="@container/mail flex min-h-0 flex-1">
+        <MailSidebar
+          accounts={accounts}
+          view={searching ? null : current}
+          drafts={begun.length}
+          onView={goTo}
+          onWrite={writeNew}
+          onConnect={() => onConnect()}
+        />
+        <div className="@container flex min-w-0 flex-1 flex-col">
+          {/* Hidden rather than gone, so that it is where it was on the way back. */}
+          <section
+            aria-label="List"
+            className={cn("flex min-h-0 flex-1 flex-col", reading && "hidden")}
+          >
+            <AccountNotices accounts={accounts} onReconnect={onConnect} />
+            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div className="flex min-w-0 flex-1 @3xl:flex-none @4xl/mail:hidden">
+                <ViewMenu
+                  accounts={accounts}
+                  view={current}
+                  onView={setView}
+                  onConnect={() => onConnect()}
+                />
+              </div>
+              <SearchInput
+                ref={search}
+                className="order-1 w-full @3xl:order-none @3xl:max-w-lg @3xl:flex-1"
+                placeholder="Search all mail…"
+                aria-label="Search all mail"
+                value={words}
+                onChange={(e) => setWords(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setWords("");
+                    box.current?.focus();
+                  }
+                  if (e.key === "ArrowDown") rows()[0]?.focus();
+                }}
+              />
+              <div className="ml-auto flex items-center gap-3">
+                {current.role === "inbox" && !searching && (
+                  <Segmented
+                    label="Show"
+                    value={current.only}
+                    onChange={(only) => setView({ ...current, only })}
+                    options={FILTERS}
+                  />
+                )}
+                <PrimaryButton
+                  className="@max-3xl:w-8 @max-3xl:px-0 @4xl/mail:hidden"
+                  aria-label="New mail"
+                  title="New mail"
+                  onClick={writeNew}
+                >
+                  <PenLine />
+                  <span className="@max-3xl:hidden">New mail</span>
+                </PrimaryButton>
+              </div>
+            </div>
+            <ThreadList
+              key={`${folder} ${current.accountId} ${current.only}`}
+              view={current}
+              fetching={accounts.some((a) => a.fetching)}
+              words={words}
+              onOpen={open}
+              onMove={moveThread}
+              started={
+                // Where they are looked for, and where they aren't forgotten.
+                !searching &&
+                (current.role === "inbox" || current.role === "drafts") && (
+                  <StartedMail drafts={begun} onOpen={write} />
+                )
+              }
             />
-            <IconButton aria-label="New mail" size="default" onClick={writeNew}>
-              <PenLine />
-            </IconButton>
-            <MailSettings onConnect={() => onConnect()} />
-          </div>
-          <SearchInput
-            className="mx-2.5 mb-1.5 shrink-0"
-            placeholder="Search all mail…"
-            aria-label="Search all mail"
-            value={words}
-            onChange={(e) => setWords(e.target.value)}
-          />
-          {!words.trim() && (
-            <fieldset
-              aria-label="Filter mail"
-              className="flex shrink-0 flex-wrap gap-1 px-2.5 pb-2"
+          </section>
+          {reading && (
+            <section
+              aria-label="Reading"
+              className="min-h-0 flex-1 overflow-y-auto"
             >
-              <Chip
-                pressed={current.unread}
-                onClick={() => setView({ ...current, unread: !current.unread })}
-              >
-                Unread
-              </Chip>
-              {accounts.length > 1 &&
-                current.folderId === null &&
-                accounts.map((account) => (
-                  <Chip
-                    key={account.id}
-                    pressed={current.accountId === account.id}
-                    onClick={() =>
-                      setView({
-                        ...current,
-                        accountId:
-                          current.accountId === account.id ? null : account.id,
-                      })
-                    }
-                  >
-                    <span className="truncate">{account.email}</span>
-                  </Chip>
-                ))}
-            </fieldset>
+              {selected ? (
+                <MailThread
+                  key={selected}
+                  id={selected}
+                  onBack={back}
+                  onNewer={ends.first ? null : () => step(-1)}
+                  onOlder={ends.last ? null : () => step(1)}
+                  onMove={(to) => moveThread(selected, to)}
+                  onReply={reply}
+                  onForward={forward}
+                  composer={composer}
+                />
+              ) : (
+                <div className="mx-auto max-w-3xl p-4">{composer}</div>
+              )}
+            </section>
           )}
-          <ThreadList
-            key={`${folder} ${current.accountId}`}
-            view={current}
-            fetching={accounts.some((a) => a.fetching)}
-            words={words}
-            selected={selected}
-            onOpen={open}
-          />
-        </aside>
-        <section
-          aria-label="Reading"
-          className={cn(
-            "min-w-0 flex-1 overflow-y-auto",
-            !reading && "@max-3xl:hidden",
-          )}
-        >
-          {selected ? (
-            <MailThread
-              key={selected}
-              id={selected}
-              onBack={() => open(null)}
-              onMove={moveSelected}
-              onReply={reply}
-              onForward={forward}
-              composer={composer}
-            />
-          ) : composer ? (
-            <div className="mx-auto max-w-3xl px-4 pb-3">{composer}</div>
-          ) : (
-            <p className="flex h-full items-center justify-center text-13 text-muted">
-              Choose a mail to read it here
-            </p>
-          )}
-        </section>
+        </div>
       </div>
     </div>
   );
@@ -607,7 +730,7 @@ export function MailPage() {
               <p>
                 Bessel keeps an encrypted copy of the last year and follows what
                 you do in your other mail apps. What you delete goes to their
-                trash, and nothing is sent unless you press Send.
+                bin, and nothing is sent unless you press Send.
               </p>
               <PrimaryButton className="mt-3" onClick={() => setConnecting({})}>
                 Connect your mail

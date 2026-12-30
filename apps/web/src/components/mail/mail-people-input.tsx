@@ -2,7 +2,6 @@ import {
   findMailRecipientsOptions,
   type MailPersonSchema,
 } from "@bessel/client";
-import { FIELD_STYLE } from "@bessel/ui/lib/control-style";
 import { useQuery } from "@tanstack/react-query";
 import {
   type ClipboardEvent,
@@ -103,12 +102,7 @@ export function MailPeopleInput({
 
   return (
     <div className="relative min-w-0 flex-1">
-      <div
-        className={cn(
-          FIELD_STYLE,
-          "flex min-h-8 w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1",
-        )}
-      >
+      <div className="flex min-h-8 w-full flex-wrap items-center gap-1">
         {people.map((person) => (
           <RemovableChip
             key={person.address}
@@ -136,7 +130,7 @@ export function MailPeopleInput({
           aria-activedescendant={
             picked ? `${id}-${suggestions.indexOf(picked)}` : undefined
           }
-          className="h-6 min-w-24 flex-1 bg-transparent px-1 text-13 outline-none"
+          className="h-6 min-w-24 flex-1 bg-transparent px-1 text-13 text-strong outline-none"
           value={typed}
           onChange={(event) => {
             onTyped(event.target.value);

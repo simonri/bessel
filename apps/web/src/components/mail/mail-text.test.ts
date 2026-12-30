@@ -5,6 +5,7 @@ import {
   initial,
   mailDate,
   parsePerson,
+  peopleNamed,
   splitPeople,
   threadPeople,
 } from "./mail-text";
@@ -15,6 +16,16 @@ describe("mail text", () => {
     expect(mailDate(new Date(2027, 0, 2, 9, 5), now)).toBe("09:05");
     expect(mailDate(new Date(2027, 0, 1, 23), now)).toBe("1 Jan");
     expect(mailDate(new Date(2026, 11, 31), now)).toBe("31 Dec 2026");
+  });
+
+  it("finds a letter to stand for a name", () => {
+    expect([initial('"åke"'), initial("<!>")]).toEqual(["Å", "?"]);
+  });
+
+  it("calls the user you", () => {
+    expect(peopleNamed(trip.people, new Set(["robin@example.com"]))).toMatch(
+      /^you, /,
+    );
   });
 
   it("names one person in full and several by first name", () => {
@@ -28,10 +39,6 @@ describe("mail text", () => {
     );
     expect(people({ name: null, address: "r@x.se" })).toBe("r@x.se");
     expect(people()).toBe("No one");
-  });
-
-  it("finds a letter to stand for a name", () => {
-    expect([initial('"Åke"'), initial("<!>")]).toEqual(["Å", "?"]);
   });
 
   it("writes sizes as people read them", () => {

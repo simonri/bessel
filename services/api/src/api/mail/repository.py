@@ -204,6 +204,7 @@ class MailMessageRepository(RepositoryBase[MailMessage], RepositoryIDMixin[MailM
     account_id: UUID | None = None,
     search: str | None = None,
     unread: bool = False,
+    people: bool = False,
     message_ids: Sequence[UUID] | None = None,
     after: tuple[datetime, UUID] | None = None,
     limit: int,
@@ -238,6 +239,8 @@ class MailMessageRepository(RepositoryBase[MailMessage], RepositoryIDMixin[MailM
       statement = statement.where(or_(MailFolder.role.is_(None), MailFolder.role.not_in([FolderRole.junk, FolderRole.trash])))
     if unread:
       statement = statement.having(func.bool_or(MailMessage.unread))
+    if people:
+      statement = statement.having(func.bool_or(~MailMessage.automated))
     if after is not None:
       statement = statement.having(tuple_(last_at, MailMessage.thread_id) < after)
     return [ThreadRow(*row) for row in (await self.session.execute(statement)).tuples()]

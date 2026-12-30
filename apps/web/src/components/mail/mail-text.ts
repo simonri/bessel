@@ -4,9 +4,6 @@ import { format, isSameDay, isSameYear } from "date-fns";
 export const personName = (person: MailPersonSchema): string =>
   person.name || person.address || "No sender";
 
-export const initial = (name: string): string =>
-  (name.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
-
 /** Who is in a conversation: the whole name when it's one person, first names when there are more. */
 export function threadPeople({ people }: MailThreadSchema): string {
   if (people.length === 0) return "No one";
@@ -18,11 +15,26 @@ export function threadPeople({ people }: MailThreadSchema): string {
     .join(", ");
 }
 
+/** The letter that stands for someone. */
+export const initial = (name: string): string =>
+  name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() ?? "?";
+
 /** The time today, then the day, then the day with its year. */
 export function mailDate(at: Date, now = new Date()): string {
   if (isSameDay(at, now)) return format(at, "HH:mm");
   return format(at, isSameYear(at, now) ? "d MMM" : "d MMM yyyy");
 }
+
+/** Names, with "you" for the user. */
+export const peopleNamed = (
+  people: MailPersonSchema[],
+  own: ReadonlySet<string>,
+): string =>
+  people
+    .map((p) =>
+      own.has(p.address?.toLowerCase() ?? "") ? "you" : personName(p),
+    )
+    .join(", ");
 
 export function fileSize(bytes: number): string {
   if (bytes < 1000) return `${bytes} B`;

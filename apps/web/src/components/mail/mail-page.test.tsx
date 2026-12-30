@@ -29,6 +29,7 @@ const api = vi.hoisted(() => ({
   thread: null as unknown,
   known: [] as unknown[],
   list: vi.fn(),
+  opened: vi.fn(),
   check: vi.fn(),
   search: vi.fn(),
   mark: vi.fn(),
@@ -93,7 +94,10 @@ vi.mock("@bessel/client", () => ({
   }),
   getMailThreadOptions: ({ path }: { path: { thread_id: string } }) => ({
     queryKey: ["thread", path.thread_id],
-    queryFn: async () => api.thread,
+    queryFn: async () => {
+      api.opened(path.thread_id);
+      return api.thread;
+    },
   }),
   checkMail: api.check,
   searchMail: api.search,
@@ -178,6 +182,7 @@ describe("the list", () => {
       folder_id: null,
       account_id: null,
       unread: false,
+      people: false,
       cursor: null,
     });
   });
@@ -214,6 +219,17 @@ describe("the list", () => {
     expect(document.activeElement).toBe(first);
   });
 
+  it.each([
+    ["Unread", { unread: true, people: false }],
+    ["People", { unread: false, people: true }],
+  ])("shows only %s when asked", async (name, asked) => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name }));
+    await waitFor(() =>
+      expect(api.list.mock.lastCall?.[0]).toMatchObject(asked),
+    );
+  });
+
   it("fetches older mail until there is none", async () => {
     api.older.mockResolvedValueOnce({ added: 3, more: true, failed: [] });
     api.older.mockResolvedValueOnce({ added: 0, more: false, failed: [] });
@@ -223,6 +239,61 @@ describe("the list", () => {
     expect(api.older.mock.calls[0][0].body.role).toBe("inbox");
     fireEvent.click(await screen.findByText("Fetch older mail"));
     await screen.findByText(/everything/);
+  });
+});
+
+describe("the folders", () => {
+  const folders = async () =>
+    within(await screen.findByRole("complementary", { name: "Mail folders" }));
+  const place = async (name: RegExp) =>
+    (await folders()).getByRole("button", { name });
+
+  it("say where the mail lies and what waits, but not how much spam there is", async () => {
+    open();
+    expect((await place(/^Inbox/)).textContent).toBe("Inbox3 unread");
+    expect((await place(/^Inbox/)).getAttribute("aria-current")).toBe("page");
+    expect((await place(/^Spam/)).textContent).toBe("Spam");
+    expect((await place(/^Mountains/)).title).toBe("Travel/Mountains");
+  });
+
+  it("open one, and leave the mail that was read and what was searched for", async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText("Search all mail"), {
+      target: { value: "cabin" },
+    });
+    expect((await place(/^Inbox/)).getAttribute("aria-current")).toBeNull();
+    fireEvent.click(await row(trip.subject));
+    await screen.findByRole("region", { name: "Reading" });
+
+    fireEvent.click(await place(/^Bin/));
+    expect(screen.queryByRole("region", { name: "Reading" })).toBeNull();
+    await waitFor(() =>
+      expect(api.list.mock.lastCall?.[0]).toMatchObject({ role: "trash" }),
+    );
+    expect((await place(/^Bin/)).getAttribute("aria-current")).toBe("page");
+
+    fireEvent.click(await place(/^Mountains/));
+    await waitFor(() =>
+      expect(api.list.mock.lastCall?.[0]).toMatchObject({
+        role: null,
+        folder_id: "f11",
+      }),
+    );
+  });
+
+  it("count what was begun here among the drafts, and show it there and in the inbox", async () => {
+    open();
+    fireEvent.click(await button("New mail"));
+    fireEvent.change(await screen.findByLabelText("Subject"), {
+      target: { value: "Firewood" },
+    });
+    fireEvent.click(await place(/^Drafts/));
+    expect((await place(/^Drafts/)).textContent).toBe("Drafts1 not sent");
+    await button(/^Draft.*Firewood/);
+    fireEvent.click(await place(/^Sent/));
+    expect(page().queryByRole("button", { name: /^Draft/ })).toBeNull();
+    fireEvent.click(await place(/^Inbox/));
+    await button(/^Draft.*Firewood/);
   });
 });
 
@@ -236,7 +307,8 @@ describe("search", () => {
     });
     open();
     await row(trip.subject);
-    fireEvent.change(screen.getByLabelText("Search all mail"), {
+    fireEvent.click(screen.getByLabelText("Search all mail"));
+    fireEvent.change(screen.getByRole("searchbox"), {
       target: { value: "cabin" },
     });
     await screen.findByText(/Looking through the texts/);
@@ -271,6 +343,75 @@ describe("reading", () => {
       body: { unread: false },
     });
     expect((await row(trip.subject)).textContent).not.toContain("Unread");
+  });
+
+  it("doesn't mark what was only passed on the way", async () => {
+    open();
+    const first = await row(trip.subject);
+    fireEvent.click(first);
+    await screen.findByRole("heading", { name: trip.subject });
+    fireEvent.keyDown(first, { key: "Escape" });
+    await act(() => new Promise((done) => setTimeout(done, 900)));
+    expect(api.mark).not.toHaveBeenCalled();
+  });
+
+  it("leaves out the quoted mail until asked for it", async () => {
+    api.thread = {
+      ...conversation,
+      messages: [
+        letter,
+        {
+          ...letter,
+          id: "m9",
+          text: "Yes!\n\nOn Monday, Robin wrote:\n> Shall we go?",
+        },
+      ],
+    };
+    open();
+    fireEvent.click(await row(trip.subject));
+    await screen.findByText("Yes!");
+    fireEvent.click(await screen.findByLabelText("Show the quoted mail"));
+    await screen.findByText(/> Shall we go/);
+  });
+
+  it("folds what lies between the first mail and the latest", async () => {
+    api.thread = {
+      ...conversation,
+      messages: Array.from({ length: 7 }, (_, i) => ({
+        ...letter,
+        id: `n${i}`,
+        text: `Letter ${i}.`,
+      })),
+    };
+    open();
+    fireEvent.click(await row(trip.subject));
+    await screen.findByText("Letter 6.");
+    screen.getByText("Letter 0.");
+    screen.getByText("Letter 5.");
+    expect(screen.queryByText("Letter 1.")).toBeNull();
+    expect(screen.queryByText("Letter 4.")).toBeNull();
+    fireEvent.click(screen.getByText("Show 4 earlier mails"));
+    screen.getByText("Letter 1.");
+    screen.getByText("Letter 4.");
+  });
+
+  it("goes to the mails around it, as far as there are any", async () => {
+    open();
+    fireEvent.click(await row(trip.subject));
+    const newer = await screen.findByLabelText<HTMLButtonElement>("Newer mail");
+    expect(newer.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Older mail"));
+    await waitFor(() =>
+      expect(api.opened.mock.lastCall?.[0]).toBe(newsletter.id),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText<HTMLButtonElement>("Older mail").disabled,
+      ).toBe(true),
+    );
+    expect(
+      screen.getByLabelText<HTMLButtonElement>("Newer mail").disabled,
+    ).toBe(false);
   });
 
   it("leaves one that is read alone", async () => {
@@ -357,7 +498,7 @@ describe("connecting", () => {
     api.accounts = already;
     open();
     if (already.length > 0)
-      fireEvent.pointerDown(await screen.findByLabelText("Mail settings"), {
+      fireEvent.pointerDown(await screen.findByLabelText(/change view/), {
         button: 0,
       });
     fireEvent.click(
@@ -502,7 +643,15 @@ const press = (
   key: string,
   target: Element = document.activeElement ?? document.body,
 ) => fireEvent.keyDown(target, { key });
-const button = (name: string) => screen.findByRole("button", { name });
+/** Beside the folders, which share names with what can be done with a mail. */
+const page = () => {
+  const list = screen.getByRole("region", { name: "List", hidden: true });
+  return within(list.parentElement as HTMLElement);
+};
+const button = async (name: string | RegExp) => {
+  await screen.findByRole("region", { name: "List" });
+  return page().findByRole("button", { name });
+};
 const readTrip = async () => {
   open();
   fireEvent.click(await row(trip.subject));
@@ -523,7 +672,7 @@ describe("moving", () => {
       path: { thread_id: "t1" },
       body: { to: "archive" },
     });
-    screen.getByText("Choose a mail to read it here");
+    expect(screen.queryByRole("region", { name: "Reading" })).toBeNull();
     const moved = [{ message_id: "m1", folder_ids: ["f1"] }];
     api.threads = [newsletter];
     await act(async () => done({ moved }));
@@ -548,8 +697,8 @@ describe("moving", () => {
   it("only offers what can be done from where it is", async () => {
     api.thread = { ...conversation, roles: ["trash"] };
     await readTrip();
-    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    expect(page().queryByRole("button", { name: "Archive" })).toBeNull();
+    expect(page().queryByRole("button", { name: "Delete" })).toBeNull();
     fireEvent.pointerDown(await button("More"), { button: 0 });
     fireEvent.click(await screen.findByText("Move to inbox"));
     await waitFor(() =>
@@ -561,7 +710,8 @@ describe("moving", () => {
 describe("shortcuts", () => {
   it("archives and deletes the open mail, but never from a text", async () => {
     await readTrip();
-    press("e", screen.getByLabelText("Search all mail"));
+    fireEvent.click(screen.getByLabelText("Search all mail"));
+    press("e", screen.getByRole("searchbox"));
     press("#", document.body);
     fireEvent.keyDown(await row(trip.subject), { key: "e", ctrlKey: true });
     await settled();
@@ -580,12 +730,49 @@ describe("shortcuts", () => {
     expect(api.move).not.toHaveBeenCalled();
   });
 
-  it("does nothing without an open mail", async () => {
+  it("moves the row it stands on, and goes on to the next without opening it", async () => {
     open();
-    press("e", await row(trip.subject));
-    press("#", await row(trip.subject));
-    await settled();
-    expect(api.move).not.toHaveBeenCalled();
+    const first = await row(trip.subject);
+    press("e", document.body);
+    press("e", first);
+    await waitFor(() => expect(api.move).toHaveBeenCalledTimes(1));
+    expect(api.move.mock.lastCall?.[0]).toEqual({
+      path: { thread_id: trip.id },
+      body: { to: "archive" },
+    });
+    await waitFor(async () =>
+      expect(document.activeElement).toBe(await row(newsletter.subject)),
+    );
+    expect(screen.queryByRole("region", { name: "Reading" })).toBeNull();
+  });
+
+  it("walks through the list with J and K, and through the mails once one is open", async () => {
+    open();
+    const first = await row(trip.subject);
+    const second = await row(newsletter.subject);
+    press("j", first);
+    expect(document.activeElement).toBe(second);
+    press("k", second);
+    expect(document.activeElement).toBe(first);
+    expect(api.opened).not.toHaveBeenCalled();
+
+    fireEvent.click(first);
+    const reading = await screen.findByRole("region", { name: "Reading" });
+    // The shortcuts work from there, though the row that was clicked is hidden.
+    expect(document.activeElement?.contains(reading)).toBe(true);
+    press("j", document.activeElement as Element);
+    await waitFor(() =>
+      expect(api.opened.mock.lastCall?.[0]).toBe(newsletter.id),
+    );
+    press("Escape", reading);
+    expect(screen.queryByRole("region", { name: "Reading" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(second));
+  });
+
+  it("opens the search with a slash", async () => {
+    open();
+    press("/", await row(trip.subject));
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
   });
 });
 
@@ -615,7 +802,7 @@ describe("writing", () => {
     });
     expect(headers["Idempotency-Key"]).toBeTruthy();
     await waitFor(() => expect(screen.queryByLabelText("Text")).toBeNull());
-    expect(screen.queryByText(/Started writing/)).toBeNull();
+    expect(page().queryByRole("button", { name: /^Draft/ })).toBeNull();
   });
 
   it("keeps the text when it couldn't be sent, and tries as the same mail", async () => {
@@ -636,13 +823,13 @@ describe("writing", () => {
     await readTrip();
     fireEvent.click(await button("Reply"));
     fireEvent.click(await row(newsletter.subject));
-    expect(screen.queryByText(/Started writing/)).toBeNull();
+    expect(page().queryByRole("button", { name: /^Draft/ })).toBeNull();
     fireEvent.click(await row(trip.subject));
     fireEvent.click(await button("Reply"));
     type(await text(), "Half a thou");
     cleanup();
     open();
-    fireEvent.click(await button("Go on"));
+    fireEvent.click(await button(/^Draft/));
     expect((await text()).value).toBe("Half a thou");
   });
 
@@ -781,7 +968,7 @@ describe("files", () => {
     };
     api.outgoing = [{ ...outgoing, files: [kept], file_ids: ["x"] }];
     open();
-    fireEvent.click(await button("Undo"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await button("Remove plan.pdf");
   });
 });
@@ -827,7 +1014,7 @@ describe("forwarding", () => {
     );
     fireEvent.click(await row(newsletter.subject));
     await settled();
-    expect(screen.queryByText(/Started writing/)).toBeNull();
+    expect(page().queryByRole("button", { name: /^Draft/ })).toBeNull();
     expect(localStorage.getItem("bessel:mail-drafts")).toBe("[]");
   });
 
@@ -849,7 +1036,7 @@ describe("forwarding", () => {
       ]),
     );
     open();
-    fireEvent.click(await button("Go on"));
+    fireEvent.click(await button(/^Draft/));
     expect(
       (await screen.findByLabelText<HTMLTextAreaElement>("Text")).value,
     ).toBe("Before");
@@ -864,7 +1051,7 @@ describe("on its way", () => {
     });
     open();
     await screen.findByText(/Sending to Robin Ek in/);
-    fireEvent.click(await button("Undo"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     expect(
       (await screen.findByLabelText<HTMLTextAreaElement>("Text")).value,
     ).toBe(outgoing.text);
@@ -877,7 +1064,9 @@ describe("on its way", () => {
     api.outgoing = [outgoing];
     await readTrip();
     expect(
-      (await button("Undo")).closest("aside, section[aria-label=Reading]"),
+      (await screen.findByRole("button", { name: "Undo" })).closest(
+        "aside, section[aria-label=Reading]",
+      ),
     ).toBeNull();
   });
 
@@ -885,7 +1074,7 @@ describe("on its way", () => {
     api.outgoing = [outgoing];
     api.takeBack.mockRejectedValue({ detail: "Too late: it has been sent." });
     open();
-    fireEvent.click(await button("Undo"));
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() =>
       expect(api.toast.error).toHaveBeenCalledWith(
         "Too late: it has been sent.",
@@ -913,7 +1102,7 @@ describe("on its way", () => {
     ];
     open();
     await screen.findByText(/may have been sent: The connection broke/);
-    fireEvent.click(await button("It was sent"));
+    fireEvent.click(await screen.findByRole("button", { name: "It was sent" }));
     await waitFor(() => expect(api.takeBack).toHaveBeenCalledOnce());
     expect(screen.queryByLabelText("Text")).toBeNull();
   });
