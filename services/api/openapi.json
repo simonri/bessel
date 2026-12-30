@@ -4561,14 +4561,16 @@
           "mail"
         ],
         "summary": "Check For New Mail",
-        "description": "Asked for by a page that is open. Answers at once; what is new shows in `changed_at` of the accounts.",
+        "description": "Asked for by a page that is open. Answers at once: an account is done when its `last_synced_at` is after `asked_at`,\nand what is new shows in its `changed_at`.",
         "operationId": "check_mail",
         "responses": {
           "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MailCheckResponse"
+                }
               }
             }
           }
@@ -24820,6 +24822,30 @@
           "url"
         ],
         "title": "MailAuthorizeResponse"
+      },
+      "MailCheckResponse": {
+        "properties": {
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "account_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Account Ids",
+            "description": "The accounts that are looked at now. The others were a moment ago."
+          }
+        },
+        "type": "object",
+        "required": [
+          "asked_at",
+          "account_ids"
+        ],
+        "title": "MailCheckResponse"
       },
       "MailDetectRequest": {
         "properties": {

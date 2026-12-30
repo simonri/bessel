@@ -66,6 +66,11 @@ class MailAccountListResponse(MailSettings):
   accounts: list[MailAccountSchema]
 
 
+class MailCheckResponse(Schema):
+  asked_at: datetime
+  account_ids: list[UUID] = Field(description="The accounts that are looked at now. The others were a moment ago.")
+
+
 class MailPersonSchema(Schema):
   name: str | None
   address: str

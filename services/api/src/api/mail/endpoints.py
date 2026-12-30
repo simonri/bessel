@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, UploadFile
 
 from api.common.uploads import read_upload
+from api.common.utils import utc_now
 from api.exceptions import ResourceNotFound
 from api.mail.accounts import mail_account_service
 from api.mail.moving import mail_moving_service
@@ -14,6 +15,7 @@ from api.mail.schemas import (
   MailAccountListResponse,
   MailAccountSchema,
   MailAuthorizeResponse,
+  MailCheckResponse,
   MailDetectRequest,
   MailDetectResponse,
   MailFileSchema,
@@ -91,11 +93,12 @@ async def disconnect_mail_account(account_id: UUID, session: DBSession, current_
 
 
 @router.post("/check", summary="Check For New Mail", status_code=202)
-async def check_mail(session: DBSession, current_user: CurrentDBUser, redis: Annotated[Redis, Depends(get_redis)]) -> None:
-  """Asked for by a page that is open. Answers at once; what is new shows in `changed_at` of the accounts."""
-  for account in await MailAccountRepository.from_session(session).list_for_user(current_user.id):
-    if not account.needs_reconnect:
-      await request_check(redis, account.id)
+async def check_mail(session: DBSession, current_user: CurrentDBUser, redis: Annotated[Redis, Depends(get_redis)]) -> MailCheckResponse:
+  """Asked for by a page that is open. Answers at once: an account is done when its `last_synced_at` is after `asked_at`,
+  and what is new shows in its `changed_at`."""
+  asked_at = utc_now()
+  accounts = [a for a in await MailAccountRepository.from_session(session).list_for_user(current_user.id) if not a.needs_reconnect]
+  return MailCheckResponse(asked_at=asked_at, account_ids=[a.id for a in accounts if await request_check(redis, a.id, a.provider)])
 
 
 @router.get("/threads", summary="List Mail Conversations", response_model=MailThreadListResponse)

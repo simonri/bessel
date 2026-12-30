@@ -10330,6 +10330,29 @@ export const MailAuthorizeResponseSchema = {
   title: "MailAuthorizeResponse",
 } as const;
 
+export const MailCheckResponseSchema = {
+  properties: {
+    asked_at: {
+      type: "string",
+      format: "date-time",
+      title: "Asked At",
+    },
+    account_ids: {
+      items: {
+        type: "string",
+        format: "uuid",
+      },
+      type: "array",
+      title: "Account Ids",
+      description:
+        "The accounts that are looked at now. The others were a moment ago.",
+    },
+  },
+  type: "object",
+  required: ["asked_at", "account_ids"],
+  title: "MailCheckResponse",
+} as const;
+
 export const MailDetectRequestSchema = {
   properties: {
     email: {

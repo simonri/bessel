@@ -19,8 +19,8 @@ from api.worker import AsyncSessionMaker, CronTrigger, RedisMiddleware, TaskPrio
 log: Logger = structlog.get_logger()
 
 SYNC_MAIL_ACTOR = "sync_mail_account"
-# Asked for by an open page at most this often.
-CHECK_EVERY_SECONDS = 20
+# Asked for by an open page at most this often. iCloud is signed in to anew each time, and refuses who does it too often.
+CHECK_EVERY = {MailProvider.google: timedelta(seconds=8), MailProvider.icloud: timedelta(seconds=20)}
 BUSY_PAUSE_SECONDS = 60
 # A little under two minutes and one, so a run that ended a few seconds late isn't skipped the next time.
 SYNC_EVERY = {MailProvider.google: timedelta(seconds=110), MailProvider.icloud: timedelta(seconds=50)}
@@ -37,8 +37,11 @@ def _refusals_key(account_id: str) -> str:
   return f"mail:refused:{account_id}"
 
 
-async def request_check(redis: Redis, account_id: UUID) -> bool:
-  if not await redis.set(f"mail:checked:{account_id}", "1", nx=True, ex=CHECK_EVERY_SECONDS):
+async def request_check(redis: Redis, account_id: UUID, provider: MailProvider) -> bool:
+  """Whether a check starts now: not when one just did, or while older mail is fetched, which looks for new mail too."""
+  if await redis.exists(_following_key(str(account_id))):
+    return False
+  if not await redis.set(f"mail:checked:{account_id}", "1", nx=True, ex=CHECK_EVERY[provider]):
     return False
   enqueue_job(SYNC_MAIL_ACTOR, str(account_id))
   return True

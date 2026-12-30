@@ -6450,6 +6450,22 @@ export type MailAuthorizeResponse = {
 };
 
 /**
+ * MailCheckResponse
+ */
+export type MailCheckResponse = {
+  /**
+   * Asked At
+   */
+  asked_at: Date;
+  /**
+   * Account Ids
+   *
+   * The accounts that are looked at now. The others were a moment ago.
+   */
+  account_ids: Array<string>;
+};
+
+/**
  * MailDetectRequest
  */
 export type MailDetectRequest = {
@@ -15783,8 +15799,10 @@ export type CheckMailResponses = {
   /**
    * Successful Response
    */
-  202: unknown;
+  202: MailCheckResponse;
 };
+
+export type CheckMailResponse = CheckMailResponses[keyof CheckMailResponses];
 
 export type ListMailThreadsData = {
   body?: never;

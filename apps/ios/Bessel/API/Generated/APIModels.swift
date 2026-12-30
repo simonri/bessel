@@ -1919,6 +1919,11 @@ enum API {
         var url: String
     }
 
+    struct MailCheckResponse: Codable, Hashable {
+        var askedAt: Date
+        var accountIds: [UUID]
+    }
+
     struct MailDetectRequest: Codable, Hashable {
         var email: String
     }
@@ -10768,6 +10773,30 @@ extension API.MailAuthorizeResponse {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: EncodingKeys.self)
         try container.encode(self.url, forKey: .url)
+    }
+}
+
+extension API.MailCheckResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case askedAt
+        case accountIds
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.askedAt = try container.decode(Date.self, forKey: .askedAt)
+        self.accountIds = try container.decode([UUID].self, forKey: .accountIds)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case askedAt = "asked_at"
+        case accountIds = "account_ids"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(API.Instant(self.askedAt), forKey: .askedAt)
+        try container.encode(self.accountIds, forKey: .accountIds)
     }
 }
 

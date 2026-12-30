@@ -21,8 +21,10 @@ import {
   Archive,
   ChevronDown,
   Mail,
+  PanelRight,
   Paperclip,
   PenLine,
+  RefreshCw,
   Star,
   Trash2,
 } from "lucide-react";
@@ -47,6 +49,8 @@ import {
   SoftButton,
 } from "@/components/ui-kit";
 import { client } from "@/lib/client";
+import { timeAgo } from "@/lib/time-ago";
+import { userStorage } from "@/lib/user-storage";
 import { cn } from "@/lib/utils";
 import { MailComposer } from "./mail-composer";
 import { MailConnectDialog } from "./mail-connect-dialog";
@@ -57,7 +61,7 @@ import {
   useMailDrafts,
 } from "./mail-drafts";
 import { OutgoingMail, StartedMail } from "./mail-outgoing";
-import { MailRow } from "./mail-row";
+import { MAIL_BAR, MailRow } from "./mail-row";
 import { MailSettingsItems } from "./mail-settings";
 import { MailSidebar } from "./mail-sidebar";
 import { forwardSubject, mailDate, threadPeople } from "./mail-text";
@@ -66,7 +70,6 @@ import {
   type MailView,
   mergeThreads,
   useFolderOptions,
-  useMailAccounts,
   useMailThreads,
   useOlderMail,
   useProviderSearch,
@@ -105,20 +108,26 @@ const NOTHING = {
   unread: "Nothing unread",
   people: "Nothing from people",
 };
+const SPLIT_KEY = "bessel:mail-split";
+/** As wide as `@3xl/pane`, where the styles put the two side by side. */
+const SPLIT_PX = 768;
 const NEAR_THE_END_PX = 600;
 
 function ThreadRow({
   thread,
+  picked,
   onOpen,
   onMove,
 }: {
   thread: MailThreadSchema;
+  picked: boolean;
   onOpen: () => void;
   onMove: { archive: (() => void) | null; trash: (() => void) | null };
 }) {
   return (
     <MailRow
       id={thread.id}
+      picked={picked}
       strong={thread.unread}
       onOpen={onOpen}
       who={
@@ -182,6 +191,7 @@ function AccountNotices({
       <Notice
         key={account.id}
         flush
+        className="px-4"
         tone="warning"
         icon={<AlertTriangle />}
         actions={
@@ -194,11 +204,17 @@ function AccountNotices({
         . What is here stays.
       </Notice>
     ) : account.error ? (
-      <Notice key={account.id} flush tone="warning" icon={<AlertTriangle />}>
+      <Notice
+        key={account.id}
+        flush
+        className="px-4"
+        tone="warning"
+        icon={<AlertTriangle />}
+      >
         No new mail from {account.email}: {account.error}. Bessel keeps trying.
       </Notice>
     ) : account.fetching ? (
-      <Notice key={account.id} flush icon={<Spinner />}>
+      <Notice key={account.id} flush className="px-4" icon={<Spinner />}>
         Fetching the last year of {account.email}.{" "}
         <span className="tabular-nums">
           {account.message_count.toLocaleString("en")}
@@ -213,6 +229,7 @@ function ThreadList({
   view,
   fetching,
   words,
+  selected,
   onOpen,
   onMove,
   started,
@@ -221,6 +238,7 @@ function ThreadList({
   /** The last year is still coming in, so the end of the list isn't the end yet. */
   fetching: boolean;
   words: string;
+  selected: string | null;
   onOpen: (id: string) => void;
   onMove: (id: string, to: MoveTarget) => void;
   /** What the user has begun to write, before everything that came. */
@@ -245,10 +263,7 @@ function ThreadList({
   };
 
   return (
-    <div
-      className="min-h-0 flex-1 overflow-y-auto border-t border-white/[0.07] pb-3"
-      onScroll={onScroll}
-    >
+    <div className="min-h-0 flex-1 overflow-y-auto pb-4" onScroll={onScroll}>
       {looking && (
         <p
           role="status"
@@ -269,6 +284,7 @@ function ThreadList({
           <ThreadRow
             key={thread.id}
             thread={thread}
+            picked={thread.id === selected}
             onOpen={() => onOpen(thread.id)}
             onMove={{
               // What a search finds may lie anywhere.
@@ -283,7 +299,7 @@ function ThreadList({
         ))}
       </ul>
       {list.isError ? (
-        <EmptyState className="mx-1 mt-2" title="Couldn't load the mail">
+        <EmptyState className="m-4" title="Couldn't load the mail">
           <SoftButton onClick={() => void list.refetch()}>Try again</SoftButton>
         </EmptyState>
       ) : list.isPending ? (
@@ -297,13 +313,13 @@ function ThreadList({
       ) : (
         threads.length === 0 &&
         !looking && (
-          <p className="px-2 py-8 text-center text-12 text-muted">
+          <p className="px-4 pt-8 pb-2 text-center text-13 text-muted">
             {searching ? "No mail with those words" : NOTHING[view.only]}
           </p>
         )
       )}
       {!searching && view.only !== "unread" && !fetching && list.isSuccess && (
-        <div className="flex justify-center pt-2">
+        <div className="flex justify-center px-4 pt-3">
           {list.hasNextPage ? (
             <LinkButton
               disabled={list.isFetchingNextPage}
@@ -404,11 +420,26 @@ function ViewMenu({
   );
 }
 
+/** When every account had been looked at. */
+function lastChecked(accounts: MailAccountSchema[]): string {
+  const times = accounts
+    .filter((a) => !a.needs_reconnect)
+    .map((a) => a.last_synced_at?.getTime() ?? 0);
+  const oldest = Math.min(...times);
+  return times.length > 0 && oldest > 0
+    ? `checked ${timeAgo(oldest)}`
+    : "not checked yet";
+}
+
 function Mailbox({
   accounts,
+  refreshing,
+  onRefresh,
   onConnect,
 }: {
   accounts: MailAccountSchema[];
+  refreshing: boolean;
+  onRefresh: () => void;
   onConnect: (email?: string) => void;
 }) {
   const [view, setView] = useState(INBOX);
@@ -420,6 +451,16 @@ function Mailbox({
   const move = useMoveThread();
   const queryClient = useQueryClient();
   const box = useRef<HTMLDivElement>(null);
+  const [split, setSplit] = useState(
+    () => userStorage.getItem(SPLIT_KEY) !== "off",
+  );
+  const pane = useRef<HTMLDivElement>(null);
+  /** Whether the list and a mail are side by side now: chosen, and there is room. */
+  const beside = () => split && (pane.current?.clientWidth ?? 0) >= SPLIT_PX;
+  const toggleSplit = () => {
+    userStorage.setItem(SPLIT_KEY, split ? "off" : "on");
+    setSplit(!split);
+  };
   const folders = useFolderOptions(accounts);
   const folder = view.folderId
     ? `folder:${view.folderId}`
@@ -440,7 +481,11 @@ function Mailbox({
   ];
   /** The row that was clicked is out of sight, and the shortcuts need somewhere to land. */
   useEffect(() => {
-    if (selected) box.current?.focus();
+    if (!selected) return;
+    box.current?.focus();
+    rows()
+      .find((r) => r.dataset.thread === selected)
+      ?.scrollIntoView?.({ block: "nearest" });
   }, [selected]);
   const [ends, setEnds] = useState({ first: true, last: true });
   useEffect(() => {
@@ -506,12 +551,18 @@ function Mailbox({
         subject: forwardSubject(thread.subject),
       }),
     );
-  /** On to the next row, but it isn't opened: that would mark it as read before anyone has looked at it. */
+  /**
+   * On to the next mail. Beside the list it opens at once, as it is in view;
+   * otherwise its row is only stood on, so that it isn't marked as read unseen.
+   */
   const moveThread = (id: string, to: MoveTarget) => {
     const all = rows().map((r) => r.dataset.thread ?? "");
     const at = all.indexOf(id);
-    next.current = all[at + 1] ?? all[at - 1] ?? "";
-    if (id === selected) open(null);
+    const following = all[at + 1] ?? all[at - 1] ?? null;
+    if (!beside()) {
+      next.current = following ?? "";
+      if (id === selected) open(null);
+    } else if (id === selected) open(following);
     move(id, to);
   };
   const discard = (gone: MailDraft) => {
@@ -553,7 +604,12 @@ function Mailbox({
     const by = STEPS[event.key];
     if (by) {
       // The arrows scroll the mail that is being read.
-      if (selected && event.key.startsWith("Arrow")) return;
+      if (
+        selected &&
+        event.key.startsWith("Arrow") &&
+        (!beside() || target.closest("[data-reading]"))
+      )
+        return;
       if (draft) return;
       if (selected) step(by);
       else {
@@ -561,7 +617,8 @@ function Mailbox({
         (focused ? all[all.indexOf(focused) + by] : all[0])?.focus();
       }
     } else if (event.key === "c") writeNew();
-    else if (event.key === "/" && !reading) search.current?.focus();
+    else if (event.key === "/" && (!reading || beside()))
+      search.current?.focus();
     else if (event.key === "Escape" && selected) back();
     else if (!at) return;
     else if (event.key === "e") {
@@ -614,15 +671,20 @@ function Mailbox({
           onWrite={writeNew}
           onConnect={() => onConnect()}
         />
-        <div className="@container flex min-w-0 flex-1 flex-col">
+        <div ref={pane} className="@container/pane flex min-w-0 flex-1">
           {/* Hidden rather than gone, so that it is where it was on the way back. */}
           <section
             aria-label="List"
-            className={cn("flex min-h-0 flex-1 flex-col", reading && "hidden")}
+            className={cn(
+              "@container flex min-w-0 flex-1 flex-col",
+              reading && "hidden",
+              split &&
+                "@3xl/pane:flex @3xl/pane:w-80 @3xl/pane:flex-none @3xl/pane:border-r @3xl/pane:border-white/[0.07] @5xl/pane:w-96",
+            )}
           >
-            <AccountNotices accounts={accounts} onReconnect={onConnect} />
-            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <div className="flex min-w-0 flex-1 @3xl:flex-none @4xl/mail:hidden">
+            {/* In a narrow list the filter gets a line of its own under the bar. */}
+            <div className={cn(MAIL_BAR, "flex-wrap gap-x-3 px-4")}>
+              <div className="flex max-w-2/5 min-w-0 shrink-0 @4xl/mail:hidden">
                 <ViewMenu
                   accounts={accounts}
                   view={current}
@@ -632,7 +694,7 @@ function Mailbox({
               </div>
               <SearchInput
                 ref={search}
-                className="order-1 w-full @3xl:order-none @3xl:max-w-lg @3xl:flex-1"
+                className="mt-3 mb-[11px] flex-1 @3xl:max-w-lg"
                 placeholder="Search all mail…"
                 aria-label="Search all mail"
                 value={words}
@@ -645,31 +707,58 @@ function Mailbox({
                   if (e.key === "ArrowDown") rows()[0]?.focus();
                 }}
               />
-              <div className="ml-auto flex items-center gap-3">
-                {current.role === "inbox" && !searching && (
+              {current.role === "inbox" && !searching && (
+                <div className="order-last -mx-4 flex h-11 w-[calc(100%+2rem)] items-center border-t border-white/[0.07] px-4 @3xl:order-none @3xl:mx-0 @3xl:ml-auto @3xl:w-auto @3xl:border-0 @3xl:px-0">
                   <Segmented
                     label="Show"
                     value={current.only}
                     onChange={(only) => setView({ ...current, only })}
                     options={FILTERS}
                   />
+                </div>
+              )}
+              <IconButton
+                size="default"
+                className={cn(
+                  (current.role !== "inbox" || searching) && "ml-auto",
                 )}
-                <PrimaryButton
-                  className="@max-3xl:w-8 @max-3xl:px-0 @4xl/mail:hidden"
-                  aria-label="New mail"
-                  title="New mail"
-                  onClick={writeNew}
-                >
-                  <PenLine />
-                  <span className="@max-3xl:hidden">New mail</span>
-                </PrimaryButton>
-              </div>
+                aria-label="Check for new mail"
+                title={`Check for new mail - ${lastChecked(accounts)}`}
+                aria-busy={refreshing}
+                disabled={refreshing}
+                onClick={onRefresh}
+              >
+                <RefreshCw className={cn(refreshing && "animate-spin")} />
+              </IconButton>
+              <IconButton
+                size="default"
+                className={cn(
+                  "-ml-2 hidden @3xl/pane:flex",
+                  split && "bg-white/[0.06] text-normal",
+                )}
+                aria-label="Read beside the list"
+                aria-pressed={split}
+                onClick={toggleSplit}
+              >
+                <PanelRight />
+              </IconButton>
+              <PrimaryButton
+                className="@max-3xl:w-8 @max-3xl:px-0 @4xl/mail:hidden"
+                aria-label="New mail"
+                title="New mail"
+                onClick={writeNew}
+              >
+                <PenLine />
+                <span className="@max-3xl:hidden">New mail</span>
+              </PrimaryButton>
             </div>
+            <AccountNotices accounts={accounts} onReconnect={onConnect} />
             <ThreadList
               key={`${folder} ${current.accountId} ${current.only}`}
               view={current}
               fetching={accounts.some((a) => a.fetching)}
               words={words}
+              selected={selected}
               onOpen={open}
               onMove={moveThread}
               started={
@@ -681,15 +770,27 @@ function Mailbox({
               }
             />
           </section>
+          {split && !reading && (
+            <div className="hidden min-w-0 flex-1 flex-col @3xl/pane:flex">
+              <div className={MAIL_BAR} />
+              <p className="flex flex-1 items-center justify-center px-4 text-13 text-muted">
+                Choose a mail to read it here
+              </p>
+            </div>
+          )}
           {reading && (
             <section
+              // Another mail starts from its top.
+              key={selected ?? "new"}
               aria-label="Reading"
-              className="min-h-0 flex-1 overflow-y-auto"
+              data-reading
+              className="@container min-w-0 flex-1 overflow-y-auto"
             >
               {selected ? (
                 <MailThread
                   key={selected}
                   id={selected}
+                  split={split}
                   onBack={back}
                   onNewer={ends.first ? null : () => step(-1)}
                   onOlder={ends.last ? null : () => step(1)}
@@ -711,9 +812,8 @@ function Mailbox({
 
 /** Gmail and iCloud Mail in one place. */
 export function MailPage() {
-  const { data, isError, refetch } = useMailAccounts();
+  const { data, isError, refetch, refresh, refreshing } = useWatchMail();
   const accounts = data?.accounts;
-  useWatchMail(accounts);
   const [connecting, setConnecting] = useState<{ email?: string } | null>(null);
 
   return (
@@ -721,6 +821,8 @@ export function MailPage() {
       {accounts && accounts.length > 0 ? (
         <Mailbox
           accounts={accounts}
+          refreshing={refreshing}
+          onRefresh={() => void refresh()}
           onConnect={(email) => setConnecting({ email })}
         />
       ) : (

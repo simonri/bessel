@@ -114,6 +114,9 @@ const { MailConnectDialog } = await import("./mail-connect-dialog");
 const { MailPage } = await import("./mail-page");
 const { mergeThreads } = await import("./use-mail");
 
+const checking = (...ids: string[]) => ({
+  data: { asked_at: new Date(), account_ids: ids },
+});
 function open() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -164,7 +167,7 @@ beforeEach(() => {
   api.move.mockResolvedValue({
     moved: [{ message_id: "m1", folder_ids: ["f1"] }],
   });
-  api.check.mockResolvedValue({});
+  api.check.mockResolvedValue(checking());
   api.mark.mockResolvedValue(null);
   api.search.mockResolvedValue({ data: { threads: [], failed: [] } });
 });
@@ -187,12 +190,12 @@ describe("the list", () => {
     });
   });
 
-  it("asks for new mail when opened and every half minute", async () => {
+  it("asks for new mail when opened and every ten seconds", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     open();
     await row(trip.subject);
     expect(api.check).toHaveBeenCalledTimes(1);
-    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    await act(() => vi.advanceTimersByTimeAsync(11_000));
     expect(api.check).toHaveBeenCalledTimes(2);
   });
 
@@ -207,6 +210,79 @@ describe("the list", () => {
     api.accounts = [{ ...gmail, changed_at: new Date() }, icloud];
     await act(() => queryClient.invalidateQueries({ queryKey: ["accounts"] }));
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(calls + 1));
+  });
+
+  it("shows what came as soon as the check is done", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.check.mockResolvedValue(checking(gmail.id));
+    open();
+    await row(trip.subject);
+    const calls = api.list.mock.calls.length;
+
+    const later = new Date(Date.now() + 1);
+    api.accounts = [
+      { ...gmail, last_synced_at: later, changed_at: later },
+      icloud,
+    ];
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
+
+    expect(api.list).toHaveBeenCalledTimes(calls + 1);
+  });
+
+  it("checks when asked, and says so until every account is done", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    open();
+    await row(trip.subject);
+    const button = screen.getByRole("button", { name: "Check for new mail" });
+    api.check.mockResolvedValue(checking(gmail.id, icloud.id));
+    api.check.mockClear();
+
+    fireEvent.click(button);
+    expect(api.check).toHaveBeenCalledTimes(1);
+    const later = new Date(Date.now() + 60_000);
+    api.accounts = [{ ...gmail, last_synced_at: later }, icloud];
+    // In steps, as what a step starts is only seen by the next.
+    for (let step = 0; step < 4; step += 1)
+      await act(() => vi.advanceTimersByTimeAsync(700));
+    expect(button.getAttribute("aria-busy")).toBe("true");
+
+    api.accounts = [
+      { ...gmail, last_synced_at: later },
+      { ...icloud, last_synced_at: later },
+    ];
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
+    expect(button.getAttribute("aria-busy")).toBe("false");
+    expect(button.title).toBe("Check for new mail - checked just now");
+    expect(api.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("says when a check that was asked for gets no answer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.accounts = [{ ...gmail, last_synced_at: new Date(0) }];
+    api.check.mockImplementation(async () => checking(gmail.id));
+    open();
+    await row(trip.subject);
+    await act(() => vi.advanceTimersByTimeAsync(21_000));
+    expect(api.toast.error).not.toHaveBeenCalled();
+
+    const button = screen.getByRole("button", { name: "Check for new mail" });
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(21_000));
+    expect(api.toast.error).toHaveBeenCalledWith(
+      "Couldn't check for new mail. Bessel keeps trying.",
+    );
+    expect(button.getAttribute("aria-busy")).toBe("false");
+  });
+
+  it("stops at once when it was checked a moment ago", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    open();
+    await row(trip.subject);
+    const button = screen.getByRole("button", { name: "Check for new mail" });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    expect(button.getAttribute("aria-busy")).toBe("false");
   });
 
   it("moves between the mails with the arrows", async () => {
@@ -239,6 +315,73 @@ describe("the list", () => {
     expect(api.older.mock.calls[0][0].body.role).toBe("inbox");
     fireEvent.click(await screen.findByText("Fetch older mail"));
     await screen.findByText(/everything/);
+  });
+});
+
+describe("beside the list", () => {
+  const wide = (px: number) =>
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(px);
+  afterEach(() => vi.restoreAllMocks());
+  const reading = () => screen.queryByRole("region", { name: "Reading" });
+
+  it("goes on to the next mail when the open one is moved", async () => {
+    wide(1000);
+    await readTrip();
+    expect((await row(trip.subject)).getAttribute("aria-current")).toBe("true");
+    fireEvent.click(await button("Archive"));
+    await waitFor(() =>
+      expect(api.opened.mock.lastCall?.[0]).toBe(newsletter.id),
+    );
+    expect(reading()).not.toBeNull();
+  });
+
+  it("leaves the open mail when another is moved", async () => {
+    wide(1000);
+    api.threads = [
+      trip,
+      newsletter,
+      { ...newsletter, id: "t9", subject: "Another" },
+    ];
+    await readTrip();
+    const other = (await row(newsletter.subject)).closest("li") as HTMLElement;
+    fireEvent.click(within(other).getByTitle("Delete"));
+    await waitFor(() =>
+      expect(api.move.mock.lastCall?.[0].path.thread_id).toBe(newsletter.id),
+    );
+    expect((await row(trip.subject)).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("walks with the arrows, except from within the mail", async () => {
+    wide(1000);
+    await readTrip();
+    press("ArrowDown", reading() as Element);
+    await settled();
+    expect(api.opened).toHaveBeenCalledTimes(1);
+    press("ArrowDown", document.activeElement as Element);
+    await waitFor(() =>
+      expect(api.opened.mock.lastCall?.[0]).toBe(newsletter.id),
+    );
+  });
+
+  it("closes instead when there is no room, or it isn't wanted", async () => {
+    wide(700);
+    await readTrip();
+    fireEvent.click(await button("Archive"));
+    expect(reading()).toBeNull();
+    cleanup();
+
+    wide(1000);
+    open();
+    fireEvent.click(await screen.findByLabelText("Read beside the list"));
+    cleanup();
+    await readTrip();
+    expect(
+      screen
+        .getByLabelText("Read beside the list")
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    fireEvent.click(await button("Archive"));
+    expect(reading()).toBeNull();
   });
 });
 
@@ -764,7 +907,7 @@ describe("shortcuts", () => {
     await waitFor(() =>
       expect(api.opened.mock.lastCall?.[0]).toBe(newsletter.id),
     );
-    press("Escape", reading);
+    press("Escape", document.activeElement as Element);
     expect(screen.queryByRole("region", { name: "Reading" })).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(second));
   });

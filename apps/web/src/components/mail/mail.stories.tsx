@@ -1,3 +1,4 @@
+import { HttpResponse, http } from "msw";
 import { screen, userEvent, waitFor } from "storybook/test";
 import preview from "#.storybook/preview";
 import {
@@ -14,6 +15,7 @@ import {
   newsletter,
   outgoing,
   post,
+  stubborn,
   trip,
 } from "./examples";
 import { MailConnectDialog } from "./mail-connect-dialog";
@@ -51,6 +53,52 @@ export const Reading = meta.story({
   },
 });
 
+/** Only the page scrolls, whatever a mail's own rules say. */
+export const HardToFit = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(...mailbox([gmail, icloud], everyday, stubborn)),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(trip.subject));
+    await waitFor(
+      async () => {
+        const frames =
+          await canvas.findAllByTitle<HTMLIFrameElement>("The mail's text");
+        if (frames.length !== stubborn.messages.length)
+          throw new Error(`${frames.length} mails are open`);
+        for (const [i, frame] of frames.entries()) {
+          const page = frame.contentDocument?.documentElement;
+          const view = frame.contentWindow;
+          if (!page || !view) throw new Error(`Mail ${i} isn't there`);
+          for (const box of [page, ...page.querySelectorAll("body *")])
+            if (
+              box.scrollHeight > box.clientHeight + 1 &&
+              (box === page ||
+                /auto|scroll/.test(view.getComputedStyle(box).overflowY))
+            )
+              throw new Error(`Mail ${i} scrolls down by itself`);
+          if (page.scrollWidth > page.clientWidth + 1)
+            throw new Error(`Mail ${i} scrolls sideways`);
+        }
+        if ((frames.at(-1)?.clientHeight ?? 0) > 100)
+          throw new Error("Mail 5 has room left under it");
+        const [blue, dark] = frames.map((f) => f.contentDocument);
+        if (blue?.documentElement.style.background !== "rgb(0, 59, 149)")
+          throw new Error("White shows round the blue mail");
+        if (getComputedStyle(frames[0]).borderRadius !== "0px")
+          throw new Error("White shows in the round corners");
+        const words = dark?.querySelector("p");
+        if (
+          !words ||
+          /scheme:\s*dark/.test(dark?.documentElement.innerHTML ?? "") ||
+          dark?.defaultView?.getComputedStyle(words).color !== "rgb(34, 34, 34)"
+        )
+          throw new Error("The words are made for a dark screen");
+      },
+      { timeout: 5000 },
+    );
+  },
+});
+
 export const ReadingLetters = meta.story({
   beforeEach: ({ msw }) =>
     msw.use(...mailbox([gmail, icloud], [...everyday, long], letters)),
@@ -79,6 +127,43 @@ export const ReadingNewsletter = meta.story({
     await userEvent.click(await canvas.findByText(newsletter.subject));
     await canvas.findByText("Show pictures");
   },
+});
+export const OneAtATime = meta.story({
+  beforeEach: Inbox.input.beforeEach,
+  play: async ({ canvas }) => {
+    // Hidden where there is no room for both anyway.
+    await canvas.findByText(trip.subject);
+    const beside = canvas.queryByRole("button", {
+      name: "Read beside the list",
+    });
+    if (beside?.getAttribute("aria-pressed") === "true")
+      await userEvent.click(beside);
+  },
+});
+const failing = (path: string) =>
+  http.get(`*${path}`, () =>
+    HttpResponse.json({ detail: "Something broke" }, { status: 500 }),
+  );
+export const CouldNotOpen = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(
+      failing("/v1/mail/threads/:id"),
+      ...mailbox([gmail, icloud], everyday),
+    ),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText(trip.subject));
+    await canvas.findByText("Couldn't open the mail");
+  },
+});
+export const CouldNotLoad = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(failing("/v1/mail/threads"), ...mailbox([gmail, icloud])),
+  play: async ({ canvas }) =>
+    void (await canvas.findByText("Couldn't load the mail")),
+});
+export const NothingHere = meta.story({
+  beforeEach: ({ msw }) => msw.use(...mailbox([gmail, icloud])),
+  play: async ({ canvas }) => void (await canvas.findByText("Nothing here")),
 });
 export const ChangingView = meta.story({
   beforeEach: Inbox.input.beforeEach,

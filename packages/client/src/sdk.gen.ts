@@ -13,6 +13,7 @@ import {
   addTransactionDocumentResponseTransformer,
   answerReflectionResponseTransformer,
   askLookupResponseTransformer,
+  checkMailResponseTransformer,
   completeBankConnectionResponseTransformer,
   completeGoogleConnectResponseTransformer,
   completeMailGoogleConnectResponseTransformer,
@@ -2992,12 +2993,14 @@ export const disconnectMailAccount = <ThrowOnError extends boolean = false>(
 /**
  * Check For New Mail
  *
- * Asked for by a page that is open. Answers at once; what is new shows in `changed_at` of the accounts.
+ * Asked for by a page that is open. Answers at once: an account is done when its `last_synced_at` is after `asked_at`,
+ * and what is new shows in its `changed_at`.
  */
 export const checkMail = <ThrowOnError extends boolean = false>(
   options?: Options<CheckMailData, ThrowOnError>,
 ): RequestResult<CheckMailResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).post<CheckMailResponses, unknown, ThrowOnError>({
+    responseTransformer: checkMailResponseTransformer,
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/mail/check",
     ...options,

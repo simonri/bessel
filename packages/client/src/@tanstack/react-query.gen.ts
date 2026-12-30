@@ -322,6 +322,7 @@ import type {
   CheckInGoalError,
   CheckInGoalResponse,
   CheckMailData,
+  CheckMailResponse,
   CompleteBankConnectionData,
   CompleteBankConnectionError,
   CompleteBankConnectionResponse,
@@ -4016,13 +4017,18 @@ export const disconnectMailAccountMutation = (
 /**
  * Check For New Mail
  *
- * Asked for by a page that is open. Answers at once; what is new shows in `changed_at` of the accounts.
+ * Asked for by a page that is open. Answers at once: an account is done when its `last_synced_at` is after `asked_at`,
+ * and what is new shows in its `changed_at`.
  */
 export const checkMailMutation = (
   options?: Partial<Options<CheckMailData>>,
-): UseMutationOptions<unknown, DefaultError, Options<CheckMailData>> => {
+): UseMutationOptions<
+  CheckMailResponse,
+  DefaultError,
+  Options<CheckMailData>
+> => {
   const mutationOptions: UseMutationOptions<
-    unknown,
+    CheckMailResponse,
     DefaultError,
     Options<CheckMailData>
   > = {

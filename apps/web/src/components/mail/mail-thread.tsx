@@ -48,6 +48,7 @@ import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/utils";
 import { MailFrame } from "./mail-frame";
 import { htmlWithoutQuote, textWithoutQuote } from "./mail-quote";
+import { MAIL_BAR } from "./mail-row";
 import { fileSize, initial, peopleNamed, personName } from "./mail-text";
 import {
   useMailAccounts,
@@ -242,7 +243,7 @@ function Message({
             </div>
           )}
           {onForward && (
-            <QuietButton onClick={onForward}>
+            <QuietButton className="-ml-2.5" onClick={onForward}>
               <Forward />
               Forward
             </QuietButton>
@@ -376,6 +377,7 @@ const READ_AFTER_MS = 800;
 /** A conversation, oldest first. Looking at it marks it as read, here and at Gmail or iCloud. */
 export function MailThread({
   id,
+  split,
   onBack,
   onNewer,
   onOlder,
@@ -385,6 +387,8 @@ export function MailThread({
   composer,
 }: {
   id: string;
+  /** The list is beside it when there is room, and leads back and on by itself. */
+  split: boolean;
   onBack: () => void;
   /** The mail before and after it in the list. */
   onNewer: (() => void) | null;
@@ -414,9 +418,9 @@ export function MailThread({
 
   return (
     <div className="pb-6">
-      <div className="sticky top-0 z-10 flex h-12 items-center gap-1 border-b border-white/[0.07] bg-surface px-4">
+      <div className={cn(MAIL_BAR, "sticky top-0 z-10 gap-1 bg-surface px-2")}>
         <IconButton
-          className="mr-2 @3xl:mr-3"
+          className={cn("mr-2 @3xl:mr-3", split && "@3xl/pane:hidden")}
           aria-label="Back to the list"
           size="default"
           onClick={onBack}
@@ -433,7 +437,7 @@ export function MailThread({
             }}
           />
         )}
-        <span className="ml-auto flex gap-1">
+        <span className={cn("ml-auto flex gap-1", split && "@3xl/pane:hidden")}>
           <IconButton
             aria-label="Newer mail"
             size="default"
@@ -504,7 +508,7 @@ export function MailThread({
         </>
       ) : error ? (
         <EmptyState
-          className="mt-4"
+          className="m-4"
           title={
             isNotFoundError(error)
               ? "This mail is no longer in the mailbox"
@@ -519,7 +523,7 @@ export function MailThread({
         </EmptyState>
       ) : (
         <div
-          className={cn("flex justify-center py-16")}
+          className="flex justify-center py-16"
           role="status"
           aria-label="Opening the mail"
         >

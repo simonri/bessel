@@ -2,6 +2,7 @@ import type {
   ListMailAccountsResponses,
   ListMailThreadsResponses,
   MailAccountSchema,
+  MailCheckResponse,
   MailDetectResponse,
   MailMessageSchema,
   MailOutgoingSchema,
@@ -228,6 +229,25 @@ export const letters: MailThreadDetailSchema = {
   })),
 };
 
+/** Mails that in other hands would scroll by themselves, lose their colours or be cut off. */
+export const stubborn: MailThreadDetailSchema = {
+  ...conversation,
+  messages: [
+    `<style>html,body{height:100%!important}</style><div style="background-color:#003b95;color:#fff;padding:24px">As tall as the window<br>${"One line<br>".repeat(30)}The end</div>`,
+    `<style>@media (prefers-color-scheme: dark){p{color:#fff!important}}</style><div style="background-color:#fafafa"><p style="color:#222">Has colours for a dark screen</p></div>`,
+    `<div style="height:80px;overflow:auto;border:1px solid">${"A box with a scroll bar<br>".repeat(12)}</div>`,
+    `<table width="600" style="background:#eee"><tr><td>Made for a wide window</td><td align="right">The far side</td></tr></table>`,
+    `<div style="position:relative;height:40px">Something is placed below<div style="position:absolute;top:220px">Down here</div></div>`,
+    `<style>html,body{height:100%!important}</style><div style="background-color:#eee">Short</div>`,
+  ].map((html, i) => ({
+    ...letter,
+    id: `s${i}`,
+    received_at: ago(60 - i * 9),
+    unread: true,
+    html,
+  })),
+};
+
 export const outgoing: MailOutgoingSchema = {
   id: "o1",
   account_id: "a1",
@@ -276,7 +296,10 @@ export const mailbox = (
   http.put("*/v1/mail/settings", () =>
     HttpResponse.json({ show_pictures: true }),
   ),
-  http.post("*/v1/mail/check", () => new HttpResponse(null, { status: 202 })),
+  post<MailCheckResponse>("/v1/mail/check", {
+    asked_at: ago(0),
+    account_ids: [],
+  }),
   http.patch(
     "*/v1/mail/threads/:id",
     () => new HttpResponse(null, { status: 204 }),

@@ -1029,11 +1029,29 @@ class TestReading:
 
 class TestChecks:
   @pytest.mark.asyncio
-  async def test_an_open_page_asks_at_most_every_twenty_seconds(self, client: AsyncClient, apple: UUID, redis: Redis, queued: list[Any]) -> None:
-    for _ in range(3):
-      assert (await client.post("/v1/mail/check")).status_code == 202
+  async def test_an_open_page_is_told_which_accounts_are_looked_at(
+    self, client: AsyncClient, apple: UUID, google: UUID, redis: Redis, queued: list[Any]
+  ) -> None:
+    before = utc_now()
+    answers = [(await client.post("/v1/mail/check")).json() for _ in range(3)]
 
-    assert queued == [("sync_mail_account", str(apple), None)]
+    assert [set(a["account_ids"]) for a in answers] == [{str(apple), str(google)}, set(), set()]
+    assert before <= datetime.fromisoformat(answers[0]["asked_at"]) <= utc_now()
+    assert {account for _, account, _ in queued} == {str(apple), str(google)} and len(queued) == 2
+
+  @pytest.mark.asyncio
+  async def test_icloud_is_asked_less_often_than_gmail(self, client: AsyncClient, apple: UUID, google: UUID, redis: Redis, queued: list[Any]) -> None:
+    await client.post("/v1/mail/check")
+
+    assert 5 <= await redis.ttl(f"mail:checked:{google}") <= 8
+    assert 15 <= await redis.ttl(f"mail:checked:{apple}") <= 20
+
+  @pytest.mark.asyncio
+  async def test_no_check_is_promised_while_older_mail_is_fetched(self, client: AsyncClient, google: UUID, redis: Redis, queued: list[Any]) -> None:
+    await redis.set(f"mail:following:{google}", "1")
+
+    assert (await client.post("/v1/mail/check")).json()["account_ids"] == []
+    assert queued == []
 
   @pytest.mark.asyncio
   async def test_only_accounts_whose_turn_it_is_are_synced(
@@ -1101,6 +1119,11 @@ class TestHtmlText:
 
 
 class TestSafeHtml:
+  def test_the_look_of_the_page_itself_is_kept(self) -> None:
+    cleaned = safe_html('<html><body class="letter" bgcolor="#003b95" style="color:#fff" onload="run()"><p>Hello</p></body></html>')
+
+    assert cleaned == '<div style="background-color:#003b95"><div class="letter" bgcolor="#003b95" style="color:#fff"><p>Hello</p></div></div>'
+
   @pytest.mark.parametrize(
     "html",
     [

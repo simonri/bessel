@@ -25,6 +25,7 @@ import {
 import { OptionSelect, PrimaryButton, SectionLabel } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
 import { labelsOf } from "./mail-labels";
+import { MAIL_BAR } from "./mail-row";
 import { MailSettingsItems } from "./mail-settings";
 import { type MailView, ROLES } from "./use-mail";
 
@@ -111,12 +112,14 @@ export function MailSidebar({
       aria-label="Mail folders"
       className="hidden w-52 shrink-0 flex-col border-r border-white/[0.07] @4xl/mail:flex"
     >
-      <div className="flex shrink-0 flex-col gap-2 px-2 pt-3 pb-2">
-        <PrimaryButton onClick={onWrite}>
+      <div className={cn(MAIL_BAR, "px-2")}>
+        <PrimaryButton className="w-full" onClick={onWrite}>
           <PenLine />
           New mail
         </PrimaryButton>
-        {accounts.length > 1 && (
+      </div>
+      {accounts.length > 1 && (
+        <div className="shrink-0 px-2 pt-2">
           <OptionSelect
             aria-label="Account"
             value={accountId ?? EVERY_ACCOUNT}
@@ -132,11 +135,11 @@ export function MailSidebar({
               ...accounts.map((a) => ({ value: a.id, label: a.email })),
             ]}
           />
-        )}
-      </div>
+        </div>
+      )}
       <nav
         aria-label="Folders"
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 pb-3"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-2"
       >
         <ul className="flex flex-col gap-0.5">
           {ROLES.filter(

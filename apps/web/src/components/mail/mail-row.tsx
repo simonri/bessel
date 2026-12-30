@@ -1,6 +1,10 @@
-import { ROW_STYLE } from "@bessel/ui/lib/control-style";
+import { ROW_PICKED, ROW_STYLE } from "@bessel/ui/lib/control-style";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+
+/** The bar on top of each column. They share a height, so the line under them runs across the page. */
+export const MAIL_BAR =
+  "flex min-h-14 shrink-0 items-center border-b border-white/[0.07]";
 
 /**
  * A line in the list. Every one has the same height and the same columns: who,
@@ -9,6 +13,7 @@ import { cn } from "@/lib/utils";
 export function MailRow({
   id,
   title,
+  picked,
   strong,
   who,
   subject,
@@ -21,6 +26,8 @@ export function MailRow({
   /** The conversation it opens. */
   id?: string;
   title?: string;
+  /** Open beside the list. */
+  picked?: boolean;
   /** What is unread stands out by weight alone. */
   strong?: boolean;
   who: ReactNode;
@@ -38,10 +45,12 @@ export function MailRow({
         type="button"
         data-thread={id}
         title={title}
+        aria-current={picked || undefined}
         onClick={onOpen}
         className={cn(
           ROW_STYLE,
           "grid h-14 grid-cols-[minmax(0,1fr)_auto] content-center gap-x-4 gap-y-0.5 rounded-none px-4 py-0 @3xl:h-10 @3xl:grid-cols-[11rem_minmax(0,1fr)_auto]",
+          picked && ROW_PICKED,
           strong ? "font-semibold text-strong" : "text-soft",
         )}
       >

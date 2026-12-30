@@ -25,7 +25,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDebounced } from "@/hooks/use-debounced";
 import { errorDetail } from "@/lib/api-error";
@@ -34,7 +34,12 @@ import { client } from "@/lib/client";
 const REFRESH_MS = 10_000;
 const FETCHING_REFRESH_MS = 3_000;
 /** While the page is open the mailboxes are looked at this often. */
-const CHECK_MS = 30_000;
+const CHECK_MS = 10_000;
+/** Until a check is done, so what came shows at once. */
+const CHECKING_REFRESH_MS = 1_000;
+const CHECK_TIMEOUT_MS = 20_000;
+/** So that a press is seen even when the answer is there at once. */
+const SHORTEST_SPIN_MS = 600;
 const LOCAL_SEARCH_DELAY_MS = 200;
 const PROVIDER_SEARCH_DELAY_MS = 700;
 const SHORTEST_SEARCH = 2;
@@ -52,6 +57,8 @@ export type MailFilter = "all" | "unread" | "people";
 
 type Pages = InfiniteData<MailThreadListResponse>;
 
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 const listsKey = () => listMailThreadsQueryKey({ client });
 
 export function refreshMail(queryClient: QueryClient) {
@@ -62,13 +69,13 @@ export function refreshMail(queryClient: QueryClient) {
   );
 }
 
-export function useMailAccounts() {
+export function useMailAccounts(every = REFRESH_MS) {
   return useQuery({
     ...listMailAccountsOptions({ client }),
     refetchInterval: ({ state }) =>
       state.data?.accounts.some((a) => a.fetching)
-        ? FETCHING_REFRESH_MS
-        : REFRESH_MS,
+        ? Math.min(every, FETCHING_REFRESH_MS)
+        : every,
   });
 }
 
@@ -97,25 +104,79 @@ export function useMailPictures() {
   };
 }
 
+/** The accounts that are being looked at, and since when. */
+interface MailCheck {
+  since: number;
+  ids: string[];
+}
+
 /** Asks for new mail while the page is looked at, and reads the lists again when something came or changed. */
-export function useWatchMail(accounts: MailAccountSchema[] | undefined) {
+export function useWatchMail() {
   const queryClient = useQueryClient();
+  const [check, setCheck] = useState<MailCheck | null>(null);
+  const query = useMailAccounts(check ? CHECKING_REFRESH_MS : undefined);
+  const accounts = query.data?.accounts;
   const connected = (accounts?.length ?? 0) > 0;
+  /** Asked for by hand, and not answered yet. */
+  const [asked, setAsked] = useState(false);
+
+  const ask = useCallback(async () => {
+    const { data } = await checkMail({ client, throwOnError: true });
+    if (data.account_ids.length > 0)
+      // One that has had no answer isn't started over by the next: it has to end.
+      setCheck(
+        (going) =>
+          going ?? { since: data.asked_at.getTime(), ids: data.account_ids },
+      );
+    return data.account_ids.length > 0;
+  }, []);
+
   useEffect(() => {
     if (!connected) return;
-    const check = () => {
+    const look = () => {
       // The timed syncs go on without it, and say so if they fail.
-      if (document.visibilityState === "visible")
-        checkMail({ client }).catch(() => {});
+      if (document.visibilityState === "visible") ask().catch(() => {});
     };
-    check();
-    const timer = setInterval(check, CHECK_MS);
-    document.addEventListener("visibilitychange", check);
+    look();
+    const timer = setInterval(look, CHECK_MS);
+    document.addEventListener("visibilitychange", look);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
+      document.removeEventListener("visibilitychange", look);
     };
-  }, [connected]);
+  }, [connected, ask]);
+
+  const done =
+    check?.ids.every((id) => {
+      const account = accounts?.find((a) => a.id === id);
+      return !account || (account.last_synced_at?.getTime() ?? 0) > check.since;
+    }) ?? false;
+  useEffect(() => {
+    if (!check) return;
+    const finish = () => {
+      setCheck(null);
+      setAsked(false);
+    };
+    if (done) return finish();
+    const timer = setTimeout(() => {
+      finish();
+      if (asked)
+        toast.error("Couldn't check for new mail. Bessel keeps trying.");
+    }, CHECK_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [check, done, asked]);
+
+  const refresh = async () => {
+    setAsked(true);
+    try {
+      const [started] = await Promise.all([ask(), wait(SHORTEST_SPIN_MS)]);
+      // It was looked at a moment ago, or is being looked at already.
+      if (!started && !check) setAsked(false);
+    } catch (error) {
+      setAsked(false);
+      toast.error(errorDetail(error, "Couldn't check for new mail"));
+    }
+  };
 
   const changed = accounts
     ?.map((a) => `${a.id}:${a.changed_at?.getTime() ?? 0}`)
@@ -128,6 +189,8 @@ export function useWatchMail(accounts: MailAccountSchema[] | undefined) {
       void queryClient.invalidateQueries({ queryKey: listsKey() });
     seen.current = true;
   }, [changed, queryClient]);
+
+  return { ...query, refresh, refreshing: asked };
 }
 
 export function useMailThreads(view: MailView, words: string, enabled = true) {

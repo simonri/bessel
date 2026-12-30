@@ -36,7 +36,7 @@ function Outgoing({
   );
   if (mail.status === "sending")
     return (
-      <Notice flush icon={<Spinner />}>
+      <Notice flush className="px-4" icon={<Spinner />}>
         Sending to {everyone(mail)}…
       </Notice>
     );
@@ -44,6 +44,7 @@ function Outgoing({
     return (
       <Notice
         flush
+        className="px-4"
         tone={mail.error ? "warning" : "info"}
         icon={mail.error ? <AlertTriangle /> : <Clock />}
         actions={edit}
@@ -57,6 +58,7 @@ function Outgoing({
   return (
     <Notice
       flush
+      className="px-4"
       tone="warning"
       icon={<AlertTriangle />}
       actions={

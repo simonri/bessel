@@ -4,6 +4,7 @@ import type {
   AddTransactionDocumentResponse,
   AnswerReflectionResponse,
   AskLookupResponse,
+  CheckMailResponse,
   CompleteBankConnectionResponse,
   CompleteGoogleConnectResponse,
   CompleteMailGoogleConnectResponse,
@@ -1050,6 +1051,18 @@ export const connectMailIcloudResponseTransformer = async (
   data: any,
 ): Promise<ConnectMailIcloudResponse> => {
   data = mailAccountSchemaSchemaResponseTransformer(data);
+  return data;
+};
+
+const mailCheckResponseSchemaResponseTransformer = (data: any) => {
+  data.asked_at = new Date(data.asked_at);
+  return data;
+};
+
+export const checkMailResponseTransformer = async (
+  data: any,
+): Promise<CheckMailResponse> => {
+  data = mailCheckResponseSchemaResponseTransformer(data);
   return data;
 };
 
