@@ -200,7 +200,7 @@ with `take_assigned_task` and ends each with `prepare_work` or `hand_back_task`;
 
 | When | What |
 |---|---|
-| Every minute | Ask iCloud calendars whether anything changed, and look for new mail (Gmail every other minute; an open mail page asks every 30 seconds) |
+| Every minute | Ask iCloud calendars whether anything changed, and look for new mail (Gmail every other minute; an open mail page asks every ten seconds, iCloud at most every twenty) |
 | Every minute | Pick up outgoing mail whose job was lost, settle what a restart cut off, and file missing copies in iCloud's Sent |
 | Every 15 minutes | Sync all calendars and contacts |
 | 06:00 and 18:00 | Banks (Enable Banking) |
