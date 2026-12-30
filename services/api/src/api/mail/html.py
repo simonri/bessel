@@ -20,6 +20,8 @@ _ATTRIBUTES = {
   "li": {"value"},
 }
 _SCHEMES = {"http", "https", "mailto", "tel", "cid", "data"}
+_BODY = re.compile(r"""<body\b((?:"[^"]*"|'[^']*'|[^>"'])*)>""", re.IGNORECASE)
+_BODY_COLOUR = re.compile(r"""\bbgcolor\s*=\s*["']?(#?\w+)""", re.IGNORECASE)
 _REMOTE = re.compile(r"""<img[^>]+src=["']?\s*(?:https?:)?//|\sbackground=["']?\s*(?:https?:)?//|url\(\s*["']?\s*(?:https?:)?//|@import""", re.IGNORECASE)
 
 
@@ -30,9 +32,20 @@ def _only_safe_data(_tag: str, attribute: str, value: str) -> str | None:
   return value
 
 
+def _with_its_page(html: str) -> str:
+  """A page's own colour and type are on its body, which can't be inside another page: a div carries them instead."""
+
+  def opened(tag: re.Match[str]) -> str:
+    colour = _BODY_COLOUR.search(tag[1])
+    paper = f'<div style="background-color:{colour[1]}">' if colour else ""
+    return f"{paper}<div{tag[1]}>"
+
+  return re.sub(r"</body\s*>", "</div>", _BODY.sub(opened, html), flags=re.IGNORECASE)
+
+
 def safe_html(html: str) -> str:
   return nh3.clean(
-    html,
+    _with_its_page(html),
     tags=_TAGS,
     clean_content_tags={"script", "title", "noscript", "iframe", "object", "svg", "math"},
     attributes=_ATTRIBUTES,
