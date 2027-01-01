@@ -9,6 +9,9 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from api.common.repository.base import RepositoryBase
 from api.models.whatsapp_message import WhatsAppMessage, WhatsAppReaction
 
+# What the reader calls a call, among the messages.
+CALL_ID_PREFIX = "call-"
+
 
 def _arrived(since: datetime) -> ColumnElement[bool]:
   """A message that came in, or got a reaction, since then."""
@@ -97,6 +100,14 @@ class WhatsAppRepository(RepositoryBase[WhatsAppMessage]):
     if name:
       statement = statement.having(current_name.icontains(name, autoescape=True))
     return (await self.session.execute(statement)).all()
+
+  async def calls(self, user_id: UUID, started_from: datetime, started_before: datetime) -> Sequence[WhatsAppMessage]:
+    return await self.get_all(
+      self.get_base_statement()
+      .where(WhatsAppMessage.user_id == user_id, WhatsAppMessage.message_id.startswith(CALL_ID_PREFIX, autoescape=True))
+      .where(WhatsAppMessage.sent_at >= started_from, WhatsAppMessage.sent_at < started_before)
+      .order_by(WhatsAppMessage.sent_at, WhatsAppMessage.id)
+    )
 
   async def latest(
     self,

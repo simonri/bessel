@@ -12,6 +12,7 @@ from api.calendars.endpoints import router as calendars_router
 from api.categories.endpoints import router as categories_router
 from api.contacts.endpoints import router as contacts_router
 from api.counters.endpoints import router as counters_router
+from api.days.endpoints import router as days_router
 from api.devices.endpoints import router as devices_router
 from api.diagnostics.endpoints import router as diagnostics_router
 from api.documents.endpoints import router as documents_router
@@ -91,6 +92,7 @@ router.include_router(search_router)
 router.include_router(tasks_router)
 router.include_router(time_tracking_router)
 router.include_router(timeline_router)
+router.include_router(days_router)
 router.include_router(transactions_router)
 router.include_router(documents_router)
 router.include_router(weather_router)

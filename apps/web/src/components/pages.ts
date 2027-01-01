@@ -3,6 +3,7 @@ import {
   BookHeart,
   Bot,
   CalendarClock,
+  ChartNoAxesGantt,
   CheckSquare,
   LayoutGrid,
   Map as MapIcon,
@@ -33,6 +34,7 @@ export type PageKey =
   | "activity"
   | "sleep"
   | "life"
+  | "insights"
   | "recipes"
   | "contacts"
   | "transactions"
@@ -97,6 +99,15 @@ export const PAGE_REGISTRY: Record<PageKey, PageConfig> = {
       })),
     ),
   },
+  insights: {
+    title: "Insights",
+    icon: ChartNoAxesGantt,
+    component: lazyPage(() =>
+      import("@/components/insights/insights-page").then((m) => ({
+        default: m.InsightsPage,
+      })),
+    ),
+  },
   recipes: fromModule("recipes"),
   contacts: fromModule("contacts"),
   transactions: fromModule("transactions"),
@@ -131,6 +142,7 @@ export const PRIMARY_PAGES: PageKey[] = [
   "tasks",
   "contacts",
   "life",
+  "insights",
   "accounts",
   "transactions",
   "recurring",

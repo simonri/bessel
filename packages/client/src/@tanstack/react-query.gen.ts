@@ -106,6 +106,7 @@ import {
   getDailyActivity,
   getDailyFocus,
   getDailySleep,
+  getDayPeriods,
   getGoalPlan,
   getHealthSummary,
   getHoldings,
@@ -560,6 +561,9 @@ import type {
   GetDailySleepData,
   GetDailySleepError,
   GetDailySleepResponse,
+  GetDayPeriodsData,
+  GetDayPeriodsError,
+  GetDayPeriodsResponse,
   GetGoalPlanData,
   GetGoalPlanResponse,
   GetHealthSummaryData,
@@ -8514,6 +8518,31 @@ export const getTimelineOptions = (options: Options<GetTimelineData>) =>
       return data;
     },
     queryKey: getTimelineQueryKey(options),
+  });
+
+export const getDayPeriodsQueryKey = (options: Options<GetDayPeriodsData>) =>
+  createQueryKey("getDayPeriods", options);
+
+/**
+ * Get Day Periods
+ */
+export const getDayPeriodsOptions = (options: Options<GetDayPeriodsData>) =>
+  queryOptions<
+    GetDayPeriodsResponse,
+    GetDayPeriodsError,
+    GetDayPeriodsResponse,
+    ReturnType<typeof getDayPeriodsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getDayPeriods({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getDayPeriodsQueryKey(options),
   });
 
 /**

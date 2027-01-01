@@ -439,6 +439,9 @@ import type {
   GetDailySleepData,
   GetDailySleepErrors,
   GetDailySleepResponses,
+  GetDayPeriodsData,
+  GetDayPeriodsErrors,
+  GetDayPeriodsResponses,
   GetGoalPlanData,
   GetGoalPlanResponses,
   GetHealthSummaryData,
@@ -5947,6 +5950,22 @@ export const getTimeline = <ThrowOnError extends boolean = false>(
   >({
     security: [{ scheme: "bearer", type: "http" }],
     url: "/v1/timeline",
+    ...options,
+  });
+
+/**
+ * Get Day Periods
+ */
+export const getDayPeriods = <ThrowOnError extends boolean = false>(
+  options: Options<GetDayPeriodsData, ThrowOnError>,
+): RequestResult<GetDayPeriodsResponses, GetDayPeriodsErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    GetDayPeriodsResponses,
+    GetDayPeriodsErrors,
+    ThrowOnError
+  >({
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/v1/days/periods",
     ...options,
   });
 

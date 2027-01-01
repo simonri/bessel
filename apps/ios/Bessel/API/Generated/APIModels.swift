@@ -1009,6 +1009,26 @@ enum API {
         static let allCases: [DatePrecision] = [.day, .month, .year]
     }
 
+    struct DayPeriod: Codable, Hashable {
+        var startTs: Int
+        var endTs: Int
+        var kind: DayPeriodKind
+    }
+
+    enum DayPeriodKind: String, Codable, Hashable, CaseIterable, LenientEnum {
+        case sleep
+        case workout
+        case call
+        case computer
+        /// A value added on the server after this build.
+        case unknown
+        static let allCases: [DayPeriodKind] = [.sleep, .workout, .call, .computer]
+    }
+
+    struct DayPeriodsResponse: Codable, Hashable {
+        @Lossy var periods: [DayPeriod]
+    }
+
     struct DeviceSchema: Codable, Hashable {
         var createdAt: Date
         var modifiedAt: Date?
@@ -7449,6 +7469,54 @@ extension API.CurrencySummary {
         try container.encode(self.months, forKey: .months)
         try container.encode(self.categories, forKey: .categories)
         try container.encode(self.merchants, forKey: .merchants)
+    }
+}
+
+extension API.DayPeriod {
+    private enum DecodingKeys: String, CodingKey {
+        case startTs
+        case endTs
+        case kind
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self.startTs = try container.decode(Int.self, forKey: .startTs)
+        self.endTs = try container.decode(Int.self, forKey: .endTs)
+        self.kind = try container.decode(API.DayPeriodKind.self, forKey: .kind)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case startTs = "start_ts"
+        case endTs = "end_ts"
+        case kind
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.startTs, forKey: .startTs)
+        try container.encode(self.endTs, forKey: .endTs)
+        try container.encode(self.kind, forKey: .kind)
+    }
+}
+
+extension API.DayPeriodsResponse {
+    private enum DecodingKeys: String, CodingKey {
+        case periods
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: DecodingKeys.self)
+        self._periods = try container.decode(Lossy<API.DayPeriod>.self, forKey: .periods)
+    }
+
+    private enum EncodingKeys: String, CodingKey {
+        case periods
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: EncodingKeys.self)
+        try container.encode(self.periods, forKey: .periods)
     }
 }
 

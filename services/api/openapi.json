@@ -12138,6 +12138,66 @@
         }
       }
     },
+    "/v1/days/periods": {
+      "get": {
+        "tags": [
+          "days"
+        ],
+        "summary": "Get Day Periods",
+        "operationId": "get_day_periods",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start_ts",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Start of the window (Unix epoch seconds, inclusive).",
+              "title": "Start Ts"
+            },
+            "description": "Start of the window (Unix epoch seconds, inclusive)."
+          },
+          {
+            "name": "end_ts",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "End of the window (Unix epoch seconds, exclusive), at most a year later.",
+              "title": "End Ts"
+            },
+            "description": "End of the window (Unix epoch seconds, exclusive), at most a year later."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayPeriodsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/transactions": {
       "get": {
         "tags": [
@@ -19759,6 +19819,57 @@
           "year"
         ],
         "title": "DatePrecision"
+      },
+      "DayPeriod": {
+        "properties": {
+          "start_ts": {
+            "type": "integer",
+            "title": "Start Ts",
+            "description": "Unix epoch seconds."
+          },
+          "end_ts": {
+            "type": "integer",
+            "title": "End Ts",
+            "description": "Unix epoch seconds, exclusive."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DayPeriodKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_ts",
+          "end_ts",
+          "kind"
+        ],
+        "title": "DayPeriod"
+      },
+      "DayPeriodKind": {
+        "type": "string",
+        "enum": [
+          "sleep",
+          "workout",
+          "call",
+          "computer"
+        ],
+        "title": "DayPeriodKind"
+      },
+      "DayPeriodsResponse": {
+        "properties": {
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/DayPeriod"
+            },
+            "type": "array",
+            "title": "Periods",
+            "description": "What was going on and when, in order and never two at once. Time that nothing is known about is left out, rather than guessed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "periods"
+        ],
+        "title": "DayPeriodsResponse"
       },
       "DeviceSchema": {
         "properties": {

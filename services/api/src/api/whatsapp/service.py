@@ -2,6 +2,7 @@ import re
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime, timedelta
+from typing import NamedTuple
 from uuid import UUID
 
 from api.common.encryption import decrypt, encrypt
@@ -21,6 +22,18 @@ SEARCHED_AT_A_TIME = 1000
 QUOTED = 200
 
 BARE_VOICE = re.compile(r"\[voice message[^\]]*\]")
+
+
+# What the reader writes about a call that was answered, e.g. "[video call, 1 h 5 min]" (services/whatsapp/calls.go).
+CALL_LENGTH = re.compile(r"\[(?:group )?(?:voice|video) call, (?:(?P<hours>\d+) h ?)?(?:(?P<minutes>\d+) min)?(?:(?P<seconds>\d+) s)?\]")
+
+# A call that began before a window can reach into it.
+LONGEST_CALL = timedelta(hours=12)
+
+
+class Call(NamedTuple):
+  start: datetime
+  end: datetime
 
 
 class WhatsAppService:
@@ -117,6 +130,16 @@ class WhatsAppService:
       for row in rows[:limit]
     ]
     return page[::-1], len(rows) > limit
+
+  async def calls(self, session: AsyncSession, user_id: UUID, start: datetime, end: datetime) -> list[Call]:
+    """The calls in the window whose length is known, in order."""
+    rows = await WhatsAppRepository.from_session(session).calls(user_id, start - LONGEST_CALL, end)
+    calls = [
+      Call(row.sent_at, row.sent_at + timedelta(**{unit: int(amount) for unit, amount in length.groupdict(default="0").items()}))
+      for row in rows
+      if (length := CALL_LENGTH.fullmatch(decrypt(row.encrypted_text)))
+    ]
+    return [call for call in calls if call.end > start]
 
   async def search(
     self,

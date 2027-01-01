@@ -3352,6 +3352,52 @@ export const DatePrecision = {
 export type DatePrecision = (typeof DatePrecision)[keyof typeof DatePrecision];
 
 /**
+ * DayPeriod
+ */
+export type DayPeriod = {
+  /**
+   * Start Ts
+   *
+   * Unix epoch seconds.
+   */
+  start_ts: number;
+  /**
+   * End Ts
+   *
+   * Unix epoch seconds, exclusive.
+   */
+  end_ts: number;
+  kind: DayPeriodKind;
+};
+
+/**
+ * DayPeriodKind
+ */
+export const DayPeriodKind = {
+  SLEEP: "sleep",
+  WORKOUT: "workout",
+  CALL: "call",
+  COMPUTER: "computer",
+} as const;
+
+/**
+ * DayPeriodKind
+ */
+export type DayPeriodKind = (typeof DayPeriodKind)[keyof typeof DayPeriodKind];
+
+/**
+ * DayPeriodsResponse
+ */
+export type DayPeriodsResponse = {
+  /**
+   * Periods
+   *
+   * What was going on and when, in order and never two at once. Time that nothing is known about is left out, rather than guessed.
+   */
+  periods: Array<DayPeriod>;
+};
+
+/**
  * DeviceSchema
  */
 export type DeviceSchema = {
@@ -20301,6 +20347,45 @@ export type GetTimelineResponses = {
 
 export type GetTimelineResponse =
   GetTimelineResponses[keyof GetTimelineResponses];
+
+export type GetDayPeriodsData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * Start Ts
+     *
+     * Start of the window (Unix epoch seconds, inclusive).
+     */
+    start_ts: number;
+    /**
+     * End Ts
+     *
+     * End of the window (Unix epoch seconds, exclusive), at most a year later.
+     */
+    end_ts: number;
+  };
+  url: "/v1/days/periods";
+};
+
+export type GetDayPeriodsErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type GetDayPeriodsError = GetDayPeriodsErrors[keyof GetDayPeriodsErrors];
+
+export type GetDayPeriodsResponses = {
+  /**
+   * Successful Response
+   */
+  200: DayPeriodsResponse;
+};
+
+export type GetDayPeriodsResponse =
+  GetDayPeriodsResponses[keyof GetDayPeriodsResponses];
 
 export type DeleteTransactionsData = {
   body: BulkDeleteRequest;

@@ -281,6 +281,7 @@ AUDITED: set[str] = {
   "POST /v1/tasks/{task_id}/reopen",
   "POST /v1/tasks/{task_id}/undo-complete",
   "GET /v1/timeline",
+  "GET /v1/days/periods",
   "DELETE /v1/transactions",
   "GET /v1/transactions",
   "GET /v1/transactions/export",
@@ -1149,6 +1150,10 @@ class TestActivity:
     assert timeline["source"] is None
     assert all(lane["segments"] == [] for lane in timeline["lanes"])
     assert (await other_client.get("/v1/timeline", params={"start_ts": DAY_START, "end_ts": DAY_END, "source": SOURCE})).json()["tracked_secs"] == 0
+
+    day = {"start_ts": DAY_START, "end_ts": DAY_END}
+    assert (await client.get("/v1/days/periods", params=day)).json()["periods"] != []
+    assert (await other_client.get("/v1/days/periods", params=day)).json()["periods"] == []
 
   @pytest.mark.asyncio
   async def test_same_source_and_local_id_do_not_collide(

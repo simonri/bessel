@@ -5339,6 +5339,50 @@ export const DatePrecisionSchema = {
   title: "DatePrecision",
 } as const;
 
+export const DayPeriodSchema = {
+  properties: {
+    start_ts: {
+      type: "integer",
+      title: "Start Ts",
+      description: "Unix epoch seconds.",
+    },
+    end_ts: {
+      type: "integer",
+      title: "End Ts",
+      description: "Unix epoch seconds, exclusive.",
+    },
+    kind: {
+      $ref: "#/components/schemas/DayPeriodKind",
+    },
+  },
+  type: "object",
+  required: ["start_ts", "end_ts", "kind"],
+  title: "DayPeriod",
+} as const;
+
+export const DayPeriodKindSchema = {
+  type: "string",
+  enum: ["sleep", "workout", "call", "computer"],
+  title: "DayPeriodKind",
+} as const;
+
+export const DayPeriodsResponseSchema = {
+  properties: {
+    periods: {
+      items: {
+        $ref: "#/components/schemas/DayPeriod",
+      },
+      type: "array",
+      title: "Periods",
+      description:
+        "What was going on and when, in order and never two at once. Time that nothing is known about is left out, rather than guessed.",
+    },
+  },
+  type: "object",
+  required: ["periods"],
+  title: "DayPeriodsResponse",
+} as const;
+
 export const DeviceSchemaSchema = {
   properties: {
     created_at: {

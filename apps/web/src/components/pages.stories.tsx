@@ -155,6 +155,18 @@ export const LifeLoading = meta.story({
 export const LifeFailing = meta.story({
   args: { page: "life", api: "failing" },
 });
+export const InsightsFilled = meta.story({
+  args: { page: "insights", api: "filled" },
+});
+export const InsightsEmpty = meta.story({
+  args: { page: "insights", api: "empty" },
+});
+export const InsightsLoading = meta.story({
+  args: { page: "insights", api: "loading" },
+});
+export const InsightsFailing = meta.story({
+  args: { page: "insights", api: "failing" },
+});
 export const RecipesFilled = meta.story({
   args: { page: "recipes", api: "filled" },
 });
